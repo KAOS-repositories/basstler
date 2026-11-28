@@ -113,7 +113,8 @@ items:
   status: in progress
   recommended_model: opus
   notes: 'Draft #262 on #226. mark-viewed-in-reviews starts from LastReviewStart, which viewed-state-start
-    removes; when restacked onto that item, it moves onto the viewed-state start.'
+    removes; when restacked onto that item, it moves onto the viewed-state start. The engine and this
+    CLI stay public; marking every team reviewer''s files on each push is BasstlerHub''s (basstlerhub-review/team-viewed-state).'
 - id: repository-field-once
   title: Declare the repository field once in every GitHub model
   branch: null

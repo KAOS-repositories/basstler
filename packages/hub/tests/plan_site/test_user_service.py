@@ -11,24 +11,8 @@ import pytest
 from basstler.plan_site.exceptions import UserServiceInstallError
 from basstler.plan_site.user_service import SystemdUserService
 
-from basstler_testing.executable_stubs import (
-    NEEDS_SCRIPT_AS_EXECUTABLE,
-    ExecutableStubDirectory,
-)
+from basstler_testing.executable_stubs import NEEDS_SCRIPT_AS_EXECUTABLE
 from basstler.text_file import TextFile
-
-
-@pytest.fixture
-def systemctl_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """
-    :return: Where the stub ``systemctl`` first on ``PATH`` records its calls.
-    """
-    stubs = ExecutableStubDirectory.create(tmp_path)
-    stubs.install("systemctl")
-    monkeypatch.setenv("PATH", stubs.ahead_of_inherited_path())
-    log = tmp_path / "systemctl.log"
-    monkeypatch.setenv("STUB_SYSTEMCTL_LOG", str(log))
-    return log
 
 
 @pytest.fixture

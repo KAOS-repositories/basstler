@@ -98,6 +98,13 @@ class SiteTemplate(PathEnumeration):
     The systemd user unit that keeps the locally served site running.
     """
 
+    LAUNCHER = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "plan_site_launcher.desktop"
+    )
+    """
+    The desktop entry that opens the locally served site in the browser.
+    """
+
     REPOSITORIES_WITH_PLANS = INSTALLED_PACKAGE.shipped(
         ShippedPath.TEMPLATES / "repositories_with_plans.graphql"
     )
@@ -134,6 +141,22 @@ class UserServiceLocation(PathEnumeration):
     PLAN_SITE_UNIT = Path("basstler-plan-site.service")
     """
     The unit that serves the plan site.
+    """
+
+
+class LauncherLocation(PathEnumeration):
+    """
+    Where the desktop reads a user's launchers from, relative to their data directory.
+    """
+
+    APPLICATIONS = Path("applications")
+    """
+    The directory holding the user's own desktop entries.
+    """
+
+    PLAN_SITE_ENTRY = Path("basstler-plans.desktop")
+    """
+    The desktop entry that opens the locally served plan site.
     """
 
 

@@ -31,6 +31,7 @@ from basstler.github.exceptions import (
     GitHubRequestFailed,
 )
 from basstler.github.repository import HasRepository, Repository
+from basstler.github.repository_visibility import RepositoryVisibility
 from basstler.github.run_listing import ListedRun, RunListing
 from basstler.github.states import CheckOutcome
 from basstler.json_model import JSONModel
@@ -40,6 +41,7 @@ from basstler.plan_site import publication
 from basstler.plan_site.exceptions import NotesRepositoryUnresolvedError
 from basstler.plan_site.hub import PlanHub
 from basstler.plan_site.site_repository import SiteRepository
+from basstler.plan_site.user_steps import LocalSiteRecommendation
 from basstler.plan_site.workflows import DispatchWorkflow, PlanSiteSecret
 from basstler.setup.report import CheckResult, CheckStatus
 from basstler.setup.steps import resolve_repository
@@ -474,6 +476,11 @@ class DispatchCheck:
     The site repository the notes branch records, ``None`` when it records none.
     """
 
+    own_repository_visibility: RepositoryVisibility = RepositoryVisibility.UNREADABLE
+    """
+    Who can read the clone's own repository, as far as this run could tell.
+    """
+
     @property
     def publication_command(self) -> str:
         """
@@ -491,8 +498,14 @@ class DispatchCheck:
         """
         :return: The own repository's status and what was found of it, with the command
             for what is left unless it starts its build; unverified when its runs could
-            not be read.
+            not be read; informational, pointing at the local site, when it is private.
         """
+        if self.own_repository_visibility is RepositoryVisibility.PRIVATE:
+            return CheckResult(
+                CheckStatus.INFORMATIONAL,
+                f"{self.own_repository_dispatch_reading.repository.full_name} is "
+                f"private, so {LocalSiteRecommendation.text}",
+            )
         if self.own_repository_dispatch_reading.status is CheckStatus.OK:
             return CheckResult(
                 CheckStatus.OK, self.own_repository_dispatch_reading.describe()
@@ -559,6 +572,7 @@ def report_dispatch() -> int:
             if repository != notes_repository
         ],
         SiteRepository.recorded_on(notes_branch),
+        RepositoryVisibility.read_from(client, notes_repository),
     )
     for row in check.rows():
         logger.info(row.fields)

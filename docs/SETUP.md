@@ -148,6 +148,11 @@ To keep it running from now on and at every login, as a systemd user service:
 "$BASSTLER_PYTHON" -m basstler plan-site install-service
 ```
 
+It also adds **Basstler plans** to your desktop's apps, which opens the site in your
+browser, so there is no address to remember. From a terminal,
+`"$BASSTLER_PYTHON" -m basstler plan-site open` does the same. `/setup-personal-notes`
+offers all of this when it sets up a private repository.
+
 ## 6. Check it worked
 
 ```bash

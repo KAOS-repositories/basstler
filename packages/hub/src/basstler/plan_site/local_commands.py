@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
+import webbrowser
 from dataclasses import dataclass, replace
 from datetime import timedelta
 from enum import StrEnum
@@ -22,6 +23,7 @@ from basstler.github.remote import GitHubRemote
 from basstler.github.repository import Repository
 from basstler.github.repository_option import RepositoryArguments, RepositoryOption
 from basstler.plan_site import local_build
+from basstler.plan_site.desktop_launcher import LAUNCHER_NAME, DesktopLauncher
 from basstler.plan_site.hub import PlanHub
 from basstler.plan_site.local_server import LocalSiteServer, local_site_url
 from basstler.plan_site.local_site import LocalSite
@@ -34,6 +36,27 @@ logger = StandardStreamHandler.logger_for(__name__)
 """
 This module's logger, which is also what its commands print through.
 """
+
+
+class LocalSiteCommand(StrEnum):
+    """
+    The ``plan-site`` commands, by name.
+    """
+
+    SERVE = "serve"
+    """
+    Serve the site until stopped.
+    """
+
+    INSTALL_SERVICE = "install-service"
+    """
+    Keep the site served from every login, with a launcher that opens it.
+    """
+
+    OPEN = "open"
+    """
+    Open the served site in the browser.
+    """
 
 
 class ServeOption(StrEnum):
@@ -120,7 +143,7 @@ class ServeSettings:
             sys.executable,
             "-m",
             __name__,
-            "serve",
+            LocalSiteCommand.SERVE,
             ServeOption.PORT,
             str(self.port),
             ServeOption.STALE_AFTER_MINUTES,
@@ -147,7 +170,7 @@ The ``plan-site`` command group.
 """
 
 
-@plan_site_app.command
+@plan_site_app.command(name=LocalSiteCommand.SERVE)
 def serve(*, settings: Annotated[ServeSettings | None, Parameter()] = None) -> None:
     """
     Serve the plan site on 127.0.0.1 until stopped.
@@ -179,12 +202,13 @@ def serve(*, settings: Annotated[ServeSettings | None, Parameter()] = None) -> N
             server.serve_forever()
 
 
-@plan_site_app.command
+@plan_site_app.command(name=LocalSiteCommand.INSTALL_SERVICE)
 def install_service(
     *, settings: Annotated[ServeSettings | None, Parameter()] = None
 ) -> None:
     """
-    Keep ``serve`` running as a systemd user service, from now and at every login.
+    Keep ``serve`` running as a systemd user service, from now and at every login, and
+    add a launcher that opens it to the desktop's apps.
 
     :param settings: How the service serves; :class:`ServeSettings`' defaults when none
         is given.
@@ -192,10 +216,23 @@ def install_service(
     settings = (settings or ServeSettings()).with_checkout_registry()
     service = SystemdUserService.for_current_user(settings.service_command())
     service.install()
+    url = local_site_url(settings.port)
+    DesktopLauncher.for_current_user(url).install()
     logger.info(
-        f"Installed {service.unit_path}; the plan site is served at "
-        f"{local_site_url(settings.port)}"
+        f"Installed {service.unit_path}; the plan site is served at {url}. Open it from "
+        f"your apps as '{LAUNCHER_NAME}', or with: {sys.executable} -m {__name__} "
+        f"{LocalSiteCommand.OPEN}"
     )
+
+
+@plan_site_app.command(name=LocalSiteCommand.OPEN)
+def open_site(*, port: int = ServeSettings.port) -> None:
+    """
+    Open the plan site served on this computer in the browser.
+
+    :param port: The port it is served from.
+    """
+    webbrowser.open(local_site_url(port))
 
 
 if __name__ == "__main__":

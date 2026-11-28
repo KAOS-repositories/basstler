@@ -30,6 +30,12 @@ class UserDirectoryVariable(StrEnum):
     Where programs read the user's configuration from, ``~/.config`` when unset.
     """
 
+    DATA_HOME = "XDG_DATA_HOME"
+    """
+    Where programs keep the user's data, desktop entries included; ``~/.local/share``
+    when unset.
+    """
+
     SEARCH_PATH = "PATH"
     """
     The directories executables are found in.

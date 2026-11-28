@@ -30,7 +30,8 @@ from basstler.github.token_form import (
     StoreToken,
     TokenUse,
 )
-from basstler.plan_site import token_storage
+from basstler.plan_site import local_commands, token_storage
+from basstler.plan_site.desktop_launcher import LAUNCHER_NAME
 from basstler.plan_site.site_repository import SiteRepository
 from basstler.plan_site.workflows import (
     GitHubCommandLineOption,
@@ -314,9 +315,20 @@ class LocalSiteRecommendation:
         What publishing says when the site covers a private repository.
         """
         return (
-            "GitHub Pages is public on a personal Free account, so to see private "
-            "repositories' plans in full run `basstler plan-site serve` on your own "
-            "computer, or `basstler plan-site install-service` to keep it running."
+            "the published site leaves private repositories' plans out; to see them, "
+            f"serve the site on your own computer and keep it running with "
+            f"`{cls.install_command}`, then open it from your apps as "
+            f"'{LAUNCHER_NAME}'."
+        )
+
+    @classproperty
+    def install_command(cls) -> str:
+        """
+        The command that keeps the site served on this computer, with its launcher.
+        """
+        return (
+            f"{sys.executable} -m {local_commands.__name__} "
+            f"{local_commands.LocalSiteCommand.INSTALL_SERVICE}"
         )
 
 

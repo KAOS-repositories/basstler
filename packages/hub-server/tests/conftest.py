@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from basstler.environment import HubInstanceVariable
+from basstler.hub_server.environment import HubInstanceVariable
 from basstler.hub_server.configuration import InstanceConfiguration
 
 # %% an instance's configuration

@@ -17,7 +17,7 @@ from pathlib import Path
 import uvicorn
 from cyclopts import App
 
-from basstler.environment import ContainerHostVariable, HubInstanceVariable
+from basstler.hub_server.environment import ContainerHostVariable, HubInstanceVariable
 from basstler.hub_server.application import HubServer
 from basstler.hub_server.cloud_run import (
     CloudRunDeployment,

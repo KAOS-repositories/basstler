@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from basstler.environment import HubInstanceVariable
+from basstler.hub_server.environment import HubInstanceVariable
 from basstler.exceptions import DataclassException, ExternalCallFailed
 
 # %% configuration

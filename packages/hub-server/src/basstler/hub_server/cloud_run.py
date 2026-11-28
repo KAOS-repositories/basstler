@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 
-from basstler.environment import HubInstanceVariable
+from basstler.hub_server.environment import HubInstanceVariable
 from basstler.hub_server.exceptions import (
     GoogleCloudCommandFailed,
     GoogleCloudNotInstalled,

@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 import uvicorn
 
-from basstler.environment import ContainerHostVariable
+from basstler.hub_server.environment import ContainerHostVariable
 from basstler.hub_server.__main__ import DEFAULT_PORT, serve
 from basstler.hub_server.configuration import InstanceConfiguration
 

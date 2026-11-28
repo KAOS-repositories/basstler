@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from basstler.environment import HubInstanceVariable
+from basstler.hub_server.environment import HubInstanceVariable
 from basstler.hub_server.cloud_run import (
     GITHUB_CONTAINER_REGISTRY,
     GOOGLE_CLOUD_PROGRAM,

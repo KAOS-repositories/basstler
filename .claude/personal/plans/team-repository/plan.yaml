@@ -1,10 +1,9 @@
 schema_version: 1
 id: team-repository
-title: 'Teams on the plan service: shared plans and handing out work'
-description: A team repository in an organisation holds the shared plans and each member's own notes,
-  served by the team's own plan service instance (basstler-service); items are handed to teammates who
-  implement them on their forks, and /malloche picks and starts the next ready item. Pilot - cram2 with
-  the domain-models plan.
+title: 'Team plan store: shared plans and each member''s notes in one configured repository'
+description: Plans come from a configured plan store, such as a team repository's default branch, and
+  each member's own notes live on their own branch of it. Serving a team's plans, onboarding and handing
+  out work are BasstlerHub's teams plan.
 default_repository: KAOS-repositories/basstler
 tracking_issue: 62
 waves:
@@ -14,9 +13,6 @@ waves:
 tracks:
 - id: team-store
   name: Team repository and notes
-  wave: team
-- id: picker
-  name: /malloche
   wave: team
 items:
 - id: team-notes-store
@@ -30,86 +26,3 @@ items:
   notes: 'Plans come from a configured plan store: the team repository''s default branch holds the shared
     plan.yaml files, and each member writes notes.md, git identity, settings and pr-progress to their
     own notes/<login> branch of it, so no two people ever write one branch.'
-- id: team-repo-setup
-  title: Set up a team repository in an organisation, and onboard a member with one command
-  branch: null
-  status: not started
-  recommended_model: sonnet
-  track: team-store
-  depends_on:
-  - team-notes-store
-  - basstler-service/service-deploy
-  - basstler-service/app-manifest
-  notes: Owner creates the repository in the organisation (cram2 for CRAM; KAOS-repositories for business_consulting,
-    see migrate-kpi-collection), enables Issues, installs the Claude GitHub App and the team's BasstlerHub
-    App, and deploys the team's instance (basstler-service/service-deploy). Setup writes the hub (registry,
-    notes_branch = default branch), labels and docs/team.md; a member runs setup with the team repository
-    to get their notes branch. v4.0.3 already accepts a notes remote by push access (2026-11-22).
-- id: migrate-domain-models
-  title: Move the domain-models plan from the CRAM fork's notes to the team repository
-  branch: null
-  status: not started
-  recommended_model: sonnet
-  track: team-store
-  depends_on:
-  - team-repo-setup
-  notes: 'One home: copied to the team plan store and removed from the fork''s notes. default_repository
-    becomes cram2/cognitive_robot_abstract_machine; items whose pull requests are on the fork set repository
-    to it. A new tracking issue on the team repository replaces fork #525, which gets a pointer comment.'
-- id: malloche
-  title: /malloche picks the next ready item, claims it, and starts it
-  branch: null
-  status: not started
-  recommended_model: sonnet
-  track: picker
-  depends_on:
-  - work-recommender/ranked-work-list
-  - task-handout
-  notes: 'Ranks with work-recommender/ranked-work-list''s policy: one ranking, not two. A python -m command
-    ranks: the caller''s own in-progress items first (resume), then unassigned not-started items whose
-    every dependency is merged or an open pull request ready for review (a draft dependency disqualifies),
-    in wave order, skipping items with blockers. When nothing is ready because dependencies are drafts,
-    it says so and suggests reviewing those draft pull requests instead, ranked by how many items each
-    would unblock. It claims an item by making the caller its assignee (task-handout).'
-
-- id: task-handout
-  title: Hand an item to a teammate, who implements it on their own fork
-  track: team-store
-  status: not started
-  recommended_model: sonnet
-  depends_on:
-  - team-repo-setup
-  - basstler-service/plan-write-api
-  notes: An item records its assignee's GitHub login, set from its card or one command through basstler-service/plan-write-api.
-    The assignee's kickoff link starts the item on their fork; its pull request into the upstream reaches
-    the item through the App's events, and one still on their fork once they install the App there. Only
-    the assignee and the plan's writers change its status.
-
-- id: migrate-kpi-collection
-  title: Move the kpi-collection plan to the business_consulting team repository
-  track: team-store
-  depends_on:
-  - team-repo-setup
-  status: not started
-  recommended_model: sonnet
-  notes: 'Second pilot, decided by the owner 2026-11-22: a private project several people work on. kpi-collection
-    lives on KAOS-repositories/business_consulting-notes (private, one shared claude/personal-notes branch,
-    tracking issue KAOS-repositories/business_consulting#162). Copy it to the team plan store, remove
-    it there, point the notes at it; tomsch420 and Hesham join with the onboarding command and read it
-    signed in.'
-
-- id: adopt-member-notes
-  title: Onboarding finds a member's existing notes for the project and moves their plans into the team
-    store
-  branch: null
-  status: not started
-  recommended_model: opus
-  track: team-store
-  depends_on:
-  - team-repo-setup
-  notes: 'Found 2026-11-22: business_consulting notes live in three places - Hesham''s on the project''s
-    own claude/personal-notes, tomsch420/business_consulting-notes (public: insolvency-law, law-as-rules,
-    26 PR progress files) and KAOS-repositories/business_consulting-notes (kpi-collection). A clone reads
-    only the one claude.personalNotesRemote names; nothing tells a member the others exist. Onboarding
-    lists the member''s other notes for the repository, moves the plans and PR progress they choose, and
-    says what stays behind.'

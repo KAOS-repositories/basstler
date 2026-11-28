@@ -15,3 +15,11 @@ hold in all of them. Rules for pull requests ship with the skills that act on th
   user-owned repository, whether it is a fork of another or not) before
   investigating problems, reacting to events, or implementing features, so
   you are always working from its latest state.
+
+## basstler and BasstlerHub
+
+- Before planning a feature, place it by STEWARDSHIP.md's line. If it *decides* what a
+  change or plan state is, it goes in basstler. If it *presents*, *runs* or *remembers*
+  for a team, it goes in BasstlerHub (KAOS-repositories/basstlerhub, whose
+  docs/strategy.md is the guide). Never move an existing basstler feature to BasstlerHub,
+  and never hold an engine capability back for it.

@@ -8,7 +8,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
@@ -77,6 +77,7 @@ class GoogleCloudFlag(StrEnum):
     The ``gcloud`` flags a deployment passes, each written ``--flag=value``.
     """
 
+    ACCOUNT = "--account"
     PROJECT = "--project"
     REGION = "--region"
     LOCATION = "--location"
@@ -98,7 +99,8 @@ class GoogleCloudFlag(StrEnum):
 
     def given(self, value: object) -> str:
         """
-        :return: This flag given *value*.
+        :param value: The value the flag is given.
+        :return: This flag and *value*, written ``--flag=value``.
         """
         return f"{self}={value}"
 
@@ -174,23 +176,35 @@ class CommandResult:
     """
 
 
+@dataclass(frozen=True)
 class GoogleCloudCommandLine(ABC):
     """
     The ``gcloud`` command line a deployment runs its commands through.
     """
 
+    google_account: str
+    """
+    The Google account every command runs as, which ``gcloud`` must be signed in to.
+    """
+
     @abstractmethod
     def run(self, arguments: tuple[str, ...]) -> CommandResult:
         """
+        Run one ``gcloud`` command, whatever its exit status.
+
         :param arguments: The command's arguments, without the program.
         :return: What the command reported.
         """
 
     def output_of(self, arguments: tuple[str, ...]) -> str:
         """
+        Run one ``gcloud`` command that has to succeed.
+
+        :param arguments: The command's arguments, without the program.
         :return: What the command printed, without surrounding whitespace.
-        :raise GoogleCloudCommandFailed: When it fails.
+        :raises GoogleCloudCommandFailed: If the command fails.
         """
+        arguments = self.add_account_flag(arguments)
         result = self.run(arguments)
         if result.status != 0:
             raise GoogleCloudCommandFailed(
@@ -200,14 +214,25 @@ class GoogleCloudCommandLine(ABC):
 
     def succeeds(self, arguments: tuple[str, ...]) -> bool:
         """
+        Run one ``gcloud`` command whose failure is an answer, such as a lookup.
+
+        :param arguments: The command's arguments, without the program.
         :return: Whether the command exits with success.
         """
-        return self.run(arguments).status == 0
+        return self.run(self.add_account_flag(arguments)).status == 0
+
+    def add_account_flag(self, arguments: tuple[str, ...]) -> tuple[str, ...]:
+        """
+        :param arguments: The command's arguments, without the program.
+        :return: *arguments*, run as :attr:`google_account`.
+        """
+        return (*arguments, GoogleCloudFlag.ACCOUNT.given(self.google_account))
 
 
+@dataclass(frozen=True)
 class InstalledGoogleCloud(GoogleCloudCommandLine):
     """
-    The ``gcloud`` installed on this machine, signed in as whoever runs the deployment.
+    The ``gcloud`` installed on this machine.
     """
 
     def run(self, arguments: tuple[str, ...]) -> CommandResult:
@@ -238,7 +263,8 @@ class GitHubContainerImage:
     def from_reference(cls, reference: str) -> GitHubContainerImage:
         """
         :param reference: A reference such as ``ghcr.io/<owner>/<repository>/<image>:<tag>``.
-        :raise UnsupportedImageRegistry: When the image is in another registry.
+        :return: The image *reference* names.
+        :raises UnsupportedImageRegistry: If the image is in another registry.
         """
         registry, separator, path = reference.partition("/")
         if registry != GITHUB_CONTAINER_REGISTRY or not separator:
@@ -307,6 +333,11 @@ class CloudRunDeployment:
     The secrets the instance reads its private key and webhook secret from.
     """
 
+    command_line: GoogleCloudCommandLine
+    """
+    The ``gcloud`` the deployment runs its commands through.
+    """
+
     service_account: str | None = None
     """
     The account the service runs as; none runs it as the project's default compute
@@ -318,15 +349,11 @@ class CloudRunDeployment:
     The Artifact Registry repository that proxies the GitHub Container Registry.
     """
 
-    command_line: GoogleCloudCommandLine = field(default_factory=InstalledGoogleCloud)
-    """
-    The ``gcloud`` the deployment runs its commands through.
-    """
-
     def deploy(self) -> None:
         """
-        Enable the APIs used, upload the secrets given as files, let the service's
-        account read every secret, make sure the proxy repository exists, and deploy.
+        Deploy the instance, creating or updating what it needs in the project.
+
+        :raises GoogleCloudCommandFailed: If a ``gcloud`` command fails.
         """
         self.command_line.output_of(
             (
@@ -346,6 +373,7 @@ class CloudRunDeployment:
     def runtime_account(self) -> str:
         """
         :return: :attr:`service_account`, else the project's default compute account.
+        :raises GoogleCloudCommandFailed: If the project's number cannot be read.
         """
         if self.service_account is not None:
             return self.service_account
@@ -362,6 +390,9 @@ class CloudRunDeployment:
     def upload(self, secret: SecretManagerSecret) -> None:
         """
         Add the secret's file as its newest version, creating the secret if it has none.
+
+        :param secret: The secret to upload; one without a file is left as it is.
+        :raises GoogleCloudCommandFailed: If the upload is refused.
         """
         if secret.file is None:
             return
@@ -403,6 +434,10 @@ class CloudRunDeployment:
     def grant_access(self, secret: SecretManagerSecret, account: str) -> None:
         """
         Let *account* read the secret's versions.
+
+        :param secret: The secret to share.
+        :param account: The service account's email address.
+        :raises GoogleCloudCommandFailed: If the grant is refused.
         """
         self.command_line.output_of(
             (
@@ -420,6 +455,8 @@ class CloudRunDeployment:
     def create_proxy_repository(self) -> None:
         """
         Create the repository proxying the GitHub Container Registry, unless it exists.
+
+        :raises GoogleCloudCommandFailed: If the repository cannot be created.
         """
         location = (
             GoogleCloudFlag.PROJECT.given(self.project),
@@ -457,6 +494,7 @@ class CloudRunDeployment:
 
     def deploy_arguments(self, account: str) -> tuple[str, ...]:
         """
+        :param account: The service account's email address.
         :return: The command deploying the service, running as *account*.
         """
         secrets = ",".join(

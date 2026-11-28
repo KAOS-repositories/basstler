@@ -95,12 +95,14 @@ class HubServer:
 
     async def report_health(self, request: Request) -> Response:
         """
+        :param request: The probe's request, which carries nothing read.
         :return: An empty success, since answering at all is the health reported.
         """
         return Response(status_code=HTTPStatus.OK)
 
     async def receive_webhook(self, request: Request) -> Response:
         """
+        :param request: A webhook delivery, or anything else posted to the route.
         :return: :attr:`HTTPStatus.ACCEPTED` for a delivery signed with the webhook
             secret, :attr:`HTTPStatus.UNAUTHORIZED` for any other request.
         """

@@ -61,14 +61,16 @@ an account that can administer the project. Install the server with
 `pip install basstler-hub-server`, then run:
 
 ```bash
-python -m basstler.hub_server deploy-cloud-run \
+python -m basstler.hub_server deploy-cloud-run --account <google account> \
   --project <project> --region <region> --service <service> \
   --image ghcr.io/<owner>/<repository>/basstler-hub-server:<version> \
   --app-id <app id> \
   --private-key-file <app>.private-key.pem --webhook-secret-file <webhook secret file>
 ```
 
-The command does everything a deployment needs, and each step is safe to repeat:
+Every `gcloud` command it runs acts as `--account`, never as whichever account `gcloud`
+has active, so that account must be one `gcloud auth list` shows. The command does
+everything a deployment needs, and each step is safe to repeat:
 
 1. It enables the Cloud Run, Secret Manager and Artifact Registry APIs.
 2. It uploads each file given as the newest version of its secret

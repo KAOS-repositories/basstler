@@ -37,7 +37,7 @@ class InstanceConfiguration:
     def from_environment(cls) -> InstanceConfiguration:
         """
         :return: The configuration each :class:`HubInstanceVariable` gives.
-        :raise MissingInstanceSetting: When a setting is given neither way.
+        :raises MissingInstanceSetting: If a setting is given neither way.
         """
         return cls(
             app_id=int(cls.read_required_setting(HubInstanceVariable.APP_ID)),
@@ -50,8 +50,9 @@ class InstanceConfiguration:
     @staticmethod
     def read_required_setting(setting: HubInstanceVariable) -> str:
         """
+        :param setting: The setting to read.
         :return: The setting's value, from its variable or its file.
-        :raise MissingInstanceSetting: When it is given neither way.
+        :raises MissingInstanceSetting: If it is given neither way.
         """
         value = setting.read_value_or_file()
         if value is None:

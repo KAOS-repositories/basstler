@@ -5,7 +5,7 @@ deployment runs, recorded instead of run.
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
@@ -40,11 +40,19 @@ The path, within the GitHub Container Registry, of the image every test deploys.
 
 
 @pytest.fixture
-def google_cloud() -> RecordingGoogleCloud:
+def google_account() -> str:
+    """
+    The Google account the recorded command line runs every command as.
+    """
+    return "deployer@example.com"
+
+
+@pytest.fixture
+def google_cloud(google_account: str) -> RecordingGoogleCloud:
     """
     A command line on which every secret and repository already exists.
     """
-    return RecordingGoogleCloud()
+    return RecordingGoogleCloud(google_account)
 
 
 @pytest.fixture
@@ -81,6 +89,21 @@ def deploy_command(google_cloud: RecordingGoogleCloud) -> tuple[str, ...]:
 
 
 # %% the service
+
+
+def test_every_command_runs_as_the_google_account_given(
+    deployment: CloudRunDeployment,
+    google_cloud: RecordingGoogleCloud,
+    google_account: str,
+):
+    """
+    No command falls back to whichever account ``gcloud`` has active.
+    """
+    deployment.deploy()
+
+    account_flag = GoogleCloudFlag.ACCOUNT.given(google_account)
+    assert google_cloud.commands
+    assert all(account_flag in command for command in google_cloud.commands)
 
 
 def test_the_apis_a_deployment_uses_are_enabled_first(
@@ -343,6 +366,7 @@ def test_a_given_service_account_is_used_as_it_is(
 # %% failures
 
 
+@dataclass(frozen=True)
 class FailingDeployment(RecordingGoogleCloud):
     """
     A command line on which deploying the service is refused.
@@ -354,12 +378,14 @@ class FailingDeployment(RecordingGoogleCloud):
         return super().run(arguments)
 
 
-def test_a_refused_command_stops_the_deployment(deployment: CloudRunDeployment):
+def test_a_refused_command_stops_the_deployment(
+    deployment: CloudRunDeployment, google_account: str
+):
     """
     A failure is reported with the command that failed and what gcloud said.
     """
     with pytest.raises(GoogleCloudCommandFailed) as raised:
-        replace(deployment, command_line=FailingDeployment()).deploy()
+        replace(deployment, command_line=FailingDeployment(google_account)).deploy()
 
     assert raised.value.arguments[:3] == (
         GOOGLE_CLOUD_PROGRAM,

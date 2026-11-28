@@ -4,8 +4,9 @@ The plan service's command line: serve an instance, or deploy one to Cloud Run.
 Usage::
 
     python -m basstler.hub_server serve
-    python -m basstler.hub_server deploy-cloud-run --project <project> --region <region> \\
-        --service <service> --image ghcr.io/<owner>/<repository>/basstler-hub-server:<tag> \\
+    python -m basstler.hub_server deploy-cloud-run --account <google account> \\
+        --project <project> --region <region> --service <service> \\
+        --image ghcr.io/<owner>/<repository>/basstler-hub-server:<tag> \\
         --app-id <id> [--private-key-file <pem>] [--webhook-secret-file <file>]
 """
 
@@ -22,6 +23,7 @@ from basstler.hub_server.application import HubServer
 from basstler.hub_server.cloud_run import (
     CloudRunDeployment,
     GitHubContainerImage,
+    InstalledGoogleCloud,
     SecretManagerSecret,
 )
 from basstler.hub_server.configuration import InstanceConfiguration
@@ -83,6 +85,7 @@ def serve(host: str = "0.0.0.0", port: int | None = None) -> None:
 @hub_server_app.command(name=Command.DEPLOY_CLOUD_RUN)
 def deploy_cloud_run(
     *,
+    account: str,
     project: str,
     region: str,
     service: str,
@@ -95,6 +98,7 @@ def deploy_cloud_run(
     """
     Deploy one instance as a Cloud Run service, with its secrets in Secret Manager.
 
+    :param account: The Google account to deploy as, one ``gcloud`` is signed in to.
     :param project: The Google Cloud project to deploy to.
     :param region: The region to run the service in.
     :param service: The Cloud Run service's name.
@@ -119,10 +123,14 @@ def deploy_cloud_run(
                 HubInstanceVariable.WEBHOOK_SECRET, webhook_secret_file
             ),
         ),
+        command_line=InstalledGoogleCloud(account),
         service_account=service_account,
     )
     deployment.deploy()
-    logger.info(f"Deployed {service} in {project}, running {deployment.proxied_image}.")
+    logger.info(
+        f"Deployed {service} in {project} as {account}, "
+        f"running {deployment.proxied_image}."
+    )
 
 
 # %% entry point

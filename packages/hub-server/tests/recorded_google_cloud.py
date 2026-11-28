@@ -15,7 +15,7 @@ from basstler.hub_server.cloud_run import (
 # %% recording commands
 
 
-@dataclass
+@dataclass(frozen=True)
 class RecordingGoogleCloud(GoogleCloudCommandLine):
     """
     Answers every command with success, except a lookup of something listed as absent.
@@ -44,6 +44,7 @@ class RecordingGoogleCloud(GoogleCloudCommandLine):
 
     def commands_starting_with(self, *prefix: str) -> list[tuple[str, ...]]:
         """
+        :param prefix: The first arguments of the commands wanted.
         :return: The commands recorded whose first arguments are *prefix*.
         """
         return [

@@ -95,8 +95,8 @@ items:
   session: https://claude.ai/code/session_018wfiv8Q3LnSawpSqXsYsWJ
   notes: 'Basstler''s free way for one person to see their private plans; the Pages site skips private
     repositories. plan-site serve on 127.0.0.1 with the gh login: the viewer''s own, collaborator and
-    each organization''s repositories with plans, plus the hub''s; the first view waits, later views serve
-    the last build while a stale one rebuilds in the background. install-service enables a systemd user
+    each organization''s repositories with plans, plus the hub''s; it builds as soon as it starts and keeps
+    the last build in ~/.cache, so views serve it while a stale one rebuilds in the background. install-service enables a systemd user
     unit and a ''Basstler plans'' desktop launcher; plan-site open opens it; setup offers it for a private
     repository. Local and single-user only.'
 - id: desktop-launcher

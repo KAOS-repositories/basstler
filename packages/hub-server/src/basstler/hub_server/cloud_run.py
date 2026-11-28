@@ -1,6 +1,8 @@
 """
-Deploying an instance to Cloud Run, with its secrets in Secret Manager and its image
-pulled from the GitHub Container Registry through Artifact Registry.
+Deploying an instance to Cloud Run, Google Cloud's host for containers that start on
+request. The instance's private key and webhook secret are kept in Secret Manager, and
+its image is pulled from the GitHub Container Registry through Artifact Registry, since
+Cloud Run cannot pull from the GitHub Container Registry itself.
 """
 
 from __future__ import annotations
@@ -23,7 +25,8 @@ from basstler.hub_server.exceptions import (
 
 GOOGLE_CLOUD_PROGRAM = "gcloud"
 """
-The Google Cloud command line's program.
+The Google Cloud command line's program, through which every change to a project is
+made.
 """
 
 GITHUB_CONTAINER_REGISTRY = "ghcr.io"
@@ -33,28 +36,34 @@ The host of the GitHub Container Registry, which the release publishes the image
 
 DEFAULT_COMPUTE_ACCOUNT_DOMAIN = "developer.gserviceaccount.com"
 """
-The domain of a project's default compute account, named after the project's number.
+The domain of a project's default compute account, the service account Cloud Run runs a
+service as when it is given none. The account is named after the project's number.
 """
 
 ARTIFACT_REGISTRY_DOCKER_HOST_SUFFIX = "docker.pkg.dev"
 """
-What the host of a region's Artifact Registry container repositories ends with.
+What the host of a region's Artifact Registry container repositories ends with, after
+the region's name, as in ``europe-west1-docker.pkg.dev``.
 """
 
 SERVICE_ACCOUNT_MEMBER_PREFIX = "serviceAccount"
 """
-The kind an access policy's member names a service account with.
+The kind an access policy's member names a service account with, written before its
+email address, as in ``serviceAccount:<email>``.
 """
 
 SINGLE_INSTANCE = 1
 """
-How many instances a deployment runs at most: one, until instances share their state.
+How many instances a deployment runs at most. Cloud Run starts more under load, but an
+instance keeps its state in memory, so one is the most that can run until instances
+share their state.
 """
 
 
 class GoogleCloudCommand(StrEnum):
     """
-    The words of the ``gcloud`` commands a deployment runs.
+    The words of the ``gcloud`` commands a deployment runs, such as the ``secrets`` and
+    ``create`` of ``gcloud secrets create``.
     """
 
     SERVICES = "services"
@@ -78,24 +87,107 @@ class GoogleCloudFlag(StrEnum):
     """
 
     ACCOUNT = "--account"
+    """
+    The Google account a command acts as, in place of the one ``gcloud`` has active.
+    """
+
     PROJECT = "--project"
+    """
+    The project a command changes. A project holds every resource, setting and bill of
+    one deployment.
+    """
+
     REGION = "--region"
+    """
+    The region a Cloud Run service runs in: the Google data centres, such as
+    ``europe-west1``, that host it.
+    """
+
     LOCATION = "--location"
+    """
+    The region an Artifact Registry repository keeps its images in.
+    """
+
     FORMAT = "--format"
+    """
+    What a command prints of the resource it reads.
+    """
+
     DATA_FILE = "--data-file"
+    """
+    The local file whose content a command stores as a secret's value.
+    """
+
     REPLICATION_POLICY = "--replication-policy"
+    """
+    Where Secret Manager keeps copies of a secret.
+    """
+
     MEMBER = "--member"
+    """
+    Who an access grant is for, written ``<kind>:<email>``.
+    """
+
     ROLE = "--role"
+    """
+    What an access grant allows: a role is a named set of permissions.
+    """
+
     REPOSITORY_FORMAT = "--repository-format"
+    """
+    What kind of packages an Artifact Registry repository holds.
+    """
+
     MODE = "--mode"
+    """
+    Whether an Artifact Registry repository holds its own images or proxies another
+    registry's.
+    """
+
     REMOTE_DOCKER_REPOSITORY = "--remote-docker-repo"
+    """
+    The registry a proxying repository fetches images from.
+    """
+
     IMAGE = "--image"
+    """
+    The container image a Cloud Run service runs.
+    """
+
     SERVICE_ACCOUNT = "--service-account"
+    """
+    The service account a Cloud Run service runs as: an identity for a program rather
+    than a person, whose permissions decide what the instance may read.
+    """
+
     MAXIMUM_INSTANCES = "--max-instances"
+    """
+    The most instances Cloud Run runs of a service at once.
+    """
+
     SET_ENVIRONMENT_VARIABLES = "--set-env-vars"
+    """
+    Environment variables a service's instances start with, readable by anyone who can
+    see the service's settings.
+    """
+
     SET_SECRETS = "--set-secrets"
+    """
+    Environment variables a service's instances start with, each read from a secret,
+    so the value never appears in the service's settings.
+    """
+
     ALLOW_UNAUTHENTICATED = "--allow-unauthenticated"
+    """
+    Lets anyone reach the service. Without it, Cloud Run refuses every request that
+    carries no Google identity, which GitHub's deliveries never do.
+    """
+
     QUIET = "--quiet"
+    """
+    Answers every question a command would ask with its default, so no command waits
+    for someone to type.
+    """
 
     def given(self, value: object) -> str:
         """
@@ -107,12 +199,24 @@ class GoogleCloudFlag(StrEnum):
 
 class GoogleCloudService(StrEnum):
     """
-    The Google Cloud APIs a deployment uses, enabled before it uses them.
+    The Google Cloud APIs a deployment uses. A new project has each of them turned off,
+    and refuses every command that needs one until it is enabled.
     """
 
     CLOUD_RUN = "run.googleapis.com"
+    """
+    Runs the instance's container and gives it a public address.
+    """
+
     SECRET_MANAGER = "secretmanager.googleapis.com"
+    """
+    Keeps the private key and webhook secret, which the instance reads at each start.
+    """
+
     ARTIFACT_REGISTRY = "artifactregistry.googleapis.com"
+    """
+    Holds the repository that proxies the GitHub Container Registry.
+    """
 
 
 class GoogleCloudValue(StrEnum):
@@ -122,17 +226,18 @@ class GoogleCloudValue(StrEnum):
 
     PROJECT_NUMBER_FORMAT = "value(projectNumber)"
     """
-    Prints only a project's number.
+    Prints only a project's number, which Google assigns beside the project's chosen ID.
     """
 
     AUTOMATIC_REPLICATION = "automatic"
     """
-    Lets Secret Manager choose where a secret is replicated.
+    Lets Secret Manager choose which regions keep copies of a secret.
     """
 
     SECRET_ACCESSOR_ROLE = "roles/secretmanager.secretAccessor"
     """
-    Reads a secret's versions, all a running instance needs of it.
+    Reads a secret's versions, all a running instance needs of it; it cannot change or
+    delete them.
     """
 
     DOCKER_FORMAT = "docker"
@@ -142,12 +247,14 @@ class GoogleCloudValue(StrEnum):
 
     REMOTE_REPOSITORY_MODE = "remote-repository"
     """
-    An Artifact Registry repository that proxies another registry.
+    An Artifact Registry repository that holds no images of its own: it fetches each
+    from another registry on first pull, and keeps a copy.
     """
 
     LATEST_VERSION = "latest"
     """
-    A secret's newest version, which an instance reads at each start.
+    A secret's newest version. An instance resolves it at each start, so a new version
+    reaches the service on its next start, without a deployment.
     """
 
 
@@ -184,7 +291,8 @@ class GoogleCloudCommandLine(ABC):
 
     google_account: str
     """
-    The Google account every command runs as, which ``gcloud`` must be signed in to.
+    The Google account every command runs as, which ``gcloud`` must be signed in to. Its
+    permissions in the project decide which commands are refused.
     """
 
     @abstractmethod
@@ -256,7 +364,8 @@ class GitHubContainerImage:
 
     path: str
     """
-    The image's path within the registry, with its tag.
+    The image's path within the registry, with its tag, as in
+    ``<owner>/<repository>/basstler-hub-server:1.2.3``.
     """
 
     @classmethod
@@ -275,7 +384,9 @@ class GitHubContainerImage:
 @dataclass(frozen=True)
 class SecretManagerSecret:
     """
-    The Secret Manager secret holding one instance setting.
+    The Secret Manager secret holding one instance setting. A secret is a name with a
+    list of versions: each value stored becomes its newest version, and the older ones
+    are kept.
     """
 
     setting: HubInstanceVariable
@@ -300,12 +411,14 @@ class SecretManagerSecret:
 @dataclass(frozen=True)
 class CloudRunDeployment:
     """
-    One instance deployed as a Cloud Run service of a Google Cloud project.
+    One instance deployed as a Cloud Run service of a Google Cloud project. A service is
+    a named container with a stable public address; Cloud Run starts an instance of it
+    when a request arrives and stops it when none has come for a while.
     """
 
     project: str
     """
-    The Google Cloud project the service runs in.
+    The ID of the Google Cloud project the service runs in.
     """
 
     region: str
@@ -315,7 +428,7 @@ class CloudRunDeployment:
 
     service: str
     """
-    The Cloud Run service's name.
+    The Cloud Run service's name, which its address starts with.
     """
 
     image: GitHubContainerImage
@@ -340,18 +453,21 @@ class CloudRunDeployment:
 
     service_account: str | None = None
     """
-    The account the service runs as; none runs it as the project's default compute
-    account.
+    The service account the service runs as; none runs it as the project's default
+    compute account.
     """
 
     proxy_repository: str = "ghcr"
     """
-    The Artifact Registry repository that proxies the GitHub Container Registry.
+    The Artifact Registry repository that proxies the GitHub Container Registry, from
+    which Cloud Run pulls the image.
     """
 
     def deploy(self) -> None:
         """
-        Deploy the instance, creating or updating what it needs in the project.
+        Deploy the instance, creating or updating what it needs in the project. Each
+        step keeps what already exists, so a deployment can be repeated to roll out a
+        new image or new secret values.
 
         :raises GoogleCloudCommandFailed: If a ``gcloud`` command fails.
         """
@@ -372,6 +488,9 @@ class CloudRunDeployment:
 
     def runtime_account(self) -> str:
         """
+        The service account the running instance acts as in the project, which must be
+        allowed to read the secrets.
+
         :return: :attr:`service_account`, else the project's default compute account.
         :raises GoogleCloudCommandFailed: If the project's number cannot be read.
         """
@@ -390,6 +509,8 @@ class CloudRunDeployment:
     def upload(self, secret: SecretManagerSecret) -> None:
         """
         Add the secret's file as its newest version, creating the secret if it has none.
+        The local file is then no longer needed: the instance reads the value from
+        Secret Manager.
 
         :param secret: The secret to upload; one without a file is left as it is.
         :raises GoogleCloudCommandFailed: If the upload is refused.
@@ -433,7 +554,8 @@ class CloudRunDeployment:
 
     def grant_access(self, secret: SecretManagerSecret, account: str) -> None:
         """
-        Let *account* read the secret's versions.
+        Let *account* read the secret's versions. A secret starts readable only by the
+        project's administrators, so an instance without this grant cannot start.
 
         :param secret: The secret to share.
         :param account: The service account's email address.
@@ -455,6 +577,8 @@ class CloudRunDeployment:
     def create_proxy_repository(self) -> None:
         """
         Create the repository proxying the GitHub Container Registry, unless it exists.
+        Cloud Run pulls images only from Google's own registries and a few others, which
+        exclude the GitHub Container Registry.
 
         :raises GoogleCloudCommandFailed: If the repository cannot be created.
         """
@@ -484,7 +608,8 @@ class CloudRunDeployment:
     @property
     def proxied_image(self) -> str:
         """
-        The image's address through the proxy repository, which Cloud Run can pull.
+        The image's address through the proxy repository, which Cloud Run can pull:
+        ``<region>-docker.pkg.dev/<project>/<repository>/`` followed by the image's path.
         """
         return (
             f"{self.region}-{ARTIFACT_REGISTRY_DOCKER_HOST_SUFFIX}/{self.project}/"
@@ -494,6 +619,9 @@ class CloudRunDeployment:
 
     def deploy_arguments(self, account: str) -> tuple[str, ...]:
         """
+        The command that creates the service, or gives an existing one a new revision:
+        Cloud Run keeps each deployment as a revision and sends requests to the newest.
+
         :param account: The service account's email address.
         :return: The command deploying the service, running as *account*.
         """

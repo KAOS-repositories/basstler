@@ -96,13 +96,11 @@ items:
   - external-review-candidates
   status: not started
   recommended_model: sonnet
-  notes: 'Ranking runs once, in the plan site build; the page never ranks. Every trigger starts
-    that one build: a plan save (build_start), a merge, an issue or PR opened, closed or labelled
-    in a hub repository (the merge dispatch workflow extended to those events), the Refresh
-    button (basstler-service/site-actions), and one morning cron for the new day''s queue,
-    the approved exception to no-schedule. No interval polling. A concurrency group folds
-    a burst into one run, and ETag requests keep refetching cheap. A failed fetch is shown,
-    never dropped.'
+  notes: 'Ranking runs once, in the plan site build; the page never ranks. Every trigger starts that one
+    build: a plan save (build_start), a merge, an issue or PR opened, closed or labelled in a hub repository
+    (the merge dispatch workflow extended to those events), and one morning cron for the new day''s queue,
+    the approved exception to no-schedule. No interval polling. A concurrency group folds a burst into
+    one run, and ETag requests keep refetching cheap. A failed fetch is shown, never dropped.'
 - id: progress-meters
   title: Show weekly meters and a thesis meter toward 150 pages
   branch: null
@@ -118,20 +116,3 @@ items:
     beside it, trend and projected finish. The reading slot picks related .bib entries from
     the repositories'' notes; the writing slot names the thesis chapter of finished PRs. /plan-create
     and /add-plan-item offer related .bib entries as reading items, added only if accepted.'
-- id: settings-and-log-pages
-  title: Edit priorities and log reading and writing from the site, with a live preview
-  branch: null
-  pull_request_number: null
-  track: recommender
-  depends_on:
-  - progress-meters
-  - basstler-service/site-actions
-  status: not started
-  recommended_model: sonnet
-  notes: 'A Settings tab edits every priorities.yaml field as a form (sliders for shares and
-    budgets, drag to reorder kinds, topic and chapter pickers) and a Log button records reading
-    done, writing sessions and accepted .bib suggestions. Saving sends a basstler-service/site-actions
-    request, which validates the change into the policy dataclasses, commits it and rebuilds
-    the site; a refused change is reported on the page. Charts and filters run in the browser
-    on the published data. Open: a live re-rank preview needs the Python ranker in the browser
-    (Pyodide); decide at kickoff.'

@@ -94,22 +94,23 @@ items:
   recommended_model: sonnet
   session: https://claude.ai/code/session_018wfiv8Q3LnSawpSqXsYsWJ
   notes: 'Basstler''s free way for one person to see their private plans; the Pages site skips private
-    repositories. Un-deferred (owner, 2026-11-28): draft #330 resumes. Scope: plan-site serve on 127.0.0.1
-    with the gh login, every readable repository whose notes hold plans plus the hub''s; a page view rebuilds
-    past a staleness default, a Refresh button forces it, no timer; install-service enables a systemd
-    user unit; setup recommends it for private repositories. Local and single-user only: sharing, other
-    devices and live pages are BasstlerHub''s.'
+    repositories. plan-site serve on 127.0.0.1 with the gh login: the viewer''s own, collaborator and
+    each organization''s repositories with plans, plus the hub''s; the first view waits, later views serve
+    the last build while a stale one rebuilds in the background. install-service enables a systemd user
+    unit and a ''Basstler plans'' desktop launcher; plan-site open opens it; setup offers it for a private
+    repository. Local and single-user only.'
 - id: desktop-launcher
-  title: Setup installs a desktop launcher that opens the up-to-date plan site in one click
+  title: The local plan site starts at login and opens from the Start menu on Windows and macOS
   track: lifecycle
   depends_on:
   - local-site-open
   status: not started
   recommended_model: sonnet
   session: https://claude.ai/code/session_018wfiv7jmDwVqQj2xLpXnwJ
-  notes: 'Un-deferred with local-site-open (owner, 2026-11-28). Setup installs a launcher that runs the
-    local site: a .desktop entry on Linux, an app in ~/Applications on macOS, a Start-menu and desktop
-    shortcut on Windows, through uvx so it needs no update; removing it is one command.'
+  notes: 'Linux landed with local-site-open (systemd user unit and a .desktop launcher). Windows: a Task
+    Scheduler task at logon running serve with pythonw, and a Start-menu .url shortcut to the address;
+    macOS: a launchd agent and an app in ~/Applications. install-service picks the platform''s; removing
+    it is one command. Implement and test each on its own system: a session on Windows for Windows.'
 - id: rules-and-notes-comments
   title: Highlight and comment on any rule or note on the site, then ask Claude or commit the change
   track: display

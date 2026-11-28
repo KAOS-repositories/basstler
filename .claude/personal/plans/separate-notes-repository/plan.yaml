@@ -92,20 +92,4 @@ items:
     two visibilities, so every progress note is published. Session start and /setup-personal-notes
     read both repositories'' visibility, warn with the fix (make the notes private, or move
     them to a private notes repository), and setup refuses such a pair unless confirmed.'
-- id: notes-repository-pointer
-  title: A fresh clone finds its separate notes repository from a pointer committed on origin's
-    notes branch
-  branch: claude/separate-notes-repository-notes-repository-pointer
-  track: notes-setup
-  pull_request_number: 333
-  session: https://claude.ai/code/session_018wfiv8Q3LnSawpSqXsYsWJ
-  depends_on: []
-  status: in progress
-  recommended_model: opus
-  notes: 'Found 2026-11-28: a fresh business_consulting clone read origin''s plan-less notes
-    branch, as the notes repository was only in per-clone git config. Choose the pointer after
-    reading the notes-location hooks and Python code; every notes read and write follows it
-    and notes_remote says where it came from. Lets a cloud session pasting a site command
-    find the plans. Tests: pointer from a fresh clone, config overrides it, cycle refused.
-    Pilot merges the two notes branches; nothing deleted or force-pushed without the owner.'
-landed_item_count: 1
+landed_item_count: 2

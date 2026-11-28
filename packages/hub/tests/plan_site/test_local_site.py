@@ -4,6 +4,7 @@ Tests for keeping the locally served site's build current.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -11,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from basstler.plan_site.local_site import LocalSite, SiteBuild
+from basstler.text_file import TextFile
 
 # %% a build writing a page
 
@@ -36,7 +38,7 @@ class NumberedBuild(SiteBuild):
         if self.failure is not None:
             return self.failure
         output.mkdir(parents=True)
-        (output / "index.html").write_text(f"build {self.runs}", encoding="utf-8")
+        TextFile(output / "index.html").write(f"build {self.runs}")
         return None
 
 
@@ -52,20 +54,64 @@ class SettableClock:
     """
 
     def __call__(self) -> datetime:
+        """
+        Answer :attr:`now`.
+        """
         return self.now
 
 
+@dataclass
+class HeldRebuilds:
+    """
+    Holds each background rebuild until the test runs it.
+    """
+
+    held: list[Callable[[], None]] = field(default_factory=list)
+    """
+    The rebuilds started and not yet run, oldest first.
+    """
+
+    def __call__(self, rebuild: Callable[[], None]) -> None:
+        """
+        Hold *rebuild*.
+        """
+        self.held.append(rebuild)
+
+    def run(self) -> None:
+        """
+        Run every held rebuild, oldest first.
+        """
+        while self.held:
+            self.held.pop(0)()
+
+
+def run_at_once(rebuild: Callable[[], None]) -> None:
+    """
+    Run *rebuild* before returning, as if the background finished at once.
+    """
+    rebuild()
+
+
 def page_of(site: LocalSite) -> str:
-    return (site.current / "index.html").read_text(encoding="utf-8")
+    """
+    Answer the text of *site*'s current page.
+    """
+    return TextFile(site.current / "index.html").read()
 
 
 @pytest.fixture
 def numbered_build() -> NumberedBuild:
+    """
+    A build that succeeds and numbers its pages.
+    """
     return NumberedBuild()
 
 
 @pytest.fixture
 def clock() -> SettableClock:
+    """
+    A clock standing still until the test moves it.
+    """
     return SettableClock()
 
 
@@ -73,13 +119,40 @@ def clock() -> SettableClock:
 def local_site(
     numbered_build: NumberedBuild, clock: SettableClock, tmp_path: Path
 ) -> LocalSite:
-    return LocalSite(numbered_build, tmp_path, clock=clock)
+    """
+    A site built by :func:`numbered_build` and timed by :func:`clock`.
+    """
+    return LocalSite(numbered_build, tmp_path, clock=clock, start_rebuild=run_at_once)
+
+
+@pytest.fixture
+def held_rebuilds() -> HeldRebuilds:
+    """
+    Background rebuilds held until the test runs them.
+    """
+    return HeldRebuilds()
+
+
+@pytest.fixture
+def held_site(
+    numbered_build: NumberedBuild,
+    clock: SettableClock,
+    held_rebuilds: HeldRebuilds,
+    tmp_path: Path,
+) -> LocalSite:
+    """
+    A site whose background rebuilds wait for :func:`held_rebuilds` to run them.
+    """
+    return LocalSite(numbered_build, tmp_path, clock=clock, start_rebuild=held_rebuilds)
 
 
 # %% staleness
 
 
 def test_the_first_view_builds_the_site(local_site: LocalSite):
+    """
+    A site never built is built when first viewed.
+    """
     local_site.refresh_if_stale()
 
     assert page_of(local_site) == "build 1"
@@ -88,6 +161,9 @@ def test_the_first_view_builds_the_site(local_site: LocalSite):
 def test_a_view_within_the_staleness_default_serves_the_same_build(
     local_site: LocalSite, numbered_build: NumberedBuild, clock: SettableClock
 ):
+    """
+    A view no later than :attr:`LocalSite.stale_after` builds nothing.
+    """
     local_site.refresh_if_stale()
     clock.now += local_site.stale_after
     local_site.refresh_if_stale()
@@ -98,6 +174,9 @@ def test_a_view_within_the_staleness_default_serves_the_same_build(
 def test_a_view_past_the_staleness_default_rebuilds(
     local_site: LocalSite, clock: SettableClock
 ):
+    """
+    A view after :attr:`LocalSite.stale_after` builds anew.
+    """
     local_site.refresh_if_stale()
     clock.now += local_site.stale_after + timedelta(seconds=1)
     local_site.refresh_if_stale()
@@ -106,10 +185,59 @@ def test_a_view_past_the_staleness_default_rebuilds(
 
 
 def test_a_refresh_rebuilds_a_fresh_site(local_site: LocalSite):
+    """
+    A refresh builds anew however recent the build is.
+    """
     local_site.refresh_if_stale()
     local_site.refresh()
 
     assert page_of(local_site) == "build 2"
+
+
+# %% rebuilding in the background
+
+
+def test_the_first_view_waits_for_the_first_build(
+    held_site: LocalSite, held_rebuilds: HeldRebuilds
+):
+    """
+    With nothing built yet there is nothing to serve, so the first view builds at once.
+    """
+    held_site.refresh_if_stale()
+
+    assert (page_of(held_site), held_rebuilds.held) == ("build 1", [])
+
+
+def test_a_stale_view_serves_the_current_build_while_it_rebuilds(
+    held_site: LocalSite, held_rebuilds: HeldRebuilds, clock: SettableClock
+):
+    """
+    A view past :attr:`LocalSite.stale_after` is answered from the current build, and
+    the new build replaces it once it is done.
+    """
+    held_site.refresh_if_stale()
+    clock.now += held_site.stale_after + timedelta(seconds=1)
+
+    held_site.refresh_if_stale()
+    served_while_rebuilding = (page_of(held_site), held_site.rebuilding)
+    held_rebuilds.run()
+
+    assert served_while_rebuilding == ("build 1", True)
+    assert (page_of(held_site), held_site.rebuilding) == ("build 2", False)
+
+
+def test_a_refresh_while_rebuilding_starts_no_second_rebuild(
+    held_site: LocalSite, held_rebuilds: HeldRebuilds
+):
+    """
+    Views and Refresh presses arriving during a rebuild wait for that one.
+    """
+    held_site.refresh_if_stale()
+
+    held_site.refresh_in_background()
+    held_site.refresh_in_background()
+
+    assert len(held_rebuilds.held) == 1
 
 
 # %% a failed build
@@ -118,6 +246,9 @@ def test_a_refresh_rebuilds_a_fresh_site(local_site: LocalSite):
 def test_a_failed_build_keeps_the_last_site_and_says_why(
     local_site: LocalSite, numbered_build: NumberedBuild, clock: SettableClock
 ):
+    """
+    A failed build keeps serving the last build, with its time, and records why.
+    """
     local_site.refresh()
     built_at = clock.now
     clock.now += timedelta(hours=1)
@@ -135,6 +266,9 @@ def test_a_failed_build_keeps_the_last_site_and_says_why(
 def test_a_view_after_a_failed_build_waits_to_go_stale_before_building_again(
     local_site: LocalSite, numbered_build: NumberedBuild
 ):
+    """
+    A failed build counts as an attempt, so views do not retry it at once.
+    """
     numbered_build.failure = "no"
 
     local_site.refresh_if_stale()
@@ -146,6 +280,9 @@ def test_a_view_after_a_failed_build_waits_to_go_stale_before_building_again(
 def test_a_successful_build_clears_the_failure(
     local_site: LocalSite, numbered_build: NumberedBuild
 ):
+    """
+    A build that succeeds after a failure clears the failure.
+    """
     numbered_build.failure = "no"
     local_site.refresh()
     numbered_build.failure = None
@@ -159,6 +296,9 @@ def test_a_successful_build_clears_the_failure(
 
 
 def test_only_the_current_and_the_previous_build_are_kept(local_site: LocalSite):
+    """
+    Older builds are removed; the previous one stays for requests still reading it.
+    """
     local_site.refresh()
     first = local_site.current
     local_site.refresh()

@@ -20,7 +20,7 @@ from basstler.git.remote_branch import RemoteBranch
 from basstler.github.login_lending import GitHubLoginLendingRunner
 from basstler.github.remote import GitHubRemote
 from basstler.github.repository import Repository
-from basstler.github.repository_option import RepositoryArgument, RepositoryOption
+from basstler.github.repository_option import RepositoryArguments, RepositoryOption
 from basstler.plan_site import local_build
 from basstler.plan_site.hub import PlanHub
 from basstler.plan_site.local_server import LocalSiteServer, local_site_url
@@ -70,10 +70,10 @@ class ServeSettings:
     notes name.
     """
 
-    repository: tuple[RepositoryArgument, ...] = ()
+    repository: RepositoryArguments = ()
     """
-    The only repositories to show; by default every one you can read that has plans,
-    and the hub's.
+    The only repositories to show; by default every one you can read that has plans, and
+    the hub's.
     """
 
     @staticmethod
@@ -103,9 +103,7 @@ class ServeSettings:
         :return: The options choosing the repositories, as the build takes them.
         """
         registry = (
-            ()
-            if self.registry is None
-            else (ServeOption.REGISTRY, str(self.registry))
+            () if self.registry is None else (ServeOption.REGISTRY, str(self.registry))
         )
         narrowed = tuple(
             word
@@ -150,13 +148,16 @@ The ``plan-site`` command group.
 
 
 @plan_site_app.command
-def serve(*, settings: Annotated[ServeSettings, Parameter()] = ServeSettings()) -> None:
+def serve(*, settings: Annotated[ServeSettings | None, Parameter()] = None) -> None:
     """
     Serve the plan site on 127.0.0.1 until stopped.
 
     A page view rebuilds a stale site; the page's Refresh button rebuilds at once.
+
+    :param settings: How to serve it; :class:`ServeSettings`' defaults when none is
+        given.
     """
-    settings = settings.with_checkout_registry()
+    settings = (settings or ServeSettings()).with_checkout_registry()
     build = local_build.SubprocessSiteBuild(
         (
             sys.executable,
@@ -180,12 +181,15 @@ def serve(*, settings: Annotated[ServeSettings, Parameter()] = ServeSettings()) 
 
 @plan_site_app.command
 def install_service(
-    *, settings: Annotated[ServeSettings, Parameter()] = ServeSettings()
+    *, settings: Annotated[ServeSettings | None, Parameter()] = None
 ) -> None:
     """
     Keep ``serve`` running as a systemd user service, from now and at every login.
+
+    :param settings: How the service serves; :class:`ServeSettings`' defaults when none
+        is given.
     """
-    settings = settings.with_checkout_registry()
+    settings = (settings or ServeSettings()).with_checkout_registry()
     service = SystemdUserService.for_current_user(settings.service_command())
     service.install()
     logger.info(

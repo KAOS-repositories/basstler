@@ -26,8 +26,10 @@ from basstler_testing.constants.site import SiteRepository, SiteSampleText
 from .test_hub import publish_notes
 from basstler.locations import ProjectLocation
 from basstler.plan_site.locations import SiteProjectLocation
+from basstler.text_file import TextFile
 
 PRIVATE_NOTES = Repository("owner", "private-notes")
+TEAM_NOTES = Repository("an-organization", "team-notes")
 
 # %% GitHub answering the repository listing
 
@@ -56,15 +58,18 @@ class PagedAnswers(GitHubWriter):
 @pytest.fixture
 def github() -> PagedAnswers:
     """
-    :return: A viewer whose repositories come in two pages.
+    :return: A viewer whose own repositories come in two pages, and who is a member of
+        one organization with one page of repositories.
     """
     return PagedAnswers(
         iter(
             [
-                json.loads(path.read_text(encoding="utf-8"))
+                json.loads(TextFile(path).read())
                 for path in (
                     DatasetLocation.REPOSITORIES_WITH_PLANS_FIRST_PAGE,
                     DatasetLocation.REPOSITORIES_WITH_PLANS_LAST_PAGE,
+                    DatasetLocation.VIEWER_ORGANIZATIONS,
+                    DatasetLocation.ORGANIZATION_REPOSITORIES,
                 )
             ]
         )
@@ -72,19 +77,43 @@ def github() -> PagedAnswers:
 
 
 def test_discovery_finds_every_repository_whose_notes_hold_plans(github: PagedAnswers):
+    """
+    Only the repositories whose notes branch holds a plans directory are found, the
+    viewer's own across pages and then each organization's.
+    """
     discovery = PlanRepositoryDiscovery(github, PersonalNotesSetting.BRANCH.default)
 
-    assert discovery.repositories() == [SiteRepository.NOTES.value, PRIVATE_NOTES]
+    assert discovery.repositories() == [
+        SiteRepository.NOTES.value,
+        PRIVATE_NOTES,
+        TEAM_NOTES,
+    ]
 
 
 def test_discovery_asks_for_the_next_page_by_its_cursor(github: PagedAnswers):
+    """
+    Each page after the first is asked for with the cursor the previous page ended at.
+    """
     PlanRepositoryDiscovery(github, PersonalNotesSetting.BRANCH.default).repositories()
 
-    first, second = [write.to_json()["variables"] for write in github.writes]
+    first, second, *_ = [write.to_json()["variables"] for write in github.writes]
     assert (first["cursor"], second["cursor"]) == (None, "second-page")
     assert first["plans"] == (
         f"{PersonalNotesSetting.BRANCH.default}:{ProjectLocation.PLANS.as_posix()}"
     )
+
+
+def test_discovery_lists_each_organizations_repositories_by_its_login(
+    github: PagedAnswers,
+):
+    """
+    Each organization the viewer is a member of is listed by its own login, so a
+    member's view of every other organization's forks is never listed.
+    """
+    PlanRepositoryDiscovery(github, PersonalNotesSetting.BRANCH.default).repositories()
+
+    organization_repositories = github.writes[-1].to_json()["variables"]
+    assert organization_repositories["organization"] == TEAM_NOTES.owner
 
 
 # %% the selection
@@ -120,6 +149,10 @@ def registry_remotes(tmp_path: Path) -> Path:
 def test_the_selection_is_the_discovered_repositories_and_the_hubs(
     github: PagedAnswers, registry_remotes: Path
 ):
+    """
+    The site shows every discovered repository and every one the registry's hub lists,
+    each once.
+    """
     selection = RepositorySelection(
         registry=SiteRepository.NOTES.value, remote_root=str(registry_remotes)
     )
@@ -129,18 +162,30 @@ def test_the_selection_is_the_discovered_repositories_and_the_hubs(
     assert hub.repositories == [
         str(SiteRepository.NOTES.value),
         str(PRIVATE_NOTES),
+        str(TEAM_NOTES),
         str(SiteRepository.MISSING.value),
     ]
     assert hub.site_url == SiteSampleText.SITE_URL.value
 
 
 def test_without_a_registry_the_selection_is_what_is_discovered(github: PagedAnswers):
+    """
+    With no registry, the site shows the discovered repositories alone.
+    """
     hub = RepositorySelection().hub(github, SiteSampleText.SITE_URL.value)
 
-    assert hub.repositories == [str(SiteRepository.NOTES.value), str(PRIVATE_NOTES)]
+    assert hub.repositories == [
+        str(SiteRepository.NOTES.value),
+        str(PRIVATE_NOTES),
+        str(TEAM_NOTES),
+    ]
 
 
 def test_naming_repositories_narrows_the_site_to_them_without_listing_any():
+    """
+    Named repositories are the whole site, and the viewer's repositories are never
+    listed.
+    """
     github = PagedAnswers(iter([]))
 
     hub = RepositorySelection(narrowed_to=(PRIVATE_NOTES,)).hub(

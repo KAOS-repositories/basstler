@@ -15,13 +15,16 @@ import pytest
 from basstler.plan_site.local_server import LocalSiteServer
 from basstler.plan_site.local_site import LocalSite
 
-from .test_local_site import NumberedBuild, SettableClock
+from .test_local_site import HeldRebuilds, NumberedBuild, SettableClock, run_at_once
 
 # %% the server
 
 
 @pytest.fixture
 def numbered_build() -> NumberedBuild:
+    """
+    A build that succeeds and numbers its pages.
+    """
     return NumberedBuild()
 
 
@@ -31,7 +34,13 @@ def server(numbered_build: NumberedBuild, tmp_path: Path) -> Iterator[LocalSiteS
     :return: A server on a free port, answering on a thread of its own.
     """
     server = LocalSiteServer(
-        LocalSite(numbered_build, tmp_path, clock=SettableClock()), port=0
+        LocalSite(
+            numbered_build,
+            tmp_path,
+            clock=SettableClock(),
+            start_rebuild=run_at_once,
+        ),
+        port=0,
     )
     thread = threading.Thread(target=server.serve_forever)
     thread.start()
@@ -59,12 +68,18 @@ def request(
 
 
 def test_the_server_listens_on_the_loopback_address_only(server: LocalSiteServer):
+    """
+    The server binds 127.0.0.1, so no other computer reaches it.
+    """
     assert server.server_address[0] == "127.0.0.1"
 
 
 def test_a_page_view_serves_the_built_page_with_a_refresh_button(
     server: LocalSiteServer,
 ):
+    """
+    A page is served from the build with the local site's Refresh button added.
+    """
     status, body, _ = request(server)
 
     assert status == HTTPStatus.OK
@@ -73,6 +88,9 @@ def test_a_page_view_serves_the_built_page_with_a_refresh_button(
 
 
 def test_refreshing_rebuilds_and_returns_to_the_page(server: LocalSiteServer):
+    """
+    Posting the Refresh form builds anew and redirects back to the page.
+    """
     request(server)
 
     status, _, headers = request(server, "POST", "/")
@@ -81,7 +99,28 @@ def test_refreshing_rebuilds_and_returns_to_the_page(server: LocalSiteServer):
     assert "build 2" in request(server)[1]
 
 
+def test_a_refresh_answers_at_once_and_the_page_says_it_is_rebuilding(
+    server: LocalSiteServer,
+):
+    """
+    Refresh returns before the rebuild finishes; until then the page serves the last
+    build and says a newer one is on its way.
+    """
+    request(server)
+    server.site.start_rebuild = HeldRebuilds()
+
+    status, _, _ = request(server, "POST", "/")
+    _, body, _ = request(server)
+
+    assert status == HTTPStatus.SEE_OTHER
+    assert "build 1" in body
+    assert "Rebuilding" in body
+
+
 def test_a_refresh_never_redirects_off_the_site(server: LocalSiteServer):
+    """
+    A path that would read as another host still redirects within the site.
+    """
     _, _, headers = request(server, "POST", "//elsewhere.example/")
 
     assert headers["Location"] == "/elsewhere.example/"
@@ -90,6 +129,9 @@ def test_a_refresh_never_redirects_off_the_site(server: LocalSiteServer):
 def test_a_failed_build_is_shown_on_the_page(
     server: LocalSiteServer, numbered_build: NumberedBuild
 ):
+    """
+    A failed rebuild keeps the last build and shows the failure, escaped.
+    """
     request(server)
     numbered_build.failure = "<GitHub> is unreachable"
 
@@ -103,6 +145,9 @@ def test_a_failed_build_is_shown_on_the_page(
 def test_with_no_build_yet_the_failure_is_served(
     server: LocalSiteServer, numbered_build: NumberedBuild
 ):
+    """
+    Before any build succeeds, the failure is served as unavailable.
+    """
     numbered_build.failure = "no credential"
 
     status, body, _ = request(server)
@@ -114,6 +159,9 @@ def test_with_no_build_yet_the_failure_is_served(
 def test_a_request_naming_another_host_is_refused(
     server: LocalSiteServer, numbered_build: NumberedBuild
 ):
+    """
+    A request whose ``Host`` is not this server is refused before it builds anything.
+    """
     status, _, _ = request(server, headers={"Host": "elsewhere.example"})
 
     assert (status, numbered_build.runs) == (HTTPStatus.MISDIRECTED_REQUEST, 0)
@@ -122,6 +170,9 @@ def test_a_request_naming_another_host_is_refused(
 def test_a_refresh_from_another_origin_is_refused(
     server: LocalSiteServer, numbered_build: NumberedBuild
 ):
+    """
+    A Refresh posted by another site's page is refused before it builds anything.
+    """
     status, _, _ = request(
         server, "POST", "/", headers={"Origin": "http://elsewhere.example"}
     )
@@ -132,6 +183,9 @@ def test_a_refresh_from_another_origin_is_refused(
 def test_a_missing_page_is_not_found_and_no_directory_is_listed(
     server: LocalSiteServer,
 ):
+    """
+    A path the build has no page for is not found, never a directory listing.
+    """
     request(server)
 
     assert request(server, path="/missing/")[0] == HTTPStatus.NOT_FOUND

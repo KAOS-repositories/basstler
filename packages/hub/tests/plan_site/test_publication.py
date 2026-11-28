@@ -2339,14 +2339,18 @@ def test_marking_files_viewed_is_reported_after_the_plan_site(published):
 def test_a_private_repository_gets_the_local_site_recommended(
     private_publishing: Publishing,
 ):
-    report = private_publishing.publication(
-        private_runs(private_publishing)
-    ).publish()
+    """
+    Publishing a private repository recommends serving the plan site locally.
+    """
+    report = private_publishing.publication(private_runs(private_publishing)).publish()
 
     assert report.recommendations == [LocalSiteRecommendation.text]
 
 
 def test_public_repositories_get_no_recommendation(private_publishing: Publishing):
+    """
+    Publishing only public repositories recommends nothing.
+    """
     runs = private_publishing.runs(
         DatasetLocation.WORKFLOW_RUNS_NONE, DatasetLocation.WORKFLOW_RUNS_NONE
     )
@@ -2355,8 +2359,9 @@ def test_public_repositories_get_no_recommendation(private_publishing: Publishin
 
 
 def test_the_report_prints_its_recommendations(private_publishing: Publishing):
-    report = private_publishing.publication(
-        private_runs(private_publishing)
-    ).publish()
+    """
+    The printed report names each recommendation.
+    """
+    report = private_publishing.publication(private_runs(private_publishing)).publish()
 
     assert f"Recommended: {LocalSiteRecommendation.text}" in report.render()

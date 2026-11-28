@@ -23,11 +23,12 @@ from basstler.github.pull_request_source import (
     PullRequestSource,
 )
 from basstler.github.repository import GitHubAddress
-from basstler.github.repository_option import RepositoryArgument, RepositoryOption
+from basstler.github.repository_option import RepositoryArguments, RepositoryOption
 from basstler.plan_site.__main__ import HubSite
 from basstler.plan_site.hub import SiteAddress
 from basstler.plan_site.local_repositories import RepositorySelection
 from basstler.plan_site.local_site import SiteBuild
+from basstler.plan_site.publication_scope import EveryRepository
 
 # %% building
 
@@ -51,6 +52,7 @@ def build_local_site(
         address=address,
         pull_request_source=pull_request_source,
         hub=hub,
+        publication_scope=EveryRepository(),
         remote_root=selection.remote_root,
     ).build(output)
 
@@ -102,7 +104,7 @@ def build(
     output: Path,
     site_url: str,
     registry: RepositoryOption = None,
-    repository: tuple[RepositoryArgument, ...] = (),
+    repository: RepositoryArguments = (),
 ) -> None:
     """
     Build the site as the viewer ``gh`` is logged in as.

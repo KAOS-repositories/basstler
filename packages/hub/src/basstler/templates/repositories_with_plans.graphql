@@ -3,8 +3,8 @@ query ($cursor: String, $plans: String!) {
     repositories(
       first: 100
       after: $cursor
-      affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
-      ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]
+      affiliations: [OWNER, COLLABORATOR]
+      ownerAffiliations: [OWNER, COLLABORATOR]
     ) {
       nodes {
         nameWithOwner

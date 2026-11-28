@@ -15,6 +15,7 @@ from basstler_testing.executable_stubs import (
     NEEDS_SCRIPT_AS_EXECUTABLE,
     ExecutableStubDirectory,
 )
+from basstler.text_file import TextFile
 
 
 @pytest.fixture
@@ -32,6 +33,9 @@ def systemctl_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 @pytest.fixture
 def service(tmp_path: Path) -> SystemdUserService:
+    """
+    A service whose command needs quoting, writing its unit under *tmp_path*.
+    """
     return SystemdUserService(
         command=("/an env/python", "-m", "module", "100%", "$HOME"),
         unit_directory=tmp_path / "units",
@@ -40,6 +44,9 @@ def service(tmp_path: Path) -> SystemdUserService:
 
 
 def test_the_unit_runs_the_command_with_every_word_quoted(service: SystemdUserService):
+    """
+    Each word of the command is quoted, and systemd's ``%`` and ``$`` are escaped.
+    """
     unit = service.render()
 
     assert 'ExecStart="/an env/python" "-m" "module" "100%%" "$$HOME"' in unit
@@ -50,10 +57,13 @@ def test_the_unit_runs_the_command_with_every_word_quoted(service: SystemdUserSe
 def test_installing_writes_the_unit_then_enables_and_restarts_it(
     service: SystemdUserService, systemctl_log: Path
 ):
+    """
+    Installing writes the unit, then reloads systemd and enables and restarts it.
+    """
     service.install()
 
-    assert service.unit_path.read_text(encoding="utf-8").strip() == service.render()
-    assert systemctl_log.read_text(encoding="utf-8").splitlines() == [
+    assert TextFile(service.unit_path).read().strip() == service.render()
+    assert TextFile(systemctl_log).read().splitlines() == [
         "--user daemon-reload",
         f"--user enable {service.unit_name}",
         f"--user restart {service.unit_name}",
@@ -66,6 +76,9 @@ def test_a_refusing_systemctl_stops_the_installation(
     systemctl_log: Path,
     monkeypatch: pytest.MonkeyPatch,
 ):
+    """
+    A ``systemctl`` that fails stops the installation with its error.
+    """
     monkeypatch.setenv("STUB_SYSTEMCTL_EXIT_CODE", "1")
 
     with pytest.raises(UserServiceInstallError):
@@ -75,6 +88,9 @@ def test_a_refusing_systemctl_stops_the_installation(
 def test_a_computer_without_systemd_is_told_so(
     service: SystemdUserService, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ):
+    """
+    Without ``systemctl`` on the path, the installation says systemd is missing.
+    """
     monkeypatch.setenv("PATH", str(tmp_path))
 
     with pytest.raises(UserServiceInstallError):

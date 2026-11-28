@@ -152,6 +152,18 @@ class DatasetLocation(PathEnumeration):
     GitHub's last page of the viewer's repositories: one with plans.
     """
 
+    VIEWER_ORGANIZATIONS = DIRECTORY / "local-site" / "viewer-organizations.json"
+    """
+    GitHub's one page of the organizations the viewer is a member of.
+    """
+
+    ORGANIZATION_REPOSITORIES = (
+        DIRECTORY / "local-site" / "organization-repositories.json"
+    )
+    """
+    GitHub's one page of an organization's repositories: one with plans, one without.
+    """
+
     BOOTSTRAP_PLAN = DIRECTORY / "bootstrap-plan.yaml"
     """
     The item-bootstrap fixture plan: two items, a folded note, blank lines between

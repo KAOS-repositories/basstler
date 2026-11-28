@@ -102,7 +102,22 @@ class SiteTemplate(PathEnumeration):
         ShippedPath.TEMPLATES / "repositories_with_plans.graphql"
     )
     """
-    The query listing the viewer's repositories and whether their notes hold plans.
+    The query listing the repositories the viewer owns or collaborates on, and whether
+    their notes hold plans.
+    """
+
+    VIEWER_ORGANIZATIONS = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "viewer_organizations.graphql"
+    )
+    """
+    The query listing the organizations the viewer is a member of.
+    """
+
+    ORGANIZATION_REPOSITORIES_WITH_PLANS = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "organization_repositories_with_plans.graphql"
+    )
+    """
+    The query listing an organization's repositories, and whether their notes hold plans.
     """
 
 

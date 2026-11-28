@@ -78,12 +78,22 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
     """
 
     server: LocalSiteServer
+    """
+    The server this request came to, holding the site it serves.
+    """
 
     def __init__(self, *arguments: object) -> None:
+        """
+        Serve files only from the current build, which :meth:`do_GET` names per request.
+        """
         super().__init__(*arguments, directory=None)
 
     @override
     def parse_request(self) -> bool:
+        """
+        Refuse, as :meth:`SimpleHTTPRequestHandler.parse_request` does not, a ``Host``
+        naming another server.
+        """
         if not super().parse_request():
             return False
         # A page of another site resolving its name to this computer must not read ours.
@@ -94,11 +104,17 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
 
     @override
     def end_headers(self) -> None:
+        """
+        Forbid caching, so a page is never older than the build.
+        """
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
     @override
     def do_GET(self) -> None:
+        """
+        Rebuild a stale site before serving a page, and add the local site's bar to it.
+        """
         path = urlsplit(self.path).path
         is_page = path.endswith(("/", f"/{SiteFile.PAGE}"))
         if is_page:
@@ -117,13 +133,14 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self) -> None:
         """
-        Build the site anew, then send the browser back to the page it posted from.
+        Start building the site anew, and send the browser back to the page it posted
+        from without waiting for the build.
         """
         origin = self.headers.get("Origin")
         if origin is not None and urlsplit(origin).netloc not in self.server.hosts:
             self.send_error(HTTPStatus.FORBIDDEN)
             return
-        self.server.site.refresh()
+        self.server.site.refresh_in_background()
         self.send_response(HTTPStatus.SEE_OTHER)
         # One leading slash only: two would send the browser to another host.
         self.send_header("Location", f"/{self.path.lstrip('/')}")
@@ -132,6 +149,10 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
 
     @override
     def list_directory(self, path: str) -> None:
+        """
+        Refuse to list a directory, unlike
+        :meth:`SimpleHTTPRequestHandler.list_directory`.
+        """
         self.send_error(HTTPStatus.NOT_FOUND)
 
     def send_page(self, status: HTTPStatus, page: str) -> None:
@@ -148,6 +169,7 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
                 else None
             ),
             failure=site.failure,
+            rebuilding=site.rebuilding,
         )
         content, closing, rest = page.rpartition(PageMarkup.BODY_END)
         body = f"{content}{bar}{closing}{rest}" if closing else f"{page}{bar}"

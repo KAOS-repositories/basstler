@@ -160,6 +160,22 @@ class LauncherLocation(PathEnumeration):
     """
 
 
+class LocalBuildLocation(PathEnumeration):
+    """
+    Where the locally served site keeps its builds across restarts.
+    """
+
+    BUILDS = Path("basstler") / "plan-site"
+    """
+    The directory, under the user's cache directory, holding one directory per port.
+    """
+
+    RECORDED_BUILD = Path("current-build.json")
+    """
+    The record of the build to serve, inside a port's directory.
+    """
+
+
 class SiteWorkflowLocation(ActionsWorkflowFile):
     """
     The workflows that build the plan site.

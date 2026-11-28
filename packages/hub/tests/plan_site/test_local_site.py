@@ -4,6 +4,7 @@ Tests for keeping the locally served site's build current.
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -310,3 +311,93 @@ def test_only_the_current_and_the_previous_build_are_kept(local_site: LocalSite)
         True,
         True,
     )
+
+
+# %% the build an earlier server left
+
+
+def test_a_new_server_serves_the_build_an_earlier_one_left(
+    local_site: LocalSite,
+    numbered_build: NumberedBuild,
+    clock: SettableClock,
+    tmp_path: Path,
+):
+    """
+    A server started after a restart serves the last build at once, with its time.
+    """
+    local_site.refresh()
+    built_at = clock.now
+    clock.now += timedelta(hours=8)
+    restarted = LocalSite(numbered_build, tmp_path, clock=clock)
+
+    restarted.resume()
+
+    assert (page_of(restarted), restarted.built_at) == ("build 1", built_at)
+
+
+def test_building_after_resuming_keeps_the_resumed_build_for_requests_reading_it(
+    local_site: LocalSite,
+    numbered_build: NumberedBuild,
+    clock: SettableClock,
+    tmp_path: Path,
+):
+    """
+    The first build of a resumed server goes into a directory of its own.
+    """
+    local_site.refresh()
+    restarted = LocalSite(numbered_build, tmp_path, clock=clock)
+    restarted.resume()
+    resumed = restarted.current
+
+    restarted.refresh()
+
+    assert (page_of(restarted), resumed.exists()) == ("build 2", True)
+
+
+def test_a_build_left_unfinished_is_removed_and_not_served(
+    numbered_build: NumberedBuild, tmp_path: Path
+):
+    """
+    A build an earlier server never finished is no site to serve.
+    """
+    unfinished = tmp_path / "build-7"
+    unfinished.mkdir()
+    site = LocalSite(numbered_build, tmp_path)
+
+    site.resume()
+
+    assert (site.current, unfinished.exists()) == (None, False)
+
+
+# %% starting
+
+
+def test_starting_builds_in_the_background(
+    held_site: LocalSite, held_rebuilds: HeldRebuilds
+):
+    """
+    A server builds as soon as it starts, without waiting for a view.
+    """
+    held_site.start()
+
+    assert (held_site.rebuilding, len(held_rebuilds.held)) == (True, 1)
+
+
+def test_a_first_view_during_the_starting_build_waits_for_it(
+    held_site: LocalSite, held_rebuilds: HeldRebuilds, numbered_build: NumberedBuild
+):
+    """
+    With nothing built yet, a view waits for the build starting began instead of
+    building a second time.
+    """
+    held_site.start()
+    view = threading.Thread(target=held_site.refresh_if_stale)
+    view.start()
+    view.join(timeout=0.2)
+    waited = view.is_alive()
+
+    held_rebuilds.run()
+    view.join(timeout=5)
+
+    assert (waited, view.is_alive(), numbered_build.runs) == (True, False, 1)
+    assert page_of(held_site) == "build 1"

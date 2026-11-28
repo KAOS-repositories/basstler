@@ -47,9 +47,11 @@ class DesktopLauncher:
         :param environment: The environment naming the user's directories.
         :return: The launcher in the user's own data directory.
         """
-        data = environment.get(UserDirectoryVariable.DATA_HOME)
-        base = Path(data) if data else Path.home() / ".local" / "share"
-        return cls(url, base / LauncherLocation.APPLICATIONS)
+        return cls(
+            url,
+            UserDirectoryVariable.DATA_HOME.directory(environment)
+            / LauncherLocation.APPLICATIONS,
+        )
 
     @property
     def entry_path(self) -> Path:

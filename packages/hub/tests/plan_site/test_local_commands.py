@@ -23,6 +23,7 @@ from basstler.plan_site.local_commands import (
     plan_site_app,
 )
 from basstler.plan_site.local_server import local_site_url
+from basstler.plan_site.locations import LocalBuildLocation
 from basstler.text_file import TextFile
 
 from basstler_testing.executable_stubs import NEEDS_SCRIPT_AS_EXECUTABLE
@@ -51,6 +52,35 @@ def test_a_directory_that_is_no_checkout_names_no_registry(tmp_path: Path):
     Outside a git checkout, no registry is read from notes.
     """
     assert ServeSettings().registry_of_checkout(tmp_path) is None
+
+
+# %% where builds are kept
+
+
+def test_builds_are_kept_in_the_user_cache_one_directory_per_port(tmp_path: Path):
+    """
+    Builds outlive the server, so a restart serves the last one at once.
+    """
+    settings = ServeSettings(port=9000)
+
+    directory = settings.builds_directory(
+        {UserDirectoryVariable.CACHE_HOME: str(tmp_path)}
+    )
+
+    assert directory == tmp_path / LocalBuildLocation.BUILDS / "port-9000"
+
+
+def test_without_a_cache_directory_set_builds_go_under_the_home_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """
+    With ``XDG_CACHE_HOME`` unset, the user's cache is ``~/.cache``.
+    """
+    monkeypatch.setenv("HOME", str(tmp_path))
+
+    directory = ServeSettings(port=9000).builds_directory({})
+
+    assert directory.parent == tmp_path / ".cache" / LocalBuildLocation.BUILDS
 
 
 # %% opening the site

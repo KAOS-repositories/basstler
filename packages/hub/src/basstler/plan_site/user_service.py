@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from basstler.plan_site.environment import UserDirectoryVariable
+from basstler.plan_site.environment import ProgramSearchVariable, UserDirectoryVariable
 from basstler.plan_site.exceptions import UserServiceInstallError
 from basstler.plan_site.locations import SiteTemplate, UserServiceLocation
 from basstler.render_common import TemplatePage
@@ -72,12 +72,11 @@ class SystemdUserService:
         :return: The unit in the user's own configuration directory, running with this
             process's ``PATH``.
         """
-        configuration = environment.get(UserDirectoryVariable.CONFIGURATION_HOME)
-        base = Path(configuration) if configuration else Path.home() / ".config"
         return cls(
             command,
-            base / UserServiceLocation.UNIT_DIRECTORY,
-            environment.get(UserDirectoryVariable.SEARCH_PATH, os.defpath),
+            UserDirectoryVariable.CONFIGURATION_HOME.directory(environment)
+            / UserServiceLocation.UNIT_DIRECTORY,
+            environment.get(ProgramSearchVariable.SEARCH_PATH, os.defpath),
         )
 
     @property
@@ -94,7 +93,7 @@ class SystemdUserService:
         return TemplatePage.render_named_template(
             SiteTemplate.USER_SERVICE.name,
             environment=self.quoted(
-                f"{UserDirectoryVariable.SEARCH_PATH}={self.search_path}"
+                f"{ProgramSearchVariable.SEARCH_PATH}={self.search_path}"
             ),
             command=" ".join(
                 self.quoted(word).replace("$", "$$") for word in self.command

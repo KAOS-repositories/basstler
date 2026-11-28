@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import os
 import sys
-import tempfile
 import webbrowser
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import timedelta
 from enum import StrEnum
@@ -24,11 +24,12 @@ from basstler.github.repository import Repository
 from basstler.github.repository_option import RepositoryArguments, RepositoryOption
 from basstler.plan_site import local_build
 from basstler.plan_site.desktop_launcher import LAUNCHER_NAME, DesktopLauncher
+from basstler.plan_site.environment import UserDirectoryVariable
 from basstler.plan_site.exceptions import LocalSitePortTaken
 from basstler.plan_site.hub import PlanHub
 from basstler.plan_site.local_server import LocalSiteServer, local_site_url
 from basstler.plan_site.local_site import LocalSite
-from basstler.plan_site.locations import SiteProjectLocation
+from basstler.plan_site.locations import LocalBuildLocation, SiteProjectLocation
 from basstler.plan_site.user_service import SystemdUserService
 from basstler.shell_configuration import PersonalNotesSetting
 from basstler.standard_streams import StandardStreamHandler
@@ -122,6 +123,17 @@ class ServeSettings:
             return None
         return Repository.parse(hub.registry)
 
+    def builds_directory(self, environment: Mapping[str, str] = os.environ) -> Path:
+        """
+        :param environment: The environment naming the user's cache directory.
+        :return: Where the server on :attr:`port` keeps its builds across restarts.
+        """
+        return (
+            UserDirectoryVariable.CACHE_HOME.directory(environment)
+            / LocalBuildLocation.BUILDS
+            / f"port-{self.port}"
+        )
+
     def selection_options(self) -> tuple[str, ...]:
         """
         :return: The options choosing the repositories, as the build takes them.
@@ -174,7 +186,8 @@ The ``plan-site`` command group.
 @plan_site_app.command(name=LocalSiteCommand.SERVE)
 def serve(*, settings: Annotated[ServeSettings | None, Parameter()] = None) -> None:
     """
-    Serve the plan site on 127.0.0.1 until stopped.
+    Serve the plan site on 127.0.0.1 until stopped, from the last build kept on disk
+    while a new one is built.
 
     A page view rebuilds a stale site; the page's Refresh button rebuilds at once.
 
@@ -192,15 +205,15 @@ def serve(*, settings: Annotated[ServeSettings | None, Parameter()] = None) -> N
             *settings.selection_options(),
         )
     )
-    with tempfile.TemporaryDirectory() as scratch:
-        site = LocalSite(
-            build,
-            Path(scratch),
-            stale_after=timedelta(minutes=settings.stale_after_minutes),
-        )
-        with LocalSiteServer(site, settings.port) as server:
-            logger.info(f"The plan site is served at {server.url}")
-            server.serve_forever()
+    site = LocalSite(
+        build,
+        settings.builds_directory(),
+        stale_after=timedelta(minutes=settings.stale_after_minutes),
+    )
+    with LocalSiteServer(site, settings.port) as server:
+        site.start()
+        logger.info(f"The plan site is served at {server.url}")
+        server.serve_forever()
 
 
 @plan_site_app.command(name=LocalSiteCommand.INSTALL_SERVICE)

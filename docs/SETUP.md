@@ -137,8 +137,10 @@ every repository you can read whose notes hold plans: your own, those you collab
 on, those of each organization you belong to, and the hub's. `--repository <owner>/<name>`,
 given once or more, shows only those.
 
-The first view waits for the first build, which takes a few minutes. After that a page
-is answered from the last build at once. A view past `--stale-after-minutes` (5 by
+It starts building as soon as it starts, and keeps the last build under
+`~/.cache/basstler/plan-site`, so after a restart a page is answered from that build at
+once while a new one is built. Only the very first build, which takes a few minutes, has
+to be waited for. After that a page is answered from the last build at once. A view past `--stale-after-minutes` (5 by
 default), or the page's Refresh button, starts a new build in the background; reload
 once it is done.
 

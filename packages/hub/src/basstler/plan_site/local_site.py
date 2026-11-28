@@ -4,6 +4,7 @@ The build of the locally served plan site, rebuilt when it is viewed and stale.
 
 from __future__ import annotations
 
+import json
 import threading
 from abc import ABC, abstractmethod
 from collections.abc import Callable
@@ -12,6 +13,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from basstler.directory_tree import DirectoryTree
+from basstler.json_model import ValidatedJSONModel
+from basstler.plan_site.locations import LocalBuildLocation
+from basstler.text_file import TextFile
 
 # %% building
 
@@ -27,6 +31,55 @@ class SiteBuild(ABC):
         :param output: The directory to write the site into, which does not exist.
         :return: ``None`` on success, otherwise why the build failed.
         """
+
+
+# %% the record of the current build
+
+
+class RecordedBuild(ValidatedJSONModel):
+    """
+    Which build a server last served, kept so the next server starts from it.
+    """
+
+    number: int
+    """
+    The build's number, which names its directory.
+    """
+
+    built_at: datetime
+    """
+    When it was built.
+    """
+
+    @staticmethod
+    def directory_name(number: int) -> str:
+        """
+        :return: The name of the directory build *number* is written into.
+        """
+        return f"build-{number}"
+
+    @classmethod
+    def read(cls, directory: Path) -> RecordedBuild | None:
+        """
+        :param directory: The directory holding the builds.
+        :return: The build recorded there, ``None`` when none is or its directory is
+            gone.
+        """
+        record = directory / LocalBuildLocation.RECORDED_BUILD
+        if not record.is_file():
+            return None
+        recorded = cls.from_json(json.loads(TextFile(record).read()))
+        if not (directory / cls.directory_name(recorded.number)).is_dir():
+            return None
+        return recorded
+
+    def write(self, directory: Path) -> None:
+        """
+        Record this build in *directory*, replacing the earlier record.
+        """
+        TextFile(directory / LocalBuildLocation.RECORDED_BUILD).write(
+            json.dumps(self.to_json())
+        )
 
 
 # %% the current build
@@ -52,7 +105,7 @@ class LocalSite:
 
     directory: Path
     """
-    Where each build gets a directory of its own.
+    Where each build gets a directory of its own, kept across restarts.
     """
 
     stale_after: timedelta = timedelta(minutes=5)
@@ -111,11 +164,46 @@ class LocalSite:
     Held while building, so only one build runs at a time.
     """
 
+    idle: threading.Event = field(default_factory=threading.Event, init=False)
+    """
+    Set whenever no rebuild started by :meth:`refresh_in_background` is running.
+    """
+
+    def __post_init__(self) -> None:
+        self.idle.set()
+
+    def start(self) -> None:
+        """
+        :meth:`resume` the build an earlier server left, then build anew in the
+        background.
+        """
+        self.resume()
+        self.refresh_in_background()
+
+    def resume(self) -> None:
+        """
+        Serve the build an earlier server recorded in :attr:`directory`, and remove
+        every other directory it left.
+        """
+        self.directory.mkdir(parents=True, exist_ok=True)
+        recorded = RecordedBuild.read(self.directory)
+        if recorded is not None:
+            self.current = self.directory / RecordedBuild.directory_name(
+                recorded.number
+            )
+            self.built_at = self.attempted_at = recorded.built_at
+            self.attempts = recorded.number
+        self.remove_builds_except(self.current)
+
     def refresh_if_stale(self) -> None:
         """
         Build at once when nothing was ever built; otherwise
         :meth:`refresh_in_background` when the last attempt is past :attr:`stale_after`.
         """
+        if self.attempted_at is None and not self.idle.is_set():
+            # Nothing to serve yet: wait for the build already running.
+            self.idle.wait()
+            return
         if self.attempted_at is None:
             with self.build_lock:
                 # A view that waited on another view's first build serves that one.
@@ -133,6 +221,7 @@ class LocalSite:
             if self.rebuilding:
                 return
             self.rebuilding = True
+            self.idle.clear()
         self.start_rebuild(self.rebuild)
 
     def rebuild(self) -> None:
@@ -143,6 +232,7 @@ class LocalSite:
         self.refresh()
         with self.state_lock:
             self.rebuilding = False
+            self.idle.set()
 
     def refresh(self) -> None:
         """
@@ -159,14 +249,21 @@ class LocalSite:
         """
         self.attempted_at = self.clock()
         self.attempts += 1
-        output = self.directory / f"build-{self.attempts}"
+        output = self.directory / RecordedBuild.directory_name(self.attempts)
         self.failure = self.site_build.build(output)
         if self.failure is not None:
             DirectoryTree(output).remove()
             return
         previous, self.current = self.current, output
         self.built_at = self.attempted_at
+        RecordedBuild(self.attempts, self.built_at).write(self.directory)
         # The previous build stays for requests still reading it.
-        for older in self.directory.iterdir():
-            if older not in (previous, self.current):
-                DirectoryTree(older).remove()
+        self.remove_builds_except(previous, self.current)
+
+    def remove_builds_except(self, *kept: Path | None) -> None:
+        """
+        Remove every build directory in :attr:`directory` but those *kept*.
+        """
+        for build in self.directory.iterdir():
+            if build.is_dir() and build not in kept:
+                DirectoryTree(build).remove()

@@ -141,7 +141,9 @@ items:
   - parameter-receivers
   status: in progress
   recommended_model: opus
-  notes: 'Draft #309 at 7641fad9: per-reviewer-viewed-marking (#262) ported onto the stack.'
+  notes: 'Draft #309 at 7641fad9: per-reviewer-viewed-marking (#262) ported onto the stack. The command
+    stays public for one reviewer''s own computer; the scheduled team caller is superseded by BasstlerHub''s
+    basstlerhub-review/team-viewed-state once that lands.'
 - id: reexported-imports
   title: Prove an import respelled to the module a re-export reads from
   track: stack

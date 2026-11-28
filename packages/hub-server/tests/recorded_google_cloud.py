@@ -15,7 +15,7 @@ from basstler.hub_server.cloud_run import (
 # %% recording commands
 
 
-@dataclass(frozen=True)
+@dataclass
 class RecordingGoogleCloud(GoogleCloudCommandLine):
     """
     Answers every command with success, except a lookup of something listed as absent.

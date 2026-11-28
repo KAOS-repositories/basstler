@@ -283,7 +283,7 @@ class CommandResult:
     """
 
 
-@dataclass(frozen=True)
+@dataclass
 class GoogleCloudCommandLine(ABC):
     """
     The ``gcloud`` command line a deployment runs its commands through.
@@ -337,7 +337,7 @@ class GoogleCloudCommandLine(ABC):
         return (*arguments, GoogleCloudFlag.ACCOUNT.given(self.google_account))
 
 
-@dataclass(frozen=True)
+@dataclass
 class InstalledGoogleCloud(GoogleCloudCommandLine):
     """
     The ``gcloud`` installed on this machine.

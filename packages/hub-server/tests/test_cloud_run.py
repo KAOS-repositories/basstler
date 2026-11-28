@@ -366,7 +366,7 @@ def test_a_given_service_account_is_used_as_it_is(
 # %% failures
 
 
-@dataclass(frozen=True)
+@dataclass
 class FailingDeployment(RecordingGoogleCloud):
     """
     A command line on which deploying the service is refused.

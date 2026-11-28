@@ -24,6 +24,7 @@ from basstler.github.repository import Repository
 from basstler.github.repository_option import RepositoryArguments, RepositoryOption
 from basstler.plan_site import local_build
 from basstler.plan_site.desktop_launcher import LAUNCHER_NAME, DesktopLauncher
+from basstler.plan_site.exceptions import LocalSitePortTaken
 from basstler.plan_site.hub import PlanHub
 from basstler.plan_site.local_server import LocalSiteServer, local_site_url
 from basstler.plan_site.local_site import LocalSite
@@ -212,9 +213,14 @@ def install_service(
 
     :param settings: How the service serves; :class:`ServeSettings`' defaults when none
         is given.
+    :raises LocalSitePortTaken: If a server other than the installed service listens on
+        its port.
     """
     settings = (settings or ServeSettings()).with_checkout_registry()
     service = SystemdUserService.for_current_user(settings.service_command())
+    # The running service holds its own port, and installing anew restarts it.
+    if LocalSiteServer.port_is_taken(settings.port) and not service.is_active():
+        raise LocalSitePortTaken(settings.port)
     service.install()
     url = local_site_url(settings.port)
     DesktopLauncher.for_current_user(url).install()

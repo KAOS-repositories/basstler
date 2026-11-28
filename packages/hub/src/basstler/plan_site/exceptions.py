@@ -305,3 +305,24 @@ class UserServiceInstallError(DataclassException):
             "The service needs systemd; without it, run `basstler plan-site serve` "
             "yourself."
         )
+
+
+@dataclass
+class LocalSitePortTaken(DataclassException):
+    """
+    Raised when the port the local plan site is to be served on is already taken.
+    """
+
+    port: int
+    """
+    The port another server listens on.
+    """
+
+    def error_message(self) -> str:
+        return f"another server already listens on 127.0.0.1:{self.port}"
+
+    def suggest_correction(self) -> str:
+        return (
+            f"Stop that server, or choose a free port with --port; `ss -ltnp | grep "
+            f":{self.port}` names it."
+        )

@@ -4,6 +4,7 @@ Tests for the ``basstler plan-site`` commands' settings.
 
 from __future__ import annotations
 
+import socket
 import sys
 import webbrowser
 from pathlib import Path
@@ -14,6 +15,7 @@ from basstler.github.repository import Repository
 from basstler.plan_site import local_commands
 from basstler.plan_site.desktop_launcher import DesktopLauncher
 from basstler.plan_site.environment import UserDirectoryVariable
+from basstler.plan_site.exceptions import LocalSitePortTaken
 from basstler.plan_site.local_commands import (
     ServeSettings,
     install_service,
@@ -86,3 +88,49 @@ def test_opening_the_site_opens_its_address_in_the_browser(
     open_site(port=9000)
 
     assert opened == [local_site_url(9000)]
+
+
+@NEEDS_SCRIPT_AS_EXECUTABLE
+def test_installing_on_a_port_another_server_holds_is_refused(
+    systemctl_log: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """
+    A service that could never bind its port is not installed as if it had started.
+    """
+    monkeypatch.setenv(
+        UserDirectoryVariable.CONFIGURATION_HOME, str(tmp_path / "config")
+    )
+    monkeypatch.setenv("STUB_SYSTEMCTL_EXIT_CODE", "3")
+    monkeypatch.chdir(tmp_path)
+    with socket.socket() as holder:
+        holder.bind(("127.0.0.1", 0))
+        holder.listen()
+        port = holder.getsockname()[1]
+
+        with pytest.raises(LocalSitePortTaken):
+            install_service(settings=ServeSettings(port=port))
+
+    assert not (tmp_path / "config").exists()
+
+
+@NEEDS_SCRIPT_AS_EXECUTABLE
+def test_reinstalling_while_the_service_itself_holds_the_port_restarts_it(
+    systemctl_log: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """
+    The port the running service holds is no reason to refuse installing it anew.
+    """
+    monkeypatch.setenv(
+        UserDirectoryVariable.CONFIGURATION_HOME, str(tmp_path / "config")
+    )
+    monkeypatch.setenv(UserDirectoryVariable.DATA_HOME, str(tmp_path / "data"))
+    monkeypatch.chdir(tmp_path)
+    with socket.socket() as holder:
+        holder.bind(("127.0.0.1", 0))
+        holder.listen()
+
+        install_service(settings=ServeSettings(port=holder.getsockname()[1]))
+
+    assert TextFile(systemctl_log).read().splitlines()[-1] == (
+        "--user restart basstler-plan-site.service"
+    )

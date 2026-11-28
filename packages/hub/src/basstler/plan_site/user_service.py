@@ -33,6 +33,7 @@ class SystemctlWord(StrEnum):
     DAEMON_RELOAD = "daemon-reload"
     ENABLE = "enable"
     RESTART = "restart"
+    IS_ACTIVE = "is-active"
 
 
 @dataclass(frozen=True)
@@ -108,6 +109,20 @@ class SystemdUserService:
         """
         escaped = word.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%")
         return f'"{escaped}"'
+
+    def is_active(self) -> bool:
+        """
+        :return: Whether systemd runs the unit now; ``False`` without systemd.
+        """
+        systemctl = shutil.which(SYSTEMCTL)
+        if systemctl is None:
+            return False
+        completed = subprocess.run(
+            [systemctl, SystemctlWord.USER, SystemctlWord.IS_ACTIVE, self.unit_name],
+            capture_output=True,
+            encoding="utf-8",
+        )
+        return completed.returncode == 0
 
     def install(self) -> None:
         """

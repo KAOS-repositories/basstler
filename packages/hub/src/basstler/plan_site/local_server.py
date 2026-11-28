@@ -4,6 +4,7 @@ Serving the locally built plan site on the loopback address.
 
 from __future__ import annotations
 
+import socket
 from http import HTTPStatus
 from enum import StrEnum
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -54,6 +55,14 @@ class LocalSiteServer(ThreadingHTTPServer):
         """
         super().__init__((LOOPBACK_ADDRESS, port), LocalSiteRequestHandler)
         self.site = site
+
+    @staticmethod
+    def port_is_taken(port: int) -> bool:
+        """
+        :return: Whether a server already listens on *port* of the loopback address.
+        """
+        with socket.socket() as probe:
+            return probe.connect_ex((LOOPBACK_ADDRESS, port)) == 0
 
     @property
     def url(self) -> str:

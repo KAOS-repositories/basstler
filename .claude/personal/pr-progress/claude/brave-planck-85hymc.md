@@ -5,9 +5,11 @@
 ## Done
 - basstler-hub-server: configuration (env var or `_FILE`), Starlette `/health` + signed `/webhooks`, `serve`
 - Dockerfile, publish.yml `publish-image` job, `deploy-cloud-run`, README
-- Restacked onto main 34f58d51; the merge probe reads clean at 1ca2e719
-- HubInstanceVariable, ContainerHostVariable and FILE_VARIABLE_SUFFIX moved into basstler.hub_server.environment with their tests (1ca2e719), as main's d052eb9e requires
-- CI passed at 1ca2e719 (pytest 3.12 and 3.13, ruff, Actions usage, Windows setup), read 2026-11-28
+- Restacked onto main 34f58d51; the merge probe read clean at 1ca2e719
+- Plan service variables in basstler.hub_server.environment, as main's d052eb9e requires (1ca2e719)
+- e1eb14ae: required `--account`, added to every gcloud command; gcloud command line classes are frozen dataclasses; docstrings use :param for every parameter and :raises
+- CI at e1eb14ae: not checked yet
 
 ## Next
+- Read CI at e1eb14ae
 - The owner's review of #295

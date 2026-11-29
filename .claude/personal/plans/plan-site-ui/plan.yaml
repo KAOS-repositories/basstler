@@ -150,4 +150,19 @@ items:
     and the GitHub mobile app opens it. It reuses the site''s plan reading; a body
     past GitHub''s size limit links the rest. Setup offers it for a private repository, in
     any session.'
+
+- id: live-card-checks
+  title: Item cards show their pull request's CI, merge status and open review threads as they are now
+  track: display
+  depends_on:
+  - local-site-open
+  status: not started
+  recommended_model: opus
+  session: https://claude.ai/code/session_018wfiv8Q3LnSawpSqXsYsWJ
+  notes: 'The build reads CI and GitHub''s mergeable state, but rebuilds only on a plan save or a pull request
+    state change, so a finished CI run or a new push leaves the CI chip and promotion blockers stale; nothing
+    shows open review threads. Rebuild also on pushes and finished check suites; pages re-read the head''s
+    checks and the mergeable state when shown, within GitHub''s unauthenticated rate limit; the build counts
+    open threads, since a page cannot call GraphQL. The local server allows these reads too. The base stays
+    base-chip''s.'
 landed_item_count: 2

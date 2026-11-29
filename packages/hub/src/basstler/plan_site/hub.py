@@ -110,6 +110,11 @@ class SiteAddress:
     The address the whole site is served from, with or without a trailing slash.
     """
 
+    api_root: str = GitHubAddress.API
+    """
+    Where the site's pages read pull requests' live states from GitHub's REST API.
+    """
+
     @property
     def hub_url(self) -> str:
         """

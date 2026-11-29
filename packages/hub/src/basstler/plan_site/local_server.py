@@ -4,16 +4,25 @@ Serving the locally built plan site on the loopback address.
 
 from __future__ import annotations
 
+import json
 import socket
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import override
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from basstler.class_property import classproperty
+from basstler.github.client import (
+    GitHubAttemptReader,
+    GitHubRestClient,
+    PageParameter,
+)
+from basstler.github.exceptions import GitHubRequestFailed
+from basstler.github.repository import Repository
+from basstler.github.repository_access import ListingParameter
 from basstler.plan_site.__main__ import SiteFile
 from basstler.plan_site.local_site import LocalSite
 from basstler.plan_site.locations import SiteTemplate
@@ -51,6 +60,11 @@ class LocalSiteServer(ThreadingHTTPServer):
     on.
     """
 
+    github: GitHubAttemptReader = field(default_factory=GitHubRestClient)
+    """
+    What reads pull requests for the pages, as the viewer ``gh`` is logged in as.
+    """
+
     def __post_init__(self) -> None:
         super().__init__((self.loopback_address, self.port), LocalSiteRequestHandler)
 
@@ -60,6 +74,21 @@ class LocalSiteServer(ThreadingHTTPServer):
         The only address the site is served on, so no other computer reaches it.
         """
         return "127.0.0.1"
+
+    @classproperty
+    def github_api_path(cls) -> str:
+        """
+        The path under which the server answers the pages' reads of GitHub's API.
+        """
+        return "github-api"
+
+    @classmethod
+    def api_root_under(cls, site_url: str) -> str:
+        """
+        :param site_url: The address the site is served from.
+        :return: Where its pages read GitHub's API, through this server.
+        """
+        return f"{site_url.rstrip('/')}/{cls.github_api_path}"
 
     @classmethod
     def url_on_port(cls, port: int) -> str:
@@ -93,6 +122,56 @@ class LocalSiteServer(ThreadingHTTPServer):
             f"{host}:{self.server_port}"
             for host in (self.loopback_address, "localhost")
         )
+
+
+# %% reading GitHub for a page
+
+
+@dataclass(frozen=True)
+class PagePullRequestRead:
+    """
+    A page's read of a pull request or a repository's pull requests: the only reads of
+    GitHub the server makes for a page, so no page reads anything else with the login.
+    """
+
+    path: str
+    """
+    The REST path read, relative to GitHub's API.
+    """
+
+    @classproperty
+    def listing_parameters(cls) -> frozenset[str]:
+        """
+        The query parameters a listing is read with; any other is dropped.
+        """
+        return frozenset(
+            (ListingParameter.STATE, ListingParameter.PAGE_SIZE, PageParameter.PAGE)
+        )
+
+    @classmethod
+    def from_request(cls, request_path: str) -> PagePullRequestRead | None:
+        """
+        :param request_path: The path a page asked the server for, under
+            :attr:`LocalSiteServer.github_api_path`.
+        :return: The read it asks for, ``None`` when it is no pull request read.
+        """
+        address = urlsplit(request_path)
+        path = address.path.removeprefix(f"/{LocalSiteServer.github_api_path}/")
+        words = path.split("/")
+        if len(words) < 3 or not Repository.is_full_name(f"{words[1]}/{words[2]}"):
+            return None
+        repository = Repository.parse(f"{words[1]}/{words[2]}")
+        if path == repository.pull_requests_path:
+            kept = [
+                (key, value)
+                for key, value in parse_qsl(address.query)
+                if key in cls.listing_parameters
+            ]
+            return cls(f"{path}?{urlencode(kept)}")
+        number = words[-1]
+        if number.isdigit() and path == repository.pull_request_path(int(number)):
+            return cls(path)
+        return None
 
 
 # %% answering a request
@@ -152,6 +231,9 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
         it.
         """
         path = urlsplit(self.path).path
+        if path.startswith(f"/{LocalSiteServer.github_api_path}/"):
+            self.send_github_read(PagePullRequestRead.from_request(self.path))
+            return
         is_page = path.endswith(("/", f"/{SiteFile.PAGE}"))
         if is_page:
             self.server.site.refresh_if_stale()
@@ -201,6 +283,29 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
         :meth:`SimpleHTTPRequestHandler.list_directory`.
         """
         self.send_error(HTTPStatus.NOT_FOUND)
+
+    def send_github_read(self, read: PagePullRequestRead | None) -> None:
+        """
+        Answer a page's read of GitHub with what GitHub answers the server.
+
+        :param read: The read, ``None`` when the page asked for anything else.
+        """
+        if read is None:
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return
+        response = self.server.github.attempt_get(read.path)
+        if isinstance(response.failure, GitHubRequestFailed):
+            self.send_error(response.failure.status)
+            return
+        if response.failure is not None:
+            self.send_error(HTTPStatus.BAD_GATEWAY)
+            return
+        encoded = json.dumps(response.body).encode()
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(encoded)))
+        self.end_headers()
+        self.wfile.write(encoded)
 
     def send_page(self, status: HTTPStatus, page: str) -> None:
         """

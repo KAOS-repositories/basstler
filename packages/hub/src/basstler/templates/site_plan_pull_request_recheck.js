@@ -152,7 +152,7 @@ function planPageRecheckPullRequests() {
   var refused = false;
   var rechecks = addresses.map(function (address) {
     var chips = chipsByAddress[address];
-    return fetch(address)
+    return fetch(siteApiAddress(address))
       .then(function (response) {
         // GitHub answers a private repository's pull request with 404 without a token,
         // so no refusal changes what the build showed.

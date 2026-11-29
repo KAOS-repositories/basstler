@@ -5,13 +5,26 @@ Tests for serving the local plan site on the loopback address.
 from __future__ import annotations
 
 import http.client
+import json
 import threading
 from collections.abc import Iterator
+from dataclasses import dataclass, field
 from http import HTTPStatus
 from pathlib import Path
+from urllib.parse import urlencode
 
 import pytest
 
+from basstler.environment import GitHubCredentialVariable
+from basstler.github.client import (
+    GitHubAttemptReader,
+    GitHubResponse,
+    HttpMethod,
+    PageParameter,
+)
+from basstler.github.exceptions import GitHubRequestFailed
+from basstler.github.repository import PullRequestReference, Repository
+from basstler.github.repository_access import ListingParameter, PullRequestListState
 from basstler.plan_site.local_server import LocalSiteServer
 from basstler.plan_site.local_site import LocalSite
 from basstler.text_file import TextFile
@@ -209,3 +222,138 @@ def test_a_head_request_reads_the_build_never_the_working_directory(
     statuses = (request(server, "HEAD", "/secret.txt")[0], request(server, "HEAD")[0])
 
     assert statuses == (HTTPStatus.NOT_FOUND, HTTPStatus.OK)
+
+
+# %% reading GitHub for the pages
+
+
+@dataclass
+class RecordedGitHub(GitHubAttemptReader):
+    """
+    Answers every read with :attr:`answer`, keeping each path read.
+    """
+
+    answer: GitHubResponse = field(
+        default_factory=lambda: GitHubResponse({"number": 7, "state": "open"})
+    )
+    """
+    What every read is answered with.
+    """
+
+    paths: list[str] = field(default_factory=list)
+    """
+    Every path read, first first.
+    """
+
+    def attempt_get(self, path: str) -> GitHubResponse:
+        self.paths.append(path)
+        return self.answer
+
+
+@pytest.fixture
+def github() -> RecordedGitHub:
+    """
+    GitHub, answering every read with one open pull request.
+    """
+    return RecordedGitHub()
+
+
+@pytest.fixture
+def reading_server(
+    numbered_build: NumberedBuild, github: RecordedGitHub, tmp_path: Path
+) -> Iterator[LocalSiteServer]:
+    """
+    :return: A server reading GitHub through :func:`github`, on a free port.
+    """
+    server = LocalSiteServer(
+        LocalSite(
+            numbered_build, tmp_path, clock=SettableClock(), start_rebuild=run_at_once
+        ),
+        port=0,
+        github=github,
+    )
+    thread = threading.Thread(target=server.serve_forever)
+    thread.start()
+    yield server
+    server.shutdown()
+    thread.join()
+    server.server_close()
+
+
+def test_a_pull_request_is_read_from_github_for_the_page(
+    reading_server: LocalSiteServer, github: RecordedGitHub
+):
+    """
+    A page's read of one pull request is answered with what GitHub answers the server,
+    so a private repository's state is as current as a public one's.
+    """
+    pull_request = PullRequestReference(Repository("owner", "private"), 7)
+    path = f"/{LocalSiteServer.github_api_path}/{pull_request.repository.pull_request_path(7)}"
+
+    status, body, _ = request(reading_server, path=path)
+
+    assert (status, json.loads(body)) == (HTTPStatus.OK, github.answer.body)
+    assert github.paths == [pull_request.repository.pull_request_path(7)]
+
+
+def test_a_listing_is_read_with_only_the_listing_parameters(
+    reading_server: LocalSiteServer, github: RecordedGitHub
+):
+    """
+    A page's read of a repository's pull requests passes on only which state, how many
+    and which page; any other parameter is dropped.
+    """
+    repository = Repository("owner", "private")
+    query = urlencode(
+        {
+            ListingParameter.STATE: PullRequestListState.ALL.query,
+            ListingParameter.PAGE_SIZE: 100,
+            PageParameter.PAGE: 2,
+        }
+    )
+    path = (
+        f"/{LocalSiteServer.github_api_path}/{repository.pull_requests_path}"
+        f"?{query}&access_token=stolen"
+    )
+
+    request(reading_server, path=path)
+
+    assert github.paths == [f"{repository.pull_requests_path}?{query}"]
+
+
+def test_a_read_of_anything_but_pull_requests_is_refused(
+    reading_server: LocalSiteServer, github: RecordedGitHub
+):
+    """
+    The server reads GitHub only for pull requests, so no page can read the user's
+    other data with their login.
+    """
+    status, _, _ = request(
+        reading_server, path=f"/{LocalSiteServer.github_api_path}/user"
+    )
+
+    assert (status, github.paths) == (HTTPStatus.NOT_FOUND, [])
+
+
+def test_a_read_github_refuses_is_refused_the_same_way(
+    reading_server: LocalSiteServer, github: RecordedGitHub
+):
+    """
+    A pull request GitHub will not show is answered with GitHub's own status.
+    """
+    github.answer = GitHubResponse(
+        None,
+        failure=GitHubRequestFailed.for_status(
+            HTTPStatus.NOT_FOUND,
+            "Not Found",
+            HttpMethod.GET,
+            "repos/owner/private/pulls/7",
+            GitHubCredentialVariable.GH_TOKEN,
+        ),
+    )
+    path = (
+        f"/{LocalSiteServer.github_api_path}/"
+        f"{Repository('owner', 'private').pull_request_path(7)}"
+    )
+
+    assert request(reading_server, path=path)[0] == HTTPStatus.NOT_FOUND

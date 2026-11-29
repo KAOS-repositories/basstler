@@ -28,6 +28,7 @@ from basstler.github.repository_option import RepositoryArguments, RepositoryOpt
 from basstler.plan_site.__main__ import HubSite
 from basstler.plan_site.hub import SiteAddress
 from basstler.plan_site.local_repositories import RepositorySelection
+from basstler.plan_site.local_server import LocalSiteServer
 from basstler.plan_site.local_site import SiteBuild
 from basstler.plan_site.publication_scope import EveryRepository
 
@@ -120,13 +121,14 @@ def build(
     Build the site as the viewer ``gh`` is logged in as.
 
     :param output: The directory to write the site into.
-    :param site_url: The address the site is served from.
+    :param site_url: The address the site is served from, by the server its pages read
+        GitHub through.
     :param registry: The repository whose notes hold the hub file.
     :param repository: The only repositories to publish, every one when none is named.
     """
     build_local_site(
         RepositorySelection(registry=registry, narrowed_to=repository),
-        SiteAddress(site_url),
+        SiteAddress(site_url, LocalSiteServer.api_root_under(site_url)),
         GitHubPullRequestSource.from_environment(reads_mergeable_states=True),
         output,
     )

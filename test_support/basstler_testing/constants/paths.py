@@ -961,6 +961,28 @@ class RuleSectionsFile(PathEnumeration):
     """
 
 
+class GitHubCommandLinePostSnippet(PathEnumeration):
+    """
+    Source files the check for posts through GitHub's command line reads.
+    """
+
+    DIRECTORY = DatasetLocation.DIRECTORY / "github-command-line-post"
+    """
+    The directory holding them.
+    """
+
+    POSTING_COMMANDS = DIRECTORY / "posting-commands.py"
+    """
+    Command lines commenting, opening an issue and reviewing, marked as violations.
+    """
+
+    READING_COMMANDS = DIRECTORY / "reading-commands.py"
+    """
+    Command lines that read issues and pull requests, and the words of a subcommand out
+    of order.
+    """
+
+
 class BashByNameSnippet(PathEnumeration):
     """
     Source files the check for bash started by its name reads.

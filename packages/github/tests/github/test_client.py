@@ -33,6 +33,7 @@ from basstler.github.label import LabelReplacement
 from basstler.github.repository import Repository
 
 from basstler_testing.executable_stubs import NEEDS_SCRIPT_AS_EXECUTABLE
+from basstler_testing.github.posts import SummaryAndDetailsPost
 from basstler_testing.constants.environment import SearchPathVariable
 from .api_stand_in import (
     CannedResponse,
@@ -46,7 +47,7 @@ REPOSITORY = Repository("example-owner", "example-repo")
 LISTING = RequestLine.get(f"/{REPOSITORY.api_path}/pulls?state=open&per_page=2")
 USER = RequestLine.get("/user")
 MISSING_PULL_REQUEST_PATH = f"/{REPOSITORY.pull_request_path(404)}"
-COMMENT = IssueComment(REPOSITORY, 1, "a comment")
+COMMENT = IssueComment(REPOSITORY, 1, SummaryAndDetailsPost(summary="a comment"))
 COMMENTS = RequestLine(COMMENT.method, f"/{COMMENT.path}")
 MOVED = CannedResponse(
     {

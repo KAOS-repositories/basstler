@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Annotated
 
 from basstler.git.branch import Branch
 from basstler.git.commands import GitCommandRunner
@@ -15,6 +16,7 @@ from basstler.git.remote import Remote
 from basstler.git.remote_branch import RemoteBranch
 from basstler.github.client import GitHubClient
 from basstler.github.issue import Issue
+from basstler.github.post import GitHubPost, PostSection
 from basstler.github.pull_request import NewPullRequest
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.github.repository_access import PullRequestListState
@@ -245,30 +247,43 @@ class HandoverImport:
         return continued
 
 
-@dataclass(frozen=True)
-class TakenOverComment(TemplatePage):
+class TakenOverPost(GitHubPost):
     """
     The comment a handover pull request is closed with once it is taken over.
     """
 
-    continued: ContinuedHandover
+    taken_over: Annotated[str, PostSection("Taken over")]
     """
-    The handover as taken over.
+    The notes branch the handover was saved onto.
     """
 
-    notes_branch: str
+    continued_items: Annotated[str | None, PostSection("Continued items")] = None
     """
-    The notes branch it was saved onto.
+    The pull requests the underway items continue in, as a table; ``None`` when no item
+    was underway.
     """
 
     @classproperty
-    def template(cls) -> str:
-        return PlanHandoverLocation.TAKEN_OVER_TEMPLATE.name
+    def kind(cls) -> str:
+        return "plan-handover-taken-over"
 
-    def render(self) -> str:
+    @classmethod
+    def from_handover(
+        cls, continued: ContinuedHandover, notes_branch: str
+    ) -> TakenOverPost:
         """
-        :return: The comment, in Markdown.
+        :param continued: The handover as taken over.
+        :param notes_branch: The notes branch it was saved onto.
+        :return: The comment telling what the import did.
         """
-        return self.render_template(
-            continued=self.continued, notes_branch=self.notes_branch
+        taken_over = (
+            f"Taken over onto `{notes_branch}` with `basstler plan-handover import`."
+        )
+        if not continued.continuations:
+            return cls(taken_over=taken_over)
+        return cls(
+            taken_over=taken_over,
+            continued_items=TemplatePage.render_named_template(
+                PlanHandoverLocation.TAKEN_OVER_TEMPLATE.name, continued=continued
+            ).strip(),
         )

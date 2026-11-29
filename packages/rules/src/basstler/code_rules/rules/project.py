@@ -14,6 +14,7 @@ from basstler.code_rules.bash_by_name import BashByNameChecker
 from basstler.code_rules.checker import CodeRuleChecker
 from basstler.code_rules.commands import CodeRulesCommand
 from basstler.code_rules.fixes import CodeFix, FixableChecker
+from basstler.code_rules.github_command_line_post import GitHubCommandLinePostChecker
 from basstler.code_rules.locale_encoding import LocaleEncodingChecker
 from basstler.code_rules.home_variable import HomeVariableChecker
 from basstler.code_rules.package_boundaries import PackageBoundaryChecker
@@ -148,6 +149,36 @@ class PortabilityRules(Section):
         "real home there",
         (),
         HomeVariableChecker(),
+    )
+
+
+class TemplatedPostsRules(Section):
+    """
+    The rules on what basstler posts on GitHub.
+    """
+
+    @classproperty
+    @override
+    def parent(cls) -> type[Section]:
+        """
+        The project's rules, which these belong to.
+        """
+        return ProjectRules
+
+    POST_FROM_A_TEMPLATE = (
+        "Every issue and comment basstler posts is a `basstler.github.post.GitHubPost`: "
+        "a class whose fields are its sections' texts, each annotated with its "
+        "`PostSection`, which renders the body and reads it back. Declare a post class "
+        "for every new kind of post, with a `kind` that never changes once posts of it "
+        "exist; never post free text"
+    )
+
+    NEVER_POST_THROUGH_THE_COMMAND_LINE = (
+        "Post an issue or a comment by sending a `NewIssue` or `IssueComment` built "
+        "from a post, never through GitHub's command line (`gh issue comment`, "
+        "`gh issue create`, `gh pr comment`, `gh pr review`)",
+        (),
+        GitHubCommandLinePostChecker(),
     )
 
 

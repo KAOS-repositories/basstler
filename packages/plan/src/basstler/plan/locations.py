@@ -56,7 +56,7 @@ class PlanHandoverLocation(PathEnumeration):
         ShippedPath.TEMPLATES / "plan_handover_taken_over.md.jinja"
     )
     """
-    The template of the comment a handover pull request is closed with.
+    The table of the pull requests a taken-over handover's underway items continue in.
     """
 
     PULL_REQUEST_DIRECTORY = Path("plan-handover")

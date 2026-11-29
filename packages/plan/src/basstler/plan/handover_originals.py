@@ -7,18 +7,36 @@ handed over, and their branches deleted once the receiver's repository holds the
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Annotated
 
 from basstler.git.commands import GitCommandRunner
 from basstler.git.remote import Remote
 from basstler.git.remote_branch import RemoteBranch
 from basstler.github.client import GitHubClient, GitHubReader
+from basstler.class_property import classproperty
 from basstler.github.issue import IssueClosing, IssueComment
+from basstler.github.post import GitHubPost, PostSection
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.github.rest_models import RestPullRequestState, RestPullRequestSummary
 from basstler.plan.dependencies import DependencyReference
 from basstler.plan.handover import PlanHandover
 
 # %% one original
+
+
+class HandedOverPost(GitHubPost):
+    """
+    The comment an original pull request is closed with when its item is handed over.
+    """
+
+    handed_over: Annotated[str, PostSection("Handed over")]
+    """
+    Where the item continues.
+    """
+
+    @classproperty
+    def kind(cls) -> str:
+        return "plan-handover-original-closed"
 
 
 @dataclass(frozen=True)
@@ -73,12 +91,12 @@ class OriginalPullRequest(PullRequestReference):
         ]
         return [original for original in originals if not original.summary.merged]
 
-    def comment_and_close(self, *, client: GitHubClient, note: str) -> None:
+    def comment_and_close(self, *, client: GitHubClient, note: HandedOverPost) -> None:
         """
         Comment *note* on the pull request, then close it.
 
         :param client: Writes the pull request.
-        :param note: Why it is closed, in Markdown.
+        :param note: Why it is closed.
         """
         client.send(
             IssueComment(repository=self.repository, number=self.number, body=note)
@@ -172,8 +190,10 @@ class SenderOriginalPullRequests:
         for original in closed:
             original.comment_and_close(
                 client=self.client,
-                note=f"Handed over in {handover_pull_request.url}, to be continued on "
-                f"{self.receiver_repository.full_name}.",
+                note=HandedOverPost(
+                    handed_over=f"Handed over in {handover_pull_request.url}, to be "
+                    f"continued on {self.receiver_repository.full_name}."
+                ),
             )
         return closed
 
@@ -199,8 +219,10 @@ class SenderOriginalPullRequests:
             if original.summary.state == RestPullRequestState.OPEN:
                 original.comment_and_close(
                     client=self.client,
-                    note="Handed over: continued on "
-                    f"{self.receiver_repository.full_name}.",
+                    note=HandedOverPost(
+                        handed_over="Handed over: continued on "
+                        f"{self.receiver_repository.full_name}."
+                    ),
                 )
             self.git.run(
                 "push", "--quiet", self.remote, "--delete", original.summary.head.name

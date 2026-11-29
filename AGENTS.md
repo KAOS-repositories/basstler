@@ -187,6 +187,11 @@
 - Remove a directory through `basstler.directory_tree.DirectoryTree`, never with `shutil.rmtree`: Windows refuses to delete the read-only object files git leaves in a clone (checked by `basstler code-rules check`)
 - Move the home directory in a test by patching `Path.home`, never by setting `HOME`: Windows reads `USERPROFILE`, so a test that sets `HOME` reads the real home there (checked by `basstler code-rules check`)
 
+## Templated posts
+<!-- from TemplatedPostsRules in basstler/code_rules/rules/project.py -->
+- Every issue and comment basstler posts is a `basstler.github.post.GitHubPost`: a class whose fields are its sections' texts, each annotated with its `PostSection`, which renders the body and reads it back. Declare a post class for every new kind of post, with a `kind` that never changes once posts of it exist; never post free text
+- Post an issue or a comment by sending a `NewIssue` or `IssueComment` built from a post, never through GitHub's command line (`gh issue comment`, `gh issue create`, `gh pr comment`, `gh pr review`) (checked by `basstler code-rules check`)
+
 ## Agent instructions
 <!-- from AgentInstructionsRules in basstler/code_rules/rules/project.py -->
 - `AGENTS.md` is generated from the sections in `basstler.code_rules.rules`; change a rule there and run `basstler code-rules agents-md`, never edit the file

@@ -29,6 +29,11 @@ class GitHubTemplate(PathEnumeration):
     The command storing one token, read once at a hidden prompt, as several secrets.
     """
 
+    POST = INSTALLED_PACKAGE.shipped(ShippedPath.TEMPLATES / "github_post.md.jinja")
+    """
+    The Markdown of every post basstler writes on GitHub: its marker, then its sections.
+    """
+
 
 class GitHubPackageLocation(PackageFile):
     """

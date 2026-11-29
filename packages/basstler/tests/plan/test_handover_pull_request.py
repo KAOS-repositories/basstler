@@ -23,7 +23,11 @@ from basstler.plan.locations import PlanHandoverLocation
 from basstler.plan.exceptions import HandoverPullRequestNotChosenError
 from basstler.plan.dependencies import DependencyReference
 from basstler.plan.handover import HandoverPlan, PlanHandover
-from basstler.plan.handover_continuation import ContinuedHandover, HandoverImport
+from basstler.plan.handover_continuation import (
+    ContinuedHandover,
+    HandoverImport,
+    TakenOverPost,
+)
 from basstler.plan.handover_originals import SenderOriginalPullRequests
 from basstler.plan.handover_pull_request import (
     HandoverOffer,
@@ -553,6 +557,49 @@ def test_a_continued_item_names_its_new_pull_request_on_the_receivers_fork(
     ]
 
 
+def test_the_taken_over_comment_lists_where_each_underway_item_continues(
+    sender_reaching_the_receiver: ScratchRepository,
+    receivers_fork: ScratchRepository,
+    hosting_client: PullRequestHostingClient,
+):
+    """
+    The handover pull request is closed with a comment naming each underway item's
+    original and the pull request it continues in.
+    """
+    offer_to_receiver(sender_reaching_the_receiver, hosting_client)
+
+    continued = take_over(receivers_fork, hosting_client)
+
+    (comment,) = [
+        write for write in hosting_client.sent if isinstance(write, IssueComment)
+    ]
+    post = TakenOverPost.from_markdown(comment.body.markdown)
+    assert continued.continuations
+    assert all(
+        continuation.original.url in post.continued_items
+        and continuation.continued.url in post.continued_items
+        for continuation in continued.continuations
+    )
+
+
+def test_a_handover_taken_over_without_continuing_lists_no_items(
+    sender_reaching_the_receiver: ScratchRepository,
+    receivers_fork: ScratchRepository,
+    hosting_client: PullRequestHostingClient,
+):
+    """
+    With no underway item continued, the comment has no section of continued items.
+    """
+    offer_to_receiver(sender_reaching_the_receiver, hosting_client)
+
+    take_over(receivers_fork, hosting_client, continues_underway_work=False)
+
+    (comment,) = [
+        write for write in hosting_client.sent if isinstance(write, IssueComment)
+    ]
+    assert TakenOverPost.from_markdown(comment.body.markdown).continued_items is None
+
+
 def test_an_import_with_no_handover_pull_request_open_names_none(
     receivers_fork: ScratchRepository,
     hosting_client: PullRequestHostingClient,
@@ -708,7 +755,8 @@ def test_an_offer_closing_pull_requests_closes_every_underway_original(
         for pull_request in hosting_client.sender_pull_requests.values()
     }
     assert all(
-        handover_pull_request["html_url"] in comment.body for comment in comments
+        handover_pull_request["html_url"] in comment.body.markdown
+        for comment in comments
     )
     assert {
         pull_request["state"]

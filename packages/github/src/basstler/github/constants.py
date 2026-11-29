@@ -124,10 +124,10 @@ class MaintenanceText(StrEnum):
     Text a maintenance pass writes onto GitHub, and later finds again by.
     """
 
-    CONFLICT_COMMENT_PREFIX = "🔴 MAINTENANCE - NEEDS RESOLUTION:"
+    NEEDS_RESOLUTION_TITLE = "🔴 MAINTENANCE - NEEDS RESOLUTION"
     """
-    Opens the comment a conflict is reported in, so the branch's owner can find every one
-    of them at a glance.
+    Titles the section a branch handed back to its owner is reported under, so the
+    owner can find every one of them at a glance.
     """
 
     MERGE_RESOLUTION = (

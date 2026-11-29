@@ -1,0 +1,111 @@
+schema_version: 1
+id: plan-feedback
+title: 'Plan feedback: templated GitHub posts and proposals taken in by every plan skill'
+description: 'Everything basstler posts on GitHub - issues, comments, pull request thread replies -
+  is rendered from a template it ships, declared once as a class that also parses it back. Every
+  plan skill starts by taking in the tracking issue''s unhandled comments; a structural change is
+  proposed in prose from the plan site or the issue, turned into the proposal template, and applied
+  to the plan once the user approves.
+
+  '
+default_repository: KAOS-repositories/basstler
+tracking_issue: 342
+waves:
+- id: feedback
+  name: Feedback
+  description: Templates for what basstler posts, then intake and proposals built on them
+tracks:
+- id: templates
+  name: Templates
+  wave: feedback
+- id: intake
+  name: Intake and proposals
+  wave: feedback
+items:
+- id: github-post-templates
+  title: Every issue, comment and thread reply basstler posts is rendered from a template class
+  branch: null
+  pull_request_number: null
+  track: templates
+  depends_on: []
+  status: not started
+  recommended_model: opus
+  notes: 'After krrood''s IssueForm: a post is a class whose sections (### label headings, like an
+    issue form''s answers) render the Markdown body and parse it back, so writing and reading share
+    one declaration. Bodies are Jinja templates in the package. A code rule checker refuses any code
+    that posts an issue, comment or review reply without one. No issue forms or proposal yet.'
+- id: issue-forms
+  title: basstler ships issue forms, generated from its post classes and installed on every repository
+  branch: null
+  pull_request_number: null
+  track: templates
+  depends_on:
+  - github-post-templates
+  status: not started
+  recommended_model: sonnet
+  notes: '.github/ISSUE_TEMPLATE/*.yml generated from the same classes (krrood issue-forms: a generated
+    header, never edited, a check that the file is current). Forms: plan tracking issue and structural
+    change proposal. Setup installs them on each repository; plan-create opens tracking issues from
+    the template.'
+- id: proposal-template
+  title: A structural change proposal is a template that names each change to the plan and its effects
+  branch: null
+  pull_request_number: null
+  track: templates
+  depends_on:
+  - github-post-templates
+  status: not started
+  recommended_model: opus
+  notes: 'Its own pull request, after github-post-templates. Sections: what changes and why, then the
+    plan edits it implies (items added, removed, moved, re-scoped, depends_on rewired) as structured
+    lines a session can apply and the plan page can show. Parses back from a comment.'
+- id: feedback-intake
+  title: Every plan skill starts by taking in the plan's unhandled feedback
+  branch: null
+  pull_request_number: null
+  track: intake
+  depends_on:
+  - github-post-templates
+  - proposal-template
+  status: not started
+  recommended_model: opus
+  notes: 'Moved from experiments. Kickoff, resolve, add-plan-item, plan-goal and every plan edit start
+    by listing the tracking-issue comments since the plan''s last handled one (a command), then sort
+    each: announcement, an item''s notes, or a structural change. Prose is re-rendered into its template
+    and posted before acting. The last handled comment is recorded on the plan; session start counts
+    the unhandled ones. The only reader of tracking-issue comments.'
+- id: plan-propose-skill
+  title: /plan-propose turns prose into a templated proposal, posts it and applies it once approved
+  branch: null
+  pull_request_number: null
+  track: intake
+  depends_on:
+  - feedback-intake
+  status: not started
+  recommended_model: opus
+  notes: '/plan-propose <plan> "<prose>": renders the proposal template from the prose, works out its
+    consequent plan edits, posts it on the tracking issue, asks the user, then applies and saves the
+    plan and records the comment handled. A comment written on the issue goes through the same steps.'
+- id: propose-box
+  title: The plan and item pages carry a Propose a change box that copies the /plan-propose command
+  branch: null
+  pull_request_number: null
+  track: intake
+  depends_on:
+  - plan-propose-skill
+  status: not started
+  recommended_model: sonnet
+  notes: 'The Pages site is static, so the box only builds the command: the prose the user types, the
+    plan id and the item id on an item card, copied like the existing command buttons.'
+- id: thread-templates
+  title: Replies to pull request review threads are rendered from templates
+  branch: null
+  pull_request_number: null
+  track: templates
+  depends_on:
+  - github-post-templates
+  status: not started
+  recommended_model: sonnet
+  notes: 'GitHub has no template feature for review threads, so the templates are post classes: a fix
+    reply (what changed, the commit), a disagreement (why, what is asked) and a question. Resolve and
+    kickoff reply only through them.'

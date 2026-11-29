@@ -365,6 +365,12 @@ release_line_package_not_read() {
   printf "could not read the installed package's version - see the dependencies line"
 }
 
+# plugin_updates_line_failed: whether the plugin updates itself could not be read.
+plugin_updates_line_failed() {
+  local error="$1"
+  printf 'could not read whether the plugin updates itself (%s)' "${error}"
+}
+
 # %% the environments line
 
 # environments_line_none_removed: every other package environment still has

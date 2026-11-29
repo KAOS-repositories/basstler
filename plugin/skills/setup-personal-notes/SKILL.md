@@ -311,14 +311,25 @@ the lines and the browser steps on exactly as printed, never shortened to one of
 the two; once the user has done them, run the command again: it counts a step
 done when a run that needs it succeeded.
 
-## 9. Optional: marking mechanical files viewed
+## 9. `plugin_updates` — keep the plugin current
+
+Only when this row is `needs-setup`: Claude Code does not update the plugin by
+itself. Turning that on is the user's, in Claude Code's own menu; never edit its
+settings or plugin records for them. Tell them the steps the row names - in
+`/plugin`, open **Marketplaces**, choose the marketplace it names and select
+**Enable auto-update** - after which each session start picks up a new release.
+
+An `info` row is context: the session runs the account's synced copy or a
+checkout, which that setting does not reach.
+
+## 10. Optional: marking mechanical files viewed
 
 Ask once, with `AskUserQuestion` ("Not now (Recommended)", "Set it up"), whether
 `basstler review-triage` should mark the mechanical files of pull requests they review
 *Viewed*. On "Set it up", follow
 [`setup-review-triage`](../setup-review-triage/SKILL.md) from its step 1.
 
-## 10. Confirm, by re-running the check
+## 11. Confirm, by re-running the check
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/hooks/check-setup.sh" $ARGUMENTS || true

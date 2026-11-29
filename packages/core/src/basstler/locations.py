@@ -146,6 +146,16 @@ class WorkspaceLocation(PathEnumeration):
     A distribution's part of the ``basstler`` package, relative to its directory.
     """
 
+    TESTS = Path("tests")
+    """
+    A distribution's tests, relative to its directory.
+    """
+
+    TEST_SUPPORT = Path("test_support")
+    """
+    The helpers the tests of several distributions share, relative to the root.
+    """
+
     LOCK = Path("uv.lock")
     """
     The versions every distribution and requirement of the workspace installs at,

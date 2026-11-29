@@ -113,6 +113,7 @@ def test_the_checkers_are_those_of_the_checked_rules():
         PortabilityRules.READ_AND_WRITE_TEXT_THROUGH_TEXT_FILE.checker,
         PortabilityRules.READ_AND_WRITE_TEXT_AS_UTF_8.checker,
         PortabilityRules.REMOVE_TREES_THROUGH_DIRECTORY_TREE.checker,
+        PortabilityRules.MOVE_THE_HOME_DIRECTORY_BY_PATCHING_PATH_HOME.checker,
     )
 
 

@@ -20,5 +20,8 @@ def actions_budget() -> ActionsBudget:
             # The Windows shards it calls run only for a push to main, yet are counted
             # on every pull-request push.
             "tests.yml": WorkflowLimits(jobs_per_push_run=8),
+            # The choice of distributions and the four Windows shards it calls; a draft
+            # runs none of them, and a change affecting no distribution only the first.
+            "windows-pull-request-tests.yml": WorkflowLimits(jobs_per_push_run=5),
         },
     )

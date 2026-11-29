@@ -88,8 +88,12 @@ class RepositoryLocation(PathEnumeration):
 
     WINDOWS_TESTS_WORKFLOW = WORKFLOWS / "windows-tests.yml"
     """
-    The workflow that runs the whole suite on Windows for every push to main, and for a
-    pull request changing what Windows is known to treat differently.
+    The workflow that runs the suite on Windows, all of it for every push to main.
+    """
+
+    WINDOWS_PULL_REQUEST_TESTS_WORKFLOW = WORKFLOWS / "windows-pull-request-tests.yml"
+    """
+    The workflow that runs on Windows the tests a pull request's changes can affect.
     """
 
     MAIN_FAILURE_WORKFLOW = WORKFLOWS / "main-failure.yml"
@@ -1275,6 +1279,27 @@ class TreeRemovalSnippet(PathEnumeration):
     OTHER_RMTREE = DIRECTORY / "other-rmtree.py"
     """
     A function and a method named ``rmtree`` that are not :func:`shutil.rmtree`.
+    """
+
+
+class HomeVariableSnippet(PathEnumeration):
+    """
+    Source files the check for tests that set ``HOME`` reads.
+    """
+
+    DIRECTORY = DatasetLocation.DIRECTORY / "home-variable"
+    """
+    The directory holding them.
+    """
+
+    SETS_HOME = DIRECTORY / "sets-home.py"
+    """
+    Two calls setting ``HOME`` through ``setenv``, marked as violations.
+    """
+
+    OTHER_VARIABLES = DIRECTORY / "other-variables.py"
+    """
+    Calls setting other variables, and one naming its variable only at runtime.
     """
 
 

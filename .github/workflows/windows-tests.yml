@@ -1,32 +1,18 @@
 name: Windows tests
 
-# Runs the whole suite on a Windows runner, since what breaks only on Windows passes the
-# Linux tests unnoticed. Every push to main runs it as a job of the tests, which the
-# release waits for. A pull request runs it only when it changes what Windows is known
-# to treat differently; the portability code rules cover the rest on Linux, and any
-# branch can be run here by hand. A Windows runner costs twice the minutes of a Linux one.
+# Runs the suite on a Windows runner, since what breaks only on Windows passes the Linux
+# tests unnoticed. Every push to main runs all of it as a job of the tests, which the
+# release waits for; a pull request runs the distributions its changes can affect, chosen
+# by windows-pull-request-tests.yml. Any branch can be run here by hand.
+# A Windows runner costs twice the minutes of a Linux one.
 on:
   workflow_call:
+    inputs:
+      directories:
+        description: The distributions' directories to test, every one when empty.
+        type: string
+        default: ""
   workflow_dispatch:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - ".github/workflows/windows-tests.yml"
-      - ".gitattributes"
-      - "plugin/hooks/**"
-      - "pyproject.toml"
-      - "packages/core/src/basstler/bash.py"
-      - "packages/core/src/basstler/directory_tree.py"
-      - "packages/core/src/basstler/environment.py"
-      - "packages/git/src/basstler/git/**"
-      - "packages/core/src/basstler/locations.py"
-      - "packages/core/src/basstler/plugin_root.py"
-      - "packages/notes/src/basstler/setup/**"
-      - "packages/core/src/basstler/shell_configuration.py"
-      - "packages/basstler/tests/bash_path.py"
-      - "test_support/basstler_testing/fixtures.py"
-      - "test_support/basstler_testing/executable_stubs.py"
-      - "test_support/basstler_testing/suite_shard.py"
 
 concurrency:
   group: windows-tests-${{ github.ref }}
@@ -36,11 +22,8 @@ permissions:
   contents: read
 
 jobs:
-  # The suite is split into shards run at once, since one Windows runner takes over half
-  # an hour for it; each shard runs its share from the job's index and the job total.
   test:
     name: pytest on Windows (shard ${{ matrix.shard }})
-    if: "!github.event.pull_request.draft"
     runs-on: windows-latest
     timeout-minutes: 20
     strategy:
@@ -84,9 +67,10 @@ jobs:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
           PYTHONPATH: test_support
+          SELECTED: ${{ inputs.directories }}
         run: |
           failed=""
-          for directory in packages/*/; do
+          for directory in ${SELECTED:-packages/*/}; do
             echo "::group::${directory}"
             status=0
             python -m pytest "${directory}tests" -n auto --durations=20 \

@@ -54,6 +54,12 @@ class OperatingSystemVariable(EnvironmentVariable):
     The directories a program is searched for in.
     """
 
+    HOME = "HOME"
+    """
+    The user's home directory on Linux and macOS; on Windows, :meth:`pathlib.Path.home`
+    reads ``USERPROFILE`` instead.
+    """
+
     WINDOWS_DIRECTORY = "SYSTEMROOT"
     """
     The Windows installation's own directory, set only on Windows, spelled as Windows

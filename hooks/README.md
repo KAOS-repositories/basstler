@@ -322,15 +322,22 @@ Claude Code's own permission classifier may still have the last word.
 
 The one `Stop` hook ([`basstler.playbook.turn_end`](../../packages/core/src/basstler/playbook/turn_end.py))
 runs the playbook's turn-end steps: first those that may change the pull request, then those acting on what is
-pushed. A step that keeps the turn going ends the run there, so the later steps run at the turn's next end, once its
-changes are pushed.
+pushed. A step that keeps the turn going, or holds the later steps while work it waits for is unfinished, ends the
+run there; the later steps run at a later turn's end.
 
 ### Ending a kickoff with its code review
 
 Opening a plan item's work records the code review its pull request is owed
-([`basstler.plan.kickoff_review`](../../packages/plan/src/basstler/plan/kickoff_review.py)). At the first turn end
-where the branch differs from its published base with every tracked change committed and pushed, the step keeps the
-turn going with `/code-review high --fix <number>`, once.
+([`basstler.plan.kickoff_review`](../../packages/plan/src/basstler/plan/kickoff_review.py)), which moves on only by
+what the hook input and git show:
+
+1. At the first turn end where the branch differs from its published base with every tracked change committed and
+   pushed, the step keeps the turn going with `/code-review high --fix <number>`, once.
+2. While an agent runs in the background (the hook input's `background_tasks`), as the review does, the later steps
+   wait. Its result starts a new turn.
+3. At a turn end with no agent running and everything pushed, the review is settled and the later steps run. If the
+   review's fixes are still unpushed, the step keeps the turn going once to push them, and the later steps wait until
+   they are.
 
 ### Marking the session's pull request viewed
 

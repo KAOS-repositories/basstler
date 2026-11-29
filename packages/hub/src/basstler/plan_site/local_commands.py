@@ -23,11 +23,12 @@ from basstler.github.remote import GitHubRemote
 from basstler.github.repository import Repository
 from basstler.github.repository_option import RepositoryArguments, RepositoryOption
 from basstler.plan_site import local_build
-from basstler.plan_site.desktop_launcher import LAUNCHER_NAME, DesktopLauncher
+from basstler.plan_site.desktop_launcher import DesktopLauncher
 from basstler.plan_site.environment import UserDirectoryVariable
 from basstler.plan_site.exceptions import LocalSitePortTaken
 from basstler.plan_site.hub import PlanHub
-from basstler.plan_site.local_server import LocalSiteServer, local_site_url
+from basstler.plan_site.local_build import LocalBuildOption
+from basstler.plan_site.local_server import LocalSiteServer
 from basstler.plan_site.local_site import LocalSite
 from basstler.plan_site.locations import LocalBuildLocation, SiteProjectLocation
 from basstler.plan_site.user_service import SystemdUserService
@@ -38,6 +39,8 @@ logger = StandardStreamHandler.logger_for(__name__)
 """
 This module's logger, which is also what its commands print through.
 """
+
+# %% the settings
 
 
 class LocalSiteCommand(StrEnum):
@@ -155,7 +158,7 @@ class ServeSettings:
         return (
             sys.executable,
             "-m",
-            __name__,
+            __spec__.name,
             LocalSiteCommand.SERVE,
             ServeOption.PORT,
             str(self.port),
@@ -163,6 +166,15 @@ class ServeSettings:
             f"{self.stale_after_minutes:g}",
             *self.selection_options(),
         )
+
+    @classmethod
+    def from_service_command(cls, command: tuple[str, ...]) -> ServeSettings:
+        """
+        :param command: A command :meth:`service_command` made.
+        :return: The settings it serves with.
+        """
+        _, bound, _ = plan_site_app.parse_args(list(command[3:]))
+        return bound.kwargs.get("settings", cls())
 
     def with_checkout_registry(self) -> ServeSettings:
         """
@@ -173,6 +185,8 @@ class ServeSettings:
             return self
         return replace(self, registry=self.registry_of_checkout(Path.cwd()))
 
+
+# %% the commands
 
 plan_site_app = App(
     name="plan-site",
@@ -193,15 +207,18 @@ def serve(*, settings: Annotated[ServeSettings | None, Parameter()] = None) -> N
 
     :param settings: How to serve it; :class:`ServeSettings`' defaults when none is
         given.
+    :raises LocalSitePortTaken: If another server listens on its port.
     """
     settings = (settings or ServeSettings()).with_checkout_registry()
+    if LocalSiteServer.port_is_taken(settings.port):
+        raise LocalSitePortTaken(settings.port)
     build = local_build.SubprocessSiteBuild(
         (
             sys.executable,
             "-m",
             local_build.__name__,
-            "--site-url",
-            local_site_url(settings.port),
+            LocalBuildOption.SITE_URL,
+            LocalSiteServer.url_on_port(settings.port),
             *settings.selection_options(),
         )
     )
@@ -231,16 +248,30 @@ def install_service(
     """
     settings = (settings or ServeSettings()).with_checkout_registry()
     service = SystemdUserService.for_current_user(settings.service_command())
-    # The running service holds its own port, and installing anew restarts it.
-    if LocalSiteServer.port_is_taken(settings.port) and not service.is_active():
+    if LocalSiteServer.port_is_taken(settings.port) and not service_holds_port(
+        service, settings.port
+    ):
         raise LocalSitePortTaken(settings.port)
     service.install()
-    url = local_site_url(settings.port)
+    url = LocalSiteServer.url_on_port(settings.port)
     DesktopLauncher.for_current_user(url).install()
     logger.info(
         f"Installed {service.unit_path}; the plan site is served at {url}. Open it from "
-        f"your apps as '{LAUNCHER_NAME}', or with: {sys.executable} -m {__name__} "
-        f"{LocalSiteCommand.OPEN}"
+        f"your apps as '{DesktopLauncher.listed_name}', or with: {sys.executable} -m "
+        f"{__spec__.name} {LocalSiteCommand.OPEN}"
+    )
+
+
+def service_holds_port(service: SystemdUserService, port: int) -> bool:
+    """
+    :return: Whether *service* runs now and serves *port*, so installing anew frees it.
+    """
+    if not service.is_active():
+        return False
+    installed = service.installed_command()
+    # A unit systemd runs but that cannot be read is trusted to be on its port.
+    return (
+        installed is None or ServeSettings.from_service_command(installed).port == port
     )
 
 
@@ -251,7 +282,7 @@ def open_site(*, port: int = ServeSettings.port) -> None:
 
     :param port: The port it is served from.
     """
-    webbrowser.open(local_site_url(port))
+    webbrowser.open(LocalSiteServer.url_on_port(port))
 
 
 if __name__ == "__main__":

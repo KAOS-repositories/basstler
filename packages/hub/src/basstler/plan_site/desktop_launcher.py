@@ -9,15 +9,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from basstler.class_property import classproperty
 from basstler.plan_site.environment import UserDirectoryVariable
 from basstler.plan_site.locations import LauncherLocation, SiteTemplate
 from basstler.render_common import TemplatePage
 from basstler.text_file import TextFile
-
-LAUNCHER_NAME = "Basstler plans"
-"""
-The name the desktop lists the launcher under, which searching the apps finds.
-"""
 
 # %% the launcher
 
@@ -37,6 +33,13 @@ class DesktopLauncher:
     """
     Where the desktop reads the user's own applications from.
     """
+
+    @classproperty
+    def listed_name(cls) -> str:
+        """
+        The name the desktop lists the launcher under, which searching the apps finds.
+        """
+        return "Basstler plans"
 
     @classmethod
     def for_current_user(
@@ -65,7 +68,7 @@ class DesktopLauncher:
         :return: The desktop entry's text.
         """
         return TemplatePage.render_named_template(
-            SiteTemplate.LAUNCHER.name, name=LAUNCHER_NAME, url=self.url
+            SiteTemplate.LAUNCHER.name, name=self.listed_name, url=self.url
         ).strip()
 
     def install(self) -> None:

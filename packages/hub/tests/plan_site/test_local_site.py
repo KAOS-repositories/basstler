@@ -4,6 +4,7 @@ Tests for keeping the locally served site's build current.
 
 from __future__ import annotations
 
+import os
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -12,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from basstler.plan_site.local_site import LocalSite, SiteBuild
+from basstler.plan_site.local_site import LocalSite, RecordedBuild, SiteBuild
 from basstler.text_file import TextFile
 
 # %% a build writing a page
@@ -401,3 +402,119 @@ def test_a_first_view_during_the_starting_build_waits_for_it(
 
     assert (waited, view.is_alive(), numbered_build.runs) == (True, False, 1)
     assert page_of(held_site) == "build 1"
+
+
+@dataclass
+class HeldBuild(SiteBuild):
+    """
+    Writes a page once the test lets it go on, so a test can view while it builds.
+    """
+
+    started: threading.Event = field(default_factory=threading.Event)
+    """
+    Set once a build began.
+    """
+
+    released: threading.Event = field(default_factory=threading.Event)
+    """
+    Set by the test to let the build finish.
+    """
+
+    def build(self, output: Path) -> str | None:
+        self.started.set()
+        self.released.wait()
+        output.mkdir(parents=True)
+        TextFile(output / "index.html").write("build 1")
+        return None
+
+
+def test_a_first_view_while_the_starting_build_runs_waits_for_it(tmp_path: Path):
+    """
+    A view after the starting build began, with nothing built yet, waits for that build
+    instead of answering that nothing is built.
+    """
+    build = HeldBuild()
+    site = LocalSite(build, tmp_path)
+    site.start()
+    build.started.wait(timeout=5)
+    view = threading.Thread(target=site.refresh_if_stale)
+    view.start()
+    view.join(timeout=0.2)
+    waited = view.is_alive()
+
+    build.released.set()
+    view.join(timeout=5)
+
+    assert (waited, view.is_alive(), page_of(site)) == (True, False, "build 1")
+
+
+# %% a build that raises
+
+
+@dataclass
+class RaisingBuild(SiteBuild):
+    """
+    Raises :attr:`error` from its first build, as a full disk does, and succeeds after.
+    """
+
+    error: OSError = field(default_factory=lambda: OSError("No space left on device"))
+    """
+    What the first build raises.
+    """
+
+    runs: int = 0
+    """
+    How many builds ran.
+    """
+
+    def build(self, output: Path) -> str | None:
+        self.runs += 1
+        if self.runs == 1:
+            raise self.error
+        output.mkdir(parents=True)
+        TextFile(output / "index.html").write(f"build {self.runs}")
+        return None
+
+
+def test_a_rebuild_that_raises_says_why_and_lets_the_next_refresh_rebuild(
+    tmp_path: Path,
+):
+    """
+    A rebuild ended by an error leaves the site able to rebuild, and says what ended
+    it.
+    """
+    build = RaisingBuild()
+    site = LocalSite(build, tmp_path, start_rebuild=run_at_once)
+    with pytest.raises(OSError):
+        site.refresh_in_background()
+    failure, rebuilding, idle = site.failure, site.rebuilding, site.idle.is_set()
+
+    site.refresh_in_background()
+
+    assert (failure, rebuilding, idle) == (str(build.error), False, True)
+    assert page_of(site) == "build 2"
+
+
+# %% the record
+
+
+def test_an_interrupted_record_write_leaves_the_earlier_record(
+    local_site: LocalSite, monkeypatch: pytest.MonkeyPatch
+):
+    """
+    A record write cut short, as by a power loss, leaves the earlier record readable.
+    """
+    local_site.refresh()
+    recorded = RecordedBuild.read(local_site.directory)
+
+    def interrupted(*_: object) -> None:
+        """
+        Stop before the new record replaces the earlier one.
+        """
+        raise OSError("interrupted")
+
+    monkeypatch.setattr(os, "replace", interrupted)
+    with pytest.raises(OSError):
+        local_site.refresh()
+
+    assert RecordedBuild.read(local_site.directory) == recorded

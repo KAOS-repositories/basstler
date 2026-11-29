@@ -14,6 +14,7 @@ import pytest
 
 from basstler.plan_site.local_server import LocalSiteServer
 from basstler.plan_site.local_site import LocalSite
+from basstler.text_file import TextFile
 
 from .test_local_site import HeldRebuilds, NumberedBuild, SettableClock, run_at_once
 
@@ -189,3 +190,22 @@ def test_a_missing_page_is_not_found_and_no_directory_is_listed(
     request(server)
 
     assert request(server, path="/missing/")[0] == HTTPStatus.NOT_FOUND
+
+
+def test_a_head_request_reads_the_build_never_the_working_directory(
+    server: LocalSiteServer,
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """
+    Asking only for a file's headers answers from the build as a page view does, so no
+    file outside it is described.
+    """
+    outside = tmp_path_factory.mktemp("outside")
+    TextFile(outside / "secret.txt").write("not the site's")
+    monkeypatch.chdir(outside)
+    request(server)
+
+    statuses = (request(server, "HEAD", "/secret.txt")[0], request(server, "HEAD")[0])
+
+    assert statuses == (HTTPStatus.NOT_FOUND, HTTPStatus.OK)

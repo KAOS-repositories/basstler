@@ -5,7 +5,8 @@ The environment variables the plan site reads.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from enum import StrEnum
+from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 
 from basstler.locations import BasstlerShellVariable
@@ -22,51 +23,51 @@ class SiteBasstlerVariable(BasstlerShellVariable):
     """
 
 
-class UserDirectoryVariable(StrEnum):
+@dataclass(frozen=True)
+class UserDirectorySpecification:
     """
-    The variables naming a user's own directories, each with a default under the home
-    directory.
-    """
-
-    CONFIGURATION_HOME = "XDG_CONFIG_HOME"
-    """
-    Where programs read the user's configuration from, ``~/.config`` when unset.
+    A variable naming one of the user's own directories, and where that directory is
+    when it is unset.
     """
 
-    DATA_HOME = "XDG_DATA_HOME"
+    variable: str
     """
-    Where programs keep the user's data, desktop entries included; ``~/.local/share``
-    when unset.
+    The environment variable's name.
     """
 
-    CACHE_HOME = "XDG_CACHE_HOME"
+    default_under_home: Path
     """
-    Where programs keep what they can build again, ``~/.cache`` when unset.
+    The directory when the variable is unset or empty, relative to the home directory.
     """
 
     def directory(self, environment: Mapping[str, str]) -> Path:
         """
-        :param environment: The environment that may set this variable.
-        :return: The directory it names, or its default when it is unset or empty.
+        :param environment: The environment that may set :attr:`variable`.
+        :return: The directory it names, or its default.
         """
-        named = environment.get(self)
+        named = environment.get(self.variable)
         if named:
             return Path(named)
-        match self:
-            case UserDirectoryVariable.CONFIGURATION_HOME:
-                return Path.home() / ".config"
-            case UserDirectoryVariable.DATA_HOME:
-                return Path.home() / ".local" / "share"
-            case UserDirectoryVariable.CACHE_HOME:
-                return Path.home() / ".cache"
+        return Path.home() / self.default_under_home
 
 
-class ProgramSearchVariable(StrEnum):
+class UserDirectoryVariable(UserDirectorySpecification, Enum):
     """
-    The variable naming where executables are found.
+    The variables naming a user's own directories, as the XDG Base Directory
+    specification defines them.
     """
 
-    SEARCH_PATH = "PATH"
+    CONFIGURATION_HOME = "XDG_CONFIG_HOME", Path(".config")
     """
-    The directories executables are found in.
+    Where programs read the user's configuration from.
+    """
+
+    DATA_HOME = "XDG_DATA_HOME", Path(".local") / "share"
+    """
+    Where programs keep the user's data, desktop entries included.
+    """
+
+    CACHE_HOME = "XDG_CACHE_HOME", Path(".cache")
+    """
+    Where programs keep what they can build again.
     """

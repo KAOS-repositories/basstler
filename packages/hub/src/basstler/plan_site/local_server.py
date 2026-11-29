@@ -5,23 +5,22 @@ Serving the locally built plan site on the loopback address.
 from __future__ import annotations
 
 import socket
-from http import HTTPStatus
+from dataclasses import dataclass
 from enum import StrEnum
+from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import override
 from urllib.parse import urlsplit
 
+from basstler.class_property import classproperty
 from basstler.plan_site.__main__ import SiteFile
 from basstler.plan_site.local_site import LocalSite
 from basstler.plan_site.locations import SiteTemplate
 from basstler.render_common import TemplatePage
 from basstler.text_file import TextFile
 
-LOOPBACK_ADDRESS = "127.0.0.1"
-"""
-The only address the site is served on, so no other computer reaches it.
-"""
+# %% the server
 
 
 class PageMarkup(StrEnum):
@@ -35,41 +34,55 @@ class PageMarkup(StrEnum):
     """
 
 
-def local_site_url(port: int) -> str:
-    """
-    :param port: The port the site is served on.
-    :return: The address the site is served from.
-    """
-    return f"http://{LOOPBACK_ADDRESS}:{port}/"
-
-
+@dataclass(eq=False)
 class LocalSiteServer(ThreadingHTTPServer):
     """
     Serves a :class:`LocalSite`, refusing requests naming any other host.
     """
 
-    def __init__(self, site: LocalSite, port: int) -> None:
-        """
-        :param site: The site to serve.
-        :param port: The port to listen on, any free one when 0.
-        """
-        super().__init__((LOOPBACK_ADDRESS, port), LocalSiteRequestHandler)
-        self.site = site
+    site: LocalSite
+    """
+    The site to serve.
+    """
 
-    @staticmethod
-    def port_is_taken(port: int) -> bool:
+    port: int
+    """
+    The port asked for, any free one when 0; :attr:`server_port` is the one it listens
+    on.
+    """
+
+    def __post_init__(self) -> None:
+        super().__init__((self.loopback_address, self.port), LocalSiteRequestHandler)
+
+    @classproperty
+    def loopback_address(cls) -> str:
+        """
+        The only address the site is served on, so no other computer reaches it.
+        """
+        return "127.0.0.1"
+
+    @classmethod
+    def url_on_port(cls, port: int) -> str:
+        """
+        :param port: The port the site is served from.
+        :return: The address the site is served from.
+        """
+        return f"http://{cls.loopback_address}:{port}/"
+
+    @classmethod
+    def port_is_taken(cls, port: int) -> bool:
         """
         :return: Whether a server already listens on *port* of the loopback address.
         """
         with socket.socket() as probe:
-            return probe.connect_ex((LOOPBACK_ADDRESS, port)) == 0
+            return probe.connect_ex((cls.loopback_address, port)) == 0
 
     @property
     def url(self) -> str:
         """
         The address the site is served from.
         """
-        return local_site_url(self.server_port)
+        return self.url_on_port(self.server_port)
 
     @property
     def hosts(self) -> frozenset[str]:
@@ -77,13 +90,28 @@ class LocalSiteServer(ThreadingHTTPServer):
         The ``Host`` headers a request on this computer names the server with.
         """
         return frozenset(
-            f"{host}:{self.server_port}" for host in (LOOPBACK_ADDRESS, "localhost")
+            f"{host}:{self.server_port}"
+            for host in (self.loopback_address, "localhost")
         )
 
 
+# %% answering a request
+
+
+@dataclass(eq=False)
 class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
     """
     Answers a page view with a current build, and a form post by building anew.
+    """
+
+    request: socket.socket
+    """
+    The connection the request came on.
+    """
+
+    client_address: tuple[str, int]
+    """
+    The address it came from.
     """
 
     server: LocalSiteServer
@@ -91,11 +119,9 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
     The server this request came to, holding the site it serves.
     """
 
-    def __init__(self, *arguments: object) -> None:
-        """
-        Serve files only from the current build, which :meth:`do_GET` names per request.
-        """
-        super().__init__(*arguments, directory=None)
+    def __post_init__(self) -> None:
+        # Files are served only from the current build, which each request names.
+        super().__init__(self.request, self.client_address, self.server, directory=None)
 
     @override
     def parse_request(self) -> bool:
@@ -122,7 +148,8 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
     @override
     def do_GET(self) -> None:
         """
-        Rebuild a stale site before serving a page, and add the local site's bar to it.
+        Rebuild a stale site before serving a page, and add the local site's footer to
+        it.
         """
         path = urlsplit(self.path).path
         is_page = path.endswith(("/", f"/{SiteFile.PAGE}"))
@@ -139,6 +166,17 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
             self.send_page(HTTPStatus.OK, TextFile(file).read())
             return
         super().do_GET()
+
+    @override
+    def do_HEAD(self) -> None:
+        """
+        Describe a file of the current build, never one outside it.
+        """
+        if self.server.site.current is None:
+            self.send_error(HTTPStatus.SERVICE_UNAVAILABLE)
+            return
+        self.directory = str(self.server.site.current)
+        super().do_HEAD()
 
     def do_POST(self) -> None:
         """
@@ -167,11 +205,11 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
     def send_page(self, status: HTTPStatus, page: str) -> None:
         """
         :param status: The answer's status.
-        :param page: The built page, which the bar is added to the end of.
+        :param page: The built page, which the footer is added to the end of.
         """
         site = self.server.site
-        bar = TemplatePage.render_named_template(
-            SiteTemplate.LOCAL_SITE_BAR.name,
+        footer = TemplatePage.render_named_template(
+            SiteTemplate.LOCAL_SITE_FOOTER.name,
             built_at=(
                 site.built_at.astimezone().strftime("%Y-%m-%d %H:%M:%S")
                 if site.built_at is not None
@@ -181,7 +219,7 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
             rebuilding=site.rebuilding,
         )
         content, closing, rest = page.rpartition(PageMarkup.BODY_END)
-        body = f"{content}{bar}{closing}{rest}" if closing else f"{page}{bar}"
+        body = f"{content}{footer}{closing}{rest}" if closing else f"{page}{footer}"
         encoded = body.encode()
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")

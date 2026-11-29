@@ -5,6 +5,7 @@ Tests for the ``basstler plan-site`` commands' settings.
 from __future__ import annotations
 
 import socket
+import subprocess
 import sys
 import webbrowser
 from pathlib import Path
@@ -17,13 +18,17 @@ from basstler.plan_site.desktop_launcher import DesktopLauncher
 from basstler.plan_site.environment import UserDirectoryVariable
 from basstler.plan_site.exceptions import LocalSitePortTaken
 from basstler.plan_site.local_commands import (
+    LocalSiteCommand,
+    ServeOption,
     ServeSettings,
     install_service,
     open_site,
     plan_site_app,
+    serve,
 )
-from basstler.plan_site.local_server import local_site_url
-from basstler.plan_site.locations import LocalBuildLocation
+from basstler.plan_site.user_service import SystemctlWord, SystemdUserService
+from basstler.plan_site.local_server import LocalSiteServer
+from basstler.plan_site.locations import LocalBuildLocation, UserServiceLocation
 from basstler.text_file import TextFile
 
 from basstler_testing.executable_stubs import NEEDS_SCRIPT_AS_EXECUTABLE
@@ -64,7 +69,7 @@ def test_builds_are_kept_in_the_user_cache_one_directory_per_port(tmp_path: Path
     settings = ServeSettings(port=9000)
 
     directory = settings.builds_directory(
-        {UserDirectoryVariable.CACHE_HOME: str(tmp_path)}
+        {UserDirectoryVariable.CACHE_HOME.variable: str(tmp_path)}
     )
 
     assert directory == tmp_path / LocalBuildLocation.BUILDS / "port-9000"
@@ -94,15 +99,17 @@ def test_installing_the_service_also_installs_the_launcher(
     Once installed, the site is opened from the desktop's apps, with no address to keep.
     """
     monkeypatch.setenv(
-        UserDirectoryVariable.CONFIGURATION_HOME, str(tmp_path / "config")
+        UserDirectoryVariable.CONFIGURATION_HOME.variable, str(tmp_path / "config")
     )
-    monkeypatch.setenv(UserDirectoryVariable.DATA_HOME, str(tmp_path / "data"))
+    monkeypatch.setenv(UserDirectoryVariable.DATA_HOME.variable, str(tmp_path / "data"))
     monkeypatch.chdir(tmp_path)
     settings = ServeSettings(port=9000)
 
     install_service(settings=settings)
 
-    launcher = DesktopLauncher.for_current_user(local_site_url(settings.port))
+    launcher = DesktopLauncher.for_current_user(
+        LocalSiteServer.url_on_port(settings.port)
+    )
     assert TextFile(launcher.entry_path).read() == f"{launcher.render()}\n"
 
 
@@ -117,7 +124,7 @@ def test_opening_the_site_opens_its_address_in_the_browser(
 
     open_site(port=9000)
 
-    assert opened == [local_site_url(9000)]
+    assert opened == [LocalSiteServer.url_on_port(9000)]
 
 
 @NEEDS_SCRIPT_AS_EXECUTABLE
@@ -128,7 +135,7 @@ def test_installing_on_a_port_another_server_holds_is_refused(
     A service that could never bind its port is not installed as if it had started.
     """
     monkeypatch.setenv(
-        UserDirectoryVariable.CONFIGURATION_HOME, str(tmp_path / "config")
+        UserDirectoryVariable.CONFIGURATION_HOME.variable, str(tmp_path / "config")
     )
     monkeypatch.setenv("STUB_SYSTEMCTL_EXIT_CODE", "3")
     monkeypatch.chdir(tmp_path)
@@ -151,9 +158,9 @@ def test_reinstalling_while_the_service_itself_holds_the_port_restarts_it(
     The port the running service holds is no reason to refuse installing it anew.
     """
     monkeypatch.setenv(
-        UserDirectoryVariable.CONFIGURATION_HOME, str(tmp_path / "config")
+        UserDirectoryVariable.CONFIGURATION_HOME.variable, str(tmp_path / "config")
     )
-    monkeypatch.setenv(UserDirectoryVariable.DATA_HOME, str(tmp_path / "data"))
+    monkeypatch.setenv(UserDirectoryVariable.DATA_HOME.variable, str(tmp_path / "data"))
     monkeypatch.chdir(tmp_path)
     with socket.socket() as holder:
         holder.bind(("127.0.0.1", 0))
@@ -162,5 +169,95 @@ def test_reinstalling_while_the_service_itself_holds_the_port_restarts_it(
         install_service(settings=ServeSettings(port=holder.getsockname()[1]))
 
     assert TextFile(systemctl_log).read().splitlines()[-1] == (
-        "--user restart basstler-plan-site.service"
+        f"{SystemctlWord.USER} {SystemctlWord.RESTART} "
+        f"{UserServiceLocation.PLAN_SITE_UNIT.name}"
     )
+
+
+# %% the module run as a program
+
+
+def free_port() -> int:
+    """
+    :return: A port of the loopback address no server listens on.
+    """
+    with socket.socket() as probe:
+        probe.bind((LocalSiteServer.loopback_address, 0))
+        return probe.getsockname()[1]
+
+
+@NEEDS_SCRIPT_AS_EXECUTABLE
+def test_installing_by_running_the_module_installs_a_service_running_the_module(
+    systemctl_log: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """
+    Run as ``python -m``, as basstler tells the user to, the installed service names
+    the module itself, not ``__main__``.
+    """
+    configuration = tmp_path / "config"
+    monkeypatch.setenv(
+        UserDirectoryVariable.CONFIGURATION_HOME.variable, str(configuration)
+    )
+    monkeypatch.setenv(UserDirectoryVariable.DATA_HOME.variable, str(tmp_path / "data"))
+    port = free_port()
+
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            local_commands.__name__,
+            LocalSiteCommand.INSTALL_SERVICE,
+            ServeOption.PORT,
+            str(port),
+        ],
+        cwd=tmp_path,
+        check=True,
+        capture_output=True,
+        encoding="utf-8",
+    )
+
+    service = SystemdUserService.for_current_user(())
+    assert service.installed_command() == ServeSettings(port=port).service_command()
+
+
+# %% ports another server holds
+
+
+def test_serving_on_a_port_another_server_holds_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """
+    ``serve`` says the port is taken, and how to find what holds it.
+    """
+    monkeypatch.setenv(
+        UserDirectoryVariable.CACHE_HOME.variable, str(tmp_path / "cache")
+    )
+    monkeypatch.chdir(tmp_path)
+    with socket.socket() as holder:
+        holder.bind((LocalSiteServer.loopback_address, 0))
+        holder.listen()
+
+        with pytest.raises(LocalSitePortTaken):
+            serve(settings=ServeSettings(port=holder.getsockname()[1]))
+
+
+@NEEDS_SCRIPT_AS_EXECUTABLE
+def test_moving_the_running_service_to_a_port_another_server_holds_is_refused(
+    systemctl_log: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """
+    The running service holds only the port it was installed on, so another taken port
+    is still refused.
+    """
+    monkeypatch.setenv(
+        UserDirectoryVariable.CONFIGURATION_HOME.variable, str(tmp_path / "config")
+    )
+    monkeypatch.setenv(UserDirectoryVariable.DATA_HOME.variable, str(tmp_path / "data"))
+    monkeypatch.chdir(tmp_path)
+    install_service(settings=ServeSettings(port=free_port()))
+    with socket.socket() as holder:
+        holder.bind((LocalSiteServer.loopback_address, 0))
+        holder.listen()
+
+        with pytest.raises(LocalSitePortTaken):
+            install_service(settings=ServeSettings(port=holder.getsockname()[1]))

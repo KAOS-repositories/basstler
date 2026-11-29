@@ -14,6 +14,8 @@ from basstler.plan_site.user_service import SystemdUserService
 from basstler_testing.executable_stubs import NEEDS_SCRIPT_AS_EXECUTABLE
 from basstler.text_file import TextFile
 
+# %% the unit
+
 
 @pytest.fixture
 def service(tmp_path: Path) -> SystemdUserService:
@@ -81,3 +83,27 @@ def test_a_computer_without_systemd_is_told_so(
         service.install()
 
     assert not service.unit_path.exists()
+
+
+# %% reading the installed unit
+
+
+@NEEDS_SCRIPT_AS_EXECUTABLE
+def test_the_installed_command_reads_back_as_it_was_given(
+    service: SystemdUserService, systemctl_log: Path
+):
+    """
+    The command an installed unit runs reads back word for word, quoting undone.
+    """
+    service.install()
+
+    assert service.installed_command() == service.command
+
+
+def test_with_no_unit_installed_there_is_no_installed_command(
+    service: SystemdUserService,
+):
+    """
+    Before the unit is installed, it runs no command.
+    """
+    assert service.installed_command() is None

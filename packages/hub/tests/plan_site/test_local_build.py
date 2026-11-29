@@ -19,6 +19,9 @@ from basstler_testing.constants.site import SitePlan, SiteRepository, SiteSample
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
 
 
+# %% building in this process
+
+
 def test_the_local_build_renders_every_valid_plan_of_the_selected_repositories(
     dataset_remotes: Path, tmp_path: Path
 ):
@@ -40,6 +43,9 @@ def test_the_local_build_renders_every_valid_plan_of_the_selected_repositories(
 
     plan_page = output / str(SiteRepository.NOTES.value) / SitePlan.FIRST
     assert (plan_page / SiteFile.PAGE).is_file()
+
+
+# %% building in a process of its own
 
 
 def test_a_build_in_a_process_of_its_own_reports_nothing_when_it_succeeds(

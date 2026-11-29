@@ -164,6 +164,11 @@ class DatasetLocation(PathEnumeration):
     GitHub's one page of an organization's repositories: one with plans, one without.
     """
 
+    ORGANIZATION_REFUSED = DIRECTORY / "local-site" / "organization-refused.json"
+    """
+    GitHub's answer listing an organization that restricts the viewer's credential.
+    """
+
     BOOTSTRAP_PLAN = DIRECTORY / "bootstrap-plan.yaml"
     """
     The item-bootstrap fixture plan: two items, a folded note, blank lines between

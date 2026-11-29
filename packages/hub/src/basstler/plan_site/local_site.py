@@ -5,9 +5,11 @@ The build of the locally served plan site, rebuilt when it is viewed and stale.
 from __future__ import annotations
 
 import json
+import os
 import threading
 from abc import ABC, abstractmethod
 from collections.abc import Callable
+from types import TracebackType
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -75,21 +77,15 @@ class RecordedBuild(ValidatedJSONModel):
 
     def write(self, directory: Path) -> None:
         """
-        Record this build in *directory*, replacing the earlier record.
+        Record this build in *directory*, replacing the earlier record only once the
+        new one is whole.
         """
-        TextFile(directory / LocalBuildLocation.RECORDED_BUILD).write(
-            json.dumps(self.to_json())
-        )
+        unfinished = directory / LocalBuildLocation.UNFINISHED_RECORD
+        TextFile(unfinished).write(json.dumps(self.to_json()))
+        os.replace(unfinished, directory / LocalBuildLocation.RECORDED_BUILD)
 
 
 # %% the current build
-
-
-def start_in_a_thread(rebuild: Callable[[], None]) -> None:
-    """
-    Run *rebuild* on a thread of its own, which never keeps the process alive.
-    """
-    threading.Thread(target=rebuild, daemon=True).start()
 
 
 @dataclass
@@ -118,7 +114,9 @@ class LocalSite:
     Tells the current time.
     """
 
-    start_rebuild: Callable[[Callable[[], None]], None] = start_in_a_thread
+    start_rebuild: Callable[[Callable[[], None]], None] = field(
+        default_factory=lambda: LocalSite.start_in_a_thread
+    )
     """
     Starts a rebuild without waiting for it to finish.
     """
@@ -172,6 +170,13 @@ class LocalSite:
     def __post_init__(self) -> None:
         self.idle.set()
 
+    @staticmethod
+    def start_in_a_thread(rebuild: Callable[[], None]) -> None:
+        """
+        Run *rebuild* on a thread of its own, which never keeps the process alive.
+        """
+        threading.Thread(target=rebuild, daemon=True).start()
+
     def start(self) -> None:
         """
         :meth:`resume` the build an earlier server left, then build anew in the
@@ -200,11 +205,13 @@ class LocalSite:
         Build at once when nothing was ever built; otherwise
         :meth:`refresh_in_background` when the last attempt is past :attr:`stale_after`.
         """
-        if self.attempted_at is None and not self.idle.is_set():
-            # Nothing to serve yet: wait for the build already running.
+        if self.current is None and not self.idle.is_set():
+            # Nothing to serve yet: wait for the background build already running.
             self.idle.wait()
             return
-        if self.attempted_at is None:
+        if self.attempted_at is None or (
+            self.current is None and self.build_lock.locked()
+        ):
             with self.build_lock:
                 # A view that waited on another view's first build serves that one.
                 if self.attempted_at is None:
@@ -227,12 +234,10 @@ class LocalSite:
     def rebuild(self) -> None:
         """
         :meth:`refresh`, then mark the rebuild :meth:`refresh_in_background` started as
-        finished.
+        finished, however it ended.
         """
-        self.refresh()
-        with self.state_lock:
-            self.rebuilding = False
-            self.idle.set()
+        with BackgroundRebuild(self):
+            self.refresh()
 
     def refresh(self) -> None:
         """
@@ -267,3 +272,40 @@ class LocalSite:
         for build in self.directory.iterdir():
             if build.is_dir() and build not in kept:
                 DirectoryTree(build).remove()
+
+
+@dataclass(frozen=True)
+class BackgroundRebuild:
+    """
+    The rebuild :meth:`LocalSite.refresh_in_background` started, which marks its site
+    idle again when it ends, by an error too.
+    """
+
+    site: LocalSite
+    """
+    The site being rebuilt.
+    """
+
+    def __enter__(self) -> None:
+        """
+        Nothing to do: :meth:`LocalSite.refresh_in_background` marked the rebuild
+        running.
+        """
+
+    def __exit__(
+        self,
+        error_type: type[BaseException] | None,
+        error: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> bool:
+        """
+        Mark the rebuild finished, with the error that ended it as the site's failure.
+
+        :return: ``False``, so the error still reaches the caller.
+        """
+        with self.site.state_lock:
+            if error is not None:
+                self.site.failure = str(error)
+            self.site.rebuilding = False
+            self.site.idle.set()
+        return False

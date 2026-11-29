@@ -116,6 +116,30 @@ def test_discovery_lists_each_organizations_repositories_by_its_login(
     assert organization_repositories["organization"] == TEAM_NOTES.owner
 
 
+def test_an_organization_refusing_the_viewers_credential_is_left_out():
+    """
+    An organization GitHub will not list for the viewer's credential leaves out only its
+    own repositories, not the whole site.
+    """
+    github = PagedAnswers(
+        iter(
+            [
+                json.loads(TextFile(path).read())
+                for path in (
+                    DatasetLocation.REPOSITORIES_WITH_PLANS_FIRST_PAGE,
+                    DatasetLocation.REPOSITORIES_WITH_PLANS_LAST_PAGE,
+                    DatasetLocation.VIEWER_ORGANIZATIONS,
+                    DatasetLocation.ORGANIZATION_REFUSED,
+                )
+            ]
+        )
+    )
+
+    discovery = PlanRepositoryDiscovery(github, PersonalNotesSetting.BRANCH.default)
+
+    assert discovery.repositories() == [SiteRepository.NOTES.value, PRIVATE_NOTES]
+
+
 # %% the selection
 
 

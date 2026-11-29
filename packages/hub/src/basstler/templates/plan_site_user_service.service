@@ -4,7 +4,7 @@ After=network-online.target
 
 [Service]
 Environment={{ environment }}
-ExecStart={{ command }}
+{{ start_command_setting }}={{ command }}
 Restart=on-failure
 
 [Install]

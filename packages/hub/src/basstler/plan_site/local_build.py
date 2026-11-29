@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 import subprocess
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 
 from cyclopts import App
@@ -31,6 +32,15 @@ from basstler.plan_site.local_site import SiteBuild
 from basstler.plan_site.publication_scope import EveryRepository
 
 # %% building
+
+
+class LocalBuildOption(StrEnum):
+    """
+    The options of :func:`build`, as the command line spells them.
+    """
+
+    OUTPUT = "--output"
+    SITE_URL = "--site-url"
 
 
 def build_local_site(
@@ -80,7 +90,7 @@ class SubprocessSiteBuild(SiteBuild):
             GitHubLoginLendingRunner.credential_helper,
         ).variables(os.environ)
         completed = subprocess.run(
-            [*self.command, "--output", str(output)],
+            [*self.command, LocalBuildOption.OUTPUT, str(output)],
             capture_output=True,
             encoding="utf-8",
             env={**os.environ, **lent},

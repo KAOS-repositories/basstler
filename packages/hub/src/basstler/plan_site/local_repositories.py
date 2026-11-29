@@ -6,7 +6,7 @@ whose notes hold plans, and the hub's.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from enum import StrEnum
 from itertools import chain
@@ -15,38 +15,32 @@ from typing import Annotated, Any
 from pydantic import AliasPath, Field
 
 from basstler.github.client import GitHubWriter
-from basstler.github.graphql import GraphQLRequest, GraphQLResponse
+from basstler.github.graphql_listing import GraphQLListing, ListedPage
 from basstler.github.repository import GitHubAddress, Repository
-from basstler.github.review_models import PageInfo
 from basstler.json_model import ValidatedJSONModel
 from basstler.locations import ProjectLocation
 from basstler.plan_site.hub import PlanHub
 from basstler.plan_site.locations import SiteTemplate
 from basstler.shell_configuration import PersonalNotesSetting
+from basstler.standard_streams import StandardStreamHandler
 from basstler.text_file import TextFile
+
+logger = StandardStreamHandler.logger_for(__name__)
+"""
+This module's logger, which says which organizations were left out.
+"""
 
 # %% the listings
 
 
 class ListingVariable(StrEnum):
     """
-    The variables the listing queries in :class:`SiteTemplate` declare.
+    The variables the listing queries in :class:`SiteTemplate` declare, besides the
+    cursor.
     """
 
-    CURSOR = "cursor"
     PLANS = "plans"
     ORGANIZATION = "organization"
-
-
-class ListedPage(ValidatedJSONModel):
-    """
-    One page of a paged listing.
-    """
-
-    page_info: Annotated[PageInfo, Field(alias="pageInfo")]
-    """
-    Whether another page follows, and the cursor to request it with.
-    """
 
 
 class ListedRepositoryNode(ValidatedJSONModel):
@@ -70,9 +64,9 @@ class RepositoryListingPage(ListedPage):
     One page of repositories.
     """
 
-    repositories: Annotated[list[ListedRepositoryNode], Field(alias="nodes")]
+    repositories: Annotated[list[ListedRepositoryNode | None], Field(alias="nodes")]
     """
-    The repositories on this page.
+    The repositories on this page, ``None`` for one GitHub would not show.
     """
 
 
@@ -141,32 +135,11 @@ class ViewerOrganizationsAnswer(ValidatedJSONModel):
 
 
 @dataclass(frozen=True)
-class ListingQuery[Page: ListedPage]:
-    """
-    A GraphQL query that lists something one page at a time.
-    """
-
-    template: Path
-    """
-    The file holding the query.
-    """
-
-    read_page: Callable[[Any], Page]
-    """
-    Reads the page out of what the query answers.
-    """
-
-    variables: Mapping[str, str] = field(default_factory=dict)
-    """
-    The query's variables other than the cursor.
-    """
-
-
-@dataclass(frozen=True)
 class PlanRepositoryDiscovery:
     """
     Finds the repositories the viewer can read whose notes hold plans: their own, those
-    they collaborate on, and those of each organization they are a member of.
+    they collaborate on, and those of each organization they are a member of that lets
+    the viewer's credential list them.
     """
 
     github: GitHubWriter
@@ -184,71 +157,66 @@ class PlanRepositoryDiscovery:
         :return: Each repository with plans on :attr:`notes_branch`, once each, the
             viewer's own first.
         """
-        organizations = ListingQuery(
-            SiteTemplate.VIEWER_ORGANIZATIONS,
+        organizations = GraphQLListing(
+            TextFile(SiteTemplate.VIEWER_ORGANIZATIONS).read(),
             lambda result: ViewerOrganizationsAnswer.from_json(result).page,
         )
+        own = self.repository_listing(
+            SiteTemplate.REPOSITORIES_WITH_PLANS,
+            lambda result: ViewerRepositoriesAnswer.from_json(result).page,
+        )
         # Organizations are listed only once the viewer's own repositories are read.
-        listings = chain(
-            [
-                self.repository_listing(
-                    SiteTemplate.REPOSITORIES_WITH_PLANS,
-                    lambda result: ViewerRepositoriesAnswer.from_json(result).page,
-                )
-            ],
+        pages = chain(
+            own.pages(self.github),
             (
-                self.repository_listing(
-                    SiteTemplate.ORGANIZATION_REPOSITORIES_WITH_PLANS,
-                    lambda result: (
-                        OrganizationRepositoriesAnswer.from_json(result).page
-                    ),
-                    {ListingVariable.ORGANIZATION: organization.login},
-                )
-                for page in self.pages(organizations)
-                for organization in page.organizations
+                page
+                for organization_page in organizations.pages(self.github)
+                for organization in organization_page.organizations
+                for page in self.organization_pages(organization.login)
             ),
         )
         names = [
             node.full_name
-            for listing in listings
-            for page in self.pages(listing)
+            for page in pages
             for node in page.repositories
-            if node.plans is not None
+            if node is not None and node.plans is not None
         ]
         return [Repository.parse(name) for name in dict.fromkeys(names)]
+
+    def organization_pages(self, login: str) -> Iterator[RepositoryListingPage]:
+        """
+        :param login: The organization's login.
+        :return: Every page of its repositories, none past one GitHub refused, as it
+            does an organization restricting the viewer's credential.
+        """
+        listing = self.repository_listing(
+            SiteTemplate.ORGANIZATION_REPOSITORIES_WITH_PLANS,
+            lambda result: OrganizationRepositoriesAnswer.from_json(result).page,
+            {ListingVariable.ORGANIZATION: login},
+        )
+        for answer in listing.answers(self.github):
+            if answer.errors:
+                messages = "; ".join(error.message for error in answer.errors)
+                logger.warning(f"Left out the organization {login}: {messages}")
+                return
+            yield listing.read_page(answer.result())
 
     def repository_listing(
         self,
         template: Path,
-        read_page: Callable[[Any], RepositoryListingPage],
+        read_page: Callable[[dict[str, Any]], RepositoryListingPage],
         variables: Mapping[str, str] | None = None,
-    ) -> ListingQuery[RepositoryListingPage]:
+    ) -> GraphQLListing[RepositoryListingPage]:
         """
         :return: The listing of the repositories *template* asks for, each with what its
             notes branch holds at the plans directory.
         """
         plans = f"{self.notes_branch}:{ProjectLocation.PLANS.as_posix()}"
-        return ListingQuery(
-            template, read_page, {**(variables or {}), ListingVariable.PLANS: plans}
+        return GraphQLListing(
+            TextFile(template).read(),
+            read_page,
+            {**(variables or {}), ListingVariable.PLANS: plans},
         )
-
-    def pages[Page: ListedPage](self, listing: ListingQuery[Page]) -> Iterator[Page]:
-        """
-        :return: Every page *listing* answers, first page first.
-        """
-        query = TextFile(listing.template).read()
-        cursor = None
-        while True:
-            request = GraphQLRequest(
-                query=query,
-                variables={**listing.variables, ListingVariable.CURSOR: cursor},
-            )
-            answer = GraphQLResponse.from_json(self.github.send(request))
-            page = listing.read_page(answer.result())
-            yield page
-            if not page.page_info.has_next_page:
-                return
-            cursor = page.page_info.end_cursor
 
 
 # %% the selection

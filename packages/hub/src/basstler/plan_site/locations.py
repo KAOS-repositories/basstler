@@ -84,11 +84,12 @@ class SiteTemplate(PathEnumeration):
     browser, and shows when the page was last refreshed.
     """
 
-    LOCAL_SITE_BAR = INSTALLED_PACKAGE.shipped(
-        ShippedPath.TEMPLATES / "local_site_bar.html"
+    LOCAL_SITE_FOOTER = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "local_site_footer.html"
     )
     """
-    The bar a locally served page ends with: when it was built, and the Refresh button.
+    The footer every locally served page ends with, kept in view: when the site was
+    built, and the Refresh button that builds it anew.
     """
 
     USER_SERVICE = INSTALLED_PACKAGE.shipped(
@@ -173,6 +174,11 @@ class LocalBuildLocation(PathEnumeration):
     RECORDED_BUILD = Path("current-build.json")
     """
     The record of the build to serve, inside a port's directory.
+    """
+
+    UNFINISHED_RECORD = Path("current-build.json.partial")
+    """
+    The new record while it is written, which then replaces :attr:`RECORDED_BUILD`.
     """
 
 

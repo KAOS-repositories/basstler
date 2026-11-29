@@ -13,7 +13,6 @@ from basstler.git.commands import GitCommandRunner
 from basstler.git.remote import Remote
 from basstler.git.remote_branch import RemoteBranch
 from basstler.github.client import GitHubClient, GitHubReader
-from basstler.class_property import classproperty
 from basstler.github.issue import IssueClosing, IssueComment
 from basstler.github.post import GitHubPost, PostSection
 from basstler.github.repository import PullRequestReference, Repository
@@ -33,10 +32,6 @@ class HandedOverPost(GitHubPost):
     """
     Where the item continues.
     """
-
-    @classproperty
-    def kind(cls) -> str:
-        return "plan-handover-original-closed"
 
 
 @dataclass(frozen=True)

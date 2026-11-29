@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from basstler.class_property import classproperty
 from basstler.github.constants import MaintenanceText
 from basstler.github.post import GitHubPost, PostSection
 
@@ -41,10 +40,6 @@ class MaintenanceHandBackPost(GitHubPost):
     The files that conflicted, as a list; ``None`` when nothing conflicted.
     """
 
-    @classproperty
-    def kind(cls) -> str:
-        return "maintenance-hand-back"
-
 
 # %% closing a pull request whose work landed
 
@@ -58,7 +53,3 @@ class LandedClosingPost(GitHubPost):
     """
     Which branch landed in which base, and why GitHub did not close it.
     """
-
-    @classproperty
-    def kind(cls) -> str:
-        return "maintenance-landed-closing"

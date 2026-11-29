@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from basstler.class_property import classproperty
 from basstler.github.post import GitHubPost, PostSection
 
 # %% a post with a required and an optional section
@@ -27,10 +26,6 @@ class SummaryAndDetailsPost(GitHubPost):
     The section a post may leave out.
     """
 
-    @classproperty
-    def kind(cls) -> str:
-        return "summary-and-details"
-
 
 # %% a post of another kind
 
@@ -44,7 +39,3 @@ class OtherKindPost(GitHubPost):
     """
     The section the two kinds share.
     """
-
-    @classproperty
-    def kind(cls) -> str:
-        return "other-kind"

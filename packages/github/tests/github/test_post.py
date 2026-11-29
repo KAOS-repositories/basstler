@@ -8,7 +8,7 @@ from __future__ import annotations
 import pydantic
 import pytest
 
-from basstler.github.exceptions import PostKindMismatch, UntemplatedBody
+from basstler.github.exceptions import PostKindMismatch, BodyIsNotAKnownTemplate
 from basstler.github.issue import IssueComment, NewIssue
 from basstler.github.repository import Repository
 
@@ -50,6 +50,16 @@ def test_a_section_the_post_leaves_out_is_not_rendered():
         f"{SummaryAndDetailsPost.marker}\n\n"
         f"{SummaryAndDetailsPost.sections['summary'].heading}\n\n{post.summary}\n"
     )
+
+
+# %% the marker
+
+
+def test_a_posts_kind_is_its_class_name_before_post_in_hyphenated_words():
+    """
+    The marker names the post by its class name, so no class declares its kind.
+    """
+    assert SummaryAndDetailsPost.kind == "summary-and-details"
 
 
 # %% reading back
@@ -107,5 +117,5 @@ def test_a_body_that_is_not_a_post_is_refused(write):
     """
     An issue or comment given its body as text is refused.
     """
-    with pytest.raises(UntemplatedBody):
+    with pytest.raises(BodyIsNotAKnownTemplate):
         write(FULL_POST.markdown)

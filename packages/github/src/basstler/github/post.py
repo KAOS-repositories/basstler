@@ -5,15 +5,16 @@ class whose titled sections render its Markdown and read it back.
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from abc import ABC
 from dataclasses import dataclass
 from typing import Any, Self
 
+from basstler.class_name import ClassNameWords
 from basstler.class_property import classproperty
 from basstler.github.exceptions import (
     PostKindMismatch,
     SectionlessPostField,
-    UntemplatedBody,
+    BodyIsNotAKnownTemplate,
 )
 from basstler.github.locations import GitHubTemplate
 from basstler.github.repository import HasRepository
@@ -44,14 +45,9 @@ class PostSection:
 
 
 @dataclass(frozen=True)
-class FilledSection:
+class FilledSection(PostSection):
     """
-    A section and the text a post holds in it.
-    """
-
-    section: PostSection
-    """
-    The section.
+    A section with the text a post holds in it.
     """
 
     text: str
@@ -71,12 +67,15 @@ class GitHubPost(ValidatedJSONModel, TemplatePage, ABC):
     """
 
     @classproperty
-    @abstractmethod
     def kind(cls) -> str:
         """
-        The name of the post's template in its :attr:`marker`, which never changes once
-        posts of it exist.
+        The name of the post's template in its :attr:`marker`: the words of its class
+        name before ``Post``, in lower case and joined by hyphens.
+
+        .. note:: A class renamed once posts of it exist keeps its old name as its kind.
         """
+        words = ClassNameWords.split(cls.__name__.removesuffix("Post"))
+        return "-".join(word.lower() for word in words)
 
     @classproperty
     def template(cls) -> str:
@@ -118,7 +117,7 @@ class GitHubPost(ValidatedJSONModel, TemplatePage, ABC):
         return self.render_template(
             marker=self.marker,
             sections=[
-                FilledSection(section, texts[name])
+                FilledSection(section.label, texts[name])
                 for name, section in self.sections.items()
                 if texts[name] is not None
             ],
@@ -163,7 +162,7 @@ class PostMarkdown(WireForm[GitHubPost]):
     """
 
     def read(self, value: Any, read: HasRepository | None) -> GitHubPost:
-        raise UntemplatedBody(given_type=type(value).__name__)
+        raise BodyIsNotAKnownTemplate(given_type=type(value).__name__)
 
     def write(self, owned: GitHubPost) -> str:
         return owned.markdown

@@ -189,7 +189,7 @@
 
 ## Templated posts
 <!-- from TemplatedPostsRules in basstler/code_rules/rules/project.py -->
-- Every issue and comment basstler posts is a `basstler.github.post.GitHubPost`: a class whose fields are its sections' texts, each annotated with its `PostSection`, which renders the body and reads it back. Declare a post class for every new kind of post, with a `kind` that never changes once posts of it exist; never post free text
+- Every issue and comment basstler posts is a `basstler.github.post.GitHubPost`: a class whose fields are its sections' texts, each annotated with its `PostSection`, which renders the body and reads it back. Declare a post class for every new kind of post; its marker names it by its class name, so a class renamed once posts of it exist keeps its old name as its `kind`. Never post free text
 - Post an issue or a comment by sending a `NewIssue` or `IssueComment` built from a post, never through GitHub's command line (`gh issue comment`, `gh issue create`, `gh pr comment`, `gh pr review`) (checked by `basstler code-rules check`)
 
 ## Agent instructions

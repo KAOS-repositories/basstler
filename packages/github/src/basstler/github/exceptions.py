@@ -521,7 +521,7 @@ class MissingBudgetFunction(DataclassException, LookupError):
 
 
 @dataclass
-class UntemplatedBody(DataclassException):
+class BodyIsNotAKnownTemplate(DataclassException):
     """
     Raised when an issue or a comment is given a body that is not a post.
     """

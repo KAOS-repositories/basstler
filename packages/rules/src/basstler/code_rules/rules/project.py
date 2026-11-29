@@ -169,8 +169,9 @@ class TemplatedPostsRules(Section):
         "Every issue and comment basstler posts is a `basstler.github.post.GitHubPost`: "
         "a class whose fields are its sections' texts, each annotated with its "
         "`PostSection`, which renders the body and reads it back. Declare a post class "
-        "for every new kind of post, with a `kind` that never changes once posts of it "
-        "exist; never post free text"
+        "for every new kind of post; its marker names it by its class name, so a class "
+        "renamed once posts of it exist keeps its old name as its `kind`. Never post "
+        "free text"
     )
 
     NEVER_POST_THROUGH_THE_COMMAND_LINE = (

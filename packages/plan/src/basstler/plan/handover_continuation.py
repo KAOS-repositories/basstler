@@ -23,7 +23,6 @@ from basstler.github.repository_access import PullRequestListState
 from basstler.plan.handover import PlanHandover
 from basstler.plan.handover_originals import OriginalPullRequest
 from basstler.render_common import TemplatePage
-from basstler.class_property import classproperty
 from basstler.plan.locations import PlanHandoverLocation
 
 # %% what was continued
@@ -262,10 +261,6 @@ class TakenOverPost(GitHubPost):
     The pull requests the underway items continue in, as a table; ``None`` when no item
     was underway.
     """
-
-    @classproperty
-    def kind(cls) -> str:
-        return "plan-handover-taken-over"
 
     @classmethod
     def from_handover(

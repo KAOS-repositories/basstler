@@ -15,7 +15,6 @@ from typing import Annotated
 
 from cyclopts import App
 
-from basstler.class_property import classproperty
 from basstler.github.client import (
     GitHubClient,
     GitHubReader,
@@ -165,10 +164,6 @@ class MainTestsRunPost(GitHubPost):
     """
     The jobs that failed, as a list; ``None`` for a run that passed.
     """
-
-    @classproperty
-    def kind(cls) -> str:
-        return "main-tests-run"
 
 
 # %% the issue

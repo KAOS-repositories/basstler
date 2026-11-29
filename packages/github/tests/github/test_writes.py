@@ -26,6 +26,8 @@ from basstler.github.repository import Repository
 from basstler.github.workflow_run import WorkflowDispatch
 from basstler.locations import WorkflowLocation
 
+from basstler_testing.github.posts import SummaryAndDetailsPost
+
 # %% the writes and the bodies GitHub reads from them
 
 REPOSITORY = Repository("example-owner", "example-repo")
@@ -36,12 +38,17 @@ FORK = Repository("a-forker", REPOSITORY.name)
 A fork of :data:`REPOSITORY`, carrying a branch proposed to it.
 """
 
+POST = SummaryAndDetailsPost(summary="a body")
+"""
+The post an issue and a comment are written with.
+"""
+
 WRITTEN_BODIES: list[tuple[GitHubWrite, dict[str, Any]]] = [
     (
-        NewIssue(REPOSITORY, "a title", "a body", ["bug"]),
-        {"title": "a title", "body": "a body", "labels": ["bug"]},
+        NewIssue(REPOSITORY, "a title", POST, ["bug"]),
+        {"title": "a title", "body": POST.markdown, "labels": ["bug"]},
     ),
-    (IssueComment(REPOSITORY, 1, "a comment"), {"body": "a comment"}),
+    (IssueComment(REPOSITORY, 1, POST), {"body": POST.markdown}),
     (
         IssueClosing(REPOSITORY, 1, ClosingReason.COMPLETED),
         {"state": IssueState.CLOSED, "state_reason": ClosingReason.COMPLETED},

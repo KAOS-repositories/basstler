@@ -19,6 +19,7 @@ from typing import Any
 
 from basstler.github.client import GitHubClient, GitHubRestClient
 from basstler.github.issue import ClosingReason, IssueClosing, IssueComment
+from basstler.github.post import GitHubPost
 from basstler.github.label import LabelReplacement, NewLabel, RepositoryLabel
 from basstler.github.pull_request import PullRequestDescription
 from basstler.github.pull_request_ends import PullRequestEnds
@@ -76,9 +77,9 @@ class PullRequestWriter(ABC):
         :param labels: The complete label set it must end up with."""
 
     @abstractmethod
-    def add_comment(self, number: int, body: str) -> str:
+    def add_comment(self, number: int, post: GitHubPost) -> str:
         """:param number: The pull request to comment on.
-        :param body: The comment.
+        :param post: The comment.
         :return: The comment's URL."""
 
     @abstractmethod
@@ -438,11 +439,8 @@ class GitHubRepository(
         """
         self.client.send(LabelReplacement(self.repository, number, list(labels)))
 
-    def add_comment(self, number: int, body: str) -> str:
-        """:param number: The pull request to comment on.
-        :param body: The comment.
-        :return: The comment's URL."""
-        created = self.client.send(IssueComment(self.repository, number, body))
+    def add_comment(self, number: int, post: GitHubPost) -> str:
+        created = self.client.send(IssueComment(self.repository, number, post))
         return WebPage.from_json(created).page_url
 
     def set_description(self, number: int, body: str) -> None:

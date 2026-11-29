@@ -16,6 +16,7 @@ from pathlib import Path
 from basstler.environment import GitHubCredentialVariable
 from basstler.git.commands import GitCommandRunner
 from basstler.github.constants import GitHubExecutable
+from basstler.github.post import GitHubPost
 from basstler.github.pull_request_record import (
     PullRequestField,
 )
@@ -78,7 +79,7 @@ class RecordedComment:
 
     body: str
     """
-    What the comment said.
+    What the comment said, in Markdown.
     """
 
 
@@ -184,13 +185,13 @@ class RecordingPullRequests(ForkPullRequests):
         """
         self.label_writes.append(RecordedLabelWrite(number, tuple(labels)))
 
-    def add_comment(self, number: int, body: str) -> str:
+    def add_comment(self, number: int, post: GitHubPost) -> str:
         """
         :param number: The pull request to comment on.
-        :param body: The comment.
+        :param post: The comment.
         :return: A stand-in for the comment's URL.
         """
-        self.comments.append(RecordedComment(number, body))
+        self.comments.append(RecordedComment(number, post.markdown))
         return f"{PromotionSampleText.COMMENT_LINK_PREFIX}{len(self.comments)}"
 
     def set_description(self, number: int, body: str) -> None:

@@ -515,3 +515,70 @@ class MissingBudgetFunction(DataclassException, LookupError):
 
     def suggest_correction(self) -> str:
         return f"define {self.function}() returning its ActionsBudget"
+
+
+# %% posts
+
+
+@dataclass
+class BodyIsNotAKnownTemplate(DataclassException):
+    """
+    Raised when an issue or a comment is given a body that is not a post.
+    """
+
+    given_type: str
+    """
+    The name of the type the body was given as.
+    """
+
+    def error_message(self) -> str:
+        return f"an issue or comment body was given as {self.given_type}, not a post"
+
+    def suggest_correction(self) -> str:
+        return (
+            "build the body from a GitHubPost subclass (basstler.github.post), "
+            "declaring one for this post if none fits"
+        )
+
+
+@dataclass
+class PostKindMismatch(DataclassException):
+    """
+    Raised when a body read as a post does not open with that post's marker.
+    """
+
+    kind: str
+    """
+    The kind of post the body was read as.
+    """
+
+    def error_message(self) -> str:
+        return f"the body is not a {self.kind} post: it does not open with its marker"
+
+    def suggest_correction(self) -> str:
+        return "read it as the post its marker names, or as prose a person wrote"
+
+
+@dataclass
+class SectionlessPostField(DataclassException):
+    """
+    Raised when a field of a post is annotated with no section.
+    """
+
+    post: str
+    """
+    The name of the post's class.
+    """
+
+    field_name: str
+    """
+    The field without a section.
+    """
+
+    def error_message(self) -> str:
+        return f"{self.post}.{self.field_name} is annotated with no PostSection"
+
+    def suggest_correction(self) -> str:
+        return (
+            "annotate it as Annotated[str, PostSection(...)], or move it off the post"
+        )

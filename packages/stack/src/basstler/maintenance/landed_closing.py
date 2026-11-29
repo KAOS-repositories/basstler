@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from basstler.github.constants import MaintenanceText
 from basstler.github.constants import MaintenanceNotice
 from basstler.maintenance.fork_pull_request_action import ForkPullRequestAction
+from basstler.maintenance.posts import LandedClosingPost
 from basstler.github.branch_pull_request import BranchPullRequest
 from basstler.stack.checkout import CurrentCheckout
 from basstler.stack.model import StackBranch
@@ -38,8 +39,8 @@ class LandedPullRequestClosing(ForkPullRequestAction):
     Closes every open fork pull request whose commits are all in the upstream base.
 
     GitHub records no merge for such a pull request when it is based on another branch,
-    so it stays open until it is closed. A branch with no commit beyond its base, or whose
-    commits cannot be counted (which is warned about), is left open.
+    so it stays open until it is closed. A branch with no commit beyond its base, or
+    whose commits cannot be counted (which is warned about), is left open.
     """
 
     def apply(self) -> tuple[ClosedAsLanded, ...]:
@@ -50,8 +51,10 @@ class LandedPullRequestClosing(ForkPullRequestAction):
             self.fork.close_pull_request(branch.pull_request_number)
             self.fork.add_comment(
                 branch.pull_request_number,
-                MaintenanceText.LANDED_COMMENT.format(
-                    branch=branch.name, base=self.upstream_base
+                LandedClosingPost(
+                    closed_as_landed=MaintenanceText.LANDED_COMMENT.format(
+                        branch=branch.name, base=self.upstream_base
+                    )
                 ),
             )
             closed.append(ClosedAsLanded(branch.name, branch.pull_request_number))

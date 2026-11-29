@@ -31,7 +31,7 @@ from basstler.plan.handover import PlanHandover
 from basstler.plan.handover_continuation import (
     ContinuedHandover,
     HandoverImport,
-    TakenOverComment,
+    TakenOverPost,
 )
 from basstler.plan.model import ItemStatus
 from basstler.render_common import TemplatePage
@@ -281,7 +281,7 @@ class HandoverPullRequest(PullRequestReference):
         )
 
     def comment_taken_over_and_close(
-        self, *, client: GitHubClient, comment: TakenOverComment
+        self, *, client: GitHubClient, comment: TakenOverPost
     ) -> None:
         """
         Answer the pull request with *comment*, then close it unmerged.
@@ -290,9 +290,7 @@ class HandoverPullRequest(PullRequestReference):
         :param comment: What the import did.
         """
         client.send(
-            IssueComment(
-                repository=self.repository, number=self.number, body=comment.render()
-            )
+            IssueComment(repository=self.repository, number=self.number, body=comment)
         )
         client.send(IssueClosing(repository=self.repository, number=self.number))
 
@@ -397,9 +395,7 @@ class HandoverPullRequests:
             continued = importing.save(pull_request.read_carried_handover(git=self.git))
             pull_request.comment_taken_over_and_close(
                 client=importing.client,
-                comment=TakenOverComment(
-                    continued=continued, notes_branch=notes_branch
-                ),
+                comment=TakenOverPost.from_handover(continued, notes_branch),
             )
             taken_over.append(continued)
         return taken_over

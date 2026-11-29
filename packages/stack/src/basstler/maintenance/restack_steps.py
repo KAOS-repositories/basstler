@@ -26,6 +26,7 @@ from basstler.github.pull_request_record import (
     PullRequestField,
 )
 from basstler.github.repository_access import ForkPullRequests
+from basstler.maintenance.posts import MaintenanceHandBackPost
 from basstler.stack.commit_move import (
     CommitMoveAction,
     CommitMoveChecks,
@@ -396,50 +397,53 @@ class BranchUnderRestack:
         )
         return advice.format(parent=self.parent)
 
-    def write_conflict_report(self, conflicting_paths: Sequence[str]) -> str:
+    def write_conflict_report(
+        self, conflicting_paths: Sequence[str]
+    ) -> MaintenanceHandBackPost:
         """
         Write the comment telling this branch's owner that integrating the parent conflicts.
 
         :param conflicting_paths: The paths that conflicted.
-        :return: The comment body.
+        :return: The comment.
         """
-        files = "\n".join(f"- `{path}`" for path in conflicting_paths)
-        return (
-            f"{MaintenanceText.CONFLICT_COMMENT_PREFIX} integrating `{self.parent}` into "
-            f"`{self.branch.name}` conflicts, so this branch was left untouched and "
-            f"skipped.\n\n"
-            f"Conflicting files:\n{files}\n\n"
-            f"{self.conflict_resolution} This branch is labelled "
-            f"`{self.configuration.needs_resolution_label}` so later passes skip it rather than re-reporting the same "
-            f"conflict; the label is cleared automatically once it merges cleanly again, "
-            f"and the branch rejoins the pass.{self.branch.owner_address}"
+        return MaintenanceHandBackPost(
+            addressed_to=self.branch.owner_address.strip(),
+            needs_resolution=f"Integrating `{self.parent}` into `{self.branch.name}` "
+            "conflicts, so this branch was left untouched and skipped.",
+            what_to_do=f"{self.conflict_resolution} This branch is labelled "
+            f"`{self.configuration.needs_resolution_label}` so later passes skip it "
+            "rather than re-reporting the same conflict; the label is cleared "
+            "automatically once it merges cleanly again, and the branch rejoins the "
+            "pass.",
+            conflicting_files="\n".join(f"- `{path}`" for path in conflicting_paths),
         )
 
-    def write_gone_parent_report(self) -> str:
+    def write_gone_parent_report(self) -> MaintenanceHandBackPost:
         """
         Write the comment telling this branch's owner that its base leads nowhere.
 
-        :return: The comment body.
+        :return: The comment.
         """
-        return (
-            f"{MaintenanceText.CONFLICT_COMMENT_PREFIX} this branch is based on "
-            f"`{self.parent}`, whose commits are neither in the upstream base nor in any "
-            f"other open branch of the stack, so there is nothing to retarget it at.\n\n"
-            f"Rebase it onto whatever superseded that base, or close this pull request "
-            f"if the work went with it.\n\n"
-            f"Nothing was changed here. This branch is labelled "
-            f"`{self.configuration.needs_resolution_label}` so later passes skip it, and it rejoins the pass once its base leads "
-            f"somewhere again.{self.branch.owner_address}"
+        return MaintenanceHandBackPost(
+            addressed_to=self.branch.owner_address.strip(),
+            needs_resolution=f"This branch is based on `{self.parent}`, whose commits "
+            "are neither in the upstream base nor in any other open branch of the "
+            "stack, so there is nothing to retarget it at.",
+            what_to_do="Rebase it onto whatever superseded that base, or close this "
+            "pull request if the work went with it. Nothing was changed here. This "
+            f"branch is labelled `{self.configuration.needs_resolution_label}` so "
+            "later passes skip it, and it rejoins the pass once its base leads "
+            "somewhere again.",
         )
 
-    def hand_back(self, report: str) -> str:
+    def hand_back(self, report: MaintenanceHandBackPost) -> str:
         """
         Hand this branch back to its owner: label it, then tell them why.
 
         The label is what makes a later pass withhold the branch rather than re-report
         the same thing, so the two always happen together.
 
-        :param report: The comment body to post.
+        :param report: The comment to post.
         :return: The URL of the comment posted.
         """
         self.fork.replace_labels(

@@ -227,8 +227,7 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
     @override
     def do_GET(self) -> None:
         """
-        Rebuild a stale site before serving a page, and add the local site's footer to
-        it.
+        Rebuild a stale site before serving a page, and add the build's status to it.
         """
         path = urlsplit(self.path).path
         if path.startswith(f"/{LocalSiteServer.github_api_path}/"):
@@ -310,11 +309,11 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
     def send_page(self, status: HTTPStatus, page: str) -> None:
         """
         :param status: The answer's status.
-        :param page: The built page, which the footer is added to the end of.
+        :param page: The built page, which the build's status is added to.
         """
         site = self.server.site
-        footer = TemplatePage.render_named_template(
-            SiteTemplate.LOCAL_SITE_FOOTER.name,
+        build_status = TemplatePage.render_named_template(
+            SiteTemplate.LOCAL_BUILD_STATUS.name,
             built_at=(
                 site.built_at.astimezone().strftime("%Y-%m-%d %H:%M:%S")
                 if site.built_at is not None
@@ -324,7 +323,11 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
             rebuilding=site.rebuilding,
         )
         content, closing, rest = page.rpartition(PageMarkup.BODY_END)
-        body = f"{content}{footer}{closing}{rest}" if closing else f"{page}{footer}"
+        body = (
+            f"{content}{build_status}{closing}{rest}"
+            if closing
+            else f"{page}{build_status}"
+        )
         encoded = body.encode()
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")

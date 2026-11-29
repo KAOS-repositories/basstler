@@ -176,6 +176,19 @@ class ServeSettings:
         _, bound, _ = plan_site_app.parse_args(list(command[3:]))
         return bound.kwargs.get("settings", cls())
 
+    def served_by(self, service: SystemdUserService) -> bool:
+        """
+        :return: Whether *service* runs now and serves :attr:`port`, so installing it
+            anew frees that port.
+        """
+        if not service.is_active():
+            return False
+        installed = service.installed_command()
+        # A unit systemd runs but that cannot be read is trusted to be on its port.
+        return (
+            installed is None or self.from_service_command(installed).port == self.port
+        )
+
     def with_checkout_registry(self) -> ServeSettings:
         """
         :return: These settings, naming the current checkout's registry when none was
@@ -248,9 +261,7 @@ def install_service(
     """
     settings = (settings or ServeSettings()).with_checkout_registry()
     service = SystemdUserService.for_current_user(settings.service_command())
-    if LocalSiteServer.port_is_taken(settings.port) and not service_holds_port(
-        service, settings.port
-    ):
+    if LocalSiteServer.port_is_taken(settings.port) and not settings.served_by(service):
         raise LocalSitePortTaken(settings.port)
     service.install()
     url = LocalSiteServer.url_on_port(settings.port)
@@ -259,19 +270,6 @@ def install_service(
         f"Installed {service.unit_path}; the plan site is served at {url}. Open it from "
         f"your apps as '{DesktopLauncher.listed_name}', or with: {sys.executable} -m "
         f"{__spec__.name} {LocalSiteCommand.OPEN}"
-    )
-
-
-def service_holds_port(service: SystemdUserService, port: int) -> bool:
-    """
-    :return: Whether *service* runs now and serves *port*, so installing anew frees it.
-    """
-    if not service.is_active():
-        return False
-    installed = service.installed_command()
-    # A unit systemd runs but that cannot be read is trusted to be on its port.
-    return (
-        installed is None or ServeSettings.from_service_command(installed).port == port
     )
 
 

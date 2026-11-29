@@ -84,12 +84,12 @@ class SiteTemplate(PathEnumeration):
     browser, and shows when the page was last refreshed.
     """
 
-    LOCAL_SITE_FOOTER = INSTALLED_PACKAGE.shipped(
-        ShippedPath.TEMPLATES / "local_site_footer.html"
+    LOCAL_BUILD_STATUS = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "local_build_status.html"
     )
     """
-    The footer every locally served page ends with, kept in view: when the site was
-    built, and the Refresh button that builds it anew.
+    The build's status every locally served page shows in its top right corner: when
+    the site was built, and the Refresh button that builds it anew.
     """
 
     USER_SERVICE = INSTALLED_PACKAGE.shipped(

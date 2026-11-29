@@ -1,8 +1,0 @@
-<form method="post" class="local-site-footer" style="position: sticky; bottom: 0; padding: 0.75rem 1rem; background: Canvas; color: CanvasText; border-top: 1px solid GrayText;">
-  <span>Served from this computer only. {% if built_at %}Built {{ built_at }}.{% else %}Not built yet.{% endif %}{% if rebuilding %} Rebuilding; reload the page in a few minutes for the new build.{% endif %}</span>
-  <button type="submit">Refresh</button>
-{% if failure %}
-  <pre role="alert" style="white-space: pre-wrap;">The last build failed:
-{{ failure }}</pre>
-{% endif %}
-</form>

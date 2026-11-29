@@ -81,6 +81,12 @@ class PluginInstallation:
     The project the session runs in, whose settings may declare marketplaces too.
     """
 
+    in_cloud_session: bool = False
+    """
+    Whether the session runs in the cloud, whose plugins the claude.ai account or its
+    organization installs, beyond the reach of ``/plugin``'s settings.
+    """
+
     @property
     def marketplace(self) -> str | None:
         """
@@ -141,6 +147,12 @@ class PluginInstallation:
             if running is not None and latest is not None and running < latest
             else ""
         )
+        if self.in_cloud_session:
+            return CheckResult(
+                CheckStatus.INFORMATIONAL,
+                "a cloud session runs the plugin the claude.ai account or its "
+                f"organization installed, which updates with that marketplace{newer}",
+            )
         marketplace = self.marketplace
         if marketplace is not None and self.updates_itself(marketplace):
             return CheckResult(
@@ -190,6 +202,7 @@ def print_update_status(*, plugin_root: Path, latest_release: str = "") -> None:
         plugin_root,
         ClaudeCodeStateLocation.state_directory(),
         Path(os.environ.get(ClaudeCodeVariable.PROJECT_DIRECTORY, Path.cwd())),
+        ClaudeCodeVariable.REMOTE.is_true(),
     )
     status = installation.update_status(
         ReleaseVersion.installed(Distribution.NOTES),

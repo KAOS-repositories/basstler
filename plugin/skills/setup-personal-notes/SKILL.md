@@ -319,7 +319,7 @@ settings or plugin records for them. Tell them the steps the row names - in
 `/plugin`, open **Marketplaces**, choose the marketplace it names and select
 **Enable auto-update** - after which each session start picks up a new release.
 
-An `info` row is context: the session runs the account's synced copy or a
+An `info` row is context: a cloud session, the account's synced copy or a
 checkout, which that setting does not reach.
 
 ## 10. Optional: marking mechanical files viewed

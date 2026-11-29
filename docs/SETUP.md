@@ -15,8 +15,8 @@ basstler is a Claude Code plugin, and this repository is its marketplace.
 - **Local sessions and CI:** `/plugin marketplace add KAOS-repositories/basstler`, then
   `/plugin install basstler@basstler` - or enable it for everyone working on a project in
   its committed `.claude/settings.json` (`extraKnownMarketplaces` and `enabledPlugins`).
-  Claude Code updates a plugin from a marketplace you added only once you turn that on:
-  in `/plugin`, open **Marketplaces**, choose basstler's and select **Enable
+  Locally, Claude Code updates a plugin from a marketplace you added only once you turn
+  that on: in `/plugin`, open **Marketplaces**, choose basstler's and select **Enable
   auto-update**. Session start's `plugin updates` line says whether it is on, and when a
   newer release is out.
 

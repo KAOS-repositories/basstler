@@ -217,3 +217,20 @@ def test_the_account_copy_is_context_not_a_setup_step(
     status = installation.update_status(ReleaseVersion(4, 9, 1), None)
 
     assert status.status == CheckStatus.INFORMATIONAL
+
+
+def test_a_cloud_session_is_never_asked_to_turn_updates_on(
+    state_directory: Path, tmp_path: Path
+):
+    """
+    ``/plugin``'s setting does not reach a cloud session's plugin, even one in the
+    marketplace cache with updates off.
+    """
+    local = installed_from_marketplace(state_directory, tmp_path)
+    cloud = PluginInstallation(
+        local.plugin_root, local.state_directory, local.project_root, True
+    )
+
+    assert cloud.update_status(ReleaseVersion(4, 9, 1), None).status == (
+        CheckStatus.INFORMATIONAL
+    )

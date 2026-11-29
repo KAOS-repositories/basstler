@@ -76,16 +76,14 @@ def test_builds_are_kept_in_the_user_cache_one_directory_per_port(tmp_path: Path
 
 
 def test_without_a_cache_directory_set_builds_go_under_the_home_directory(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    home_directory: Path,
 ):
     """
     With ``XDG_CACHE_HOME`` unset, the user's cache is ``~/.cache``.
     """
-    monkeypatch.setenv("HOME", str(tmp_path))
-
     directory = ServeSettings(port=9000).builds_directory({})
 
-    assert directory.parent == tmp_path / ".cache" / LocalBuildLocation.BUILDS
+    assert directory.parent == home_directory / ".cache" / LocalBuildLocation.BUILDS
 
 
 # %% opening the site

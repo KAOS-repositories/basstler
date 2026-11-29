@@ -10,6 +10,7 @@ feature/rename-symbol-action	code-rule-fixes
 ccr-a67cc403-e7bqv8	experiments
 review-triage-inference-experiments	experiments
 experiment/goal-paths	goal-paths
+claude/proposal-template	plan-feedback
 claude/loving-johnson-gb3ura	plan-site-publication-fixes
 claude/plan-site-ui-themes-8hqtdk	plan-site-ui
 ccr-37402cb7-cls5ht-keyword-arguments	review-triage

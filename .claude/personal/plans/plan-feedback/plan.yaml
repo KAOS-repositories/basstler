@@ -38,11 +38,12 @@ items:
 - id: proposal-template
   title: A structural change proposal is a template that names each change to the plan and
     its effects
-  branch: null
-  pull_request_number: null
+  branch: claude/proposal-template
+  pull_request_number: 347
   track: templates
+  session: local:4f3cfcd3-82f2-4548-928a-2333e5aaa293
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: opus
   notes: 'Its own pull request, after github-post-templates. Sections: what changes and why,
     then the plan edits it implies (items added, removed, moved, re-scoped, depends_on rewired)

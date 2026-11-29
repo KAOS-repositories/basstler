@@ -14,6 +14,8 @@ from basstler.locations import (
     PluginLocation,
     ProjectFile,
     ProjectLocation,
+    RepositoryStateFile,
+    RepositoryStateLocation,
     ShippedPath,
 )
 
@@ -110,4 +112,16 @@ class PlanPluginLocation(PluginFile):
     PLAN_SAVING_SCRIPT = PluginLocation.HOOKS / "save-plan.sh"
     """
     Pushes an edited plan manifest and roadmap to the personal-notes branch.
+    """
+
+
+class PlanStateLocation(RepositoryStateFile):
+    """
+    The scratch state plan items keep per repository.
+    """
+
+    OWED_REVIEWS = RepositoryStateLocation.DIRECTORY / "owed-reviews"
+    """
+    One file for each kicked-off branch whose pull request is still owed its closing
+    code review, named after the branch.
     """

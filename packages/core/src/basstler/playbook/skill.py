@@ -40,10 +40,10 @@ class MarkdownMarkup(StrEnum):
 # %% skills
 
 
-@dataclass(frozen=True)
-class Skill(PlaybookComponent, ABC):
+class SessionSkill:
     """
-    A skill, declared as a class whose name is its topic followed by ``Skill``.
+    A skill a Claude Code session can run, named after its class: its topic followed by
+    ``Skill``.
     """
 
     @classproperty
@@ -57,10 +57,17 @@ class Skill(PlaybookComponent, ABC):
     @classproperty
     def skill_name(cls) -> str:
         """
-        The name a user invokes the skill by, which is also its directory's name: the
-        words of its topic in lower case, joined by hyphens.
+        The name a user invokes the skill by: the words of its topic in lower case,
+        joined by hyphens.
         """
         return "-".join(word.lower() for word in cls.topic_words)
+
+
+@dataclass(frozen=True)
+class Skill(SessionSkill, PlaybookComponent, ABC):
+    """
+    A skill a playbook ships, whose ``SKILL.md`` the plugin is built with.
+    """
 
     @classproperty
     def title(cls) -> str:
@@ -93,7 +100,7 @@ class Skill(PlaybookComponent, ABC):
     def directory(self, plugin_root: PluginRoot) -> Path:
         """
         :param plugin_root: The plugin.
-        :return: The skill's directory in it.
+        :return: The skill's directory in it, named :attr:`skill_name`.
         """
         return plugin_root.path_of(PluginSkillLocation.SKILLS) / self.skill_name
 
@@ -103,6 +110,44 @@ class Skill(PlaybookComponent, ABC):
         :return: The skill's ``SKILL.md`` in it.
         """
         return self.directory(plugin_root) / SkillLocation.INSTRUCTIONS
+
+
+# %% invoking a skill
+
+
+@dataclass(frozen=True)
+class SkillInvocation(ABC):
+    """
+    One run of a skill, with the arguments it is given.
+    """
+
+    @classproperty
+    @abstractmethod
+    def skill(cls) -> type[SessionSkill]:
+        """
+        The skill run.
+        """
+
+    @property
+    @abstractmethod
+    def arguments(self) -> tuple[str, ...]:
+        """
+        The arguments, in the order the skill reads them.
+        """
+
+    @property
+    def argument_text(self) -> str:
+        """
+        The arguments as the skill receives them, separated by spaces.
+        """
+        return " ".join(self.arguments)
+
+    @property
+    def command_line(self) -> str:
+        """
+        The slash command a user types to run the skill with these arguments.
+        """
+        return f"/{self.skill.skill_name} {self.argument_text}".rstrip()
 
 
 # %% the instructions built from a skill

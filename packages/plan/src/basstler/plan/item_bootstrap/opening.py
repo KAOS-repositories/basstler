@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from basstler.git.branch import Branch
+from basstler.git.commands import GitCommandRunner
 from basstler.environment import GitHubCredentialVariable
 from basstler.github.pull_request import NewPullRequest
 from basstler.github.pull_request_record import (
@@ -29,6 +30,7 @@ from basstler.plan.item_bootstrap.exceptions import (
 )
 from basstler.plan.item_bootstrap.manifest_text import ManifestText
 from basstler.plan.item_bootstrap.report import BootstrapReport
+from basstler.plan.kickoff_review import OwedReview, OwedReviewLedger
 from basstler.plan.model import (
     ItemStatus,
     ManifestKey,
@@ -201,15 +203,10 @@ class WorkOpener:
         pull_request_opener: PullRequestOpener | None = None,
     ) -> BootstrapReport:
         """
-        Create the item's branch and draft pull request, then record both on the item.
-
-        Both refusals this can raise before publishing - an untracked item, an already
-        published branch - are checked first, so neither leaves anything behind. A pull
-        request the remote declines is the one case that does: the branch is already
-        published by then and stays, since a session cannot delete a remote branch. The
-        manifest is left untouched rather than pointing at a pull request that does not
-        exist, and re-running once the refusal is understood is refused by the
-        already-published guard rather than silently overwriting those commits.
+        Create the item's branch and draft pull request, record both on the item, and
+        record the code review its pull request is owed. A pull request the remote
+        declines leaves the published branch but not the manifest; every other refusal
+        leaves nothing behind.
 
         :param request: The work to open.
         :param pull_request_opener: What creates the pull request, defaulting to GitHub.
@@ -263,6 +260,9 @@ class WorkOpener:
             },
         )
         documents.save(manifest_text, documents.roadmap_text, self.project_root)
+        OwedReviewLedger(GitCommandRunner(self.project_root)).owe(
+            OwedReview(request.branch, request.base_branch, self.remote, created.number)
+        )
         return BootstrapReport(
             plan_identifier=request.plan_identifier,
             item_identifier=request.item_identifier,

@@ -304,7 +304,24 @@ class PublishedReleases:
         """
         :return: The highest released version, ``None`` before the first release.
         """
-        listed = self.git.run("ls-remote", "--tags", "--refs", self.remote)
+        return self.latest_listed(
+            self.git.run("ls-remote", "--tags", "--refs", self.remote)
+        )
+
+    def latest_if_reachable(self) -> ReleaseVersion | None:
+        """
+        :return: The highest released version, ``None`` before the first release or
+            when the remote cannot be reached.
+        """
+        listed = self.git.attempt("ls-remote", "--tags", "--refs", self.remote)
+        return self.latest_listed(listed.output) if listed.succeeded else None
+
+    @staticmethod
+    def latest_listed(listed: str) -> ReleaseVersion | None:
+        """
+        :param listed: What ``git ls-remote --tags`` lists.
+        :return: The highest version the listed tags release.
+        """
         tags = "\n".join(
             line.rpartition("refs/tags/")[2] for line in listed.splitlines()
         )

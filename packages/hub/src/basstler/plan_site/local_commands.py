@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 import sys
+import threading
 import webbrowser
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
@@ -19,6 +20,8 @@ from cyclopts import App, Parameter
 from basstler.git.commands import GitCommandRunner
 from basstler.git.remote_branch import RemoteBranch
 from basstler.github.login_lending import GitHubLoginLendingRunner
+from basstler.github.basstler_project import BasstlerProject
+from basstler.github.release_version import PublishedReleases, ReleaseVersion
 from basstler.github.remote import GitHubRemote
 from basstler.github.repository import Repository
 from basstler.github.repository_option import RepositoryArguments, RepositoryOption
@@ -31,6 +34,7 @@ from basstler.plan_site.local_build import LocalBuildOption
 from basstler.plan_site.local_server import LocalSiteServer
 from basstler.plan_site.local_site import LocalSite
 from basstler.plan_site.locations import LocalBuildLocation, SiteProjectLocation
+from basstler.plan_site.release_notice import ReleaseNotice
 from basstler.plan_site.user_service import SystemdUserService
 from basstler.shell_configuration import PersonalNotesSetting
 from basstler.standard_streams import StandardStreamHandler
@@ -61,6 +65,11 @@ class LocalSiteCommand(StrEnum):
     OPEN = "open"
     """
     Open the served site in the browser.
+    """
+
+    UPDATE_SERVICE = "update-service"
+    """
+    Move the installed service onto this release.
     """
 
 
@@ -240,7 +249,14 @@ def serve(*, settings: Annotated[ServeSettings | None, Parameter()] = None) -> N
         settings.builds_directory(),
         stale_after=timedelta(minutes=settings.stale_after_minutes),
     )
-    with LocalSiteServer(site, settings.port) as server:
+    notice = ReleaseNotice(
+        ReleaseVersion.installed(),
+        PublishedReleases(
+            GitCommandRunner(Path.cwd()), BasstlerProject.repository.clone_url
+        ),
+    )
+    threading.Thread(target=notice.keep_checking, daemon=True).start()
+    with LocalSiteServer(site, settings.port, release_notice=notice) as server:
         site.start()
         logger.info(f"The plan site is served at {server.url}")
         server.serve_forever()
@@ -260,7 +276,9 @@ def install_service(
         its port.
     """
     settings = (settings or ServeSettings()).with_checkout_registry()
-    service = SystemdUserService.for_current_user(settings.service_command())
+    service = SystemdUserService.for_current_user(
+        settings.service_command(), ReleaseVersion.installed()
+    )
     if LocalSiteServer.port_is_taken(settings.port) and not settings.served_by(service):
         raise LocalSitePortTaken(settings.port)
     service.install()
@@ -270,6 +288,26 @@ def install_service(
         f"Installed {service.unit_path}; the plan site is served at {url}. Open it from "
         f"your apps as '{DesktopLauncher.listed_name}', or with: {sys.executable} -m "
         f"{__spec__.name} {LocalSiteCommand.OPEN}"
+    )
+
+
+@plan_site_app.command(name=LocalSiteCommand.UPDATE_SERVICE)
+def update_service() -> None:
+    """
+    Serve the installed service from this interpreter when it serves an older release
+    or its interpreter is gone, with the settings and ``PATH`` it had.
+
+    :raises UserServiceInstallError: If systemd refuses to restart it.
+    """
+    release = ReleaseVersion.installed()
+    installed = SystemdUserService.installed_for_current_user()
+    if release is None or installed is None or not installed.should_move_to(release):
+        return
+    settings = ServeSettings.from_service_command(installed.command)
+    replace(installed, command=settings.service_command(), release=release).install()
+    logger.info(
+        f"moved the local site's service from {installed.release or 'an unknown release'} "
+        f"to {release}, run by {sys.executable}"
     )
 
 

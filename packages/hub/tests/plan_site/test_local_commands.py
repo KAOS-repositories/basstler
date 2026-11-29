@@ -25,7 +25,9 @@ from basstler.plan_site.local_commands import (
     open_site,
     plan_site_app,
     serve,
+    update_service,
 )
+from basstler.github.release_version import ReleaseVersion
 from basstler.plan_site.user_service import SystemctlWord, SystemdUserService
 from basstler.plan_site.local_server import LocalSiteServer
 from basstler.plan_site.locations import LocalBuildLocation, UserServiceLocation
@@ -170,6 +172,87 @@ def test_reinstalling_while_the_service_itself_holds_the_port_restarts_it(
         f"{SystemctlWord.USER} {SystemctlWord.RESTART} "
         f"{UserServiceLocation.PLAN_SITE_UNIT.name}"
     )
+
+
+# %% following the plugin's release
+
+
+@pytest.fixture
+def session_release(monkeypatch: pytest.MonkeyPatch) -> ReleaseVersion:
+    """
+    :return: The release the running package reports itself as.
+    """
+    release = ReleaseVersion(4, 8, 0)
+    monkeypatch.setattr(ReleaseVersion, "installed", classmethod(lambda cls: release))
+    return release
+
+
+@pytest.fixture
+def user_configuration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """
+    :return: The user's configuration directory, where the unit is installed.
+    """
+    configuration = tmp_path / "config"
+    monkeypatch.setenv(
+        UserDirectoryVariable.CONFIGURATION_HOME.variable, str(configuration)
+    )
+    return configuration
+
+
+@NEEDS_SCRIPT_AS_EXECUTABLE
+def test_a_service_of_an_older_release_moves_to_this_one_keeping_its_settings(
+    systemctl_log: Path, user_configuration: Path, session_release: ReleaseVersion
+):
+    """
+    The service is installed anew with this interpreter and release, serving as before
+    with the ``PATH`` it had.
+    """
+    settings = ServeSettings(port=9000, registry=Repository.parse("owner/registry"))
+    older = SystemdUserService(
+        ("/gone/python", *settings.service_command()[1:]),
+        user_configuration / UserServiceLocation.UNIT_DIRECTORY,
+        "/the users/bin",
+        release=ReleaseVersion(4, 7, 0),
+    )
+    older.install()
+
+    update_service()
+
+    assert SystemdUserService.installed_for_current_user() == SystemdUserService(
+        settings.service_command(),
+        older.unit_directory,
+        older.search_path,
+        release=session_release,
+    )
+
+
+@NEEDS_SCRIPT_AS_EXECUTABLE
+def test_a_service_of_this_release_is_left_running(
+    systemctl_log: Path, user_configuration: Path, session_release: ReleaseVersion
+):
+    """
+    A service already on this release is not restarted.
+    """
+    SystemdUserService.for_current_user(
+        ServeSettings(port=9000).service_command(), session_release
+    ).install()
+    calls = TextFile(systemctl_log).read()
+
+    update_service()
+
+    assert TextFile(systemctl_log).read() == calls
+
+
+@NEEDS_SCRIPT_AS_EXECUTABLE
+def test_without_an_installed_service_none_is_installed(
+    systemctl_log: Path, user_configuration: Path, session_release: ReleaseVersion
+):
+    """
+    Following the release never installs a service nobody asked for.
+    """
+    update_service()
+
+    assert SystemdUserService.installed_for_current_user() is None
 
 
 # %% the module run as a program

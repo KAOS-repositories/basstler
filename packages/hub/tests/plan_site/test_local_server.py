@@ -26,10 +26,13 @@ from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.github.repository_access import ListingParameter, PullRequestListState
 from basstler.plan_site.local_server import BuiltPage, LocalSiteServer
+from basstler.github.release_version import ReleaseVersion
 from basstler.plan_site.local_site import LocalSite
+from basstler.plan_site.release_notice import ReleaseNotice
 from basstler.text_file import TextFile
 
 from .test_local_site import HeldRebuilds, NumberedBuild, SettableClock, run_at_once
+from .test_release_notice import FixedReleases
 
 # %% the server
 
@@ -357,6 +360,38 @@ def test_a_read_github_refuses_is_refused_the_same_way(
     )
 
     assert request(reading_server, path=path)[0] == HTTPStatus.NOT_FOUND
+
+
+# %% a newer release
+
+
+def test_a_page_names_a_newer_release_than_the_one_serving_it(
+    numbered_build: NumberedBuild, tmp_path: Path
+):
+    """
+    A viewer learns from the page itself that the site runs an older release.
+    """
+    notice = ReleaseNotice(
+        ReleaseVersion(4, 7, 0), FixedReleases(None, "", ReleaseVersion(4, 8, 0))
+    )
+    notice.check()
+    server = LocalSiteServer(
+        LocalSite(
+            numbered_build, tmp_path, clock=SettableClock(), start_rebuild=run_at_once
+        ),
+        port=0,
+        release_notice=notice,
+    )
+    thread = threading.Thread(target=server.serve_forever)
+    thread.start()
+
+    _, body, _ = request(server)
+
+    server.shutdown()
+    thread.join()
+    server.server_close()
+    assert f"basstler {notice.newer_release} is out" in body
+    assert f"this site runs {notice.served_release}" in body
 
 
 # %% where the build's status goes

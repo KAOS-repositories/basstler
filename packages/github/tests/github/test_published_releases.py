@@ -59,6 +59,19 @@ def test_a_repository_without_releases_has_no_latest_release(tmp_path: Path):
     assert PublishedReleases(git, str(tmp_path)).latest() is None
 
 
+def test_the_latest_release_reachable_is_the_latest_one(published: PublishedReleases):
+    assert published.latest_if_reachable() == published.latest()
+
+
+def test_an_unreachable_repository_names_no_latest_release(tmp_path: Path):
+    """
+    A repository that cannot be reached, as when offline, names no release.
+    """
+    unreachable = PublishedReleases(GitCommandRunner(tmp_path), str(tmp_path / "gone"))
+
+    assert unreachable.latest_if_reachable() is None
+
+
 # %% an installed release behind it
 
 

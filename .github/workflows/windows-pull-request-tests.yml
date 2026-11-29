@@ -1,0 +1,61 @@
+name: Windows tests of a pull request
+
+# A pull request ready for review runs the Windows tests of each distribution its changes
+# can affect: the ones it changes and every one depending on them, all of them for a
+# shared file, and none for prose alone.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: windows-pull-request-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  select:
+    name: Choose the distributions to test
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      directories: ${{ steps.choose.outputs.directories }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install the core distribution
+        run: |
+          python -m pip install uv
+          UV_PROJECT_ENVIRONMENT="$(python -c 'import sys; print(sys.prefix)')" \
+            uv sync --frozen --package basstler-core
+
+      - name: Choose from the changed files
+        id: choose
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          directories="$(git diff --name-only "${BASE}...${HEAD}" | python -m basstler.affected_tests)"
+          echo "Distributions to test on Windows: ${directories:-none}" >> "${GITHUB_STEP_SUMMARY}"
+          echo "directories=${directories}" >> "${GITHUB_OUTPUT}"
+
+  # Changes affecting no distribution skip the suite; a selection that did not finish
+  # tests every distribution rather than none.
+  test:
+    name: Windows
+    needs: select
+    if: >-
+      !cancelled() && !github.event.pull_request.draft &&
+      (needs.select.result != 'success' || needs.select.outputs.directories != '')
+    uses: ./.github/workflows/windows-tests.yml
+    with:
+      directories: ${{ needs.select.outputs.directories }}

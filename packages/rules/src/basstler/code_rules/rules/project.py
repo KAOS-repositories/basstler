@@ -15,6 +15,7 @@ from basstler.code_rules.checker import CodeRuleChecker
 from basstler.code_rules.commands import CodeRulesCommand
 from basstler.code_rules.fixes import CodeFix, FixableChecker
 from basstler.code_rules.locale_encoding import LocaleEncodingChecker
+from basstler.code_rules.home_variable import HomeVariableChecker
 from basstler.code_rules.package_boundaries import PackageBoundaryChecker
 from basstler.code_rules.rule import CodeReference, Section
 from basstler.code_rules.text_file_usage import TextFileChecker
@@ -139,6 +140,14 @@ class PortabilityRules(Section):
         "leaves in a clone",
         (),
         TreeRemovalChecker(),
+    )
+
+    MOVE_THE_HOME_DIRECTORY_BY_PATCHING_PATH_HOME = (
+        "Move the home directory in a test by patching `Path.home`, never by setting "
+        "`HOME`: Windows reads `USERPROFILE`, so a test that sets `HOME` reads the "
+        "real home there",
+        (),
+        HomeVariableChecker(),
     )
 
 

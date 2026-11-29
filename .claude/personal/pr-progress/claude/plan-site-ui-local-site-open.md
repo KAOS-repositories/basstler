@@ -1,12 +1,12 @@
 ### Plan
-- plan-site serve on 127.0.0.1: viewer's own, collaborator and each organization's repositories with plans, plus the hub's
-- Builds at start and keeps the last build in ~/.cache; background rebuilds; install-service with a systemd unit and launcher
-- Setup offers the local site for a private repository
+- Local plan site: serve on 127.0.0.1, keep last build in ~/.cache, systemd service and launcher
+- Answer every review thread, owner's and code review's
 
 ### Done
-- Pushed at 0dbe9780: last build kept on disk, build at start; hub and core suites, ruff and code rules pass
-- Live on Ubuntu: after a restart the first page answered in 0.005 s from the kept build
+- Review answered at 10e9a90f: 10 review findings fixed with failing-first tests, 16 owner comments done or answered on their threads
+- hub 602, github 372, core 349 pass locally; ruff and code rules pass
 
 ### Next
-- CI at 0dbe9780 not read yet; owner review
-- Windows and macOS: plan-site-ui/desktop-launcher; phones: plan-site-ui/phone-access
+- Read CI at 10e9a90f
+- Owner decisions: private pull request states without a rebuild (server answers the reads with the gh login); a GitHub-issue view of plans for private repositories in cloud sessions
+- Reinstall the service on the owner's Ubuntu at this head

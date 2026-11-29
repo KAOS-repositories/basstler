@@ -1,11 +1,11 @@
 ### Plan
-- Kickoff ends with `/code-review high --fix <PR#>` through the ordered turn end; triage marks viewed after the fixes are pushed
+- Kickoff ends with `/code-review high --fix <PR#>`; the triage waits for the review to finish and its fixes to be pushed, by the Stop input's `background_tasks` and git
 
 ### Done
-- c3bb424a pushed: SessionSkill/BuiltInSkill/SkillInvocation, ordered `basstler.playbook.turn_end`, per-branch ledger, published-base comparison
-- Owner's 3 threads answered; PR description updated; suites green locally at c3bb424a
-- Not checked at c3bb424a: CI, merge probe (last read clean and green at 7d2b8088)
-- Plan lookup for the branch not checked (worktree guard refused `plan_id_for_branch`); resolved as untracked
+- 7fec9beb pushed: review stages owed → requested → fixes-push-requested; `LaterStepsHeld` while a subagent runs or fixes are unpushed
+- All 5 owner threads answered (pr-prefix: kept bare number, offered to switch)
+- Suites green locally at 7fec9beb (core, plan, review-triage, basstler)
+- Not checked at 7fec9beb: CI (running), merge probe (clean at 7d2b8088)
 
 ### Next
-- Owner review of c3bb424a; read CI once it reports
+- Owner's call on `pr<number>` vs bare number; read CI once it reports

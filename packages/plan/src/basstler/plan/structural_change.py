@@ -42,29 +42,54 @@ class PlanEdit(ValidatedJSONModel, ABC, config=ConfigDict(extra="forbid")):
         }
 
 
-class ItemAdded(PlanEdit):
+# %% fields several edits set
+
+
+class HasTitle(PlanEdit, ABC):
     """
-    A new item added to the plan.
+    An edit setting the item's title.
     """
 
     title: str
     """
-    What the item does.
+    What the item does once the edit is applied.
+    """
+
+
+class HasTrack(PlanEdit, ABC):
+    """
+    An edit setting the item's track.
     """
 
     track: str
     """
-    The identifier of the track it belongs to.
+    The identifier of the track the item is on once the edit is applied.
+    """
+
+
+class HasDependencies(PlanEdit, ABC):
+    """
+    An edit setting every item the item depends on.
+    """
+
+    depends_on: tuple[str, ...]
+    """
+    Every item it depends on once the edit is applied, written as
+    :attr:`.ManifestKey.DEPENDS_ON` writes them.
+    """
+
+
+# %% the kinds of edit
+
+
+class ItemAdded(HasDependencies, HasTrack, HasTitle):
+    """
+    A new item added to the plan.
     """
 
     recommended_model: ModelAlias
     """
     The model suited to the item's difficulty.
-    """
-
-    depends_on: tuple[str, ...] = ()
-    """
-    The items it depends on, written as :attr:`.ManifestKey.DEPENDS_ON` writes them.
     """
 
     change: Literal["added"] = "added"
@@ -84,14 +109,9 @@ class ItemRemoved(PlanEdit):
     """
 
 
-class ItemMoved(PlanEdit):
+class ItemMoved(HasTrack):
     """
     An item moved to another track, of this plan or another.
-    """
-
-    track: str
-    """
-    The identifier of the track it moves to.
     """
 
     plan: str | None = None
@@ -105,14 +125,9 @@ class ItemMoved(PlanEdit):
     """
 
 
-class ItemRescoped(PlanEdit):
+class ItemRescoped(HasTitle):
     """
     An item whose work is redrawn.
-    """
-
-    title: str
-    """
-    What the item does from now on.
     """
 
     notes: str | None = None
@@ -126,15 +141,9 @@ class ItemRescoped(PlanEdit):
     """
 
 
-class DependenciesRewired(PlanEdit):
+class DependenciesRewired(HasDependencies):
     """
     An item made to depend on another set of items.
-    """
-
-    depends_on: tuple[str, ...]
-    """
-    Every item it depends on from now on, written as :attr:`.ManifestKey.DEPENDS_ON`
-    writes them.
     """
 
     change: Literal["dependencies-rewired"] = "dependencies-rewired"

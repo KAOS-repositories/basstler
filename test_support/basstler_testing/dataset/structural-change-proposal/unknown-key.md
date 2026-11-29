@@ -10,8 +10,8 @@ An item is added with its dependency's key misspelled.
 - item: thread-templates
   title: Every review-thread reply is a template
   track: templates
-  recommended_model: sonnet
   depends-on:
   - github-post-templates
+  recommended_model: sonnet
   change: added
 ```

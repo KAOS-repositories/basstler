@@ -10,9 +10,9 @@ Thread replies need their own template before intake can read them, so they beco
 - item: thread-templates
   title: Every review-thread reply is a template
   track: templates
-  recommended_model: sonnet
   depends_on:
   - github-post-templates
+  recommended_model: sonnet
   change: added
 - item: old-experiment
   change: removed

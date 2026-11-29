@@ -3,10 +3,12 @@
 - Answer every review thread, owner's and code review's
 
 ### Done
-- Review answered at 10e9a90f: 10 review findings fixed with failing-first tests, 16 owner comments done or answered on their threads
-- hub 602, github 372, core 349 pass locally; ruff and code rules pass
+- Review answered at 10e9a90f; every thread has a reply
+- 4b8527d4: one GraphQLListing for the local site, upstream reviews and review triage
+- hub 602, github 374, reviews 240, review-triage 108 pass locally
+- Owner's service runs from basstler-local-site-service, pinned at 10e9a90f, so edits here never reach it
 
 ### Next
-- Read CI at 10e9a90f
-- Owner decisions: private pull request states without a rebuild (server answers the reads with the gh login); a GitHub-issue view of plans for private repositories in cloud sessions
-- Reinstall the service on the owner's Ubuntu at this head
+- Read CI at 4b8527d4
+- Owner's call: fold fast private pull request states into this item (recommended) or a new item
+- Move the service's pinned checkout forward when the branch changes (git -C ../basstler-local-site-service checkout --detach <commit>)

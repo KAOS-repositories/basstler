@@ -21,6 +21,11 @@ class CodeBlockLanguage(StrEnum):
     Commands for bash.
     """
 
+    YAML = "yaml"
+    """
+    Data in YAML.
+    """
+
     @classproperty
     def fence(cls) -> str:
         """

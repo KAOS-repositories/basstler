@@ -2,9 +2,9 @@
 - GitHubPost base, typed issue/comment bodies, post classes for every posting site, gh posting checker
 
 ### Done
-- Implemented at d5d5149d; every distribution's suite green locally, pre-commit hooks pass
-- PR description lists the contract-driven test changes
+- Review round 1 at e50b1fd2: kind derived from the class name, FilledSection extends PostSection, BodyIsNotAKnownTemplate
+- Merge probe clean against main at 290e1be0; affected suites green locally on e50b1fd2
 
 ### Next
-- Read CI on d5d5149d; mark #343 ready once green
-- Then proposal-template (its own PR), issue-forms, thread-templates
+- Owner to confirm which classes the common-base thread meant (left open)
+- CI on e50b1fd2 not read yet

@@ -157,6 +157,16 @@ case "${BASSTLER_RELEASE_STATE}" in
     SUMMARY_RELEASE="$(release_line_package_not_read)" ;;
 esac
 
+# Whether Claude Code updates the plugin by itself, and a newer release when one is
+# out: a plugin that does not update itself falls behind every release unnoticed.
+if PLUGIN_UPDATES_ROW="$("${BASSTLER_PYTHON}" -m "${PLUGIN_UPDATES_MODULE}" \
+    --plugin-root "${PLUGIN_ROOT}" --latest-release "$(latest_basstler_release || true)" 2>&1)"; then
+  SUMMARY_PLUGIN_UPDATES="$(printf '%s\n' "${PLUGIN_UPDATES_ROW}" | cut -f 2-)"
+else
+  SUMMARY_PLUGIN_UPDATES="$(plugin_updates_line_failed \
+    "$(printf '%s\n' "${PLUGIN_UPDATES_ROW}" | tail -n 1)")"
+fi
+
 # After the install, so it names the environment's interpreter once one exists.
 # The environment's directory too, so a command run in another repository the
 # session has attached runs this one rather than creating its own.
@@ -515,6 +525,7 @@ session-start.sh summary:
   git identity:    ${SUMMARY_GIT_IDENTITY}
   dependencies:    ${SUMMARY_DEPENDENCIES}
   release:         ${SUMMARY_RELEASE}
+  plugin updates:  ${SUMMARY_PLUGIN_UPDATES}
   environments:    ${SUMMARY_ENVIRONMENTS}
   reviews Action:  ${SUMMARY_UPSTREAM_REVIEWS_ACTION}
   Actions usage:   ${SUMMARY_ACTIONS_USAGE}

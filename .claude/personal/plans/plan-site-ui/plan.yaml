@@ -44,7 +44,7 @@ items:
     header shows the progress card the index uses (stage bar, started, reviewed, done). Status
     filter chips replace the done toggle, hiding done and deferred by default, and a link
     to a hidden item reveals it (folds in team-basstler/hide-deferred-items). Every existing
-    link that leaves the site is changed to open in a new tab.
+    link that leaves the site is changed to open in a new tab. Every page fits a phone screen.
 - id: site-themes
   title: Theme and colour options for the site and its chips, chosen on the page and set as
     site defaults
@@ -109,18 +109,6 @@ items:
     offers a comment anchored to the quote; drafts stay in localStorage. Ask Claude copies
     one command carrying every quote, comment and source path, which a skill applies; Commit
     opens the file's GitHub editor on the notes branch.
-- id: phone-access
-  title: Open your private plan site on your phone by scanning one QR code
-  track: lifecycle
-  depends_on: []
-  status: not started
-  recommended_model: opus
-  session: https://claude.ai/code/session_018wfiv8Q3LnSawpSqXsYsWJ
-  notes: 'Important: people use basstler from phones. plan-site phone prints and shows a QR
-    code; scanning it opens the site with nothing installed on the phone. Home Wi-Fi: serve
-    on the LAN behind a secret token in the link, opt-in. Away from home: Tailscale Serve,
-    if installed, gives a private HTTPS link. Every page fits a phone screen. The QR library
-    is a new dependency: ask first. Hosted access for teams stays in BasstlerHub.'
 - id: private-plans-issue
   title: A private repository's plans are kept in a GitHub issue per plan, readable from any
     device

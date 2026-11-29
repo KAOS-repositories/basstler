@@ -4,7 +4,7 @@ function siteListLiveStates(listingUrl, numbers) {
   var states = {};
   var oldest = Math.min.apply(null, numbers);
   function readPage(page) {
-    return fetch(listingUrl + "&{{ vocabulary.page_parameter.PAGE }}=" + page)
+    return fetch(siteApiAddress(listingUrl) + "&{{ vocabulary.page_parameter.PAGE }}=" + page)
       .then(function (response) {
         // GitHub answers a private repository's listing with 404 without a token, so
         // a refusal keeps what the build counted.

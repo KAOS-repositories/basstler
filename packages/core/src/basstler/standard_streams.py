@@ -47,11 +47,14 @@ class StandardStreamHandler(logging.Handler):
 
     def emit(self, record: logging.LogRecord) -> None:
         """
-        Write *record*'s message, and a line break, to its standard stream.
+        Write *record*'s message, and a line break, to its standard stream, and flush
+        it.
 
         :param record: The record to write.
         """
-        self.stream_for(record).write(f"{self.format(record)}\n")
+        stream = self.stream_for(record)
+        stream.write(f"{self.format(record)}\n")
+        stream.flush()
 
     @staticmethod
     def import_name(module_name: str) -> str:

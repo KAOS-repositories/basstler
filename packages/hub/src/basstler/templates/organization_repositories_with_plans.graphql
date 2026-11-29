@@ -1,0 +1,16 @@
+query ($organization: String!, $cursor: String, $plans: String!) {
+  organization(login: $organization) {
+    repositories(first: 100, after: $cursor) {
+      nodes {
+        nameWithOwner
+        plans: object(expression: $plans) {
+          __typename
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+}

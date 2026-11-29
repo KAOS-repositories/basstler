@@ -1,4 +1,12 @@
 var siteMinimumRecheckMilliseconds = 60000;
+var siteGitHubApiRoot = {{ vocabulary.github_api_root | tojson }};
+var siteApiRoot = {{ vocabulary.api_root | tojson }};
+
+// A page served on the user's own computer reads GitHub through its server, which
+// reads private repositories with the user's login.
+function siteApiAddress(address) {
+  return siteApiRoot + address.slice(siteGitHubApiRoot.length);
+}
 
 function siteLiveStateOf(pullRequest) {
   var labels = (pullRequest["{{ vocabulary.pull_request_field.LABELS.key }}"] || []).map(function (label) {

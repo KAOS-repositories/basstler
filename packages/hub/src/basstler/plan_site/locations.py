@@ -4,6 +4,8 @@ The files and directories the plan site names.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from basstler.locations import (
     INSTALLED_PACKAGE,
     PathEnumeration,
@@ -80,6 +82,103 @@ class SiteTemplate(PathEnumeration):
     """
     The plan page's script that reads every pull request's state from GitHub in the
     browser, and shows when the page was last refreshed.
+    """
+
+    LOCAL_BUILD_STATUS = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "local_build_status.html"
+    )
+    """
+    The build's status every locally served page shows in its top right corner: when
+    the site was built, and the Refresh button that builds it anew.
+    """
+
+    USER_SERVICE = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "plan_site_user_service.service"
+    )
+    """
+    The systemd user unit that keeps the locally served site running.
+    """
+
+    LAUNCHER = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "plan_site_launcher.desktop"
+    )
+    """
+    The desktop entry that opens the locally served site in the browser.
+    """
+
+    REPOSITORIES_WITH_PLANS = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "repositories_with_plans.graphql"
+    )
+    """
+    The query listing the repositories the viewer owns or collaborates on, and whether
+    their notes hold plans.
+    """
+
+    VIEWER_ORGANIZATIONS = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "viewer_organizations.graphql"
+    )
+    """
+    The query listing the organizations the viewer is a member of.
+    """
+
+    ORGANIZATION_REPOSITORIES_WITH_PLANS = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "organization_repositories_with_plans.graphql"
+    )
+    """
+    The query listing an organization's repositories, and whether their notes hold plans.
+    """
+
+
+class UserServiceLocation(PathEnumeration):
+    """
+    Where systemd reads a user's units from, relative to their configuration directory.
+    """
+
+    UNIT_DIRECTORY = Path("systemd") / "user"
+    """
+    The directory holding the user's units.
+    """
+
+    PLAN_SITE_UNIT = Path("basstler-plan-site.service")
+    """
+    The unit that serves the plan site.
+    """
+
+
+class LauncherLocation(PathEnumeration):
+    """
+    Where the desktop reads a user's launchers from, relative to their data directory.
+    """
+
+    APPLICATIONS = Path("applications")
+    """
+    The directory holding the user's own desktop entries.
+    """
+
+    PLAN_SITE_ENTRY = Path("basstler-plans.desktop")
+    """
+    The desktop entry that opens the locally served plan site.
+    """
+
+
+class LocalBuildLocation(PathEnumeration):
+    """
+    Where the locally served site keeps its builds across restarts.
+    """
+
+    BUILDS = Path("basstler") / "plan-site"
+    """
+    The directory, under the user's cache directory, holding one directory per port.
+    """
+
+    RECORDED_BUILD = Path("current-build.json")
+    """
+    The record of the build to serve, inside a port's directory.
+    """
+
+    UNFINISHED_RECORD = Path("current-build.json.partial")
+    """
+    The new record while it is written, which then replaces :attr:`RECORDED_BUILD`.
     """
 
 

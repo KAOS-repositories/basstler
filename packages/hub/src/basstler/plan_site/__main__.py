@@ -363,7 +363,10 @@ class RepositorySite(SiteSection[RepositorySummary]):
             list(skipped.values()),
         )
         index = RepositoryIndexPage(
-            repository, self.address.hub_url, self.stylesheet_url
+            repository,
+            self.address.hub_url,
+            self.stylesheet_url,
+            api_root=self.address.api_root,
         )
         self.write_page(repository_directory, index.render())
         return repository
@@ -403,6 +406,7 @@ class RepositorySite(SiteSection[RepositorySummary]):
             )
         renderer = PlanPage(
             stylesheet_url=self.stylesheet_url,
+            api_root=self.address.api_root,
             plan=plan,
             roadmap_text=source.roadmap_text,
             repository_rules=self.repository_rules,
@@ -478,7 +482,12 @@ class HubSite(SiteSection[SiteSummary]):
                 for position, repository in enumerate(self.hub.repositories)
             ]
         summary = SiteSummary.over_repositories(repositories)
-        self.write_page(output, HubPage(summary, self.stylesheet_url).render())
+        self.write_page(
+            output,
+            HubPage(
+                summary, self.stylesheet_url, api_root=self.address.api_root
+            ).render(),
+        )
         TextFile(output / SiteFile.STYLESHEET).write(SiteStylesheet().render())
         (output / SiteFile.NO_JEKYLL).touch()
         SiteDigest(output).write()

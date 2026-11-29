@@ -16,6 +16,7 @@ from basstler.plan_site.hub import NotesBranch, SiteAddress
 from basstler.shell_configuration import PersonalNotesSetting
 
 from basstler_testing.constants.paths import DatasetLocation
+from basstler_testing.executable_stubs import ExecutableStubDirectory
 from basstler_testing.constants.site import SiteSampleText
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
 from .test_build_site import (
@@ -28,6 +29,19 @@ from .test_build_site import (
 from .test_hub import publish_notes
 
 # %% recorded pull request state
+
+
+@pytest.fixture
+def systemctl_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """
+    :return: Where the stub ``systemctl`` first on ``PATH`` records its calls.
+    """
+    stubs = ExecutableStubDirectory.create(tmp_path)
+    stubs.install("systemctl")
+    monkeypatch.setenv("PATH", stubs.ahead_of_inherited_path())
+    log = tmp_path / "systemctl.log"
+    monkeypatch.setenv("STUB_SYSTEMCTL_LOG", str(log))
+    return log
 
 
 @pytest.fixture

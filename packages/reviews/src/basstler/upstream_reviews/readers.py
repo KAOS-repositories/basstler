@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 
 from basstler.class_property import classproperty
 from basstler.github.client import GitHubReader, GitHubRestClient
+from basstler.github.graphql_listing import GraphQLListing
 from basstler.github.pull_request_models import (
     CheckStatus,
     PullRequestForBranchResult,
@@ -160,34 +161,25 @@ class UpstreamPullRequestReader(PullRequestSource):
         """
         See :meth:`PullRequestSource.read_current_state`.
         """
-        threads: list[ReviewThread] = []
-        reviews: list[Review] = []
-        thread_cursor: str | None = None
-        review_cursor: str | None = None
-        while True:
-            pull_request = ReviewThreadsPageResult.from_json(
-                self.client.execute(
-                    GraphQLDocument.REVIEW_THREADS_PAGE.read(),
-                    {
-                        **self._repository_variables,
-                        QueryVariable.NUMBER: pull_request_number,
-                        QueryVariable.THREAD_CURSOR: thread_cursor,
-                        QueryVariable.REVIEW_CURSOR: review_cursor,
-                    },
-                ),
-                HasRepository(self.upstream_repository),
-            ).pull_request
-            thread_page = pull_request.review_threads
-            review_page = pull_request.reviews
-            threads.extend(thread_page.threads)
-            reviews.extend(review_page.reviews)
-            if not (
-                thread_page.page_info.has_next_page
-                or review_page.page_info.has_next_page
-            ):
-                break
-            thread_cursor = thread_page.page_info.end_cursor
-            review_cursor = review_page.page_info.end_cursor
+        listing = GraphQLListing(
+            GraphQLDocument.REVIEW_THREADS_PAGE.read(),
+            lambda result: (
+                ReviewThreadsPageResult.from_json(
+                    result, HasRepository(self.upstream_repository)
+                ).pull_request
+            ),
+            {
+                QueryVariable.THREAD_CURSOR: lambda page: page.review_threads.page_info,
+                QueryVariable.REVIEW_CURSOR: lambda page: page.reviews.page_info,
+            },
+            {**self._repository_variables, QueryVariable.NUMBER: pull_request_number},
+        )
+        pages = listing.pages(
+            lambda request: self.client.execute(request.query, request.variables)
+        )
+        threads = [thread for page in pages for thread in page.review_threads.threads]
+        reviews = [review for page in pages for review in page.reviews.reviews]
+        pull_request = pages[-1]
         return UpstreamPullRequestSnapshot.assemble(pull_request, threads, reviews)
 
 

@@ -138,6 +138,37 @@ class DatasetLocation(PathEnumeration):
     A workflow that runs the package's own entry point.
     """
 
+    REPOSITORIES_WITH_PLANS_FIRST_PAGE = (
+        DIRECTORY / "local-site" / "repositories-first-page.json"
+    )
+    """
+    GitHub's first page of the viewer's repositories: one with plans, one without.
+    """
+
+    REPOSITORIES_WITH_PLANS_LAST_PAGE = (
+        DIRECTORY / "local-site" / "repositories-last-page.json"
+    )
+    """
+    GitHub's last page of the viewer's repositories: one with plans.
+    """
+
+    VIEWER_ORGANIZATIONS = DIRECTORY / "local-site" / "viewer-organizations.json"
+    """
+    GitHub's one page of the organizations the viewer is a member of.
+    """
+
+    ORGANIZATION_REPOSITORIES = (
+        DIRECTORY / "local-site" / "organization-repositories.json"
+    )
+    """
+    GitHub's one page of an organization's repositories: one with plans, one without.
+    """
+
+    ORGANIZATION_REFUSED = DIRECTORY / "local-site" / "organization-refused.json"
+    """
+    GitHub's answer listing an organization that restricts the viewer's credential.
+    """
+
     BOOTSTRAP_PLAN = DIRECTORY / "bootstrap-plan.yaml"
     """
     The item-bootstrap fixture plan: two items, a folded note, blank lines between

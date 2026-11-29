@@ -644,13 +644,18 @@ class LiveProgressPage(TemplatePage, ABC):
     request states.
     """
 
+    api_root: str = field(default=GitHubAddress.API, kw_only=True)
+    """
+    Where the page's script reads GitHub's REST API.
+    """
+
     def render_template(self, **context: Any) -> str:
         """
         :meth:`TemplatePage.render_template`, also passing the recounting scripts and
         the :class:`HubPageVocabulary` they are written with.
         """
         return super().render_template(
-            vocabulary=HubPageVocabulary(),
+            vocabulary=HubPageVocabulary(self.api_root),
             live_state_script_template=SiteTemplate.LIVE_STATE_SCRIPT.name,
             live_progress_script_template=SiteTemplate.LIVE_PROGRESS_SCRIPT.name,
             **context,

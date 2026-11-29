@@ -20,10 +20,12 @@ from basstler.github.client import GitHubAttemptReader, GitHubResponse, HttpMeth
 from basstler.github.credential import CredentialProvider
 from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.repository import Repository
+from basstler.github.repository_visibility import RepositoryVisibility
 from basstler.github.run_listing import RunListing
 from basstler.github.states import CheckOutcome
 from basstler.locations import ClaudeCodeVariable, ProjectLocation
 from basstler.plan_site.locations import SiteProjectLocation
+from basstler.plan_site.user_steps import LocalSiteRecommendation
 from basstler.personal_notes.branch import PersonalNotesLocation
 from basstler.plan_site import dispatch_check
 from basstler.plan_site.dispatch_check import (
@@ -443,6 +445,34 @@ def test_a_token_waiting_for_the_next_push_is_not_verified():
 
     assert result.status is CheckStatus.UNVERIFIED
     assert result.detail.startswith(UNVERIFIED_PREFIX)
+
+
+def test_a_private_own_repository_is_pointed_at_the_local_site_instead():
+    """
+    The published site leaves a private repository's plans out, so its row informs
+    rather than asks for a publication it would never show.
+    """
+    result = DispatchCheck(
+        missing_the_token(NOTES_REPOSITORY),
+        [],
+        own_repository_visibility=RepositoryVisibility.PRIVATE,
+    ).result()
+
+    assert result.status is CheckStatus.INFORMATIONAL
+    assert LocalSiteRecommendation.install_command in result.detail
+
+
+def test_an_own_repository_of_unknown_visibility_is_judged_by_its_dispatch():
+    """
+    Without knowing it is private, the row asks for what the published site needs.
+    """
+    result = DispatchCheck(
+        missing_the_token(NOTES_REPOSITORY),
+        [],
+        own_repository_visibility=RepositoryVisibility.UNREADABLE,
+    ).result()
+
+    assert result.status is CheckStatus.NEEDS_SETUP
 
 
 # %% every other repository is informational

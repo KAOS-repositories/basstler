@@ -135,4 +135,19 @@ items:
     token in the link, opt-in. Away from home: Tailscale Serve, if installed, gives a private HTTPS link.
     Every page fits a phone screen. The QR library is a new dependency: ask first. Hosted access for teams
     stays in BasstlerHub.'
+
+- id: private-plans-issue
+  title: A private repository's plans are kept in a GitHub issue per plan, readable from any device
+  track: lifecycle
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  session: https://claude.ai/code/session_018wfiv8Q3LnSawpSqXsYsWJ
+  notes: 'For private repositories set up from a cloud session, where the local site cannot run. A workflow
+    on the private repository, started by the same triggers as the Pages build (a notes push and pull request
+    changes), renders each plan into one labelled issue (created once, then its body edited) with the
+    repository''s own GITHUB_TOKEN, so no token is stored. Only people who can read the repository see it,
+    and the GitHub mobile app opens it. It reuses the site''s plan reading; a body
+    past GitHub''s size limit links the rest. Setup offers it for a private repository, in
+    any session.'
 landed_item_count: 2

@@ -37,10 +37,32 @@ class PageMarkup(StrEnum):
     The markup of a built page the server looks for.
     """
 
-    BODY_END = "</body>"
+    BODY_START = "<body>"
     """
-    Where a page's body ends.
+    Where a page's body starts.
     """
+
+
+@dataclass(frozen=True)
+class BuiltPage:
+    """
+    A page of the build, as the server sends it.
+    """
+
+    markup: str
+    """
+    The page's HTML.
+    """
+
+    def with_build_status(self, build_status: str) -> str:
+        """
+        :param build_status: The markup saying how current the build is.
+        :return: The page with *build_status* first in its body, so it covers nothing.
+        """
+        opening, body_start, content = self.markup.partition(PageMarkup.BODY_START)
+        if not body_start:
+            return f"{build_status}{self.markup}"
+        return f"{opening}{body_start}{build_status}{content}"
 
 
 @dataclass(eq=False)
@@ -322,13 +344,7 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
             failure=site.failure,
             rebuilding=site.rebuilding,
         )
-        content, closing, rest = page.rpartition(PageMarkup.BODY_END)
-        body = (
-            f"{content}{build_status}{closing}{rest}"
-            if closing
-            else f"{page}{build_status}"
-        )
-        encoded = body.encode()
+        encoded = BuiltPage(page).with_build_status(build_status).encode()
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(encoded)))

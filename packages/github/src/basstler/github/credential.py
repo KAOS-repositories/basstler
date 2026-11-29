@@ -35,7 +35,7 @@ class GitHubCommand(StrEnum):
 class CredentialProvider(CredentialOrigin, StrEnum):
     """
     The origins of a token not read from a
-    :class:`basstler.environment.GitHubCredentialVariable`.
+    :class:`basstler.environment.GitHubCredentialVariable`, and the absence of one.
     """
 
     CALLER = "the token the client was given"
@@ -46,6 +46,11 @@ class CredentialProvider(CredentialOrigin, StrEnum):
     GH_LOGIN = "gh's login"
     """
     ``gh auth token`` printed it.
+    """
+
+    NO_TOKEN = "no token"
+    """
+    The client sends none.
     """
 
     def describe_credential(self) -> str:
@@ -63,6 +68,8 @@ class CredentialProvider(CredentialOrigin, StrEnum):
                 return "Give the client a valid token."
             case CredentialProvider.GH_LOGIN:
                 return "Log in again with `gh auth login`."
+            case CredentialProvider.NO_TOKEN:
+                return "Send the call with a token: GitHub answers it only with one."
 
 
 # %% the token

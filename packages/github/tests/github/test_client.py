@@ -13,7 +13,12 @@ import pytest
 
 from basstler.credential_origin import CredentialOrigin
 from basstler.environment import GitHubCredentialVariable
-from basstler.github.client import GitHubRestClient, HttpMethod, RetryPolicy
+from basstler.github.client import (
+    GitHubRestClient,
+    HttpMethod,
+    RetryPolicy,
+    UnauthenticatedGitHubRestClient,
+)
 from basstler.github.constants import GitHubExecutable
 from basstler.github.credential import CredentialProvider, GitHubCredential
 from basstler.github.exceptions import (
@@ -455,3 +460,33 @@ def test_a_client_is_built_with_no_credential_and_asks_for_one_at_its_first_requ
     with pytest.raises(GitHubCredentialUnavailableError):
         client.get("/user")
     assert api_server.requests == []
+
+
+# %% calls that need no token
+
+
+def test_an_unauthenticated_call_sends_no_token_even_with_one_in_the_environment(
+    monkeypatch, no_token_variables, api_server
+):
+    """
+    A token in the environment is never read into an unauthenticated call.
+    """
+    monkeypatch.setenv(GitHubCredentialVariable.GH_TOKEN, TOKEN)
+    api_server.responses[str(COMMENTS)] = CannedResponse({}, HTTPStatus.CREATED)
+
+    UnauthenticatedGitHubRestClient(api_root=api_server.root).send(COMMENT)
+
+    assert api_server.requests == [
+        ReceivedRequest(COMMENTS.method, COMMENTS.target, None, COMMENT.to_json())
+    ]
+
+
+def test_a_refusal_of_an_unauthenticated_call_says_it_sent_no_token(api_server):
+    """
+    A refusal of an unauthenticated call names no token as what it used.
+    """
+    response = UnauthenticatedGitHubRestClient(api_root=api_server.root).attempt_get(
+        MISSING_PULL_REQUEST_PATH
+    )
+
+    assert response.failure.credential_origin is CredentialProvider.NO_TOKEN

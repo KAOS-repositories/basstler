@@ -10,7 +10,7 @@ import pytest
 
 from basstler.environment import OperatingSystemVariable
 from basstler.github.release_version import ReleaseVersion
-from basstler.plan_site.environment import UserDirectoryVariable
+from basstler.environment import UserDirectoryVariable
 from basstler.plan_site.exceptions import UserServiceInstallError
 from basstler.plan_site.user_service import SystemdUserService
 

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from basstler.environment import OperatingSystemVariable
 from basstler.github.release_version import ReleaseVersion
-from basstler.plan_site.environment import UserDirectoryVariable
+from basstler.environment import UserDirectoryVariable
 from basstler.plan_site.exceptions import UserServiceInstallError
 from basstler.plan_site.locations import SiteTemplate, UserServiceLocation
 from basstler.render_common import TemplatePage

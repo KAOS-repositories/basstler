@@ -28,7 +28,7 @@ from basstler.github.repository_option import RepositoryArguments, RepositoryOpt
 from basstler.package_map import Distribution
 from basstler.plan_site import local_build
 from basstler.plan_site.desktop_launcher import DesktopLauncher
-from basstler.plan_site.environment import UserDirectoryVariable
+from basstler.environment import UserDirectoryVariable
 from basstler.plan_site.exceptions import LocalSitePortTaken
 from basstler.plan_site.hub import PlanHub
 from basstler.plan_site.local_build import LocalBuildOption

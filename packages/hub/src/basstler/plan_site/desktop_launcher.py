@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from basstler.class_property import classproperty
-from basstler.plan_site.environment import UserDirectoryVariable
+from basstler.environment import UserDirectoryVariable
 from basstler.plan_site.locations import LauncherLocation, SiteTemplate
 from basstler.render_common import TemplatePage
 from basstler.text_file import TextFile

@@ -1,10 +1,11 @@
 ### Plan
-- PlanEdit base and one model per edit (added, removed, moved, re-scoped, dependencies rewired), tagged by `change`
-- StructuralChangeProposalPost: "What changes and why" + "Plan edits" (YAML list in a code block), reading back from a comment
-- Tests first in packages/plan/tests/plan/test_structural_change.py
+- PlanEdit base and one model per edit, tagged by `change`; StructuralChangeProposalPost with a YAML code-block section (YAMLCodeBlock in basstler.github.post)
 
 ### Done
-- Bootstrapped: branch claude/proposal-template, draft PR #347, item recorded in progress
+- Implemented at 85d55e9f: edit models, proposal post, YAMLCodeBlock, SectionIsNotACodeBlock, CodeBlockLanguage.YAML
+- core, github, plan, rules suites green locally at 85d55e9f; ruff and code-rules check pass
 
 ### Next
-- Write failing tests, then the edit models and post
+- /code-review high --fix 347, push its fixes
+- CI on 85d55e9f not read yet
+- Applying edits to plan.yaml and posting from skills: feedback-intake

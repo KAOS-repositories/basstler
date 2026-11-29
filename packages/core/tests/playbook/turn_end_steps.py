@@ -8,7 +8,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from basstler.class_property import classproperty
-from basstler.playbook.turn_end import ContinuedTurn, TurnEndPhase, TurnEndStep
+from basstler.playbook.turn_end import (
+    ContinuedTurn,
+    EndingTurn,
+    LaterStepsHeld,
+    TurnEndPhase,
+    TurnEndStep,
+)
 
 # %% steps of each phase
 
@@ -29,14 +35,16 @@ class RecordingStep(TurnEndStep):
     The labels of the steps run so far, in order, shared by the steps of one test.
     """
 
-    continued: ContinuedTurn | None = None
+    answer: ContinuedTurn | LaterStepsHeld | None = None
     """
-    What it answers: ``None`` to let the turn end.
+    What it answers: ``None`` to go on to the later steps.
     """
 
-    def run(self, project_root: Path) -> ContinuedTurn | None:
+    def run(
+        self, project_root: Path, turn: EndingTurn
+    ) -> ContinuedTurn | LaterStepsHeld | None:
         self.runs.append(self.label)
-        return self.continued
+        return self.answer
 
 
 @dataclass(frozen=True)

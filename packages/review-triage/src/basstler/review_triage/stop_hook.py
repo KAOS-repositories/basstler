@@ -14,7 +14,13 @@ from basstler.git.commands import GitCommandRunner
 from basstler.github.client import GitHubReader, GitHubRestClient
 from basstler.github.repository import HasRepository, Repository
 from basstler.github.rest_models import PullRequestAtHead, RestPullRequestSummary
-from basstler.playbook.turn_end import ContinuedTurn, TurnEndPhase, TurnEndStep
+from basstler.playbook.turn_end import (
+    ContinuedTurn,
+    EndingTurn,
+    LaterStepsHeld,
+    TurnEndPhase,
+    TurnEndStep,
+)
 from basstler.review_triage.locations import ReviewTriageStateLocation
 from basstler.review_triage.command_line import mark_viewed
 
@@ -107,7 +113,9 @@ class MarkViewedStep(TurnEndStep):
     def phase(cls) -> TurnEndPhase:
         return TurnEndPhase.ACT_ON_PUSHED_WORK
 
-    def run(self, project_root: Path) -> ContinuedTurn | None:
+    def run(
+        self, project_root: Path, turn: EndingTurn
+    ) -> ContinuedTurn | LaterStepsHeld | None:
         git = GitCommandRunner(project_root)
         session = SessionPullRequest(
             Repository.from_name_or_remote(None, git), git, GitHubRestClient()

@@ -1,0 +1,19 @@
+{
+  "session_id": "8aae2504-28bd-4b16-8d84-6c06de90c974",
+  "transcript_path": "/home/user/.claude/projects/project/8aae2504-28bd-4b16-8d84-6c06de90c974.jsonl",
+  "cwd": "/home/user/project",
+  "permission_mode": "default",
+  "hook_event_name": "Stop",
+  "stop_hook_active": true,
+  "last_assistant_message": "The code review runs in the background.",
+  "background_tasks": [
+    {
+      "id": "a0c7d4016b9361e23",
+      "type": "subagent",
+      "status": "running",
+      "description": "/code-review high --fix 143",
+      "agent_type": "code-review"
+    }
+  ],
+  "session_crons": []
+}

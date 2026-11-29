@@ -1,23 +1,52 @@
 """
 The code review a plan item's kickoff ends with: opening the item's work records the
-review owed, and the turn's end asks for it once the work is pushed.
+review owed, the turn's end asks for it once the work is pushed, and the steps after it
+wait until the review has finished and its fixes are pushed.
 """
 
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from enum import StrEnum
 from pathlib import Path
 
 from basstler.class_property import classproperty
 from basstler.git.commands import GitCommandRunner
 from basstler.json_model import ValidatedJSONModel
 from basstler.playbook.built_in_skill import CodeReviewInvocation
-from basstler.playbook.turn_end import ContinuedTurn, TurnEndPhase, TurnEndStep
+from basstler.playbook.turn_end import (
+    ContinuedTurn,
+    EndingTurn,
+    LaterStepsHeld,
+    TurnEndPhase,
+    TurnEndStep,
+)
 from basstler.plan.locations import PlanStateLocation
 from basstler.text_file import TextFile
 
 # %% the owed reviews
+
+
+class ReviewStage(StrEnum):
+    """
+    How far an owed review has got, in the order it gets there.
+    """
+
+    OWED = "owed"
+    """
+    The work is still being done; the review is asked for once it is pushed.
+    """
+
+    REQUESTED = "requested"
+    """
+    Claude was asked to run the review, which may still be running in the background.
+    """
+
+    FIXES_PUSH_REQUESTED = "fixes-push-requested"
+    """
+    The review finished with its fixes unpushed, and Claude was asked to push them.
+    """
 
 
 class OwedReview(ValidatedJSONModel):
@@ -45,6 +74,11 @@ class OwedReview(ValidatedJSONModel):
     The item's pull request, which the review is run on.
     """
 
+    stage: ReviewStage = ReviewStage.OWED
+    """
+    How far the review has got.
+    """
+
     @property
     def base_reference(self) -> str:
         """
@@ -53,7 +87,7 @@ class OwedReview(ValidatedJSONModel):
         return f"{self.remote}/{self.base_branch}"
 
     @property
-    def request(self) -> str:
+    def review_request(self) -> str:
         """
         What Claude is told to do when the turn that finished the work ends.
         """
@@ -61,8 +95,20 @@ class OwedReview(ValidatedJSONModel):
         return (
             f"The kickoff of {self.branch} is pushed and ends with its code review: run "
             f"the {review.skill.skill_name} skill with the arguments "
-            f"`{review.argument_text}` ({review.command_line}). Then commit its fixes "
-            "in the user's identity, push them, update the PR-progress note and report."
+            f"`{review.argument_text}` ({review.command_line}). Once it has finished, "
+            "commit its fixes in the user's identity, push them, update the "
+            "PR-progress note and report."
+        )
+
+    @property
+    def fixes_push_request(self) -> str:
+        """
+        What Claude is told to do when the review finished with its fixes unpushed.
+        """
+        return (
+            f"The code review of {self.branch} has finished, but its fixes are not "
+            "pushed: commit them in the user's identity, push them and update the "
+            "PR-progress note."
         )
 
 
@@ -115,7 +161,7 @@ class OwedReviewLedger:
 @dataclass(frozen=True)
 class KickoffEnd:
     """
-    The checked-out branch of a checkout, and whether its kickoff's work is finished.
+    The checked-out branch of a checkout, and how far its kickoff's review has got.
     """
 
     git: GitCommandRunner
@@ -123,33 +169,48 @@ class KickoffEnd:
     The checkout the session works in.
     """
 
-    def settle_due_review(self) -> OwedReview | None:
+    def answer(self, turn: EndingTurn) -> ContinuedTurn | LaterStepsHeld | None:
         """
-        Settle the checked-out branch's owed review once its work is finished: it
-        differs from its base, and every change to a tracked file is committed and
-        pushed.
+        Move the checked-out branch's owed review on by what *turn* and the checkout
+        show, each request made once.
 
-        :return: The review to ask for now, ``None`` when none is owed or due yet.
+        :param turn: The turn that is ending.
+        :return: The request keeping the turn going; :class:`LaterStepsHeld` while the
+            review or its fixes are unfinished; ``None`` when no review holds the turn.
         """
         branch = self.git.checked_out_branch()
-        if not branch:
-            return None
         ledger = OwedReviewLedger(self.git)
-        owed = ledger.owed_by(branch)
-        if owed is None or not self.is_finished(owed):
+        owed = ledger.owed_by(branch) if branch else None
+        if owed is None:
             return None
-        ledger.settle(branch)
-        return owed
+        if owed.stage is ReviewStage.OWED:
+            if not (self.is_published() and self.differs_from_base(owed)):
+                return None
+            ledger.owe(replace(owed, stage=ReviewStage.REQUESTED))
+            return ContinuedTurn(owed.review_request)
+        if turn.awaits_subagent:
+            return LaterStepsHeld()
+        if self.is_published():
+            ledger.settle(branch)
+            return None
+        if owed.stage is ReviewStage.FIXES_PUSH_REQUESTED:
+            return LaterStepsHeld()
+        ledger.owe(replace(owed, stage=ReviewStage.FIXES_PUSH_REQUESTED))
+        return ContinuedTurn(owed.fixes_push_request)
 
-    def is_finished(self, owed: OwedReview) -> bool:
+    def is_published(self) -> bool:
         """
-        :return: Whether the branch of *owed* has changes beyond its base, none of
-            them left uncommitted or unpushed; ``False`` while its base names no commit.
+        :return: Whether every change to a tracked file is committed and pushed.
         """
         if self.git.run("status", "--porcelain", "--untracked-files=no"):
             return False
-        if self.git.commit_or_none("@{upstream}") != self.git.commit_at("HEAD"):
-            return False
+        return self.git.commit_or_none("@{upstream}") == self.git.commit_at("HEAD")
+
+    def differs_from_base(self, owed: OwedReview) -> bool:
+        """
+        :return: Whether the branch of *owed* has changes beyond its published base;
+            ``False`` while the checkout has no copy of that base.
+        """
         if self.git.commit_or_none(owed.base_reference) is None:
             return False
         return bool(
@@ -160,13 +221,15 @@ class KickoffEnd:
 @dataclass(frozen=True)
 class KickoffReviewStep(TurnEndStep):
     """
-    Asks for the checked-out branch's closing code review at the turn's end it is due.
+    Asks for the checked-out branch's closing code review, and holds the later steps
+    until it has finished and its fixes are pushed.
     """
 
     @classproperty
     def phase(cls) -> TurnEndPhase:
         return TurnEndPhase.CHANGE_THE_WORK
 
-    def run(self, project_root: Path) -> ContinuedTurn | None:
-        due = KickoffEnd(GitCommandRunner(project_root)).settle_due_review()
-        return None if due is None else ContinuedTurn(due.request)
+    def run(
+        self, project_root: Path, turn: EndingTurn
+    ) -> ContinuedTurn | LaterStepsHeld | None:
+        return KickoffEnd(GitCommandRunner(project_root)).answer(turn)

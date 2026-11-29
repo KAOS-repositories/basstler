@@ -1,6 +1,7 @@
 """
 Tests for :mod:`basstler.plan.kickoff_review`: the code review a kickoff's opening records
-as owed, and the turn end that asks for it once the work is pushed.
+as owed, the turn end that asks for it once the work is pushed, and the later steps that
+wait for it and its fixes.
 """
 
 from __future__ import annotations
@@ -13,13 +14,21 @@ from basstler.plan.kickoff_review import (
     KickoffReviewStep,
     OwedReview,
     OwedReviewLedger,
+    ReviewStage,
 )
 from basstler.playbook.built_in_skill import CodeReviewInvocation
 from basstler.playbook.playbook import DefaultPlaybook
-from basstler.playbook.turn_end import TurnEnd
+from basstler.playbook.turn_end import (
+    ContinuedTurn,
+    EndingTurn,
+    LaterStepsHeld,
+    TurnEnd,
+)
 from basstler.review_triage.stop_hook import MarkViewedStep
 
 from basstler_testing.constants.notes import ScratchBranch
+from basstler_testing.constants.paths import DatasetLocation
+from basstler_testing.plugin_hooks import ending_turn
 from basstler_testing.scratch_repository import ScratchRepository
 from .bootstrap_scenario import (
     NEW_BRANCH,
@@ -132,84 +141,132 @@ def test_owing_again_replaces_what_the_branch_owed(
     assert ledger.owed_by(NEW_BRANCH) == reopened
 
 
-# %% when the review is due
+# %% asking for the review
 
 
-def test_the_pushed_bootstrap_alone_is_not_yet_due(kickoff_end: KickoffEnd):
+@pytest.fixture
+def quiet_turn() -> EndingTurn:
+    """
+    :return: A turn ending with no agent running in the background.
+    """
+    return ending_turn(DatasetLocation.TURN_AWAITING_NO_SUBAGENT)
+
+
+@pytest.fixture
+def awaiting_turn() -> EndingTurn:
+    """
+    :return: A turn ending while the code review runs in the background.
+    """
+    return ending_turn(DatasetLocation.TURN_AWAITING_SUBAGENT)
+
+
+def finish_work(repository: ScratchRepository) -> None:
+    """
+    Commit the item's work and push it.
+    """
+    commit_work(repository)
+    push_work(repository)
+
+
+def stage_of(ledger: OwedReviewLedger) -> ReviewStage | None:
+    """
+    :return: How far the opened branch's review has got, ``None`` once it is settled.
+    """
+    owed = ledger.owed_by(NEW_BRANCH)
+    return None if owed is None else owed.stage
+
+
+def test_the_pushed_bootstrap_alone_is_not_yet_reviewed(
+    kickoff_end: KickoffEnd, ledger: OwedReviewLedger, quiet_turn: EndingTurn
+):
     """
     The empty bootstrap commit has nothing to review yet.
     """
-    assert kickoff_end.settle_due_review() is None
+    assert (kickoff_end.answer(quiet_turn), stage_of(ledger)) == (
+        None,
+        ReviewStage.OWED,
+    )
 
 
-def test_pushed_work_is_due_its_review(
-    opened_repository: ScratchRepository, ledger: OwedReviewLedger
+def test_pushed_work_is_asked_its_review(
+    opened_repository: ScratchRepository,
+    kickoff_end: KickoffEnd,
+    ledger: OwedReviewLedger,
+    quiet_turn: EndingTurn,
 ):
     """
-    Work committed and pushed beyond the base is due its owed review.
+    Work committed and pushed beyond the base keeps the turn going with the review.
     """
     owed = ledger.owed_by(NEW_BRANCH)
-    commit_work(opened_repository)
-    push_work(opened_repository)
-    assert KickoffEnd(opened_repository.git).settle_due_review() == owed
+    finish_work(opened_repository)
+    assert (kickoff_end.answer(quiet_turn), stage_of(ledger)) == (
+        ContinuedTurn(owed.review_request),
+        ReviewStage.REQUESTED,
+    )
 
 
-def test_unpushed_work_is_not_yet_due(
-    opened_repository: ScratchRepository, kickoff_end: KickoffEnd
+def test_unpushed_work_is_not_yet_reviewed(
+    opened_repository: ScratchRepository,
+    kickoff_end: KickoffEnd,
+    quiet_turn: EndingTurn,
 ):
     """
     Work committed but not pushed is not finished yet.
     """
     commit_work(opened_repository)
-    assert kickoff_end.settle_due_review() is None
+    assert kickoff_end.answer(quiet_turn) is None
 
 
-def test_uncommitted_work_is_not_yet_due(
-    opened_repository: ScratchRepository, kickoff_end: KickoffEnd
+def test_uncommitted_work_is_not_yet_reviewed(
+    opened_repository: ScratchRepository,
+    kickoff_end: KickoffEnd,
+    quiet_turn: EndingTurn,
 ):
     """
     A working tree with uncommitted changes is not finished yet.
     """
-    commit_work(opened_repository)
-    push_work(opened_repository)
+    finish_work(opened_repository)
     opened_repository.write("implementation.txt", "more work, not committed")
-    assert kickoff_end.settle_due_review() is None
+    assert kickoff_end.answer(quiet_turn) is None
 
 
 def test_untracked_files_do_not_hold_the_review_back(
     opened_repository: ScratchRepository,
     kickoff_end: KickoffEnd,
     ledger: OwedReviewLedger,
+    quiet_turn: EndingTurn,
 ):
     """
     A file git does not track is no unfinished work of the item.
     """
     owed = ledger.owed_by(NEW_BRANCH)
-    commit_work(opened_repository)
-    push_work(opened_repository)
+    finish_work(opened_repository)
     opened_repository.write("scratch.txt", "left over from a run")
-    assert kickoff_end.settle_due_review() == owed
+    assert kickoff_end.answer(quiet_turn) == ContinuedTurn(owed.review_request)
 
 
-def test_a_base_naming_no_commit_is_not_yet_due(
-    opened_repository: ScratchRepository, kickoff_end: KickoffEnd
+def test_a_base_the_checkout_lacks_is_not_yet_reviewed(
+    opened_repository: ScratchRepository,
+    kickoff_end: KickoffEnd,
+    quiet_turn: EndingTurn,
 ):
     """
     Once the published base is gone from the checkout, the work cannot be compared with
     it.
     """
-    commit_work(opened_repository)
-    push_work(opened_repository)
+    finish_work(opened_repository)
     opened_repository.run_git(
         "update-ref",
         "-d",
         f"refs/remotes/{owed_review(opened_repository).base_reference}",
     )
-    assert kickoff_end.settle_due_review() is None
+    assert kickoff_end.answer(quiet_turn) is None
 
 
 def test_a_published_base_merged_in_is_no_work_of_the_item(
-    opened_repository: ScratchRepository, kickoff_end: KickoffEnd
+    opened_repository: ScratchRepository,
+    kickoff_end: KickoffEnd,
+    quiet_turn: EndingTurn,
 ):
     """
     Merging what landed on the base meanwhile, ahead of the checkout's own copy of the
@@ -220,45 +277,99 @@ def test_a_published_base_merged_in_is_no_work_of_the_item(
         "merge", "--quiet", "--no-edit", owed_review(opened_repository).base_reference
     )
     push_work(opened_repository)
-    assert kickoff_end.settle_due_review() is None
+    assert kickoff_end.answer(quiet_turn) is None
 
 
-def test_the_review_is_asked_for_once(
+def test_another_branch_checked_out_is_asked_nothing(
     opened_repository: ScratchRepository,
     kickoff_end: KickoffEnd,
-    ledger: OwedReviewLedger,
-):
-    """
-    The review asked for is settled, so the next turn end asks for nothing.
-    """
-    owed = ledger.owed_by(NEW_BRANCH)
-    commit_work(opened_repository)
-    push_work(opened_repository)
-    asked = (kickoff_end.settle_due_review(), kickoff_end.settle_due_review())
-    assert asked == (owed, None)
-
-
-def test_another_branch_checked_out_is_due_nothing(
-    opened_repository: ScratchRepository, kickoff_end: KickoffEnd
+    quiet_turn: EndingTurn,
 ):
     """
     Only the checked-out branch's owed review is asked for.
     """
-    commit_work(opened_repository)
-    push_work(opened_repository)
+    finish_work(opened_repository)
     opened_repository.run_git("switch", "--quiet", "--create", "unrelated-work")
-    assert kickoff_end.settle_due_review() is None
+    assert kickoff_end.answer(quiet_turn) is None
 
 
-def test_a_review_not_yet_due_stays_owed(
-    kickoff_end: KickoffEnd, ledger: OwedReviewLedger
+# %% waiting for the review and its fixes
+
+
+@pytest.fixture
+def requested(
+    opened_repository: ScratchRepository,
+    kickoff_end: KickoffEnd,
+    quiet_turn: EndingTurn,
+) -> KickoffEnd:
+    """
+    :return: The kickoff's end, once it has asked for the review of the pushed work.
+    """
+    finish_work(opened_repository)
+    kickoff_end.answer(quiet_turn)
+    return kickoff_end
+
+
+def test_the_later_steps_wait_while_the_review_runs_in_the_background(
+    requested: KickoffEnd, ledger: OwedReviewLedger, awaiting_turn: EndingTurn
 ):
     """
-    A turn end before the work is finished leaves the review owed.
+    While the review runs as a background agent, the turn ends without the triage.
+    """
+    assert (requested.answer(awaiting_turn), stage_of(ledger)) == (
+        LaterStepsHeld(),
+        ReviewStage.REQUESTED,
+    )
+
+
+def test_a_finished_review_with_its_fixes_pushed_lets_the_later_steps_run(
+    opened_repository: ScratchRepository,
+    requested: KickoffEnd,
+    ledger: OwedReviewLedger,
+    quiet_turn: EndingTurn,
+):
+    """
+    Once the review has finished and its fixes are pushed, the review is settled.
+    """
+    opened_repository.write("implementation.txt", "the review's fix")
+    opened_repository.commit_everything("Apply the review's fix")
+    push_work(opened_repository)
+    assert (requested.answer(quiet_turn), stage_of(ledger)) == (None, None)
+
+
+def test_a_finished_review_with_its_fixes_unpushed_asks_for_them_once(
+    opened_repository: ScratchRepository,
+    requested: KickoffEnd,
+    ledger: OwedReviewLedger,
+    quiet_turn: EndingTurn,
+):
+    """
+    Fixes the review left in the working tree keep the turn going once, to push them,
+    and hold the later steps after that until they are pushed.
     """
     owed = ledger.owed_by(NEW_BRANCH)
-    kickoff_end.settle_due_review()
-    assert ledger.owed_by(NEW_BRANCH) == owed
+    opened_repository.write("implementation.txt", "the review's fix")
+    answers = (requested.answer(quiet_turn), requested.answer(quiet_turn))
+    assert (answers, stage_of(ledger)) == (
+        (ContinuedTurn(owed.fixes_push_request), LaterStepsHeld()),
+        ReviewStage.FIXES_PUSH_REQUESTED,
+    )
+
+
+def test_the_fixes_pushed_once_asked_for_settle_the_review(
+    opened_repository: ScratchRepository,
+    requested: KickoffEnd,
+    ledger: OwedReviewLedger,
+    quiet_turn: EndingTurn,
+):
+    """
+    Pushing the fixes asked for lets the later steps run.
+    """
+    opened_repository.write("implementation.txt", "the review's fix")
+    requested.answer(quiet_turn)
+    opened_repository.commit_everything("Apply the review's fix")
+    push_work(opened_repository)
+    assert (requested.answer(quiet_turn), stage_of(ledger)) == (None, None)
 
 
 # %% what the turn's end says
@@ -272,7 +383,7 @@ def test_the_request_names_the_code_review_of_the_pull_request(
     """
     assert (
         CodeReviewInvocation(PULL_REQUEST_NUMBER).command_line
-        in ledger.owed_by(NEW_BRANCH).request
+        in ledger.owed_by(NEW_BRANCH).review_request
     )
 
 

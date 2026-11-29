@@ -3,7 +3,7 @@ What runs when a turn ends: the playbook's turn-end steps, one phase after the o
 a step acting on the pushed work never runs before a step that is still changing it.
 
 Usage:
-    "${BASSTLER_PYTHON}" -m basstler.playbook.turn_end
+    "${BASSTLER_PYTHON}" -m basstler.playbook.turn_end < <hook input>
 """
 
 from __future__ import annotations
@@ -15,9 +15,10 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import IntEnum, StrEnum
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from cyclopts import App
+from pydantic import Field
 
 from basstler.class_property import classproperty
 from basstler.exit_codes import StackExitCode
@@ -25,6 +26,51 @@ from basstler.json_model import ValidatedJSONModel
 from basstler.locations import ClaudeCodeVariable
 from basstler.playbook.component import PlaybookComponent
 from basstler.playbook.playbook import Playbook, PlaybookFile
+
+# %% what Claude Code sends
+
+
+class BackgroundTaskKind(StrEnum):
+    """
+    The kinds of background task a turn's end tells apart.
+    """
+
+    SUBAGENT = "subagent"
+    """
+    An agent working on its own, such as a skill run in the background.
+    """
+
+
+class BackgroundTask(ValidatedJSONModel):
+    """
+    Work the session started that is still running as its turn ends.
+    """
+
+    kind: Annotated[str, Field(alias="type")]
+    """
+    What runs, a :class:`BackgroundTaskKind` value among others.
+    """
+
+
+class EndingTurn(ValidatedJSONModel):
+    """
+    The input Claude Code gives a ``Stop`` hook.
+    """
+
+    background_tasks: tuple[BackgroundTask, ...] = ()
+    """
+    The work still running, which the session is paused waiting for.
+    """
+
+    @property
+    def awaits_subagent(self) -> bool:
+        """
+        Whether a background agent is still running, whose result starts another turn.
+        """
+        return any(
+            task.kind == BackgroundTaskKind.SUBAGENT for task in self.background_tasks
+        )
+
 
 # %% what Claude Code expects
 
@@ -53,6 +99,14 @@ class ContinuedTurn(ValidatedJSONModel):
     decision: Literal[TurnEndDecision.BLOCK] = TurnEndDecision.BLOCK
     """
     That the turn does not end.
+    """
+
+
+@dataclass(frozen=True)
+class LaterStepsHeld:
+    """
+    A step's answer that lets the turn end but leaves the steps after it for a later
+    turn's end, while the work it waits for is unfinished.
     """
 
 
@@ -89,10 +143,14 @@ class TurnEndStep(PlaybookComponent, ABC):
         """
 
     @abstractmethod
-    def run(self, project_root: Path) -> ContinuedTurn | None:
+    def run(
+        self, project_root: Path, turn: EndingTurn
+    ) -> ContinuedTurn | LaterStepsHeld | None:
         """
         :param project_root: The checkout the session works in.
-        :return: What keeps the turn going, ``None`` to let it end.
+        :param turn: The turn that is ending.
+        :return: What keeps the turn going, :class:`LaterStepsHeld` to end it without
+            the later steps, ``None`` to go on to them.
         """
 
 
@@ -116,18 +174,21 @@ class TurnEnd:
             self.playbook.components_of(TurnEndStep), key=lambda step: step.phase
         )
 
-    def run(self, project_root: Path) -> ContinuedTurn | None:
+    def run(self, project_root: Path, turn: EndingTurn) -> ContinuedTurn | None:
         """
-        Run :attr:`ordered_steps` up to the first that keeps the turn going; the steps
-        after it run at the turn's next end.
+        Run :attr:`ordered_steps` up to the first that keeps the turn going or holds the
+        later steps; those run at a later turn's end.
 
         :param project_root: The checkout the session works in.
-        :return: What keeps the turn going, ``None`` when every step lets it end.
+        :param turn: The turn that is ending.
+        :return: What keeps the turn going, ``None`` when the turn ends.
         """
         for step in self.ordered_steps:
-            continued = step.run(project_root)
-            if continued is not None:
-                return continued
+            answer = step.run(project_root, turn)
+            if isinstance(answer, LaterStepsHeld):
+                return None
+            if answer is not None:
+                return answer
         return None
 
 
@@ -135,7 +196,7 @@ class TurnEnd:
 
 app = App(help=__doc__)
 """
-The command, run with the project root as its working directory.
+The command, which reads the hook input from standard input.
 """
 
 
@@ -146,10 +207,11 @@ def end_turn() -> StackExitCode:
 
     :return: :attr:`StackExitCode.SUCCESS`, also when nothing is printed.
     """
+    turn = EndingTurn.from_json(json.loads(sys.stdin.read()))
     project_root = Path(
         os.environ.get(ClaudeCodeVariable.PROJECT_DIRECTORY, Path.cwd())
     )
-    continued = TurnEnd(PlaybookFile(project_root).read()).run(project_root)
+    continued = TurnEnd(PlaybookFile(project_root).read()).run(project_root, turn)
     if continued is not None:
         sys.stdout.write(json.dumps(continued.to_json()))
     return StackExitCode.SUCCESS

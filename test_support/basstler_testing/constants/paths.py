@@ -316,6 +316,19 @@ class DatasetLocation(PathEnumeration):
     The REST response for an open pull request opened from the branch a session works on.
     """
 
+    TURN_AWAITING_SUBAGENT = (
+        DIRECTORY / "stop-hook-input" / "awaiting-background-review.json"
+    )
+    """
+    The input of a ``Stop`` hook whose turn ends while a code review runs in the
+    background.
+    """
+
+    TURN_AWAITING_NO_SUBAGENT = DIRECTORY / "stop-hook-input" / "nothing-running.json"
+    """
+    The input of a ``Stop`` hook whose turn ends with only a shell command running.
+    """
+
     MERGE_WORKFLOW_PULL_REQUEST = DIRECTORY / "merge-workflow-pull-request.json"
     """
     The REST response for the pull request proposing the plan site's merge workflow.

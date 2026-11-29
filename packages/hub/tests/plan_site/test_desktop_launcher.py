@@ -49,16 +49,14 @@ def test_installing_writes_the_entry_where_the_desktop_reads_applications(
 
 
 def test_without_a_data_directory_set_the_entry_goes_under_the_home_directory(
-    tmp_path: Path, monkeypatch
+    home_directory: Path,
 ):
     """
     With ``XDG_DATA_HOME`` unset, the desktop reads applications from
     ``~/.local/share``.
     """
-    monkeypatch.setenv("HOME", str(tmp_path))
-
     launcher = DesktopLauncher.for_current_user(SITE_URL, {})
 
     assert launcher.application_directory == (
-        tmp_path / ".local" / "share" / LauncherLocation.APPLICATIONS
+        home_directory / ".local" / "share" / LauncherLocation.APPLICATIONS
     )

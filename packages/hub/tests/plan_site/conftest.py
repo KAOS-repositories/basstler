@@ -32,6 +32,16 @@ from .test_hub import publish_notes
 
 
 @pytest.fixture
+def home_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """
+    :return: A directory :meth:`Path.home` answers with on every system; setting
+        ``HOME`` does not move it on Windows, which reads ``USERPROFILE``.
+    """
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    return tmp_path
+
+
+@pytest.fixture
 def systemctl_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """
     :return: Where the stub ``systemctl`` first on ``PATH`` records its calls.

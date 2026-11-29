@@ -25,6 +25,7 @@ from basstler.github.release_version import PublishedReleases, ReleaseVersion
 from basstler.github.remote import GitHubRemote
 from basstler.github.repository import Repository
 from basstler.github.repository_option import RepositoryArguments, RepositoryOption
+from basstler.package_map import Distribution
 from basstler.plan_site import local_build
 from basstler.plan_site.desktop_launcher import DesktopLauncher
 from basstler.plan_site.environment import UserDirectoryVariable
@@ -250,7 +251,7 @@ def serve(*, settings: Annotated[ServeSettings | None, Parameter()] = None) -> N
         stale_after=timedelta(minutes=settings.stale_after_minutes),
     )
     notice = ReleaseNotice(
-        ReleaseVersion.installed(),
+        ReleaseVersion.installed(Distribution.HUB),
         PublishedReleases(
             GitCommandRunner(Path.cwd()), BasstlerProject.repository.clone_url
         ),
@@ -277,7 +278,7 @@ def install_service(
     """
     settings = (settings or ServeSettings()).with_checkout_registry()
     service = SystemdUserService.for_current_user(
-        settings.service_command(), ReleaseVersion.installed()
+        settings.service_command(), ReleaseVersion.installed(Distribution.HUB)
     )
     if LocalSiteServer.port_is_taken(settings.port) and not settings.served_by(service):
         raise LocalSitePortTaken(settings.port)
@@ -299,7 +300,7 @@ def update_service() -> None:
 
     :raises UserServiceInstallError: If systemd refuses to restart it.
     """
-    release = ReleaseVersion.installed()
+    release = ReleaseVersion.installed(Distribution.HUB)
     installed = SystemdUserService.installed_for_current_user()
     if release is None or installed is None or not installed.should_move_to(release):
         return

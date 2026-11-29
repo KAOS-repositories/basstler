@@ -183,7 +183,9 @@ def session_release(monkeypatch: pytest.MonkeyPatch) -> ReleaseVersion:
     :return: The release the running package reports itself as.
     """
     release = ReleaseVersion(4, 8, 0)
-    monkeypatch.setattr(ReleaseVersion, "installed", classmethod(lambda cls: release))
+    monkeypatch.setattr(
+        ReleaseVersion, "installed", classmethod(lambda cls, distribution: release)
+    )
     return release
 
 

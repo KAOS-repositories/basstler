@@ -12,6 +12,7 @@ import pytest
 
 from basstler.git.commands import GitCommandRunner
 from basstler.github.release_version import PublishedReleases, ReleaseVersion
+from basstler.package_map import Distribution
 
 # %% a repository with tags
 
@@ -108,3 +109,15 @@ def test_the_installed_release_is_read_from_the_package_version(
         importlib.metadata, "version", lambda distribution: installed_version
     )
     assert ReleaseVersion.installed() == release
+
+
+def test_the_installed_release_is_read_from_the_named_distribution(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """
+    A distribution installed without the meta package reads its own release.
+    """
+    installed = {Distribution.HUB: "4.8.0"}
+    monkeypatch.setattr(importlib.metadata, "version", installed.__getitem__)
+
+    assert ReleaseVersion.installed(Distribution.HUB) == ReleaseVersion(4, 8, 0)

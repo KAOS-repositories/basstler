@@ -20,11 +20,11 @@ from basstler.class_property import classproperty
 from basstler.exceptions import DataclassException
 from basstler.exit_codes import CommandFailure, ExitCode
 from basstler.git.commands import GitCommandRunner
-from basstler.github.basstler_project import BasstlerProject
 from basstler.json_model import ValidatedJSONModel
 from basstler.standard_streams import StandardStreamHandler
 from basstler.text_file import TextFile
 from basstler.locations import BasstlerRepositoryLocation
+from basstler.package_map import Distribution
 from basstler.github.locations import ReleaseRepositoryLocation
 
 logger = StandardStreamHandler.logger_for(__name__)
@@ -255,13 +255,16 @@ class ReleaseVersion:
             return None
 
     @classmethod
-    def installed(cls) -> ReleaseVersion | None:
+    def installed(
+        cls, distribution: Distribution = Distribution.META_PACKAGE
+    ) -> ReleaseVersion | None:
         """
-        :return: The release of the installed package, ``None`` for a build that is no
-            release, such as a source checkout past one.
+        :param distribution: The installed distribution to read the release of.
+        :return: Its release, ``None`` for a build that is no release, such as a source
+            checkout past one.
         """
         return cls.from_tag(
-            f"{cls.tag_prefix}{importlib.metadata.version(BasstlerProject.name)}"
+            f"{cls.tag_prefix}{importlib.metadata.version(distribution)}"
         )
 
     def bumped(self, part: VersionPart) -> ReleaseVersion:

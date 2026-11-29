@@ -24,11 +24,12 @@ tracks:
 items:
 - id: github-post-templates
   title: Every issue, comment and thread reply basstler posts is rendered from a template class
-  branch: null
-  pull_request_number: null
+  branch: claude/github-post-templates
+  pull_request_number: 343
   track: templates
+  session: https://claude.ai/code/session_018wfiv8AegbHXfHKzzVrLoC
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: opus
   notes: 'After krrood''s IssueForm: a post is a class whose sections (### label headings, like an
     issue form''s answers) render the Markdown body and parse it back, so writing and reading share

@@ -8,7 +8,7 @@ from __future__ import annotations
 from abc import ABC
 from typing import Annotated, Any, Literal
 
-from pydantic import Field, SerializerFunctionWrapHandler, model_serializer
+from pydantic import ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
 
 from basstler.github.post import GitHubPost, PostSection, YAMLCodeBlock
 from basstler.json_model import ValidatedJSONModel
@@ -17,10 +17,11 @@ from basstler.plan.model_alias import ModelAlias
 # %% edits
 
 
-class PlanEdit(ValidatedJSONModel, ABC):
+class PlanEdit(ValidatedJSONModel, ABC, config=ConfigDict(extra="forbid")):
     """
     One change a structural change makes to one item of the plan, its kind named by its
-    ``change`` tag; a field left ``None`` is one the edit leaves as it is.
+    ``change`` tag; a field left ``None`` is one the edit leaves as it is, and a key the
+    edit does not read is refused.
     """
 
     item: str
@@ -29,7 +30,7 @@ class PlanEdit(ValidatedJSONModel, ABC):
     """
 
     @model_serializer(mode="wrap")
-    def changed_fields(
+    def write_changed_fields(
         self, serialize: SerializerFunctionWrapHandler
     ) -> dict[str, Any]:
         """
@@ -63,7 +64,7 @@ class ItemAdded(PlanEdit):
 
     depends_on: tuple[str, ...] = ()
     """
-    The items it depends on, written as the plan's ``depends_on`` writes them.
+    The items it depends on, written as :attr:`.ManifestKey.DEPENDS_ON` writes them.
     """
 
     change: Literal["added"] = "added"
@@ -132,8 +133,8 @@ class DependenciesRewired(PlanEdit):
 
     depends_on: tuple[str, ...]
     """
-    Every item it depends on from now on, written as the plan's ``depends_on`` writes
-    them.
+    Every item it depends on from now on, written as :attr:`.ManifestKey.DEPENDS_ON`
+    writes them.
     """
 
     change: Literal["dependencies-rewired"] = "dependencies-rewired"

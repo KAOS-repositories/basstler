@@ -6,10 +6,12 @@ issue and read back from the comment GitHub stores.
 from __future__ import annotations
 
 import pytest
+from pydantic import TypeAdapter, ValidationError
 
 from basstler.github.exceptions import SectionIsNotACodeBlock
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.structural_change import (
+    AnyPlanEdit,
     DependenciesRewired,
     ItemAdded,
     ItemMoved,
@@ -50,7 +52,7 @@ PROPOSAL = StructuralChangeProposalPost(
     ),
 )
 """
-The proposal ``posted-proposal.md`` holds.
+The proposal :attr:`StructuralChangeProposalSnippet.POSTED` holds.
 """
 
 # %% reading back
@@ -100,6 +102,26 @@ def test_plan_edits_written_as_prose_are_refused():
         StructuralChangeProposalPost.from_markdown(prose)
 
 
+def test_plan_edits_split_over_two_code_blocks_are_refused():
+    """
+    Edits split over two code blocks are not read as one block.
+    """
+    split = TextFile(StructuralChangeProposalSnippet.TWO_CODE_BLOCKS).read()
+
+    with pytest.raises(SectionIsNotACodeBlock):
+        StructuralChangeProposalPost.from_markdown(split)
+
+
+def test_an_edit_holding_a_key_no_edit_reads_is_refused():
+    """
+    An edit naming a key its kind does not read is refused instead of losing the key.
+    """
+    misspelled = TextFile(StructuralChangeProposalSnippet.UNKNOWN_KEY).read()
+
+    with pytest.raises(ValidationError):
+        StructuralChangeProposalPost.from_markdown(misspelled)
+
+
 # %% rendering
 
 
@@ -108,3 +130,14 @@ def test_a_proposal_renders_its_edits_as_a_yaml_code_block():
     A proposal posts its reason, then its edits as the YAML code block a session parses.
     """
     assert PROPOSAL.markdown == TextFile(StructuralChangeProposalSnippet.POSTED).read()
+
+
+def test_a_proposal_dumped_as_python_keeps_its_edits_as_data():
+    """
+    A proposal dumped as Python objects holds its edits as data, not as Markdown.
+    """
+    dumped = TypeAdapter(StructuralChangeProposalPost).dump_python(PROPOSAL)
+
+    assert dumped["edits"] == TypeAdapter(tuple[AnyPlanEdit, ...]).dump_python(
+        PROPOSAL.edits
+    )

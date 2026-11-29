@@ -100,20 +100,26 @@ class YAMLCodeBlock:
             )
         ).compiled()
 
-    def data(self, value: Any) -> Any:
+    def read_data(self, value: Any) -> Any:
         """
         :param value: The section's text, or its data already built.
         :return: The data its code block holds.
-        :raises SectionIsNotACodeBlock: If the text is anything but the code block.
+        :raises SectionIsNotACodeBlock: If the text is anything but the one code block.
+        :raises yaml.YAMLError: If the code block does not hold YAML.
         """
         if not isinstance(value, str):
             return value
         block = self.pattern.fullmatch(value.strip())
-        if block is None:
+        if block is None or any(
+            line.startswith(CodeBlockLanguage.fence)
+            for line in block[CodeBlockGroup.CONTENT].splitlines()
+        ):
             raise SectionIsNotACodeBlock(CodeBlockLanguage.YAML)
         return yaml.safe_load(block[CodeBlockGroup.CONTENT])
 
-    def markdown(self, value: Any, serialize: SerializerFunctionWrapHandler) -> str:
+    def write_markdown(
+        self, value: Any, serialize: SerializerFunctionWrapHandler
+    ) -> str:
         """
         :param value: The section's data.
         :param serialize: Writes the data as JSON.
@@ -128,15 +134,15 @@ class YAMLCodeBlock:
         """
         :param source: The field's type.
         :param handler: Builds pydantic's own schema for a type.
-        :return: The field's own schema, read through :meth:`data` and written through
-            :meth:`markdown`.
+        :return: The field's own schema, read through :meth:`read_data` and written to
+            JSON through :meth:`write_markdown`.
         """
         schema = handler(source)
         return core_schema.no_info_before_validator_function(
-            self.data,
+            self.read_data,
             schema,
             serialization=core_schema.wrap_serializer_function_ser_schema(
-                self.markdown, schema=schema
+                self.write_markdown, schema=schema, when_used="json"
             ),
         )
 
@@ -215,6 +221,9 @@ class GitHubPost(ValidatedJSONModel, TemplatePage, ABC):
         :return: The post it renders.
         :raises PostKindMismatch: If the body does not open with this kind's marker.
         :raises pydantic.ValidationError: If it lacks a section the post must hold.
+        :raises SectionIsNotACodeBlock: If a section holding data as a code block holds
+            anything else.
+        :raises yaml.YAMLError: If such a code block does not hold YAML.
         """
         lines = markdown.splitlines()
         if not lines or lines[0] != cls.marker:

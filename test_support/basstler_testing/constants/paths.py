@@ -1009,6 +1009,16 @@ class StructuralChangeProposalSnippet(PathEnumeration):
     A proposal whose plan edits are written as prose instead of a code block.
     """
 
+    TWO_CODE_BLOCKS = DIRECTORY / "two-code-blocks.md"
+    """
+    A proposal whose plan edits are split over two code blocks.
+    """
+
+    UNKNOWN_KEY = DIRECTORY / "unknown-key.md"
+    """
+    A proposal adding an item under a key no edit reads.
+    """
+
 
 class BashByNameSnippet(PathEnumeration):
     """

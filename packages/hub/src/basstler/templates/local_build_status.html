@@ -1,6 +1,9 @@
 <form method="post" class="local-build-status" title="Refresh builds the site anew from the notes branches, for plan edits made since it was built">
   <button type="submit">Refresh</button>
   <span>{% if built_at %}Built {{ built_at }}{% else %}Not built yet{% endif %}{% if rebuilding %} · Rebuilding; reload in a few minutes{% endif %}</span>
+{% if release_notice and release_notice.newer_release %}
+  <span class="local-build-release">basstler {{ release_notice.newer_release }} is out; this site runs {{ release_notice.served_release }}. Update the plugin, then start a session to serve it.</span>
+{% endif %}
 {% if failure %}
   <pre role="alert" class="local-build-failure">The last build failed:
 {{ failure }}</pre>

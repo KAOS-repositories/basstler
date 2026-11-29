@@ -9,11 +9,12 @@ import shlex
 import shutil
 import subprocess
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
 
 from basstler.environment import OperatingSystemVariable
+from basstler.github.release_version import ReleaseVersion
 from basstler.plan_site.environment import UserDirectoryVariable
 from basstler.plan_site.exceptions import UserServiceInstallError
 from basstler.plan_site.locations import SiteTemplate, UserServiceLocation
@@ -50,6 +51,16 @@ class UnitSetting(StrEnum):
     The command the unit runs.
     """
 
+    ENVIRONMENT = "Environment"
+    """
+    The environment variable the command runs with.
+    """
+
+    RELEASE = "X-BasstlerRelease"
+    """
+    The basstler release the unit was installed by, which systemd ignores.
+    """
+
 
 @dataclass(frozen=True)
 class SystemdUserService:
@@ -77,12 +88,21 @@ class SystemdUserService:
     The unit's file name.
     """
 
+    release: ReleaseVersion | None = None
+    """
+    The basstler release the command serves, ``None`` when not known.
+    """
+
     @classmethod
     def for_current_user(
-        cls, command: tuple[str, ...], environment: Mapping[str, str] = os.environ
+        cls,
+        command: tuple[str, ...],
+        release: ReleaseVersion | None = None,
+        environment: Mapping[str, str] = os.environ,
     ) -> SystemdUserService:
         """
         :param command: The words of the command the unit runs.
+        :param release: The basstler release the command serves.
         :param environment: The environment naming the user's directories.
         :return: The unit in the user's own configuration directory, running with this
             process's ``PATH``.
@@ -92,6 +112,31 @@ class SystemdUserService:
             UserDirectoryVariable.CONFIGURATION_HOME.directory(environment)
             / UserServiceLocation.UNIT_DIRECTORY,
             environment.get(OperatingSystemVariable.EXECUTABLE_SEARCH_PATH, os.defpath),
+            release=release,
+        )
+
+    @classmethod
+    def installed_for_current_user(
+        cls, environment: Mapping[str, str] = os.environ
+    ) -> SystemdUserService | None:
+        """
+        :param environment: The environment naming the user's directories.
+        :return: The unit installed in the user's configuration directory, ``None``
+            when none is.
+        """
+        service = cls.for_current_user((), environment=environment)
+        command = service.installed_command()
+        if command is None:
+            return None
+        (variable,) = service.installed_words(UnitSetting.ENVIRONMENT)
+        release = service.installed_words(UnitSetting.RELEASE)
+        return replace(
+            service,
+            command=command,
+            search_path=variable.removeprefix(
+                f"{OperatingSystemVariable.EXECUTABLE_SEARCH_PATH}="
+            ),
+            release=ReleaseVersion.parse(release[0]) if release else None,
         )
 
     @property
@@ -110,7 +155,10 @@ class SystemdUserService:
             environment=self.quoted(
                 f"{OperatingSystemVariable.EXECUTABLE_SEARCH_PATH}={self.search_path}"
             ),
+            environment_setting=UnitSetting.ENVIRONMENT,
             start_command_setting=UnitSetting.START_COMMAND,
+            release_setting=UnitSetting.RELEASE,
+            release=self.release,
             command=" ".join(
                 self.quoted(word).replace("$", "$$") for word in self.command
             ),
@@ -125,6 +173,25 @@ class SystemdUserService:
         escaped = word.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%")
         return f'"{escaped}"'
 
+    def installed_words(self, setting: UnitSetting) -> tuple[str, ...]:
+        """
+        :param setting: A setting of the installed unit.
+        :return: Its words, quoting and ``%`` escapes undone; none when the unit has no
+            such setting.
+        """
+        prefix = f"{setting}="
+        line = next(
+            (
+                line
+                for line in TextFile(self.unit_path).read().splitlines()
+                if line.startswith(prefix)
+            ),
+            prefix,
+        )
+        return tuple(
+            word.replace("%%", "%") for word in shlex.split(line.removeprefix(prefix))
+        )
+
     def installed_command(self) -> tuple[str, ...] | None:
         """
         :return: The words of the command the installed unit runs, ``None`` when no unit
@@ -132,15 +199,20 @@ class SystemdUserService:
         """
         if not self.unit_path.is_file():
             return None
-        prefix = f"{UnitSetting.START_COMMAND}="
-        line = next(
-            line
-            for line in TextFile(self.unit_path).read().splitlines()
-            if line.startswith(prefix)
-        )
         return tuple(
-            word.replace("$$", "$").replace("%%", "%")
-            for word in shlex.split(line.removeprefix(prefix))
+            word.replace("$$", "$")
+            for word in self.installed_words(UnitSetting.START_COMMAND)
+        )
+
+    def should_move_to(self, release: ReleaseVersion) -> bool:
+        """
+        :return: Whether the unit serves a release older than *release*, or one not
+            recorded, or runs an interpreter that is gone.
+        """
+        return (
+            self.release is None
+            or self.release < release
+            or not Path(self.command[0]).is_file()
         )
 
     def is_active(self) -> bool:

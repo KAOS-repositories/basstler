@@ -46,7 +46,8 @@ from basstler.plan.merged_items.every_plan import (
     MergedItemsSummary,
 )
 from basstler.plan.model import ItemStatus, ManifestKey, PlanDocument, PlanManifest
-from basstler.plan_site import merge_workflow_refresh
+from basstler.plan_site import local_commands, merge_workflow_refresh
+from basstler.plan_site.local_commands import LocalSiteCommand
 from basstler.plan_site.hub import SiteAddress
 from basstler.setup.report import CheckStatus, SetupCheck
 from basstler.shell_configuration import (
@@ -59,6 +60,7 @@ from basstler_testing.constants.environment import (
     ConfigurationVariable,
     FileMode,
     MergeWorkflowRefreshStubVariable,
+    ServiceUpdateStubVariable,
     PullRequestStubVariable,
     ScrubbedEnvironmentPrefix,
     SearchPathVariable,
@@ -238,6 +240,9 @@ def session_start_repository(
     )
     scratch_repository.replace_package_module(
         merge_workflow_refresh, DatasetLocation.MERGE_WORKFLOW_REFRESH_STUB
+    )
+    scratch_repository.replace_package_module(
+        local_commands, DatasetLocation.LOCAL_COMMANDS_STUB
     )
     scratch_repository.install_package_environment()
     scratch_repository.write_setup_prerequisites()
@@ -2594,6 +2599,44 @@ def test_says_how_to_check_the_merge_workflow_by_hand_when_the_check_fails(
     assert result.returncode == 0, result.stderr
     assert merge_workflow_refresh.__name__ in result.stdout
     assert failure in result.stdout
+
+
+# %% the local site's service
+
+
+def test_says_when_the_local_sites_service_moved_onto_this_release(
+    session_start_repository: ScratchRepository,
+):
+    """
+    A service moved onto this release is said on the plan site's line.
+    """
+    moved = "moved the local site's service from 4.7.0 to 4.8.0"
+
+    result = publish_hub_and_run(
+        session_start_repository, {ServiceUpdateStubVariable.OUTPUT: moved}
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert moved in result.stdout
+
+
+def test_says_how_to_move_the_local_sites_service_by_hand_when_it_fails(
+    session_start_repository: ScratchRepository,
+):
+    """
+    A move systemd refused names the command that retries it.
+    """
+    failure = "systemd refused the restart"
+
+    result = publish_hub_and_run(
+        session_start_repository, {ServiceUpdateStubVariable.FAILURE: failure}
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert failure in result.stdout
+    assert (
+        f"{local_commands.__name__} {LocalSiteCommand.UPDATE_SERVICE}" in result.stdout
+    )
 
 
 # %% the upstream-reviews Action line

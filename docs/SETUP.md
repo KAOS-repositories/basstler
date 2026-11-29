@@ -155,6 +155,9 @@ browser, so there is no address to remember. From a terminal,
 `"$BASSTLER_PYTHON" -m basstler plan-site open` does the same. `/setup-personal-notes`
 offers all of this when it sets up a private repository.
 
+The service follows the plugin: once the plugin updates, the next session start serves
+the site from the new release, keeping the service's port and repositories.
+
 ## 6. Check it worked
 
 ```bash

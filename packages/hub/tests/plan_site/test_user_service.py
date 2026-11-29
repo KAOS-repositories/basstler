@@ -8,6 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from basstler.environment import OperatingSystemVariable
+from basstler.github.release_version import ReleaseVersion
+from basstler.plan_site.environment import UserDirectoryVariable
 from basstler.plan_site.exceptions import UserServiceInstallError
 from basstler.plan_site.user_service import SystemdUserService
 
@@ -107,3 +110,71 @@ def test_with_no_unit_installed_there_is_no_installed_command(
     Before the unit is installed, it runs no command.
     """
     assert service.installed_command() is None
+
+
+@NEEDS_SCRIPT_AS_EXECUTABLE
+def test_the_installed_unit_reads_back_as_the_service_that_installed_it(
+    systemctl_log: Path, tmp_path: Path
+):
+    """
+    The installed unit reads back with its command, its ``PATH`` and its release.
+    """
+    environment = {
+        UserDirectoryVariable.CONFIGURATION_HOME.variable: str(tmp_path / "config"),
+        OperatingSystemVariable.EXECUTABLE_SEARCH_PATH: "/an env/bin:/usr/bin",
+    }
+    service = SystemdUserService.for_current_user(
+        ("/an env/python", "-m", "module", "100%", "$HOME"),
+        ReleaseVersion(4, 8, 0),
+        environment,
+    )
+    service.install()
+
+    assert SystemdUserService.installed_for_current_user(environment) == service
+
+
+def test_with_no_unit_installed_no_service_reads_back(tmp_path: Path):
+    """
+    Before a unit is installed, there is no installed service.
+    """
+    environment = {
+        UserDirectoryVariable.CONFIGURATION_HOME.variable: str(tmp_path / "config")
+    }
+
+    assert SystemdUserService.installed_for_current_user(environment) is None
+
+
+# %% following a newer release
+
+
+@pytest.mark.parametrize(
+    ("installed_release", "interpreter_exists", "moves"),
+    [
+        (ReleaseVersion(4, 7, 0), True, True),
+        (None, True, True),
+        (ReleaseVersion(4, 8, 0), True, False),
+        (ReleaseVersion(4, 9, 0), True, False),
+        (ReleaseVersion(4, 8, 0), False, True),
+    ],
+)
+def test_a_service_moves_to_a_newer_release_or_off_a_removed_interpreter(
+    tmp_path: Path,
+    installed_release: ReleaseVersion | None,
+    interpreter_exists: bool,
+    moves: bool,
+):
+    """
+    A service serving an older or unrecorded release moves to release 4.8.0, and so
+    does one whose interpreter is gone; an equal or newer one stays.
+    """
+    interpreter = tmp_path / "python"
+    if interpreter_exists:
+        TextFile(interpreter).write("")
+    service = SystemdUserService(
+        command=(str(interpreter), "-m", "module"),
+        unit_directory=tmp_path / "units",
+        search_path="/usr/bin",
+        release=installed_release,
+    )
+
+    assert service.should_move_to(ReleaseVersion(4, 8, 0)) == moves

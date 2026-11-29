@@ -26,6 +26,7 @@ from basstler.github.repository_access import ListingParameter
 from basstler.plan_site.__main__ import SiteFile
 from basstler.plan_site.local_site import LocalSite
 from basstler.plan_site.locations import SiteTemplate
+from basstler.plan_site.release_notice import ReleaseNotice
 from basstler.render_common import TemplatePage
 from basstler.text_file import TextFile
 
@@ -85,6 +86,11 @@ class LocalSiteServer(ThreadingHTTPServer):
     github: GitHubAttemptReader = field(default_factory=GitHubRestClient)
     """
     What reads pull requests for the pages, as the viewer ``gh`` is logged in as.
+    """
+
+    release_notice: ReleaseNotice | None = None
+    """
+    What tells the pages of a newer release, ``None`` to tell them nothing.
     """
 
     def __post_init__(self) -> None:
@@ -343,6 +349,7 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
             ),
             failure=site.failure,
             rebuilding=site.rebuilding,
+            release_notice=self.server.release_notice,
         )
         encoded = BuiltPage(page).with_build_status(build_status).encode()
         self.send_response(status)

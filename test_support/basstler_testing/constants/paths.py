@@ -504,6 +504,12 @@ class DatasetLocation(PathEnumeration):
     printing what the environment says.
     """
 
+    LOCAL_COMMANDS_STUB = STUBS / "local_commands_from_environment.py"
+    """
+    A module standing in for :mod:`basstler.plan_site.local_commands`' commands,
+    printing what the environment says.
+    """
+
     MERGE_WORKFLOW_REFRESH_OUTPUT = DIRECTORY / "merge-workflow-refresh-output.txt"
     """
     What the real command prints once it proposed the current merge workflow.

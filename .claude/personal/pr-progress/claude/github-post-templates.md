@@ -1,12 +1,10 @@
 ### Plan
-- `basstler.github.post`: PostSection, GitHubPost (marker + sections, render and parse back), PostMarkdown wire form
-- NewIssue/IssueComment bodies typed GitHubPost; add_comment takes a post
-- Post classes for main-tests runs, maintenance hand-back and landed comments, handover closing and taken-over comments
-- Checker refusing `gh issue/pr comment|create|review` command lines in Python
+- GitHubPost base, typed issue/comment bodies, post classes for every posting site, gh posting checker
 
 ### Done
-- All of the plan implemented; post, main-failure, stack, plan and checker tests green locally
-- Pre-commit hooks pass (format, code rules, AGENTS.md, skills build, ruff)
+- Implemented at d5d5149d; every distribution's suite green locally, pre-commit hooks pass
+- PR description lists the contract-driven test changes
 
 ### Next
-- Full suite run, commit, push; mark #343 ready for review once CI is green
+- Read CI on d5d5149d; mark #343 ready once green
+- Then proposal-template (its own PR), issue-forms, thread-templates

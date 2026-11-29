@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from basstler.plan_site.desktop_launcher import DesktopLauncher
-from basstler.plan_site.environment import UserDirectoryVariable
+from basstler.environment import UserDirectoryVariable
 from basstler.plan_site.locations import LauncherLocation
 from basstler.text_file import TextFile
 

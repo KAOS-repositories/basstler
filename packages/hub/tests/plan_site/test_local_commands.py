@@ -15,7 +15,7 @@ import pytest
 from basstler.github.repository import Repository
 from basstler.plan_site import local_commands
 from basstler.plan_site.desktop_launcher import DesktopLauncher
-from basstler.plan_site.environment import UserDirectoryVariable
+from basstler.environment import UserDirectoryVariable
 from basstler.plan_site.exceptions import LocalSitePortTaken
 from basstler.plan_site.local_commands import (
     LocalSiteCommand,

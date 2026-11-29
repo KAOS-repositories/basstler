@@ -25,7 +25,7 @@ from basstler.github.client import (
 from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.github.repository_access import ListingParameter, PullRequestListState
-from basstler.plan_site.local_server import LocalSiteServer
+from basstler.plan_site.local_server import BuiltPage, LocalSiteServer
 from basstler.plan_site.local_site import LocalSite
 from basstler.text_file import TextFile
 
@@ -357,3 +357,26 @@ def test_a_read_github_refuses_is_refused_the_same_way(
     )
 
     assert request(reading_server, path=path)[0] == HTTPStatus.NOT_FOUND
+
+
+# %% where the build's status goes
+
+
+def test_the_build_status_opens_the_page_body_so_it_covers_nothing():
+    """
+    The status is the first thing in the page's body, above the content and in its flow.
+    """
+    page = BuiltPage("<html><body><main>plans</main></body></html>")
+
+    assert page.with_build_status("<form>status</form>") == (
+        "<html><body><form>status</form><main>plans</main></body></html>"
+    )
+
+
+def test_the_build_status_opens_a_page_without_a_body_tag():
+    """
+    A page without a body tag starts with the status.
+    """
+    assert BuiltPage("plans").with_build_status("<form>status</form>") == (
+        "<form>status</form>plans"
+    )

@@ -1,8 +1,8 @@
-<form method="post" class="local-build-status" title="Refresh builds the site anew from the notes branches, for plan edits made since it was built" style="position: fixed; top: 0.75rem; right: 0.75rem; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; max-width: min(28rem, calc(100vw - 1.5rem)); padding: 0.5rem 0.75rem; border: 1px solid GrayText; border-radius: 0.5rem; background: Canvas; color: CanvasText; font-size: 0.875rem; box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);">
+<form method="post" class="local-build-status" title="Refresh builds the site anew from the notes branches, for plan edits made since it was built">
   <button type="submit">Refresh</button>
   <span>{% if built_at %}Built {{ built_at }}{% else %}Not built yet{% endif %}{% if rebuilding %} · Rebuilding; reload in a few minutes{% endif %}</span>
 {% if failure %}
-  <pre role="alert" style="flex-basis: 100%; margin: 0; max-height: 12rem; overflow: auto; white-space: pre-wrap;">The last build failed:
+  <pre role="alert" class="local-build-failure">The last build failed:
 {{ failure }}</pre>
 {% endif %}
 </form>

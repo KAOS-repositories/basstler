@@ -5,7 +5,7 @@ whose notes hold plans, and the hub's.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from enum import StrEnum
@@ -15,7 +15,9 @@ from typing import Annotated, Any
 from pydantic import AliasPath, Field
 
 from basstler.github.client import GitHubWriter
-from basstler.github.graphql_listing import GraphQLListing, ListedPage
+from basstler.github.graphql import GraphQLRequest, GraphQLResponse
+from basstler.github.graphql_listing import AttemptedGraphQLRequest, GraphQLListing
+from basstler.github.review_models import PageInfo
 from basstler.github.repository import GitHubAddress, Repository
 from basstler.json_model import ValidatedJSONModel
 from basstler.locations import ProjectLocation
@@ -35,12 +37,23 @@ This module's logger, which says which organizations were left out.
 
 class ListingVariable(StrEnum):
     """
-    The variables the listing queries in :class:`SiteTemplate` declare, besides the
-    cursor.
+    The variables the listing queries in :class:`SiteTemplate` declare.
     """
 
+    CURSOR = "cursor"
     PLANS = "plans"
     ORGANIZATION = "organization"
+
+
+class ListedPage(ValidatedJSONModel):
+    """
+    One page of a paged listing.
+    """
+
+    page_info: Annotated[PageInfo, Field(alias="pageInfo")]
+    """
+    Whether another page follows, and the cursor to request it with.
+    """
 
 
 class ListedRepositoryNode(ValidatedJSONModel):
@@ -160,6 +173,7 @@ class PlanRepositoryDiscovery:
         organizations = GraphQLListing(
             TextFile(SiteTemplate.VIEWER_ORGANIZATIONS).read(),
             lambda result: ViewerOrganizationsAnswer.from_json(result).page,
+            {ListingVariable.CURSOR: lambda page: page.page_info},
         )
         own = self.repository_listing(
             SiteTemplate.REPOSITORIES_WITH_PLANS,
@@ -167,10 +181,10 @@ class PlanRepositoryDiscovery:
         )
         # Organizations are listed only once the viewer's own repositories are read.
         pages = chain(
-            own.pages(self.github),
+            own.pages(self.execute),
             (
                 page
-                for organization_page in organizations.pages(self.github)
+                for organization_page in organizations.pages(self.execute)
                 for organization in organization_page.organizations
                 for page in self.organization_pages(organization.login)
             ),
@@ -183,7 +197,14 @@ class PlanRepositoryDiscovery:
         ]
         return [Repository.parse(name) for name in dict.fromkeys(names)]
 
-    def organization_pages(self, login: str) -> Iterator[RepositoryListingPage]:
+    def execute(self, request: GraphQLRequest) -> dict[str, Any]:
+        """
+        :return: What GitHub answers *request* with.
+        :raises GraphQLErrorsReturned: If GitHub reports errors instead.
+        """
+        return GraphQLResponse.from_json(self.github.send(request)).result()
+
+    def organization_pages(self, login: str) -> tuple[RepositoryListingPage, ...]:
         """
         :param login: The organization's login.
         :return: Every page of its repositories, none past one GitHub refused, as it
@@ -194,12 +215,13 @@ class PlanRepositoryDiscovery:
             lambda result: OrganizationRepositoriesAnswer.from_json(result).page,
             {ListingVariable.ORGANIZATION: login},
         )
-        for answer in listing.answers(self.github):
-            if answer.errors:
-                messages = "; ".join(error.message for error in answer.errors)
-                logger.warning(f"Left out the organization {login}: {messages}")
-                return
-            yield listing.read_page(answer.result())
+        attempt = listing.attempt_pages(
+            lambda request: AttemptedGraphQLRequest.send(self.github, request)
+        )
+        if attempt.refusals:
+            refusals = "; ".join(attempt.refusals)
+            logger.warning(f"Left out the organization {login}: {refusals}")
+        return attempt.pages
 
     def repository_listing(
         self,
@@ -215,6 +237,7 @@ class PlanRepositoryDiscovery:
         return GraphQLListing(
             TextFile(template).read(),
             read_page,
+            {ListingVariable.CURSOR: lambda page: page.page_info},
             {**(variables or {}), ListingVariable.PLANS: plans},
         )
 

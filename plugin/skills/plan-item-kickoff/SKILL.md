@@ -82,5 +82,6 @@ Work the plan with tests first, committing in the user's own identity. Keep the 
 request a draft and its description and progress note true to the work; record
 decisions as they are made, and stop to ask only past the bar in
 [`execution-modes.md`](../plan-item-mode/execution-modes.md). Work that needs more than
-this pull request goes to the plan's tracking issue and the user. Finish by reporting
-what was built and decided.
+this pull request goes to the plan's tracking issue and the user. Finish by pushing the
+work; the Stop hook then asks once for `/code-review high --fix <number>`: run it, push
+its fixes, then report what was built and decided.

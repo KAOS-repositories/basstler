@@ -367,6 +367,19 @@ if SITE_URL="$(recorded_site_url)"; then
     SUMMARY_HUB="$(printf '%s\n    %s' "${SUMMARY_HUB}" "${MERGE_WORKFLOW_REFRESH_LINE}")"
   fi
 fi
+# A plan site served on this computer from an older release than this session's is
+# moved onto it, so the site follows the plugin.
+SERVICE_UPDATE_COMMAND="\"\${BASSTLER_PYTHON}\" -m ${PLAN_SITE_LOCAL_COMMANDS_MODULE} update-service"
+if SERVICE_UPDATE="$("${BASSTLER_PYTHON}" -m "${PLAN_SITE_LOCAL_COMMANDS_MODULE}" \
+    update-service 2>&1)"; then
+  SERVICE_UPDATE_LINE="${SERVICE_UPDATE}"
+else
+  SERVICE_UPDATE_LINE="$(service_update_line_failed \
+    "$(printf '%s\n' "${SERVICE_UPDATE}" | tail -n 1)" "${SERVICE_UPDATE_COMMAND}")"
+fi
+if [ -n "${SERVICE_UPDATE_LINE}" ]; then
+  SUMMARY_HUB="$(printf '%s\n    %s' "${SUMMARY_HUB}" "${SERVICE_UPDATE_LINE}")"
+fi
 
 if [ "${WROTE_ANYTHING}" = "1" ]; then
   mv "${OUTPUT_FILE}" "${CLAUDE_LOCAL_MD}"

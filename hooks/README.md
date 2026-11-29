@@ -318,10 +318,24 @@ gate's skills append. Anything else chained, piped, redirected or substituted (`
 backticks), any other program, and a script path that is not this plugin's own root, gets no answer, so Claude Code asks as before. As with the attach hook,
 Claude Code's own permission classifier may still have the last word.
 
-## Marking the session's pull request viewed
+## When a turn ends
 
-A `Stop` hook ([`basstler.review_triage.stop_hook`](../../src/basstler/review_triage/stop_hook.py))
-runs `basstler review-triage mark-viewed` for the open pull request of the checked-out branch when a turn ends.
+The one `Stop` hook ([`basstler.playbook.turn_end`](../../packages/core/src/basstler/playbook/turn_end.py))
+runs the playbook's turn-end steps: first those that may change the pull request, then those acting on what is
+pushed. A step that keeps the turn going ends the run there, so the later steps run at the turn's next end, once its
+changes are pushed.
+
+### Ending a kickoff with its code review
+
+Opening a plan item's work records the code review its pull request is owed
+([`basstler.plan.kickoff_review`](../../packages/plan/src/basstler/plan/kickoff_review.py)). At the first turn end
+where the branch differs from its published base with every tracked change committed and pushed, the step keeps the
+turn going with `/code-review high --fix <number>`, once.
+
+### Marking the session's pull request viewed
+
+The last step ([`basstler.review_triage.stop_hook`](../../packages/review-triage/src/basstler/review_triage/stop_hook.py))
+runs `basstler review-triage mark-viewed` for the open pull request of the checked-out branch.
 It does so once for each head commit GitHub reports, recorded under the git directory's `basstler/`, so a turn that
 pushed nothing costs one read. A branch without an open pull request is left alone, and a marking that fails
 is reported and tried again at the next turn.

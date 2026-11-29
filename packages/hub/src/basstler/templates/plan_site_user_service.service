@@ -1,9 +1,12 @@
 [Unit]
 Description=The basstler plan site, served on this computer
 After=network-online.target
+{% if release %}
+{{ release_setting }}={{ release }}
+{% endif %}
 
 [Service]
-Environment={{ environment }}
+{{ environment_setting }}={{ environment }}
 {{ start_command_setting }}={{ command }}
 Restart=on-failure
 

@@ -147,6 +147,14 @@ merge_workflow_refresh_line_failed() {
   printf "could not check that the merge workflow is current (%s) - run: %s" "${error}" "${command}"
 }
 
+# service_update_line_failed: the local site's service could not be moved onto this
+# session's release, so it may serve an older one.
+service_update_line_failed() {
+  local error="$1"
+  local command="$2"
+  printf "could not move the local site's service onto this release (%s) - run: %s" "${error}" "${command}"
+}
+
 # hub_line_registered: the plan site, and where this session's work sits on it.
 hub_line_registered() {
   local site_url="$1"

@@ -120,7 +120,8 @@ class PlanStateLocation(RepositoryStateFile):
     The scratch state plan items keep per repository.
     """
 
-    OWED_REVIEWS = RepositoryStateLocation.DIRECTORY / "owed-reviews.json"
+    OWED_REVIEWS = RepositoryStateLocation.DIRECTORY / "owed-reviews"
     """
-    The kicked-off branches whose pull request is still owed its closing code review.
+    One file for each kicked-off branch whose pull request is still owed its closing
+    code review, named after the branch.
     """

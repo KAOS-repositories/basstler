@@ -11,14 +11,11 @@ from typing import Any
 
 import pytest
 
-import basstler.review_triage.stop_hook
 from basstler.github.client import GitHubReader
-from basstler.playbook.plugin import HookEvent, PackageModuleCommand
 from basstler.locations import RepositoryStateLocation
 from basstler.review_triage.stop_hook import SessionPullRequest
 
 from basstler_testing.constants.paths import DatasetLocation
-from basstler_testing.plugin_hooks import registered_hook_commands
 from basstler_testing.scratch_repository import ScratchRepository
 from .conftest import SAMPLE_REPOSITORY
 
@@ -133,15 +130,3 @@ def test_the_mark_is_kept_where_the_checkout_keeps_its_scratch_state(
     assert session.stamp.parent == scratch_repository.git.repository_state_path(
         RepositoryStateLocation.DIRECTORY
     )
-
-
-# %% what the plugin and the workflow do
-
-
-def test_the_plugin_runs_the_hook_when_a_turn_ends():
-    """
-    The plugin registers the hook on the turn's end.
-    """
-    assert PackageModuleCommand(
-        basstler.review_triage.stop_hook
-    ).command_line in registered_hook_commands(HookEvent.STOP)

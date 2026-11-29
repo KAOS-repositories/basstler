@@ -6,14 +6,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-import basstler.plan.kickoff_review
 from basstler.class_property import classproperty
 from basstler.plan.handover_command import plan_handover_app
+from basstler.plan.kickoff_review import KickoffReviewStep
 from basstler.plan.repository_rules_command import repository_rules_app
 from basstler.playbook.command_group import CommandGroup
 from basstler.playbook.component import PlaybookComponent
 from basstler.playbook.contribution import PackageContribution
-from basstler.playbook.plugin import PackageModuleCommand, StopHook
 from basstler.playbook.skill import Skill
 from basstler.session_tool import BuiltInTool, CloudSessionTool, GitHubTool, SessionTool
 
@@ -217,8 +216,8 @@ class PlanRecommendModelsSkill(Skill):
 
 class PlanContribution(PackageContribution):
     """
-    The plan commands, the skills that create and work plans, and the hook that ends a
-    kickoff with its code review.
+    The plan commands, the skills that create and work plans, and the turn-end step that
+    ends a kickoff with its code review.
     """
 
     @classproperty
@@ -232,5 +231,5 @@ class PlanContribution(PackageContribution):
             PlanItemModeSkill(),
             PlanItemResolveSkill(),
             PlanRecommendModelsSkill(),
-            StopHook(PackageModuleCommand(basstler.plan.kickoff_review)),
+            KickoffReviewStep(),
         )

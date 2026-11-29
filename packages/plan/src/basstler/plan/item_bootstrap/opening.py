@@ -261,7 +261,7 @@ class WorkOpener:
         )
         documents.save(manifest_text, documents.roadmap_text, self.project_root)
         OwedReviewLedger(GitCommandRunner(self.project_root)).owe(
-            OwedReview(request.branch, request.base_branch, created.number)
+            OwedReview(request.branch, request.base_branch, self.remote, created.number)
         )
         return BootstrapReport(
             plan_identifier=request.plan_identifier,

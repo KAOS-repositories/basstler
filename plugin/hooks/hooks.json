@@ -14,15 +14,7 @@
       {
         "hooks": [
           {
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh --hook plan.kickoff_review",
-            "type": "command"
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh --hook review_triage.stop_hook",
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh --hook playbook.turn_end",
             "type": "command"
           }
         ]

@@ -109,7 +109,7 @@ def test_the_pushed_bootstrap_alone_is_not_yet_due(kickoff_end: KickoffEnd):
     """
     The empty bootstrap commit has nothing to review yet.
     """
-    assert kickoff_end.due_review() is None
+    assert kickoff_end.settle_due_review() is None
 
 
 def test_pushed_work_is_due_its_review(
@@ -121,7 +121,7 @@ def test_pushed_work_is_due_its_review(
     owed = ledger.owed_by(NEW_BRANCH)
     commit_work(opened_repository)
     push_work(opened_repository)
-    assert KickoffEnd(opened_repository.git).due_review() == owed
+    assert KickoffEnd(opened_repository.git).settle_due_review() == owed
 
 
 def test_unpushed_work_is_not_yet_due(
@@ -131,7 +131,7 @@ def test_unpushed_work_is_not_yet_due(
     Work committed but not pushed is not finished yet.
     """
     commit_work(opened_repository)
-    assert kickoff_end.due_review() is None
+    assert kickoff_end.settle_due_review() is None
 
 
 def test_uncommitted_work_is_not_yet_due(
@@ -143,19 +143,49 @@ def test_uncommitted_work_is_not_yet_due(
     commit_work(opened_repository)
     push_work(opened_repository)
     opened_repository.write("implementation.txt", "more work, not committed")
-    assert kickoff_end.due_review() is None
+    assert kickoff_end.settle_due_review() is None
+
+
+def test_untracked_files_do_not_hold_the_review_back(
+    opened_repository: ScratchRepository,
+    kickoff_end: KickoffEnd,
+    ledger: OwedReviewLedger,
+):
+    """
+    A file git does not track is no unfinished work of the item.
+    """
+    owed = ledger.owed_by(NEW_BRANCH)
+    commit_work(opened_repository)
+    push_work(opened_repository)
+    opened_repository.write("scratch.txt", "left over from a run")
+    assert kickoff_end.settle_due_review() == owed
+
+
+def test_a_base_naming_no_commit_is_not_yet_due(
+    opened_repository: ScratchRepository, kickoff_end: KickoffEnd
+):
+    """
+    Once the local base branch is gone, the work cannot be compared with it.
+    """
+    commit_work(opened_repository)
+    push_work(opened_repository)
+    opened_repository.run_git("branch", "--quiet", "-D", ScratchBranch.WORK)
+    assert kickoff_end.settle_due_review() is None
 
 
 def test_the_review_is_asked_for_once(
-    opened_repository: ScratchRepository, kickoff_end: KickoffEnd
+    opened_repository: ScratchRepository,
+    kickoff_end: KickoffEnd,
+    ledger: OwedReviewLedger,
 ):
     """
     The review asked for is settled, so the next turn end asks for nothing.
     """
+    owed = ledger.owed_by(NEW_BRANCH)
     commit_work(opened_repository)
     push_work(opened_repository)
-    kickoff_end.due_review()
-    assert kickoff_end.due_review() is None
+    asked = (kickoff_end.settle_due_review(), kickoff_end.settle_due_review())
+    assert asked == (owed, None)
 
 
 def test_another_branch_checked_out_is_due_nothing(
@@ -167,7 +197,7 @@ def test_another_branch_checked_out_is_due_nothing(
     commit_work(opened_repository)
     push_work(opened_repository)
     opened_repository.run_git("switch", "--quiet", "--create", "unrelated-work")
-    assert kickoff_end.due_review() is None
+    assert kickoff_end.settle_due_review() is None
 
 
 def test_a_review_not_yet_due_stays_owed(
@@ -177,7 +207,7 @@ def test_a_review_not_yet_due_stays_owed(
     A turn end before the work is finished leaves the review owed.
     """
     owed = ledger.owed_by(NEW_BRANCH)
-    kickoff_end.due_review()
+    kickoff_end.settle_due_review()
     assert ledger.owed_by(NEW_BRANCH) == owed
 
 

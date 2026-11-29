@@ -193,10 +193,11 @@ class KickoffEnd:
     The checkout the session works in.
     """
 
-    def due_review(self) -> OwedReview | None:
+    def settle_due_review(self) -> OwedReview | None:
         """
         Settle the checked-out branch's owed review once its work is finished: it
-        differs from its base, and every change is committed and pushed.
+        differs from its base, and every change to a tracked file is committed and
+        pushed.
 
         :return: The review to ask for now, ``None`` when none is owed or due yet.
         """
@@ -211,11 +212,13 @@ class KickoffEnd:
     def is_finished(self, owed: OwedReview) -> bool:
         """
         :return: Whether the branch of *owed* has changes beyond its base, none of
-            them left uncommitted or unpushed.
+            them left uncommitted or unpushed; ``False`` while its base names no commit.
         """
-        if self.git.run("status", "--porcelain"):
+        if self.git.run("status", "--porcelain", "--untracked-files=no"):
             return False
         if self.git.commit_or_none("@{upstream}") != self.git.commit_at("HEAD"):
+            return False
+        if self.git.commit_or_none(owed.base_branch) is None:
             return False
         return bool(self.git.run("diff", "--name-only", f"{owed.base_branch}...HEAD"))
 
@@ -239,7 +242,7 @@ def ask_for_due_review() -> StackExitCode:
     project_root = Path(
         os.environ.get(ClaudeCodeVariable.PROJECT_DIRECTORY, Path.cwd())
     )
-    due = KickoffEnd(GitCommandRunner(project_root)).due_review()
+    due = KickoffEnd(GitCommandRunner(project_root)).settle_due_review()
     if due is not None:
         sys.stdout.write(json.dumps(ContinuedTurn(due.request).to_json()))
     return StackExitCode.SUCCESS

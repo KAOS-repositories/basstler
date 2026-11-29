@@ -1,14 +1,14 @@
 ### Plan
 - Local plan site: serve on 127.0.0.1, keep last build in ~/.cache, systemd service and launcher
-- Answer every review thread, owner's and code review's
+- Private pull request states live through the server's /github-api/ reads
 
 ### Done
-- Review answered at 10e9a90f; every thread has a reply
-- 4b8527d4: one GraphQLListing for the local site, upstream reviews and review triage
-- hub 602, github 374, reviews 240, review-triage 108 pass locally
-- Owner's service runs from basstler-local-site-service, pinned at 10e9a90f, so edits here never reach it
+- Review answered at 10e9a90f; one GraphQLListing at 4b8527d4
+- 817d9cf5: server reads pull requests with the gh login; pages read through it; hub 607 passes
+- Live: a private pull request reads 200 through the server, 404 from GitHub without a login
+- Owner's service runs from basstler-local-site-service, pinned at 817d9cf5
 
 ### Next
-- Read CI at 4b8527d4
-- Owner's call: fold fast private pull request states into this item (recommended) or a new item
-- Move the service's pinned checkout forward when the branch changes (git -C ../basstler-local-site-service checkout --detach <commit>)
+- Read CI at 817d9cf5
+- Confirm the rebuilt pages on the owner's computer read through the server
+- Move the pinned checkout forward when the branch changes (git -C ../basstler-local-site-service checkout --detach <commit>, then restart the service)

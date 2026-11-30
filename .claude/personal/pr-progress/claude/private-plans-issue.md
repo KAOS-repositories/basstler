@@ -1,12 +1,12 @@
 ### Plan
-- Board (PlanBoardPost, BoardCard, PlanBoard), in-place comment (TrackingIssueBoard, IssueCommentEdit), command and workflows: one PR
-- Setup offer split to private-plans-board-setup (owner confirmed; #134 comment posted)
+- Board on the tracking issue, kept current by session hooks (start, turn end, end); optional Actions caller on PR state changes
+- Setup offer of the optional caller: private-plans-board-setup
 
 ### Done
-- e5bc4253: board rendering and in-place comment; fa7782b4: command, reusable plan-board-update.yml, BoardWorkflow caller
-- hub, github, core, plan, rules, basstler suites green locally at fa7782b4; pre-commit (ruff, code-rules) passes
-- Board checked against GitHub's Markdown API: commands render as <pre lang="text">
+- e5bc4253 board + in-place comment; fa7782b4 update command + reusable workflow; f1bf6e52 session sync hooks, sync command, PR-only caller
+- hub, github, core, plan, review-triage, rules, basstler suites green locally at f1bf6e52; pre-commit passes
+- Plan notes of private-plans-issue and private-plans-board-setup updated to the session-driven design
 
 ### Next
 - /code-review high --fix 349, push its fixes
-- CI on fa7782b4 not read yet
+- CI on f1bf6e52 not read yet

@@ -90,6 +90,11 @@ class PlanSiteJob(StrEnum):
     The dispatch workflow's job, which starts the site workflow.
     """
 
+    BOARD = "update"
+    """
+    The board workflow's job, which calls basstler's board update.
+    """
+
 
 class GitHubCommandLineOption(StrEnum):
     """
@@ -111,6 +116,18 @@ class BuildInput(StrEnum):
     REGISTRY = "registry"
     """
     The ``owner/name`` repository whose notes hold the complete hub file.
+    """
+
+
+class BoardInput(StrEnum):
+    """
+    The inputs of basstler's reusable board update,
+    :attr:`SiteWorkflowLocation.PLAN_BOARD_UPDATE`, beside :class:`BasstlerWorkflowInput`.
+    """
+
+    NOTES_BRANCH = "notes_branch"
+    """
+    The calling repository's notes branch, which holds its plans.
     """
 
 
@@ -145,6 +162,11 @@ class PlanSiteTemplate(StrEnum):
     MERGE_WORKFLOW = "plan_site_merge_workflow.yml"
     """
     The workflow on a notes repository's default branch.
+    """
+
+    BOARD_WORKFLOW = "plan_board_workflow.yml"
+    """
+    The workflow on a private repository's notes and default branches.
     """
 
     STORE_TOKEN_COMMAND = "plan_site_store_token_command.sh"
@@ -509,4 +531,48 @@ class MergeWorkflow(PlanSiteWorkflow):
             "pull_request_activities": [
                 activity.value for activity in self.pull_request_activities
             ],
+        }
+
+
+@dataclass(frozen=True)
+class BoardWorkflow(PlanSiteWorkflow):
+    """
+    A private repository's workflow that rewrites each plan's board on its tracking
+    issue whenever a plan or one of its pull requests changes.
+    """
+
+    branch_or_tag: str
+    """
+    The basstler branch or release tag whose board update it runs.
+    """
+
+    notes_branch: str
+    """
+    The repository's notes branch, which holds its plans.
+    """
+
+    @classproperty
+    def location(cls) -> ActionsWorkflowFile:
+        return SiteWorkflowLocation.PLAN_BOARD
+
+    @classproperty
+    def template(cls) -> PlanSiteTemplate:
+        return PlanSiteTemplate.BOARD_WORKFLOW
+
+    @property
+    def template_values(self) -> dict[str, Any]:
+        return {
+            "job": PlanSiteJob.BOARD,
+            "notes_branch": self.notes_branch,
+            "pull_request_activities": [
+                activity.value for activity in MergeWorkflow.pull_request_activities
+            ],
+            "called_workflow": (
+                f"{BasstlerSource.REPOSITORY}/"
+                f"{SiteWorkflowLocation.PLAN_BOARD_UPDATE.as_posix()}@{self.branch_or_tag}"
+            ),
+            "inputs": {
+                BasstlerWorkflowInput.BRANCH_OR_TAG: self.branch_or_tag,
+                BoardInput.NOTES_BRANCH: self.notes_branch,
+            },
         }

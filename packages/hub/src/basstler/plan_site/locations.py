@@ -210,6 +210,17 @@ class SiteWorkflowLocation(ActionsWorkflowFile):
     whenever a pull request merges.
     """
 
+    PLAN_BOARD_UPDATE = WorkflowLocation.DIRECTORY / "plan-board-update.yml"
+    """
+    basstler's reusable workflow that rewrites each plan's board on its tracking issue.
+    """
+
+    PLAN_BOARD = WorkflowLocation.DIRECTORY / "plan-board.yml"
+    """
+    The workflow on a private repository's notes and default branches that calls
+    :attr:`PLAN_BOARD_UPDATE` whenever a plan or one of its pull requests changes.
+    """
+
 
 class SiteProjectLocation(ProjectFile):
     """

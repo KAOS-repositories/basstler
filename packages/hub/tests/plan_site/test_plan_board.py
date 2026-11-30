@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 import yaml
@@ -17,7 +18,7 @@ from basstler.github.pull_request_state import (
     PullRequestRecord,
     PullRequestState,
 )
-from basstler.github.repository import Repository
+from basstler.github.repository import PullRequestReference, Repository
 from basstler.plan.model import ItemStatus
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.structure import Plan
@@ -28,13 +29,18 @@ from basstler.plan_site.plan_board import (
     ModelSymbol,
     PlanBoard,
     PlanBoardPost,
+    RepositoryBoards,
     StatusSymbol,
     TrackingIssueBoard,
 )
+from basstler.plan_site.hub import NotesBranch
+from basstler.shell_configuration import PersonalNotesSetting
 from basstler.text_file import TextFile
 
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.github.recorded_client import RecordedGitHubClient
+from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
+from .test_hub import publish_notes
 
 # %% the plan under test
 
@@ -287,3 +293,76 @@ def test_a_board_its_comment_already_shows_is_not_written():
     update = TrackingIssueBoard(REPOSITORY, ISSUE_NUMBER, github).update(post)
 
     assert (update.update, github.writes) == (BoardUpdate.UNCHANGED, [])
+
+
+# %% every plan of a repository
+
+
+def notes_holding(remotes: Path, scratch: Path, files: dict[Path, str]) -> NotesBranch:
+    """
+    :param remotes: A directory standing in for GitHub.
+    :param scratch: An empty directory to fetch the notes into.
+    :param files: The plans directory's files, by their path inside it.
+    :return: :data:`REPOSITORY`'s notes branch holding them, fetched.
+    """
+    publish_notes(remotes, REPOSITORY, files)
+    return NotesBranch.fetch(
+        REPOSITORY, PersonalNotesSetting.BRANCH.default, str(remotes), scratch
+    )
+
+
+def recorded_pull_requests() -> RecordedPullRequestSource:
+    """
+    :return: :data:`LIVE_PULL_REQUESTS`, as a source answering by reference.
+    """
+    return RecordedPullRequestSource(
+        records={
+            PullRequestReference(REPOSITORY, int(number)): record
+            for number, record in LIVE_PULL_REQUESTS.pull_requests_by_repository[
+                REPOSITORY.full_name
+            ].items()
+        }
+    )
+
+
+def test_a_repository_s_plan_gets_its_board_on_its_tracking_issue(tmp_path: Path):
+    """
+    A plan on the notes branch naming a tracking issue has its board posted there.
+    """
+    plan_text = TextFile(DatasetLocation.PLAN_BOARD_PLAN).read()
+    notes = notes_holding(
+        tmp_path / "remotes",
+        tmp_path / "scratch",
+        {Path(board_plan().id) / DatasetLocation.PLAN_BOARD_PLAN.name: plan_text},
+    )
+    github = issue_answering([])
+
+    accepted = RepositoryBoards(notes, recorded_pull_requests(), github).update()
+
+    assert (accepted, github.writes) == (
+        True,
+        [IssueComment(REPOSITORY, ISSUE_NUMBER, rendered_board())],
+    )
+
+
+def test_a_plan_naming_no_tracking_issue_gets_no_board(tmp_path: Path):
+    """
+    A plan without a tracking issue has nowhere to show its board, so nothing is
+    written.
+    """
+    manifest = yaml.safe_load(TextFile(DatasetLocation.PLAN_BOARD_PLAN).read())
+    del manifest["tracking_issue"]
+    notes = notes_holding(
+        tmp_path / "remotes",
+        tmp_path / "scratch",
+        {
+            Path(manifest["id"]) / DatasetLocation.PLAN_BOARD_PLAN.name: yaml.safe_dump(
+                manifest
+            )
+        },
+    )
+    github = issue_answering([])
+
+    accepted = RepositoryBoards(notes, recorded_pull_requests(), github).update()
+
+    assert (accepted, github.writes) == (True, [])

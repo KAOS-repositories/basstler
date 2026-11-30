@@ -1,3 +1,4 @@
+schema_version: 1
 id: board-plan
 title: A plan shown on its tracking issue
 description: Every kind of card the board shows.

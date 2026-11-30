@@ -1,25 +1,50 @@
 """
 A plan's items as one comment on its tracking issue shows them, kept current in place,
 for a repository whose plans the published site leaves out.
+
+Usage:
+    python -m basstler.plan_site.plan_board <owner/name> [--notes-branch <branch>]
 """
 
 from __future__ import annotations
 
+import tempfile
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
 from typing import Annotated
 
+from cyclopts import App
+
 from basstler.class_property import classproperty
-from basstler.github.client import GitHubFullClient, GitHubResponse
+from basstler.github.client import GitHubFullClient, GitHubResponse, GitHubRestClient
 from basstler.github.issue import IssueComment, IssueCommentEdit, PostedIssueComment
 from basstler.github.post import GitHubPost, PostSection
-from basstler.github.repository import HasRepository
+from basstler.github.pull_request_source import (
+    GitHubPullRequestSource,
+    PullRequestSource,
+)
+from basstler.github.repository import GitHubAddress, HasRepository, Repository
+from basstler.github.repository_option import RepositoryArgument
+from basstler.plan.dependencies import DependencyResolver, PlanDirectory
+from basstler.plan.exceptions import PlanValidationError
 from basstler.plan.model import ItemStatus
 from basstler.plan.model_alias import ModelAlias
+from basstler.plan.structure import Plan
+from basstler.plan.validation import PlanValidator
+from basstler.plan_site.__main__ import PlanSource
+from basstler.plan_site.hub import NotesBranch
+from basstler.shell_configuration import PersonalNotesSetting
+from basstler.standard_streams import StandardStreamHandler
 from basstler.plan_site.cards import ItemAction, ItemCard, StartNowAction
 from basstler.plan_site.locations import SiteTemplate
 from basstler.plan_site.plan_rendering import PlanRendering
 from basstler.render_common import TemplatePage
+
+logger = StandardStreamHandler.logger_for(__name__)
+"""
+This module's logger, which is also what its command prints through.
+"""
 
 # %% the post
 
@@ -277,3 +302,124 @@ class TrackingIssueBoard(HasRepository):
             ),
             None,
         )
+
+
+# %% every plan of a repository
+
+
+@dataclass(frozen=True)
+class RepositoryBoards:
+    """
+    Keeps the board of every valid plan on a repository's notes branch that names a
+    tracking issue current on that issue.
+    """
+
+    notes: NotesBranch
+    """
+    The repository's notes branch, which holds its plans.
+    """
+
+    pull_request_source: PullRequestSource
+    """
+    Where the live pull request state comes from.
+    """
+
+    github: GitHubFullClient
+    """
+    What reads and writes the tracking issues' comments.
+    """
+
+    def update(self) -> bool:
+        """
+        Update each plan's board, logging what each update did.
+
+        :return: Whether GitHub took every write.
+        """
+        plans_directory = self.notes.check_out_plans()
+        plan_directory = PlanDirectory(plans_directory)
+        accepted = True
+        for source in PlanSource.every_plan_in(plans_directory):
+            problems = PlanValidator(source.manifest, plan_directory).problems
+            if problems:
+                logger.warning(
+                    f"{source.directory_name} has no board: "
+                    f"{PlanValidationError(problems).error_message()}"
+                )
+                continue
+            plan = Plan.from_mapping(source.manifest)
+            if plan.tracking_issue is None:
+                logger.info(f"{plan.id} has no board: it names no tracking issue")
+                continue
+            accepted &= self.update_board(plan, plan_directory)
+        return accepted
+
+    def update_board(self, plan: Plan, plan_directory: PlanDirectory) -> bool:
+        """
+        :param plan: A valid plan naming its tracking issue.
+        :param plan_directory: The plans its ``depends_on`` entries resolve against.
+        :return: Whether GitHub took the write, or none was needed.
+        """
+        references = DependencyResolver(plan, plan_directory).pull_request_references
+        board = PlanBoard(
+            plan=plan,
+            live_pull_requests=self.pull_request_source.live_pull_requests_of(
+                references
+            ),
+            plan_directory=plan_directory,
+        ).render()
+        issue = TrackingIssueBoard(
+            Repository.parse(plan.default_repository), plan.tracking_issue, self.github
+        )
+        write = issue.update(board)
+        if write.response is not None and write.response.failure is not None:
+            logger.error(
+                f"{plan.id}: the board on {issue.repository}#{issue.issue_number} was "
+                f"not {write.update}: {write.response.failure.error_message()}"
+            )
+            return False
+        logger.info(
+            f"{plan.id}: board {write.update} on {issue.repository}#{issue.issue_number}"
+        )
+        return True
+
+
+# %% the command
+
+app = App(help=__doc__)
+"""
+The command.
+"""
+
+
+@app.default
+def update(
+    repository: RepositoryArgument,
+    *,
+    notes_branch: str = PersonalNotesSetting.BRANCH.default,
+    remote_root: str = GitHubAddress.WEB.value,
+) -> int:
+    """
+    Update the board of every plan on a repository's notes branch, as the credential
+    the environment carries.
+
+    :param repository: The repository whose notes branch holds the plans.
+    :param notes_branch: The notes branch.
+    :param remote_root: Where the repository is fetched from, as
+        :meth:`Repository.clone_url_under` takes it.
+    :return: 0 when every board is current, 1 when the notes cannot be fetched or GitHub
+        refused a write.
+    """
+    with tempfile.TemporaryDirectory() as scratch:
+        notes = NotesBranch.fetch(repository, notes_branch, remote_root, Path(scratch))
+        if notes is None:
+            return 1
+        boards = RepositoryBoards(
+            notes=notes,
+            pull_request_source=GitHubPullRequestSource.from_environment(),
+            github=GitHubRestClient(),
+        )
+        return 0 if boards.update() else 1
+
+
+if __name__ == "__main__":
+    app()

@@ -80,6 +80,11 @@ class RepositoryLocation(PathEnumeration):
     The reusable workflow that builds the plan site and deploys a changed one.
     """
 
+    PLAN_BOARD_UPDATE_WORKFLOW = WORKFLOWS / "plan-board-update.yml"
+    """
+    The reusable workflow that rewrites each plan's board on its tracking issue.
+    """
+
     WINDOWS_SETUP_WORKFLOW = WORKFLOWS / "windows-setup.yml"
     """
     The workflow that runs the personal-notes setup on Windows for a pull request

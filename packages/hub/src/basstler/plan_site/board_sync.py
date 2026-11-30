@@ -17,6 +17,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Annotated
 
+from cyclopts import App
 from pydantic import Field
 
 import basstler.plan_site.plan_board
@@ -157,7 +158,19 @@ class SessionHookInput(ValidatedJSONModel):
         return sync.start(now)
 
 
-if __name__ == "__main__":
+# %% the command line
+
+app = App(help=__doc__)
+"""
+The command, which reads the hook input from standard input.
+"""
+
+
+@app.default
+def sync_boards() -> None:
+    """
+    Start the update of the checkout's plan boards, as the hook input's event calls for.
+    """
     SessionHookInput.from_json(json.loads(sys.stdin.read())).start(
         BoardSync(
             GitCommandRunner(
@@ -166,3 +179,7 @@ if __name__ == "__main__":
         ),
         datetime.now(),
     )
+
+
+if __name__ == "__main__":
+    app()

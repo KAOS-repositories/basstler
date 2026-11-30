@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import os
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from basstler.class_property import classproperty
@@ -186,14 +186,15 @@ class GitHubBranchWork(BranchWork):
         if not listed:
             return None
         summary = RestPullRequestSummary.from_json(listed[0])
+        pull_request = WorkedPullRequest(
+            number=summary.number,
+            page_url=summary.page_url,
+            title=summary.title,
+            branch=branch,
+        )
         report = BranchReport.of_branch(branch, self.git.working_directory)
         if report.plan_identifier is None or report.item is None:
-            return WorkedPullRequest(
-                number=summary.number,
-                page_url=summary.page_url,
-                title=summary.title,
-                branch=branch,
-            )
+            return pull_request
         plan = Plan.from_mapping(
             PlanDocuments.load(
                 report.plan_identifier, self.git.working_directory
@@ -206,11 +207,8 @@ class GitHubBranchWork(BranchWork):
             )
         )
         links = PlanLinks.of_plan(plan, hub, notes_repository)
-        return WorkedPullRequest(
-            number=summary.number,
-            page_url=summary.page_url,
-            title=summary.title,
-            branch=branch,
+        return replace(
+            pull_request,
             plan=links,
             item_page_url=(
                 SiteAddress(hub.site_url).item_url(

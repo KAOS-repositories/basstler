@@ -84,13 +84,13 @@ def worked(number: int, branch: str, plan: PlanLinks | None) -> WorkedPullReques
     )
 
 
-PULL_REQUESTS = {
-    "first": worked(1, "first", PLAN_LINKS),
-    "second": worked(2, "second", PLAN_LINKS),
-    "untracked": worked(3, "untracked", None),
-}
+PULL_REQUESTS = (
+    worked(1, "first", PLAN_LINKS),
+    worked(2, "second", PLAN_LINKS),
+    worked(3, "untracked", None),
+)
 """
-The pull request open from each branch with one.
+The pull request open from each branch with one, in the order the session works on them.
 """
 
 
@@ -107,7 +107,14 @@ class RecordedBranchWork(BranchWork):
 
     def pull_request_of(self, branch: str) -> WorkedPullRequest | None:
         self.looked_up.append(branch)
-        return PULL_REQUESTS.get(branch)
+        return next(
+            (
+                pull_request
+                for pull_request in PULL_REQUESTS
+                if pull_request.branch == branch
+            ),
+            None,
+        )
 
 
 @pytest.fixture
@@ -144,8 +151,8 @@ def test_a_session_shows_its_plans_once_and_every_pull_request(
     pull request in the order it was worked on.
     """
     branch_work = RecordedBranchWork()
-    for branch in PULL_REQUESTS:
-        shown = end_turn_on(checkout, branch, branch_work)
+    for pull_request in PULL_REQUESTS:
+        shown = end_turn_on(checkout, pull_request.branch, branch_work)
 
     assert shown == TextFile(DatasetLocation.SESSION_LINKS_SHOWN).read().strip()
 

@@ -27,10 +27,10 @@ def test_a_built_in_skill_is_named_as_claude_code_names_it():
 
 def test_a_code_review_runs_on_its_pull_request_with_its_fixes_applied():
     """
-    By default the review is thorough and applies its findings.
+    By default the review runs at medium effort and applies its findings.
     """
     assert CodeReviewInvocation(335).command_line == (
-        f"/{CodeReviewSkill.skill_name} {ReviewEffort.HIGH} {CodeReviewFlag.FIX} 335"
+        f"/{CodeReviewSkill.skill_name} {ReviewEffort.MEDIUM} {CodeReviewFlag.FIX} 335"
     )
 
 

@@ -6,7 +6,17 @@ wait for it and its fixes.
 
 from __future__ import annotations
 
+import json
+import os
+import subprocess
+import sys
+from dataclasses import replace
+
 import pytest
+
+import basstler.playbook.turn_end
+from basstler.locations import ClaudeCodeVariable
+from basstler.text_file import TextFile
 
 from basstler.plan.item_bootstrap.opening import WorkOpener
 from basstler.plan.kickoff_review import (
@@ -203,6 +213,110 @@ def test_pushed_work_is_asked_its_review(
         ContinuedTurn(owed.review_request),
         ReviewStage.REQUESTED,
     )
+
+
+def test_the_stop_hook_run_as_its_module_asks_for_the_review(
+    opened_repository: ScratchRepository, ledger: OwedReviewLedger
+):
+    """
+    Run as Claude Code runs it, ``python -m``, the turn's end finds the playbook's steps
+    and keeps the turn going with the review.
+    """
+    owed = ledger.owed_by(NEW_BRANCH)
+    finish_work(opened_repository)
+
+    completed = subprocess.run(
+        [sys.executable, "-m", basstler.playbook.turn_end.__spec__.name],
+        input=TextFile(DatasetLocation.TURN_AWAITING_NO_SUBAGENT).read(),
+        capture_output=True,
+        encoding="utf-8",
+        env={
+            **os.environ,
+            ClaudeCodeVariable.PROJECT_DIRECTORY: str(opened_repository.project_root),
+        },
+        check=True,
+    )
+
+    assert json.loads(completed.stdout) == ContinuedTurn(owed.review_request).to_json()
+
+
+def turn_with_transcript(transcript: DatasetLocation) -> EndingTurn:
+    """
+    :param transcript: The session's recorded transcript.
+    :return: A turn ending with nothing running in the background, in that session.
+    """
+    return replace(
+        ending_turn(DatasetLocation.TURN_AWAITING_NO_SUBAGENT),
+        transcript_path=transcript.value,
+    )
+
+
+def test_the_session_is_handed_its_review_once_the_work_is_pushed(
+    opened_repository: ScratchRepository,
+    kickoff_end: KickoffEnd,
+    ledger: OwedReviewLedger,
+):
+    """
+    Right after pushing, the session reads the review it owes, recorded handed out.
+    """
+    owed = ledger.owed_by(NEW_BRANCH)
+    finish_work(opened_repository)
+
+    assert (kickoff_end.hand_out(), stage_of(ledger)) == (
+        owed.review_request,
+        ReviewStage.HANDED_OUT,
+    )
+
+
+def test_a_handed_out_review_the_session_ran_is_not_asked_again(
+    opened_repository: ScratchRepository,
+    kickoff_end: KickoffEnd,
+    ledger: OwedReviewLedger,
+):
+    """
+    A transcript showing the review's run settles it once its fixes are pushed.
+    """
+    finish_work(opened_repository)
+    kickoff_end.hand_out()
+
+    answer = kickoff_end.answer(
+        turn_with_transcript(DatasetLocation.TRANSCRIPT_REVIEW_RUN)
+    )
+
+    assert (answer, stage_of(ledger)) == (None, None)
+
+
+def test_a_handed_out_review_the_session_did_not_run_is_asked_for(
+    opened_repository: ScratchRepository,
+    kickoff_end: KickoffEnd,
+    ledger: OwedReviewLedger,
+):
+    """
+    A transcript without the review's run keeps the turn going with the review.
+    """
+    owed = ledger.owed_by(NEW_BRANCH)
+    finish_work(opened_repository)
+    kickoff_end.hand_out()
+
+    answer = kickoff_end.answer(
+        turn_with_transcript(DatasetLocation.TRANSCRIPT_REVIEW_NOT_RUN)
+    )
+
+    assert (answer, stage_of(ledger)) == (
+        ContinuedTurn(owed.review_request),
+        ReviewStage.REQUESTED,
+    )
+
+
+def test_unpushed_work_owes_no_request_yet(
+    opened_repository: ScratchRepository, kickoff_end: KickoffEnd
+):
+    """
+    Before the work is pushed, the session is asked for no review.
+    """
+    commit_work(opened_repository)
+
+    assert kickoff_end.hand_out() is None
 
 
 def test_unpushed_work_is_not_yet_reviewed(

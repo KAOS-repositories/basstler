@@ -11,7 +11,7 @@
       "id": "a0c7d4016b9361e23",
       "type": "subagent",
       "status": "running",
-      "description": "/code-review high --fix 143",
+      "description": "/code-review medium --fix 143",
       "agent_type": "code-review"
     }
   ],

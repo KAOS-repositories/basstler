@@ -1,0 +1,61 @@
+{# One plan's board. A fenced block or Markdown inside a table cell renders only with
+   blank lines around it, so they are kept as written. #}
+**{{ plan.title | e }}**: one table per wave and one column per track, as on the plan site. Tap a frame's copy icon for an item's command, and run it on the model its card names; tap **Notes** to open its notes. On a phone, swipe the table sideways.
+{% for section in waves %}
+
+#### {{ section.wave.name | e }}
+
+<table>
+<tr>
+{% for track_section in section.tracks %}
+<th>{{ track_section.track.name | e }}</th>
+{% endfor %}
+</tr>
+<tr>
+{% for track_section in section.tracks %}
+<td valign="top">
+
+{% if not track_section.items %}
+<sub>{{ track_section.empty_state_message | e }}</sub>
+
+{% endif %}
+{% for item in track_section.items %}
+{% set card = cards[item.identifier] %}
+{% if not loop.first %}
+<hr>
+
+{% endif %}
+<b><code>{{ item.identifier | e }}</code></b>
+{{ item.title | e }}
+<sub>{{ card.labels | map("e") | join(" · ") }}</sub>
+
+{% if card.action %}
+<sub>{{ card.action.label | e }}</sub>
+
+```text
+{{ card.action.command }}
+```
+
+{% endif %}
+{% if item.notes or item.blockers %}
+<details><summary>Notes</summary>
+
+{% if item.notes %}
+{{ item.notes | trim | e }}
+
+{% endif %}
+{% for blocker in item.blockers %}
+🚧 {{ blocker | e }}
+{% endfor %}
+</details>
+
+{% endif %}
+{% endfor %}
+</td>
+{% endfor %}
+</tr>
+</table>
+{% endfor %}
+
+---
+<sub>Rewritten in place each time the plan or one of its pull requests changes.</sub>

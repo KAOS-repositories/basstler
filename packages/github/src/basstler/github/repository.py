@@ -358,6 +358,14 @@ class Repository(GitRepository):
         """
         return f"{self.issue_path(number)}/comments"
 
+    def issue_comment_path(self, comment_identifier: int) -> str:
+        """
+        :param comment_identifier: The comment's id, as GitHub numbers comments across
+            the repository's issues.
+        :return: The REST path that reads and edits that comment.
+        """
+        return f"{self.issues_path}/comments/{comment_identifier}"
+
     @property
     def labels_path(self) -> str:
         """

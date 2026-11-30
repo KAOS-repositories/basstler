@@ -9,11 +9,12 @@ from typing import Any
 
 import pytest
 
-from basstler.github.client import GitHubWrite
+from basstler.github.client import GitHubWrite, HttpMethod
 from basstler.github.issue import (
     ClosingReason,
     IssueClosing,
     IssueComment,
+    IssueCommentEdit,
     IssueState,
     NewIssue,
 )
@@ -49,6 +50,7 @@ WRITTEN_BODIES: list[tuple[GitHubWrite, dict[str, Any]]] = [
         {"title": "a title", "body": POST.markdown, "labels": ["bug"]},
     ),
     (IssueComment(REPOSITORY, 1, POST), {"body": POST.markdown}),
+    (IssueCommentEdit(REPOSITORY, 7, POST), {"body": POST.markdown}),
     (
         IssueClosing(REPOSITORY, 1, ClosingReason.COMPLETED),
         {"state": IssueState.CLOSED, "state_reason": ClosingReason.COMPLETED},
@@ -121,3 +123,18 @@ def test_a_write_sends_its_own_fields_without_its_target(
     write: GitHubWrite, body: dict[str, Any]
 ):
     assert write.to_json() == body
+
+
+# %% targets
+
+
+def test_a_comment_edit_patches_the_comment_it_names():
+    """
+    Editing a comment patches that comment's own resource.
+    """
+    edit = IssueCommentEdit(REPOSITORY, 7, POST)
+
+    assert (edit.method, edit.path) == (
+        HttpMethod.PATCH,
+        REPOSITORY.issue_comment_path(7),
+    )

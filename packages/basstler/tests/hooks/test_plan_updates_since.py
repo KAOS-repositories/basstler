@@ -357,13 +357,19 @@ def test_tracking_issue_without_default_repository_fails_clearly(
 def test_prints_tracking_issue_comments_via_the_gh_backend(
     scratch_repo: ScratchRepository, stub_bin: ExecutableStubDirectory, tmp_path: Path
 ):
+    """
+    The tracking issue's comments since a commit are read through gh and printed.
+    """
     stub_bin.install(GitHubExecutable.COMMAND_LINE)
     sha = write_plan_commit(
         scratch_repo, PLAN_ID, PLAN_MANIFEST_WITH_TRACKING_ISSUE, PLAN_ROADMAP, "v1"
     )
     call_log = tmp_path / "gh-calls.txt"
     comment = PostedIssueComment(
-        author_login="octocat", created_at="2026-08-01T00:00:00Z", body="Looks good"
+        author_login="octocat",
+        created_at="2026-08-01T00:00:00Z",
+        body="Looks good",
+        identifier=1,
     )
     comments_json = json.dumps([comment.to_json()])
 
@@ -393,13 +399,19 @@ def test_prints_tracking_issue_comments_via_the_gh_backend(
 def test_prints_tracking_issue_comments_via_the_curl_fallback(
     scratch_repo: ScratchRepository, stub_bin: ExecutableStubDirectory, tmp_path: Path
 ):
+    """
+    Without gh, the tracking issue's comments are read through curl and printed.
+    """
     stub_bin.install(GitHubExecutable.CURL)
     sha = write_plan_commit(
         scratch_repo, PLAN_ID, PLAN_MANIFEST_WITH_TRACKING_ISSUE, PLAN_ROADMAP, "v1"
     )
     call_log = tmp_path / "curl-calls.txt"
     comment = PostedIssueComment(
-        author_login="hubot", created_at="2026-08-01T01:00:00Z", body="Ship it"
+        author_login="hubot",
+        created_at="2026-08-01T01:00:00Z",
+        body="Ship it",
+        identifier=2,
     )
     comments_json = json.dumps([comment.to_json()])
     hidden_gh_path = path_hiding_executables(tmp_path, GitHubExecutable.COMMAND_LINE)

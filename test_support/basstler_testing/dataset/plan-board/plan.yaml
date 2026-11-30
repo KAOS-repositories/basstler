@@ -1,0 +1,60 @@
+id: board-plan
+title: A plan shown on its tracking issue
+description: Every kind of card the board shows.
+default_repository: owner/repo
+tracking_issue: 7
+waves:
+  - id: first
+    name: First wave
+  - id: second
+    name: Second wave
+tracks:
+  - id: engine
+    name: Engine
+    wave: first
+  - id: display
+    name: Display
+    wave: first
+  - id: later
+    name: Later
+    wave: second
+    description: Nothing is planned here yet.
+items:
+  - id: landed
+    title: Landed work
+    branch: claude/landed
+    track: engine
+    status: done
+    pull_request_number: 1
+    recommended_model: opus
+  - id: underway
+    title: Work underway
+    branch: claude/underway
+    track: engine
+    status: in progress
+    pull_request_number: 2
+    recommended_model: sonnet
+    depends_on: [landed]
+    notes: |
+      Builds on what landed.
+  - id: ready
+    title: Work ready to start
+    branch: claude/ready
+    track: display
+    status: not started
+    recommended_model: haiku
+    depends_on: [landed]
+  - id: waiting
+    title: Work waiting on two items
+    branch: claude/waiting
+    track: display
+    status: not started
+    depends_on: [ready, underway]
+  - id: stuck
+    title: Stuck <work>
+    branch: claude/stuck
+    track: display
+    status: blocked
+    recommended_model: opus
+    blockers:
+      - An upstream release is missing.

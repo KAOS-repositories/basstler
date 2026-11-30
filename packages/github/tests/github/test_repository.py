@@ -237,6 +237,15 @@ def test_an_actions_secret_s_path_is_below_the_repository_s_secrets():
     )
 
 
+def test_an_issue_comment_s_path_is_below_the_repository_s_issue_comments():
+    """
+    A comment is addressed by its id under the repository's issue comments.
+    """
+    assert REPOSITORY.issue_comment_path(7) == (
+        f"repos/{REPOSITORY.full_name}/issues/comments/7"
+    )
+
+
 def test_the_git_references_path_creates_references():
     assert REPOSITORY.git_references_path == f"repos/{REPOSITORY.full_name}/git/refs"
 

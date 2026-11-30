@@ -331,6 +331,23 @@ class DatasetLocation(PathEnumeration):
     A repository's REST response for one whose default branch is not ``main``.
     """
 
+    PLAN_BOARD_PLAN = DIRECTORY / "plan-board" / "plan.yaml"
+    """
+    A plan holding every kind of card a tracking issue's board shows.
+    """
+
+    PLAN_BOARD_RENDERED = DIRECTORY / "plan-board" / "board.md"
+    """
+    The board :attr:`PLAN_BOARD_PLAN` renders to, its pull requests as the board tests
+    record them.
+    """
+
+    PLAN_BOARD_ISSUE_COMMENTS = DIRECTORY / "plan-board" / "issue-comments.json"
+    """
+    A tracking issue's comments: a person's, another plan's board and an older board of
+    :attr:`PLAN_BOARD_PLAN`.
+    """
+
     MAIN_FAILURE_OPEN_ISSUE = DIRECTORY / "main-failure" / "open-issue.json"
     """
     The open issue reporting main's failing tests, as the issues API lists it.

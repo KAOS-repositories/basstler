@@ -55,6 +55,13 @@ class SiteTemplate(PathEnumeration):
     One plan's page: a column per wave, a card per item.
     """
 
+    PLAN_BOARD = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "plan_board.md.jinja"
+    )
+    """
+    One plan's board on its tracking issue: a table per wave, a card per item.
+    """
+
     PLAN_SCRIPT = INSTALLED_PACKAGE.shipped(ShippedPath.TEMPLATES / "site_plan.js")
     """
     A plan page's behaviour: copying commands, choosing a model, revealing an item.

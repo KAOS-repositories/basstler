@@ -189,9 +189,7 @@ class KickoffEnd:
         :return: The request keeping the turn going; :class:`LaterStepsHeld` while the
             review or its fixes are unfinished; ``None`` when no review holds the turn.
         """
-        branch = self.git.checked_out_branch()
-        ledger = OwedReviewLedger(self.git)
-        owed = ledger.owed_by(branch) if branch else None
+        owed = self.owed_review()
         if owed is None:
             return None
         if owed.stage is ReviewStage.OWED:
@@ -199,8 +197,9 @@ class KickoffEnd:
             return ContinuedTurn(request) if request is not None else None
         if turn.awaits_subagent:
             return LaterStepsHeld()
+        ledger = OwedReviewLedger(self.git)
         if self.is_published():
-            ledger.settle(branch)
+            ledger.settle(owed.branch)
             return None
         if owed.stage is ReviewStage.FIXES_PUSH_REQUESTED:
             return LaterStepsHeld()
@@ -212,17 +211,24 @@ class KickoffEnd:
         Record the checked-out branch's owed review as requested once its work is pushed
         beyond its base, so the turn's end does not ask for it again.
 
-        :return: What the session is told to do, ``None`` when no review is owed yet.
+        :return: What the session is told to do, ``None`` when no review is to be handed
+            out now.
         """
-        branch = self.git.checked_out_branch()
-        ledger = OwedReviewLedger(self.git)
-        owed = ledger.owed_by(branch) if branch else None
+        owed = self.owed_review()
         if owed is None or owed.stage is not ReviewStage.OWED:
             return None
         if not (self.is_published() and self.differs_from_base(owed)):
             return None
-        ledger.owe(replace(owed, stage=ReviewStage.REQUESTED))
+        OwedReviewLedger(self.git).owe(replace(owed, stage=ReviewStage.REQUESTED))
         return owed.review_request
+
+    def owed_review(self) -> OwedReview | None:
+        """
+        :return: The review the checked-out branch owes, ``None`` when it owes none or
+            no branch is checked out.
+        """
+        branch = self.git.checked_out_branch()
+        return OwedReviewLedger(self.git).owed_by(branch) if branch else None
 
     def is_published(self) -> bool:
         """
@@ -273,12 +279,16 @@ The command a session runs right after pushing its kickoff's work.
 def request_review() -> StackExitCode:
     """
     Print the code review the checked-out branch's kickoff owes, recording it as
-    requested, or that none is owed yet.
+    requested, or that none is to be handed out now.
 
     :return: :attr:`StackExitCode.SUCCESS`.
     """
     request = KickoffEnd(GitCommandRunner(Path.cwd())).request()
-    logger.info(request or "No code review is owed yet: push the work first.")
+    logger.info(
+        request
+        or "No code review to hand out: the branch owes none, its work is not yet "
+        "pushed beyond its base, or its review was already handed out."
+    )
     return StackExitCode.SUCCESS
 
 

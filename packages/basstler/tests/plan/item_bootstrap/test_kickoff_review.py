@@ -6,7 +6,16 @@ wait for it and its fixes.
 
 from __future__ import annotations
 
+import json
+import os
+import subprocess
+import sys
+
 import pytest
+
+import basstler.playbook.turn_end
+from basstler.locations import ClaudeCodeVariable
+from basstler.text_file import TextFile
 
 from basstler.plan.item_bootstrap.opening import WorkOpener
 from basstler.plan.kickoff_review import (
@@ -203,6 +212,74 @@ def test_pushed_work_is_asked_its_review(
         ContinuedTurn(owed.review_request),
         ReviewStage.REQUESTED,
     )
+
+
+def test_the_stop_hook_run_as_its_module_asks_for_the_review(
+    opened_repository: ScratchRepository, ledger: OwedReviewLedger
+):
+    """
+    Run as Claude Code runs it, ``python -m``, the turn's end finds the playbook's steps
+    and keeps the turn going with the review.
+    """
+    owed = ledger.owed_by(NEW_BRANCH)
+    finish_work(opened_repository)
+
+    completed = subprocess.run(
+        [sys.executable, "-m", basstler.playbook.turn_end.__spec__.name],
+        input=TextFile(DatasetLocation.TURN_AWAITING_NO_SUBAGENT).read(),
+        capture_output=True,
+        encoding="utf-8",
+        env={
+            **os.environ,
+            ClaudeCodeVariable.PROJECT_DIRECTORY: str(opened_repository.project_root),
+        },
+        check=True,
+    )
+
+    assert json.loads(completed.stdout) == ContinuedTurn(owed.review_request).to_json()
+
+
+def test_the_session_asks_for_its_own_review_once_the_work_is_pushed(
+    opened_repository: ScratchRepository,
+    kickoff_end: KickoffEnd,
+    ledger: OwedReviewLedger,
+):
+    """
+    Right after pushing, the session reads the review it owes and records it requested.
+    """
+    owed = ledger.owed_by(NEW_BRANCH)
+    finish_work(opened_repository)
+
+    assert (kickoff_end.request(), stage_of(ledger)) == (
+        owed.review_request,
+        ReviewStage.REQUESTED,
+    )
+
+
+def test_a_review_the_session_ran_itself_is_not_asked_again(
+    opened_repository: ScratchRepository,
+    kickoff_end: KickoffEnd,
+    ledger: OwedReviewLedger,
+    quiet_turn: EndingTurn,
+):
+    """
+    Once the session requested and ran its review and pushed, the turn's end settles it.
+    """
+    finish_work(opened_repository)
+    kickoff_end.request()
+
+    assert (kickoff_end.answer(quiet_turn), stage_of(ledger)) == (None, None)
+
+
+def test_unpushed_work_owes_no_request_yet(
+    opened_repository: ScratchRepository, kickoff_end: KickoffEnd
+):
+    """
+    Before the work is pushed, the session is asked for no review.
+    """
+    commit_work(opened_repository)
+
+    assert kickoff_end.request() is None
 
 
 def test_unpushed_work_is_not_yet_reviewed(

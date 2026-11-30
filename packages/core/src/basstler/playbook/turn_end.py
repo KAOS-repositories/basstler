@@ -8,6 +8,7 @@ Usage:
 
 from __future__ import annotations
 
+import importlib
 import json
 import os
 import sys
@@ -218,4 +219,6 @@ def end_turn() -> StackExitCode:
 
 
 if __name__ == "__main__":
-    app()
+    # Under ``python -m`` this file runs as ``__main__``, a second copy of the module;
+    # the playbook's steps subclass the classes of the module itself, so run its app.
+    importlib.import_module(__spec__.name).app()

@@ -19,7 +19,7 @@ from basstler.github.client import GitHubReader
 from basstler.github.repository import Repository
 from basstler.github.rest_models import RestResponse
 from basstler.json_model import JSONModel
-from basstler.locations import ClaudeCodeVariable
+from basstler.locations import ClaudeCodeStateLocation, ClaudeCodeVariable
 from basstler.regular_expression import (
     CharacterClass,
     CharacterRange,
@@ -376,10 +376,9 @@ class SessionTranscript:
     @classmethod
     def current(cls) -> SessionTranscript:
         """:return: The transcript of the session running this."""
-        configured = ClaudeCodeVariable.CONFIGURATION_DIRECTORY.read()
         return cls(
             ClaudeCodeVariable.SESSION_IDENTIFIER.read() or "",
-            Path(configured) if configured else Path.home() / ".claude",
+            ClaudeCodeStateLocation.state_directory(),
         )
 
     @property
@@ -390,7 +389,7 @@ class SessionTranscript:
         if not self.session_identifier:
             return []
         return sorted(
-            (self.configuration_directory / "projects").glob(
+            (self.configuration_directory / ClaudeCodeStateLocation.PROJECTS).glob(
                 f"*/{self.session_identifier}.jsonl"
             )
         )

@@ -582,6 +582,26 @@ def test_a_package_of_the_plugin_s_release_passes(
     assert report.exit_code is SetupCheckExitCode.SUCCESS
 
 
+# %% whether the plugin updates itself
+
+
+def test_a_plugin_run_from_a_checkout_is_said_to_update_from_nowhere(
+    check_setup_repository: ScratchRepository,
+):
+    """
+    A plugin no marketplace installed is context, never a setup step: no setting of
+    Claude Code's updates it.
+    """
+    report = run_check_setup(
+        check_setup_repository,
+        requested_checks=frozenset({SetupCheck.PLUGIN_UPDATES}),
+    )
+
+    result = report.results[SetupCheck.PLUGIN_UPDATES]
+    assert result.status == CheckStatus.INFORMATIONAL
+    assert f"runs from {check_setup_repository.plugin_root}," in result.detail
+
+
 # %% who commits here would be authored as
 
 

@@ -2639,6 +2639,24 @@ def test_says_how_to_move_the_local_sites_service_by_hand_when_it_fails(
     )
 
 
+# %% the plugin updates line
+
+
+def test_says_whether_the_plugin_updates_itself(
+    session_start_repository: ScratchRepository,
+):
+    """
+    A plugin run from a checkout is said to be updated by nothing.
+    """
+    result = publish_hub_and_run(session_start_repository, {})
+
+    assert result.returncode == 0, result.stderr
+    assert (
+        f"plugin updates:  it runs from {session_start_repository.plugin_root},"
+        in result.stdout
+    )
+
+
 # %% the upstream-reviews Action line
 
 

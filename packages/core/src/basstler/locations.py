@@ -449,6 +449,16 @@ class ProjectLocation(ProjectFile):
     The directory Claude Code reads a project's settings from.
     """
 
+    PROJECT_SETTINGS = CLAUDE_CODE_DIRECTORY / "settings.json"
+    """
+    The project's settings, committed for everyone working on it.
+    """
+
+    LOCAL_PROJECT_SETTINGS = CLAUDE_CODE_DIRECTORY / "settings.local.json"
+    """
+    One user's own settings for the project, never committed.
+    """
+
     PERSONAL_NOTES = CLAUDE_CODE_DIRECTORY / "personal"
     """
     Where the personal-notes branch keeps everything it holds.
@@ -582,3 +592,45 @@ class ClaudeCodeVariable(EnvironmentVariable):
     """
     The bash Claude Code runs its commands in on Windows, when set.
     """
+
+
+class ClaudeCodeStateLocation(PathEnumeration):
+    """
+    The files Claude Code keeps in its state directory, relative to it.
+    """
+
+    USER_SETTINGS = Path("settings.json")
+    """
+    The user's own settings, which apply in every project.
+    """
+
+    PROJECTS = Path("projects")
+    """
+    Where the transcripts of each project's sessions are kept.
+    """
+
+    PLUGIN_CACHE = Path("plugins") / "cache"
+    """
+    Where each plugin installed from a marketplace is kept, as
+    ``<marketplace>/<plugin>/<version>``.
+    """
+
+    SYNCED_PLUGINS = Path("plugins") / "synced"
+    """
+    Where the plugins of the user's claude.ai account are synced to.
+    """
+
+    KNOWN_MARKETPLACES = Path("plugins") / "known_marketplaces.json"
+    """
+    The marketplaces Claude Code installs plugins from, and whether each updates them.
+    """
+
+    @classmethod
+    def state_directory(cls) -> Path:
+        """
+        :return: Where Claude Code keeps its state, ``~/.claude`` unless configured.
+        """
+        configured = ClaudeCodeVariable.CONFIGURATION_DIRECTORY.read()
+        if configured:
+            return Path(configured)
+        return Path.home() / ProjectLocation.CLAUDE_CODE_DIRECTORY

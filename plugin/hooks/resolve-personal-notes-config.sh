@@ -559,6 +559,9 @@ PERSONAL_PLAN_ITEM_MODES_PATH=".claude/personal/plan-item-modes.toml"
 # configure-upstream, which names a project's upstream for the stacked-PR
 # workflow, and install-upstream-reviews-action.
 SETUP_STEPS_MODULE="basstler.setup.steps"
+# basstler.setup.plugin_updates: prints whether Claude Code updates the running
+# plugin by itself, and a newer release when one is out, as a status and a detail.
+PLUGIN_UPDATES_MODULE="basstler.setup.plugin_updates"
 # basstler.setup.personal_notes: the whole personal-notes setup as one command
 # that needs no session; /setup-personal-notes asks the questions and runs it.
 SETUP_PERSONAL_NOTES_MODULE="basstler.setup.personal_notes"

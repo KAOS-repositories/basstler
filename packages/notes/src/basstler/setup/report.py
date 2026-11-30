@@ -113,6 +113,11 @@ class SetupCheck(StrEnum):
     The installed package's version, against the plugin's own release.
     """
 
+    PLUGIN_UPDATES = "plugin_updates"
+    """
+    Claude Code updating the plugin by itself, and whether a newer release is out.
+    """
+
     CLAUDE_LOCAL_MD = "claude_local_md"
     """
     ``CLAUDE.local.md`` written by the SessionStart hook.

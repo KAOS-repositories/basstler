@@ -12,6 +12,11 @@ agreement needed. You keep the copyright on your contribution.
 Submit only work you have the right to license this way. If your employer may hold rights
 to what you write, make sure they allow you to contribute it.
 
+Sign off every commit (`git commit -s`). The `Signed-off-by` line certifies the
+[Developer Certificate of Origin](https://developercertificate.org/): that you wrote the
+change or have the right to submit it under the project's licence. There is no
+contributor licence agreement; see [STEWARDSHIP.md](STEWARDSHIP.md) for why.
+
 ## Making a change
 
 - Follow the code rules in [AGENTS.md](AGENTS.md).

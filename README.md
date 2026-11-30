@@ -162,4 +162,7 @@ the [Apache License 2.0](LICENSE). The few modules adapted from
 [krrood](https://github.com/cram2/cognitive_robot_abstract_machine/tree/main/krrood) keep
 krrood's licence, the LGPL-3.0; [NOTICE](NOTICE) names them.
 
+What stays in basstler, and how it relates to the paid BasstlerHub service built on it,
+is in [STEWARDSHIP.md](STEWARDSHIP.md).
+
 Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).

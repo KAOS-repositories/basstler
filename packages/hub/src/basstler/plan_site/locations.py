@@ -11,6 +11,8 @@ from basstler.locations import (
     PathEnumeration,
     ProjectFile,
     ProjectLocation,
+    RepositoryStateFile,
+    RepositoryStateLocation,
     ShippedPath,
     ActionsWorkflowFile,
     WorkflowLocation,
@@ -53,6 +55,13 @@ class SiteTemplate(PathEnumeration):
     PLAN = INSTALLED_PACKAGE.shipped(ShippedPath.TEMPLATES / "site_plan.html")
     """
     One plan's page: a column per wave, a card per item.
+    """
+
+    SESSION_LINKS = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "session_links.txt.jinja"
+    )
+    """
+    The links of a session's plans and pull requests, shown as each of its turns ends.
     """
 
     PLAN_SCRIPT = INSTALLED_PACKAGE.shipped(ShippedPath.TEMPLATES / "site_plan.js")
@@ -214,4 +223,15 @@ class SiteProjectLocation(ProjectFile):
     The plan hub file: the site's address and every repository it publishes.
 
     Mirrors ``PLAN_HUB_PATH`` in ``resolve-personal-notes-config.sh``.
+    """
+
+
+class SessionLinksLocation(RepositoryStateFile):
+    """
+    What a clone keeps about the work of each of its sessions.
+    """
+
+    DIRECTORY = RepositoryStateLocation.DIRECTORY / "session-links"
+    """
+    One record per session of the pull requests it worked on, named by the session id.
     """

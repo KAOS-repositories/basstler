@@ -12,6 +12,7 @@ from basstler.playbook.turn_end import (
     ContinuedTurn,
     EndingTurn,
     LaterStepsHeld,
+    TurnEndNotice,
     TurnEndPhase,
     TurnEndStep,
 )
@@ -67,3 +68,21 @@ class PushedWorkStep(RecordingStep):
     @classproperty
     def phase(cls) -> TurnEndPhase:
         return TurnEndPhase.ACT_ON_PUSHED_WORK
+
+
+# %% notices
+
+
+@dataclass(frozen=True)
+class FixedNotice(TurnEndNotice):
+    """
+    A notice showing the same text at every turn's end, or nothing.
+    """
+
+    text: str | None
+    """
+    What it shows, ``None`` to show nothing.
+    """
+
+    def describe(self, project_root: Path, turn: EndingTurn) -> str | None:
+        return self.text

@@ -16,14 +16,12 @@ from pathlib import Path
 
 from cyclopts import App
 
-from basstler.git.commands import TransientGitSetting
 from basstler.github.client import GitHubRestClient, GitHubWriter
 from basstler.github.login_lending import GitHubLoginLendingRunner
 from basstler.github.pull_request_source import (
     GitHubPullRequestSource,
     PullRequestSource,
 )
-from basstler.github.repository import GitHubAddress
 from basstler.github.repository_option import RepositoryArguments, RepositoryOption
 from basstler.plan_site.__main__ import HubSite
 from basstler.plan_site.hub import SiteAddress
@@ -86,10 +84,7 @@ class SubprocessSiteBuild(SiteBuild):
     """
 
     def build(self, output: Path) -> str | None:
-        lent = TransientGitSetting(
-            f"credential.{GitHubAddress.WEB}.helper",
-            GitHubLoginLendingRunner.credential_helper,
-        ).variables(os.environ)
+        lent = GitHubLoginLendingRunner.lent_variables(os.environ)
         completed = subprocess.run(
             [*self.command, LocalBuildOption.OUTPUT, str(output)],
             capture_output=True,

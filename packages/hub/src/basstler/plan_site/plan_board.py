@@ -3,11 +3,13 @@ A plan's items as one comment on its tracking issue shows them, kept current in 
 for a repository whose plans the published site leaves out.
 
 Usage:
-    python -m basstler.plan_site.plan_board <owner/name> [--notes-branch <branch>]
+    python -m basstler.plan_site.plan_board update <owner/name> [--notes-branch <branch>]
+    python -m basstler.plan_site.plan_board sync [--project-root <checkout>]
 """
 
 from __future__ import annotations
 
+import os
 import tempfile
 from dataclasses import dataclass
 from enum import StrEnum
@@ -17,6 +19,7 @@ from typing import Annotated
 from cyclopts import App
 
 from basstler.class_property import classproperty
+from basstler.git.commands import GitCommandRunner
 from basstler.github.client import GitHubFullClient, GitHubResponse, GitHubRestClient
 from basstler.github.issue import IssueComment, IssueCommentEdit, PostedIssueComment
 from basstler.github.post import GitHubPost, PostSection
@@ -24,8 +27,11 @@ from basstler.github.pull_request_source import (
     GitHubPullRequestSource,
     PullRequestSource,
 )
+from basstler.github.remote import GitHubRemote
 from basstler.github.repository import GitHubAddress, HasRepository, Repository
 from basstler.github.repository_option import RepositoryArgument
+from basstler.github.repository_visibility import RepositoryVisibility
+from basstler.personal_notes.branch import PersonalNotesLocation
 from basstler.plan.dependencies import DependencyResolver, PlanDirectory
 from basstler.plan.exceptions import PlanValidationError
 from basstler.plan.model import ItemStatus
@@ -353,6 +359,33 @@ class RepositoryBoards:
             accepted &= self.update_board(plan, plan_directory)
         return accepted
 
+    @classmethod
+    def update_fetched(
+        cls,
+        repository: Repository,
+        clone_url: str,
+        notes_branch: str,
+        pull_request_source: PullRequestSource,
+        github: GitHubFullClient,
+    ) -> bool:
+        """
+        Fetch a repository's notes branch, then update its boards.
+
+        :param repository: The repository whose notes branch holds the plans.
+        :param clone_url: The URL git fetches it from.
+        :param notes_branch: The notes branch.
+        :param pull_request_source: Where the live pull request state comes from.
+        :param github: What reads and writes the tracking issues' comments.
+        :return: Whether the notes were fetched and GitHub took every write.
+        """
+        with tempfile.TemporaryDirectory() as scratch:
+            notes = NotesBranch.fetch_from_url(
+                repository, clone_url, notes_branch, Path(scratch)
+            )
+            if notes is None:
+                return False
+            return cls(notes, pull_request_source, github).update()
+
     def update_board(self, plan: Plan, plan_directory: PlanDirectory) -> bool:
         """
         :param plan: A valid plan naming its tracking issue.
@@ -383,7 +416,69 @@ class RepositoryBoards:
         return True
 
 
+# %% a session's checkout
+
+
+@dataclass(frozen=True)
+class CheckoutBoards:
+    """
+    The boards of the plans a checkout's personal notes hold, kept only while the
+    repository holding the notes is private; the plan site shows any other's plans.
+    """
+
+    git: GitCommandRunner
+    """
+    The checkout whose personal-notes settings name the notes.
+    """
+
+    github: GitHubFullClient
+    """
+    What reads the notes repository's visibility, and reads and writes the tracking
+    issues' comments.
+    """
+
+    def update(self, pull_request_source: PullRequestSource) -> bool:
+        """
+        :param pull_request_source: Where the live pull request state comes from.
+        :return: Whether every board is current or none is kept, ``False`` when the
+            notes cannot be fetched or GitHub refused a write.
+        """
+        location = PersonalNotesLocation.resolve(self.git.working_directory, os.environ)
+        remote = GitHubRemote(self.git, location.remote)
+        repository = remote.github_repository
+        if repository is None:
+            logger.info(f"{location.remote} is not on GitHub, so it keeps no boards")
+            return True
+        visibility = RepositoryVisibility.read_from(self.github, repository)
+        if visibility is not RepositoryVisibility.PRIVATE:
+            logger.info(
+                f"{repository} is {visibility}, so the plan site shows its plans"
+            )
+            return True
+        return RepositoryBoards.update_fetched(
+            repository, remote.url, location.branch, pull_request_source, self.github
+        )
+
+
 # %% the command
+
+
+class BoardCommand(StrEnum):
+    """
+    The module's commands.
+    """
+
+    UPDATE = "update"
+    """
+    Update a named repository's boards, as a workflow does.
+    """
+
+    SYNC = "sync"
+    """
+    Update the boards of the checkout's notes repository when it is private, as a
+    session's hooks do.
+    """
+
 
 app = App(help=__doc__)
 """
@@ -391,7 +486,7 @@ The command.
 """
 
 
-@app.default
+@app.command(name=BoardCommand.UPDATE)
 def update(
     repository: RepositoryArgument,
     *,
@@ -409,16 +504,28 @@ def update(
     :return: 0 when every board is current, 1 when the notes cannot be fetched or GitHub
         refused a write.
     """
-    with tempfile.TemporaryDirectory() as scratch:
-        notes = NotesBranch.fetch(repository, notes_branch, remote_root, Path(scratch))
-        if notes is None:
-            return 1
-        boards = RepositoryBoards(
-            notes=notes,
-            pull_request_source=GitHubPullRequestSource.from_environment(),
-            github=GitHubRestClient(),
-        )
-        return 0 if boards.update() else 1
+    updated = RepositoryBoards.update_fetched(
+        repository,
+        repository.clone_url_under(remote_root),
+        notes_branch,
+        GitHubPullRequestSource.from_environment(),
+        GitHubRestClient(),
+    )
+    return 0 if updated else 1
+
+
+@app.command(name=BoardCommand.SYNC)
+def sync(*, project_root: Path = Path()) -> int:
+    """
+    Update the boards of the plans the checkout's personal notes hold, when the
+    repository holding them is private; the plan site shows any other's plans.
+
+    :param project_root: The checkout whose personal-notes settings name the notes.
+    :return: 0 when every board is current or the notes are not private, 1 when the
+        notes cannot be fetched or GitHub refused a write.
+    """
+    boards = CheckoutBoards(GitCommandRunner(project_root), GitHubRestClient())
+    return 0 if boards.update(GitHubPullRequestSource.from_environment()) else 1
 
 
 if __name__ == "__main__":

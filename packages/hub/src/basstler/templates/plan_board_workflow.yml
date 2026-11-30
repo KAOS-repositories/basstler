@@ -1,14 +1,11 @@
 # Written by basstler; re-run its install to update this file rather than editing it here.
 name: Plan boards
 
-# Every push to the notes branch, and every pull request opened, reopened, marked ready,
-# turned back into a draft, merged or closed, rewrites each plan's board on its tracking
-# issue. The same file sits on the notes branch, where pushes start it, and on the default
-# branch, where pull requests start it. It runs on pull_request_target to update the
-# boards for a fork's pull request too; it checks out nothing the pull request controls.
+# Every pull request opened, reopened, marked ready, turned back into a draft, merged or
+# closed rewrites each plan's board on its tracking issue; sessions rewrite them when a
+# plan changes. It runs on pull_request_target to update the boards for a fork's pull
+# request too; it checks out nothing the pull request controls.
 on:
-  push:
-    branches: [{{ notes_branch }}]
   pull_request_target:
     types: [{{ pull_request_activities | join(", ") }}]
   workflow_dispatch: {}

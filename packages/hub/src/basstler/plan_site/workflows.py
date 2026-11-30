@@ -537,8 +537,8 @@ class MergeWorkflow(PlanSiteWorkflow):
 @dataclass(frozen=True)
 class BoardWorkflow(PlanSiteWorkflow):
     """
-    A private repository's workflow that rewrites each plan's board on its tracking
-    issue whenever a plan or one of its pull requests changes.
+    A private repository's default-branch workflow that rewrites each plan's board on
+    its tracking issue whenever one of its pull requests changes state.
     """
 
     branch_or_tag: str
@@ -563,7 +563,6 @@ class BoardWorkflow(PlanSiteWorkflow):
     def template_values(self) -> dict[str, Any]:
         return {
             "job": PlanSiteJob.BOARD,
-            "notes_branch": self.notes_branch,
             "pull_request_activities": [
                 activity.value for activity in MergeWorkflow.pull_request_activities
             ],

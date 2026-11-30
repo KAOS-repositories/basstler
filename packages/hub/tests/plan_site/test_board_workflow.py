@@ -12,7 +12,9 @@ import pytest
 from basstler.github.basstler_project import BasstlerWorkflowInput
 from basstler.github.workflows import TriggerEvent
 from basstler.github import workflows as github_workflows
+import basstler.plan_site.plan_board
 from basstler.plan_site.locations import SiteWorkflowLocation
+from basstler.plan_site.plan_board import BoardCommand
 from basstler.plan_site.workflows import (
     BoardInput,
     BoardWorkflow,
@@ -77,10 +79,11 @@ def test_the_update_rewrites_the_boards_of_the_calling_repository(
     """
     (job,) = update_workflow.jobs.values()
 
-    assert job.steps[-1].command.splitlines()[1].split()[:4] == [
+    assert job.steps[-1].command.splitlines()[1].split()[:5] == [
         "python",
         "-m",
-        "basstler.plan_site.plan_board",
+        basstler.plan_site.plan_board.__spec__.name,
+        BoardCommand.UPDATE,
         '"${GITHUB_REPOSITORY}"',
     ]
 
@@ -88,11 +91,11 @@ def test_the_update_rewrites_the_boards_of_the_calling_repository(
 # %% the caller
 
 
-def test_the_caller_runs_on_every_push_to_the_notes_branch(caller: BoardWorkflow):
+def test_the_caller_leaves_plan_saves_to_sessions(caller: BoardWorkflow):
     """
-    A plan saved to the notes branch rewrites its board.
+    No push starts the caller: a session's hooks rewrite the boards when a plan changes.
     """
-    assert WorkflowFile.from_yaml(caller.text).pushed_branches == [caller.notes_branch]
+    assert WorkflowFile.from_yaml(caller.text).pushed_branches == []
 
 
 def test_the_caller_runs_when_a_pull_request_changes_state(

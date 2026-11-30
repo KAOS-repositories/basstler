@@ -57,5 +57,5 @@ jobs:
           NOTES_BRANCH: ${{ inputs.notes_branch }}
         run: |
           gh auth setup-git
-          python -m basstler.plan_site.plan_board "${GITHUB_REPOSITORY}" \
+          python -m basstler.plan_site.plan_board update "${GITHUB_REPOSITORY}" \
             --notes-branch "${NOTES_BRANCH}"

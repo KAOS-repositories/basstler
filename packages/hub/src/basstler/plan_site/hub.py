@@ -369,10 +369,25 @@ class NotesBranch(HasRepository):
         :param scratch: An empty directory of its own to fetch into.
         :return: The fetched branch, or ``None`` when it cannot be fetched.
         """
+        return cls.fetch_from_url(
+            repository, repository.clone_url_under(remote_root), branch, scratch
+        )
+
+    @classmethod
+    def fetch_from_url(
+        cls, repository: Repository, clone_url: str, branch: str, scratch: Path
+    ) -> NotesBranch | None:
+        """
+        :param repository: The repository to fetch from.
+        :param clone_url: The URL git fetches it from, over HTTPS or SSH.
+        :param branch: Its notes branch.
+        :param scratch: An empty directory of its own to fetch into.
+        :return: The fetched branch, or ``None`` when it cannot be fetched.
+        """
         scratch.mkdir(parents=True, exist_ok=True)
         git = GitCommandRunner(scratch)
         git.run("init", "--quiet")
-        git.run("remote", "add", cls.remote, repository.clone_url_under(remote_root))
+        git.run("remote", "add", cls.remote, clone_url)
         # The whole history without old file contents dates each plan; checking a file
         # out downloads its content from the remote when it is needed.
         fetched = git.attempt(

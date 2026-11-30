@@ -33,7 +33,6 @@ from basstler.plan_site.plan_board import (
     StatusSymbol,
     TrackingIssueBoard,
 )
-from basstler.plan_site.hub import NotesBranch
 from basstler.shell_configuration import PersonalNotesSetting
 from basstler.text_file import TextFile
 
@@ -298,17 +297,14 @@ def test_a_board_its_comment_already_shows_is_not_written():
 # %% every plan of a repository
 
 
-def notes_holding(remotes: Path, scratch: Path, files: dict[Path, str]) -> NotesBranch:
+def notes_remote_holding(remotes: Path, files: dict[Path, str]) -> str:
     """
     :param remotes: A directory standing in for GitHub.
-    :param scratch: An empty directory to fetch the notes into.
     :param files: The plans directory's files, by their path inside it.
-    :return: :data:`REPOSITORY`'s notes branch holding them, fetched.
+    :return: The clone URL of :data:`REPOSITORY`, whose notes branch holds them.
     """
     publish_notes(remotes, REPOSITORY, files)
-    return NotesBranch.fetch(
-        REPOSITORY, PersonalNotesSetting.BRANCH.default, str(remotes), scratch
-    )
+    return REPOSITORY.clone_url_under(str(remotes))
 
 
 def recorded_pull_requests() -> RecordedPullRequestSource:
@@ -325,21 +321,36 @@ def recorded_pull_requests() -> RecordedPullRequestSource:
     )
 
 
+def update_fetched(clone_url: str, github: RecordedGitHubClient) -> bool:
+    """
+    :param clone_url: Where :data:`REPOSITORY`'s notes are fetched from.
+    :param github: What answers the tracking issue.
+    :return: Whether the boards of the notes' plans were all updated.
+    """
+    return RepositoryBoards.update_fetched(
+        REPOSITORY,
+        clone_url,
+        PersonalNotesSetting.BRANCH.default,
+        recorded_pull_requests(),
+        github,
+    )
+
+
 def test_a_repository_s_plan_gets_its_board_on_its_tracking_issue(tmp_path: Path):
     """
     A plan on the notes branch naming a tracking issue has its board posted there.
     """
-    plan_text = TextFile(DatasetLocation.PLAN_BOARD_PLAN).read()
-    notes = notes_holding(
-        tmp_path / "remotes",
-        tmp_path / "scratch",
-        {Path(board_plan().id) / DatasetLocation.PLAN_BOARD_PLAN.name: plan_text},
+    clone_url = notes_remote_holding(
+        tmp_path,
+        {
+            Path(board_plan().id) / DatasetLocation.PLAN_BOARD_PLAN.name: TextFile(
+                DatasetLocation.PLAN_BOARD_PLAN
+            ).read()
+        },
     )
     github = issue_answering([])
 
-    accepted = RepositoryBoards(notes, recorded_pull_requests(), github).update()
-
-    assert (accepted, github.writes) == (
+    assert (update_fetched(clone_url, github), github.writes) == (
         True,
         [IssueComment(REPOSITORY, ISSUE_NUMBER, rendered_board())],
     )
@@ -352,9 +363,8 @@ def test_a_plan_naming_no_tracking_issue_gets_no_board(tmp_path: Path):
     """
     manifest = yaml.safe_load(TextFile(DatasetLocation.PLAN_BOARD_PLAN).read())
     del manifest["tracking_issue"]
-    notes = notes_holding(
-        tmp_path / "remotes",
-        tmp_path / "scratch",
+    clone_url = notes_remote_holding(
+        tmp_path,
         {
             Path(manifest["id"]) / DatasetLocation.PLAN_BOARD_PLAN.name: yaml.safe_dump(
                 manifest
@@ -363,6 +373,16 @@ def test_a_plan_naming_no_tracking_issue_gets_no_board(tmp_path: Path):
     )
     github = issue_answering([])
 
-    accepted = RepositoryBoards(notes, recorded_pull_requests(), github).update()
+    assert (update_fetched(clone_url, github), github.writes) == (True, [])
 
-    assert (accepted, github.writes) == (True, [])
+
+def test_notes_that_cannot_be_fetched_update_no_board(tmp_path: Path):
+    """
+    A notes remote without the notes branch fails the update and writes nothing.
+    """
+    github = issue_answering([])
+
+    assert (update_fetched(str(tmp_path / "missing.git"), github), github.writes) == (
+        False,
+        [],
+    )

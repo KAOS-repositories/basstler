@@ -40,7 +40,16 @@ class GitHubLoginLendingRunner(GitCommandRunner):
         :meth:`GitCommandRunner.attempt`, with :attr:`credential_helper` consulted for
         GitHub after every helper git is already configured with.
         """
-        lent = TransientGitSetting(
-            f"credential.{GitHubAddress.WEB}.helper", self.credential_helper
-        ).variables(os.environ)
+        lent = self.lent_variables(os.environ)
         return super().attempt(*arguments, environment={**lent, **(environment or {})})
+
+    @classmethod
+    def lent_variables(cls, environment: Mapping[str, str]) -> dict[str, str]:
+        """
+        :param environment: The environment git would run in.
+        :return: The variables that make git in it consult :attr:`credential_helper` for
+            GitHub, to be merged over *environment*.
+        """
+        return TransientGitSetting(
+            f"credential.{GitHubAddress.WEB}.helper", cls.credential_helper
+        ).variables(environment)

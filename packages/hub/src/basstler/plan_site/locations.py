@@ -11,6 +11,8 @@ from basstler.locations import (
     PathEnumeration,
     ProjectFile,
     ProjectLocation,
+    RepositoryStateFile,
+    RepositoryStateLocation,
     ShippedPath,
     ActionsWorkflowFile,
     WorkflowLocation,
@@ -217,8 +219,8 @@ class SiteWorkflowLocation(ActionsWorkflowFile):
 
     PLAN_BOARD = WorkflowLocation.DIRECTORY / "plan-board.yml"
     """
-    The workflow on a private repository's notes and default branches that calls
-    :attr:`PLAN_BOARD_UPDATE` whenever a plan or one of its pull requests changes.
+    The workflow on a private repository's default branch that calls
+    :attr:`PLAN_BOARD_UPDATE` whenever one of its pull requests changes state.
     """
 
 
@@ -232,4 +234,20 @@ class SiteProjectLocation(ProjectFile):
     The plan hub file: the site's address and every repository it publishes.
 
     Mirrors ``PLAN_HUB_PATH`` in ``resolve-personal-notes-config.sh``.
+    """
+
+
+class BoardSyncStateLocation(RepositoryStateFile):
+    """
+    What a clone keeps about keeping its plan boards current from sessions.
+    """
+
+    STARTED = RepositoryStateLocation.DIRECTORY / "plan-board-sync-started"
+    """
+    Touched each time a session starts an update of the boards, which dates the last.
+    """
+
+    LOG = RepositoryStateLocation.DIRECTORY / "plan-board-sync.log"
+    """
+    What the latest update printed.
     """

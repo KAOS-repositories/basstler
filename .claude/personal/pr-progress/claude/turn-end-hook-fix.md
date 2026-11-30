@@ -1,12 +1,10 @@
 ### Plan
 - turn_end runs its own module's app under python -m, so the Stop hook finds the playbook's steps
-- kickoff_review command: the session hands out its own review right after pushing; the hook only asks for one not taken
+- plan.kickoff_review hands the review out; the turn's end asks for it unless the session's transcript shows the /code-review run (owner's choice)
 
 ### Done
-- 184c97dc: fix, module-run test, KickoffEnd.request, kickoff skill step 5; plan, rules and kickoff tests green locally
-- Draft PR #351 opened
+- 184c97dc fix + module-run test; 53aedd31 review fixes; aa26390f transcript check (SessionTranscript, HANDED_OUT stage)
+- core, plan, basstler suites green locally at aa26390f; pre-commit passes; /code-review high --fix 351 done
 
 ### Next
-- /code-review high --fix 351 running; push its fixes
-- CI on 184c97dc not read yet (local basstler/core failures came from the shared .venv's entry points)
-- Then: #350's two important review findings (Stop hook crashes), and /code-review high --fix 349
+- CI on aa26390f not read yet

@@ -1,13 +1,12 @@
 ### Plan
-- Repository.issue_comment_path, IssueCommentEdit (PATCH), PostedIssueComment carries its id
-- WaveSection.every_wave_of(plan), shared by PlanPage and the board
-- PlanBoardPost + plan_board.md template rendering each wave as a table of item cards (ItemClassifier, ItemAction.command)
-- PlanBoardComment: edit the tracking issue's comment for the plan in place, post one if none
-- python -m basstler.plan_site.plan_board over a repository's notes branch
-- Reusable .github/workflows/plan-board.yml and a caller template for private repositories; setup offers it
+- Board (PlanBoardPost, BoardCard, PlanBoard), in-place comment (TrackingIssueBoard, IssueCommentEdit), command and workflows: one PR
+- Setup offer split to private-plans-board-setup (owner confirmed; #134 comment posted)
 
 ### Done
-- Bootstrapped: branch claude/private-plans-issue, draft PR #349, item recorded in progress
+- e5bc4253: board rendering and in-place comment; fa7782b4: command, reusable plan-board-update.yml, BoardWorkflow caller
+- hub, github, core, plan, rules, basstler suites green locally at fa7782b4; pre-commit (ruff, code-rules) passes
+- Board checked against GitHub's Markdown API: commands render as <pre lang="text">
 
 ### Next
-- Tests first for the comment edit and the board rendering
+- /code-review high --fix 349, push its fixes
+- CI on fa7782b4 not read yet

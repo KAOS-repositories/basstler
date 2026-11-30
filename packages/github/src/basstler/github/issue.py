@@ -127,6 +127,30 @@ class IssueComment(IssueWrite):
         return self.repository.issue_comments_path(self.number)
 
 
+class IssueCommentEdit(RepositoryWrite):
+    """
+    A new body for a comment already posted on an issue or pull request.
+    """
+
+    comment_identifier: Annotated[int, Field(exclude=True)]
+    """
+    The comment's id in the repository.
+    """
+
+    body: Annotated[GitHubPost, PostMarkdown()]
+    """
+    The comment's new body.
+    """
+
+    @classproperty
+    def method(cls) -> HttpMethod:
+        return HttpMethod.PATCH
+
+    @property
+    def path(self) -> str:
+        return self.repository.issue_comment_path(self.comment_identifier)
+
+
 @dataclass(frozen=True)
 class PostedIssueComment(JSONModel):
     """
@@ -148,9 +172,14 @@ class PostedIssueComment(JSONModel):
     When the comment was posted, as GitHub's ISO 8601 timestamp.
     """
 
+    identifier: int
+    """
+    The comment's id in its repository, which :class:`IssueCommentEdit` names it by.
+    """
+
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> PostedIssueComment:
-        return cls(data["body"], data["user"]["login"], data["created_at"])
+        return cls(data["body"], data["user"]["login"], data["created_at"], data["id"])
 
     def to_json(self) -> dict[str, Any]:
         """
@@ -160,6 +189,7 @@ class PostedIssueComment(JSONModel):
             "body": self.body,
             "user": {"login": self.author_login},
             "created_at": self.created_at,
+            "id": self.identifier,
         }
 
     def formatted(self) -> str:

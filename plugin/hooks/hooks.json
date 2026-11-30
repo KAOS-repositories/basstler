@@ -4,6 +4,14 @@
       {
         "hooks": [
           {
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh --hook plan_site.board_sync",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
             "command": "${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh",
             "type": "command"
           }
@@ -15,6 +23,16 @@
         "hooks": [
           {
             "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh --hook playbook.turn_end",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh --hook plan_site.board_sync",
             "type": "command"
           }
         ]

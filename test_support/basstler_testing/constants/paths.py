@@ -80,6 +80,11 @@ class RepositoryLocation(PathEnumeration):
     The reusable workflow that builds the plan site and deploys a changed one.
     """
 
+    PLAN_BOARD_UPDATE_WORKFLOW = WORKFLOWS / "plan-board-update.yml"
+    """
+    The reusable workflow that rewrites each plan's board on its tracking issue.
+    """
+
     WINDOWS_SETUP_WORKFLOW = WORKFLOWS / "windows-setup.yml"
     """
     The workflow that runs the personal-notes setup on Windows for a pull request
@@ -329,6 +334,23 @@ class DatasetLocation(PathEnumeration):
     REPOSITORY_TRUNK_DEFAULT_BRANCH = DIRECTORY / "repository-trunk-default-branch.json"
     """
     A repository's REST response for one whose default branch is not ``main``.
+    """
+
+    PLAN_BOARD_PLAN = DIRECTORY / "plan-board" / "plan.yaml"
+    """
+    A plan holding every kind of card a tracking issue's board shows.
+    """
+
+    PLAN_BOARD_RENDERED = DIRECTORY / "plan-board" / "board.md"
+    """
+    The board :attr:`PLAN_BOARD_PLAN` renders to, its pull requests as the board tests
+    record them.
+    """
+
+    PLAN_BOARD_ISSUE_COMMENTS = DIRECTORY / "plan-board" / "issue-comments.json"
+    """
+    A tracking issue's comments: a person's, another plan's board and an older board of
+    :attr:`PLAN_BOARD_PLAN`.
     """
 
     MAIN_FAILURE_OPEN_ISSUE = DIRECTORY / "main-failure" / "open-issue.json"

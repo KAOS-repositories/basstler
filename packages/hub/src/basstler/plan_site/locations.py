@@ -11,6 +11,8 @@ from basstler.locations import (
     PathEnumeration,
     ProjectFile,
     ProjectLocation,
+    RepositoryStateFile,
+    RepositoryStateLocation,
     ShippedPath,
     ActionsWorkflowFile,
     WorkflowLocation,
@@ -53,6 +55,13 @@ class SiteTemplate(PathEnumeration):
     PLAN = INSTALLED_PACKAGE.shipped(ShippedPath.TEMPLATES / "site_plan.html")
     """
     One plan's page: a column per wave, a card per item.
+    """
+
+    PLAN_BOARD = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "plan_board.md.jinja"
+    )
+    """
+    One plan's board on its tracking issue: a table per wave, a card per item.
     """
 
     PLAN_SCRIPT = INSTALLED_PACKAGE.shipped(ShippedPath.TEMPLATES / "site_plan.js")
@@ -203,6 +212,17 @@ class SiteWorkflowLocation(ActionsWorkflowFile):
     whenever a pull request merges.
     """
 
+    PLAN_BOARD_UPDATE = WorkflowLocation.DIRECTORY / "plan-board-update.yml"
+    """
+    basstler's reusable workflow that rewrites each plan's board on its tracking issue.
+    """
+
+    PLAN_BOARD = WorkflowLocation.DIRECTORY / "plan-board.yml"
+    """
+    The workflow on a private repository's default branch that calls
+    :attr:`PLAN_BOARD_UPDATE` whenever one of its pull requests changes state.
+    """
+
 
 class SiteProjectLocation(ProjectFile):
     """
@@ -214,4 +234,20 @@ class SiteProjectLocation(ProjectFile):
     The plan hub file: the site's address and every repository it publishes.
 
     Mirrors ``PLAN_HUB_PATH`` in ``resolve-personal-notes-config.sh``.
+    """
+
+
+class BoardSyncStateLocation(RepositoryStateFile):
+    """
+    What a clone keeps about keeping its plan boards current from sessions.
+    """
+
+    STARTED = RepositoryStateLocation.DIRECTORY / "plan-board-sync-started"
+    """
+    Touched each time a session starts an update of the boards, which dates the last.
+    """
+
+    LOG = RepositoryStateLocation.DIRECTORY / "plan-board-sync.log"
+    """
+    What the latest update printed.
     """

@@ -49,6 +49,11 @@ class HookEvent(StrEnum):
     A turn ends.
     """
 
+    SESSION_END = "SessionEnd"
+    """
+    A session ends.
+    """
+
     PRE_TOOL_USE = "PreToolUse"
     """
     A tool is about to run; the hook may allow, ask about or deny the call.
@@ -171,6 +176,17 @@ class StopHook(HookDefinition):
     @classproperty
     def event(cls) -> HookEvent:
         return HookEvent.STOP
+
+
+@dataclass(frozen=True)
+class SessionEndHook(HookDefinition):
+    """
+    A hook that runs when a session ends.
+    """
+
+    @classproperty
+    def event(cls) -> HookEvent:
+        return HookEvent.SESSION_END
 
 
 @dataclass(frozen=True)

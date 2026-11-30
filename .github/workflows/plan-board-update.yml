@@ -1,0 +1,61 @@
+name: Plan boards (update)
+
+# Renders every plan on the calling repository's notes branch into one comment on the
+# plan's tracking issue, edited in place, with the calling repository's own token. For a
+# private repository, whose plans the published plan site leaves out.
+
+on:
+  workflow_call:
+    inputs:
+      basstler_branch_or_tag:
+        description: "The basstler branch or tag whose renderer writes the boards"
+        required: true
+        type: string
+      notes_branch:
+        description: "The calling repository's notes branch, which holds its plans"
+        required: true
+        type: string
+
+# One update runs at a time and is never cancelled; of the updates started meanwhile, only
+# the newest waits, so a burst of starts ends in one update of the latest state.
+concurrency:
+  group: plan-board-update
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  update:
+    name: Update the plan boards
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Every distribution of that branch or tag, at the versions its uv.lock names,
+      # into the interpreter setup-python put on PATH.
+      - name: Install basstler
+        run: |
+          set -euo pipefail
+          python -m pip install uv
+          git clone --quiet --depth 1 --branch "${{ inputs.basstler_branch_or_tag }}" \
+            https://github.com/KAOS-repositories/basstler "${RUNNER_TEMP}/basstler"
+          UV_PROJECT_ENVIRONMENT="$(python -c 'import sys; print(sys.prefix)')" \
+            uv sync --frozen --package basstler --no-dev --no-editable \
+            --project "${RUNNER_TEMP}/basstler"
+
+      # git fetches the notes with the same credential the API calls use.
+      - name: Update the boards
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES_BRANCH: ${{ inputs.notes_branch }}
+        run: |
+          gh auth setup-git
+          python -m basstler.plan_site.plan_board update "${GITHUB_REPOSITORY}" \
+            --notes-branch "${NOTES_BRANCH}"

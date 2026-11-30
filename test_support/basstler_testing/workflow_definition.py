@@ -31,6 +31,7 @@ class WorkflowKey(StrEnum):
     GROUP = "group"
     CANCEL_IN_PROGRESS = "cancel-in-progress"
     SECRETS = "secrets"
+    INPUTS = "inputs"
     REQUIRED = "required"
     ENVIRONMENT = "env"
 
@@ -302,6 +303,12 @@ class Workflow:
     caller has to pass it.
     """
 
+    called_inputs: dict[str, bool]
+    """
+    Each input a caller may pass it as a reusable workflow, by name, with whether the
+    caller has to pass it.
+    """
+
     @classmethod
     def from_json(cls, data: dict[Any, Any]) -> Workflow:
         """
@@ -321,6 +328,10 @@ class Workflow:
             {
                 name: declaration.get(WorkflowKey.REQUIRED, False)
                 for name, declaration in call.get(WorkflowKey.SECRETS, {}).items()
+            },
+            {
+                name: declaration.get(WorkflowKey.REQUIRED, False)
+                for name, declaration in call.get(WorkflowKey.INPUTS, {}).items()
             },
         )
 

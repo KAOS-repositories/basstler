@@ -331,7 +331,7 @@ class DatasetLocation(PathEnumeration):
     A repository's REST response for one whose default branch is not ``main``.
     """
 
-    SESSION_LINKS_SHOWN = DIRECTORY / "session-links" / "shown.txt"
+    SESSION_LINKS_SHOWN = DIRECTORY / "session-links" / "shown.md"
     """
     The links a session shows after working on two pull requests of one plan and one
     of none.

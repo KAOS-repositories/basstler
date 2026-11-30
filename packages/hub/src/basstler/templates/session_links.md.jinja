@@ -1,0 +1,18 @@
+{# The links of a session's work, in Markdown so each one is a link. #}
+**Links from this session**
+{% for plan in work.plans %}
+
+**Plan `{{ plan.plan_identifier }}`**
+{% if plan.page_url %}
+- [Plan site]({{ plan.page_url }})
+{% endif %}
+{% if plan.tracking_issue_url %}
+- [Tracking issue]({{ plan.tracking_issue_url }})
+{% endif %}
+{% endfor %}
+
+**Pull requests**
+{% for pull_request in work.pull_requests %}
+- [#{{ pull_request.number }} {{ pull_request.title }}]({{ pull_request.page_url }}){% if pull_request.item_page_url %} · [item on the plan site]({{ pull_request.item_page_url }}){% endif %}
+
+{% endfor %}

@@ -58,7 +58,7 @@ class SiteTemplate(PathEnumeration):
     """
 
     SESSION_LINKS = INSTALLED_PACKAGE.shipped(
-        ShippedPath.TEMPLATES / "session_links.txt.jinja"
+        ShippedPath.TEMPLATES / "session_links.md.jinja"
     )
     """
     The links of a session's plans and pull requests, shown as each of its turns ends.

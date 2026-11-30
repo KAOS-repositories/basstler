@@ -160,8 +160,11 @@ items:
   title: Every turn's end shows the links of the session's work - its plans' site pages and
     tracking issues, and each pull request it worked on
   track: display
+  branch: claude/session-links
+  pull_request_number: 350
+  session: https://claude.ai/code/session_01JxHGiMYgAxLft8hCKmoxop
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: sonnet
   notes: >
     Owner, 2026-11-30: at every Stop (SessionEnd output is never shown), the session writes,

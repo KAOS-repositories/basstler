@@ -13,6 +13,7 @@ experiment/goal-paths	goal-paths
 claude/proposal-template	plan-feedback
 claude/loving-johnson-gb3ura	plan-site-publication-fixes
 claude/plan-site-ui-themes-8hqtdk	plan-site-ui
+claude/private-plans-issue	plan-site-ui
 ccr-37402cb7-cls5ht-keyword-arguments	review-triage
 claude/youthful-babbage-btoebw	review-triage
 review-triage-split-moves	review-triage

@@ -113,10 +113,12 @@ items:
   title: A private repository's plans are kept in a GitHub issue per plan, readable from any
     device
   track: lifecycle
+  branch: claude/private-plans-issue
+  pull_request_number: 349
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: sonnet
-  session: https://claude.ai/code/session_018wfiv8Q3LnSawpSqXsYsWJ
+  session: https://claude.ai/code/session_01JxHGiMYgAxLft8hCKmoxop
   notes: >
     For private repositories, where the local site cannot run, e.g. on a phone. A workflow on the
     Pages build's triggers renders each plan into one comment on its tracking issue, edited in

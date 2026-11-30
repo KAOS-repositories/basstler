@@ -331,6 +331,11 @@ class DatasetLocation(PathEnumeration):
     A repository's REST response for one whose default branch is not ``main``.
     """
 
+    SESSION_LINKS_PLAN = DIRECTORY / "session-links" / "plan.yaml"
+    """
+    The plan tracking :attr:`SESSION_PULL_REQUEST`'s branch, on a notes branch.
+    """
+
     SESSION_LINKS_SHOWN = DIRECTORY / "session-links" / "shown.md"
     """
     The links a session shows after working on two pull requests of one plan and one

@@ -5,17 +5,26 @@ pull requests, shown as each of its turns ends.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
+import yaml
 
 from basstler.git.commands import GitCommandRunner
+from basstler.github.rest_models import RestPullRequestSummary
+from basstler.locations import ProjectLocation
+from basstler.plan.model import PlanDocument
+from basstler.plan_site.locations import SiteProjectLocation
+from basstler.shell_configuration import FetchedBranchReference
 from basstler.github.repository import Repository
 from basstler.plan.structure import Plan
 from basstler.plan_site.hub import PlanHub, SiteAddress
 from basstler.plan_site.session_links import (
+    BranchWithoutPullRequest,
     BranchWork,
+    GitHubBranchWork,
     PlanLinks,
     SessionLinks,
     WorkedPullRequest,
@@ -23,6 +32,7 @@ from basstler.plan_site.session_links import (
 from basstler.text_file import TextFile
 
 from basstler_testing.constants.paths import DatasetLocation
+from basstler_testing.github.recorded_client import RecordedGitHubClient
 
 # %% a session's checkout
 
@@ -93,11 +103,17 @@ PULL_REQUESTS = (
 The pull request open from each branch with one, in the order the session works on them.
 """
 
+UNREACHABLE_BRANCH = "unreachable"
+"""
+A branch whose lookup gets no answer from GitHub.
+"""
+
 
 @dataclass
 class RecordedBranchWork(BranchWork):
     """
-    Answers each branch's pull request from :data:`PULL_REQUESTS`, noting each lookup.
+    Answers each branch's pull request from :data:`PULL_REQUESTS`, that a branch has
+    none, or no answer for :data:`UNREACHABLE_BRANCH`, noting each lookup.
     """
 
     looked_up: list[str] = field(default_factory=list)
@@ -105,15 +121,19 @@ class RecordedBranchWork(BranchWork):
     Every branch asked for, in order.
     """
 
-    def pull_request_of(self, branch: str) -> WorkedPullRequest | None:
+    def pull_request_of(
+        self, branch: str
+    ) -> WorkedPullRequest | BranchWithoutPullRequest | None:
         self.looked_up.append(branch)
+        if branch == UNREACHABLE_BRANCH:
+            return None
         return next(
             (
                 pull_request
                 for pull_request in PULL_REQUESTS
                 if pull_request.branch == branch
             ),
-            None,
+            BranchWithoutPullRequest(branch),
         )
 
 
@@ -155,6 +175,30 @@ def test_a_session_shows_its_plans_once_and_every_pull_request(
         shown = end_turn_on(checkout, pull_request.branch, branch_work)
 
     assert shown == TextFile(DatasetLocation.SESSION_LINKS_SHOWN).read().strip()
+
+
+def test_a_branch_without_a_pull_request_is_looked_up_once(
+    checkout: GitCommandRunner,
+):
+    """
+    GitHub's answer that a branch has no pull request is kept for the session.
+    """
+    branch_work = RecordedBranchWork()
+    end_turn_on(checkout, "no-pull-request", branch_work)
+    end_turn_on(checkout, "no-pull-request", branch_work)
+
+    assert branch_work.looked_up == ["no-pull-request"]
+
+
+def test_a_lookup_without_an_answer_is_asked_again(checkout: GitCommandRunner):
+    """
+    A branch GitHub did not answer for is looked up again at the next turn's end.
+    """
+    branch_work = RecordedBranchWork()
+    end_turn_on(checkout, UNREACHABLE_BRANCH, branch_work)
+    end_turn_on(checkout, UNREACHABLE_BRANCH, branch_work)
+
+    assert branch_work.looked_up == [UNREACHABLE_BRANCH, UNREACHABLE_BRANCH]
 
 
 def test_a_session_without_a_pull_request_shows_nothing(checkout: GitCommandRunner):
@@ -210,3 +254,149 @@ def test_a_plan_links_its_tracking_issue():
     The tracking issue is on the plan's default repository.
     """
     assert PLAN_LINKS.tracking_issue_url == REPOSITORY.issue_url(PLAN.tracking_issue)
+
+
+# %% reading a branch's pull request and plan
+
+SESSION_REPOSITORY = Repository("example", "project")
+"""
+The repository the recorded session pull request is opened on.
+"""
+
+SESSION_BRANCH = "claude/session-work"
+"""
+The branch the recorded session pull request is opened from.
+"""
+
+
+@pytest.fixture
+def github_checkout(checkout: GitCommandRunner) -> GitCommandRunner:
+    """
+    :return: A clone whose ``origin``, which also holds its notes, is
+        :data:`SESSION_REPOSITORY` on GitHub.
+    """
+    checkout.run("remote", "add", "origin", SESSION_REPOSITORY.clone_url_under())
+    checkout.run("config", "user.name", "t")
+    checkout.run("config", "user.email", "t@t")
+    return checkout
+
+
+def fetch_notes(git: GitCommandRunner) -> Plan:
+    """
+    Stand a fetched notes branch in for the session start's: its branch index names
+    :data:`SESSION_BRANCH` for the recorded plan, and its hub file names a site.
+
+    :return: The recorded plan.
+    """
+    manifest = TextFile(DatasetLocation.SESSION_LINKS_PLAN).read()
+    plan = Plan.from_mapping(yaml.safe_load(manifest))
+    hub = PlanHub(registry=SESSION_REPOSITORY.full_name, site_url=SITE_URL)
+    commit = git.commit_files(
+        None,
+        {
+            ProjectLocation.PLAN_BRANCH_INDEX.as_posix(): f"{SESSION_BRANCH}\t{plan.id}",
+            PlanDocument.MANIFEST.path_within_notes_branch(plan.id): manifest,
+            SiteProjectLocation.PLAN_HUB.as_posix(): hub.to_text(),
+        },
+        "notes",
+    )
+    git.run("update-ref", FetchedBranchReference.PERSONAL_NOTES, commit)
+    return plan
+
+
+def listing_the_session_pull_request() -> RecordedGitHubClient:
+    """
+    :return: A client listing the recorded pull request as open from
+        :data:`SESSION_BRANCH`.
+    """
+    return RecordedGitHubClient(
+        responses={
+            SESSION_REPOSITORY.open_pull_requests_from_branch_path(SESSION_BRANCH): [
+                json.loads(TextFile(DatasetLocation.SESSION_PULL_REQUEST).read())
+            ]
+        }
+    )
+
+
+def test_a_tracked_branch_s_pull_request_links_its_plan_and_item(
+    github_checkout: GitCommandRunner,
+):
+    """
+    The pull request carries its plan's links and its item's card, read off the notes
+    branch the session fetched.
+    """
+    plan = fetch_notes(github_checkout)
+    hub = PlanHub(registry=SESSION_REPOSITORY.full_name, site_url=SITE_URL)
+    branch_work = GitHubBranchWork(github_checkout, listing_the_session_pull_request())
+
+    found = branch_work.pull_request_of(SESSION_BRANCH)
+
+    summary = RestPullRequestSummary.from_json(
+        json.loads(TextFile(DatasetLocation.SESSION_PULL_REQUEST).read())
+    )
+    assert found == WorkedPullRequest(
+        number=summary.number,
+        page_url=summary.page_url,
+        title=summary.title,
+        branch=SESSION_BRANCH,
+        plan=PlanLinks.of_plan(plan, hub, SESSION_REPOSITORY),
+        item_page_url=SiteAddress(SITE_URL).item_url(
+            SESSION_REPOSITORY, plan.id, plan.items[0].identifier
+        ),
+    )
+
+
+def test_a_pull_request_without_fetched_notes_has_no_plan_links(
+    github_checkout: GitCommandRunner,
+):
+    """
+    Without a fetched notes branch, the pull request is shown on its own.
+    """
+    branch_work = GitHubBranchWork(github_checkout, listing_the_session_pull_request())
+
+    found = branch_work.pull_request_of(SESSION_BRANCH)
+
+    assert (found.plan, found.item_page_url) == (None, None)
+
+
+def test_a_branch_github_lists_no_pull_request_for_is_answered_so(
+    github_checkout: GitCommandRunner,
+):
+    """
+    An empty listing is GitHub's answer that the branch has no pull request.
+    """
+    github = RecordedGitHubClient(
+        responses={
+            SESSION_REPOSITORY.open_pull_requests_from_branch_path(SESSION_BRANCH): []
+        }
+    )
+
+    found = GitHubBranchWork(github_checkout, github).pull_request_of(SESSION_BRANCH)
+
+    assert found == BranchWithoutPullRequest(SESSION_BRANCH)
+
+
+def test_a_lookup_github_does_not_answer_has_no_answer(
+    github_checkout: GitCommandRunner,
+):
+    """
+    A refused or unanswered listing, as without a credential or offline, answers
+    nothing.
+    """
+    github = RecordedGitHubClient()
+
+    assert (
+        GitHubBranchWork(github_checkout, github).pull_request_of(SESSION_BRANCH)
+        is None
+    )
+
+
+def test_a_checkout_not_on_github_looks_nothing_up(checkout: GitCommandRunner):
+    """
+    Without a GitHub ``origin``, no pull request is looked up.
+    """
+    github = listing_the_session_pull_request()
+
+    found = GitHubBranchWork(checkout, github).pull_request_of(SESSION_BRANCH)
+
+    assert (found, github.reads) == (None, [])

@@ -211,8 +211,8 @@ class PlanManifest:
             against; without one, such an entry is refused.
         :param checkout_repository: The repository the ``origin`` of the checkout saving
             the manifest names, or ``None`` when no save is being checked.
-        :param saved_item_identifiers: The items the plan's saved copy holds, or ``None``
-            when no save is being checked.
+        :param saved_item_identifiers: The items the plan's saved copy holds, or
+            ``None`` when no save is being checked.
         :raises PlanValidationError: If it breaks any rule, carrying every problem
             found.
         """
@@ -302,6 +302,23 @@ class BranchIndex:
             PlanManifest(path)
             for path in sorted(plans_root.glob(f"*/{self.manifest_filename}"))
         ]
+
+    @staticmethod
+    def plan_for_branch(index_text: str, branch: str) -> str | None:
+        """
+        :param index_text: A rendered index, as :meth:`render` writes it.
+        :param branch: An item branch.
+        :return: The id of the plan the index names for it, ``None`` when it names none.
+        """
+        return next(
+            (
+                plan_id
+                for line in index_text.splitlines()
+                for indexed_branch, _, plan_id in [line.partition("\t")]
+                if indexed_branch == branch
+            ),
+            None,
+        )
 
     def render(self) -> str:
         """

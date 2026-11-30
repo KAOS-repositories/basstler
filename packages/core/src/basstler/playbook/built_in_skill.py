@@ -83,7 +83,7 @@ class CodeReviewInvocation(SkillInvocation):
     The pull request reviewed.
     """
 
-    effort: ReviewEffort = ReviewEffort.HIGH
+    effort: ReviewEffort = ReviewEffort.MEDIUM
     """
     How thoroughly it is reviewed.
     """

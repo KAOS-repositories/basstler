@@ -332,7 +332,7 @@ Opening a plan item's work records the code review its pull request is owed
 what the hook input and git show:
 
 1. At the first turn end where the branch differs from its published base with every tracked change committed and
-   pushed, the step keeps the turn going with `/code-review high --fix <number>`, once.
+   pushed, the step keeps the turn going with `/code-review medium --fix <number>`, once.
 2. While an agent runs in the background (the hook input's `background_tasks`), as the review does, the later steps
    wait. Its result starts a new turn.
 3. At a turn end with no agent running and everything pushed, the review is settled and the later steps run. If the

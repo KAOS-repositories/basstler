@@ -334,7 +334,7 @@ class DatasetLocation(PathEnumeration):
     TRANSCRIPT_REVIEW_RUN = DIRECTORY / "session-transcript" / "review-run.jsonl"
     """
     A session transcript, as Claude Code writes it, that pushed its work and ran
-    ``/code-review high --fix 143``.
+    ``/code-review medium --fix 143``.
     """
 
     TRANSCRIPT_REVIEW_NOT_RUN = (

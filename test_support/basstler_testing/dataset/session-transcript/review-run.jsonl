@@ -1,5 +1,5 @@
 {"type": "user", "message": {"role": "user", "content": "Kick off the item."}, "sessionId": "8aae2504-28bd-4b16-8d84-6c06de90c974"}
 {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "Pushing the work."}, {"type": "tool_use", "id": "toolu_1", "name": "Bash", "input": {"command": "git push"}}]}, "sessionId": "8aae2504-28bd-4b16-8d84-6c06de90c974"}
 {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_1", "content": "pushed"}]}, "sessionId": "8aae2504-28bd-4b16-8d84-6c06de90c974"}
-{"type": "assistant", "message": {"role": "assistant", "content": [{"type": "tool_use", "id": "toolu_2", "name": "Skill", "input": {"skill": "code-review", "args": "high --fix 143"}, "caller": {"type": "direct"}}]}, "sessionId": "8aae2504-28bd-4b16-8d84-6c06de90c974"}
+{"type": "assistant", "message": {"role": "assistant", "content": [{"type": "tool_use", "id": "toolu_2", "name": "Skill", "input": {"skill": "code-review", "args": "medium --fix 143"}, "caller": {"type": "direct"}}]}, "sessionId": "8aae2504-28bd-4b16-8d84-6c06de90c974"}
 {"type": "system", "subtype": "notice", "content": "Skill launched in the background."}

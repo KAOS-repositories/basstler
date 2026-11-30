@@ -5,12 +5,11 @@ skills the session ran.
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, TypeAdapter
 
 from basstler.json_model import ValidatedJSONModel
 from basstler.playbook.skill import SkillInvocation
@@ -45,21 +44,116 @@ class SkillCall(ValidatedJSONModel):
             invocation.argument_text,
         )
 
-    @classmethod
-    def every_call_in(cls, entry: dict[str, Any]) -> list[SkillCall]:
+
+# %% the blocks of an assistant message
+
+
+class ContentBlock(ValidatedJSONModel):
+    """
+    One block of an assistant message: text, thinking or a tool call.
+    """
+
+    kind: Annotated[str, Field(alias="type")]
+    """
+    The kind of block, as the transcript tags it.
+    """
+
+
+class SkillToolUse(ContentBlock):
+    """
+    A block calling :attr:`BuiltInTool.RUN_SKILL`.
+    """
+
+    kind: Annotated[Literal["tool_use"], Field(alias="type")]
+    """
+    The tag of a tool call.
+    """
+
+    tool: Annotated[Literal[BuiltInTool.RUN_SKILL], Field(alias="name")]
+    """
+    The tool called.
+    """
+
+    call: Annotated[SkillCall, Field(alias="input")]
+    """
+    The skill run, with its arguments.
+    """
+
+
+MessageBlock = Annotated[SkillToolUse | ContentBlock, Field(union_mode="left_to_right")]
+"""
+A block of an assistant message, read as a skill call when it is one.
+"""
+
+
+# %% an entry of the transcript
+
+
+class TranscriptEntry(ValidatedJSONModel):
+    """
+    One line of the transcript: a message, a summary or a system notice.
+    """
+
+    kind: Annotated[str, Field(alias="type")]
+    """
+    The kind of entry, as the transcript tags it.
+    """
+
+    @property
+    def skill_calls(self) -> list[SkillCall]:
         """
-        :param entry: One transcript entry.
-        :return: Every skill call an assistant entry makes, none for any other entry.
+        Every skill the entry calls.
         """
-        if entry.get("type") != "assistant":
-            return []
-        content = entry["message"]["content"]
+        return []
+
+    @staticmethod
+    def from_line(line: str) -> TranscriptEntry:
+        """
+        :param line: One line of the transcript.
+        :return: Its entry, as an :class:`AssistantEntry` when it is one.
+        """
+        return TypeAdapter(
+            Annotated[
+                AssistantEntry | TranscriptEntry, Field(union_mode="left_to_right")
+            ]
+        ).validate_json(line)
+
+
+class AssistantMessage(ValidatedJSONModel):
+    """
+    What the assistant said and called in one entry.
+    """
+
+    content: list[MessageBlock]
+    """
+    Its blocks, in order.
+    """
+
+
+class AssistantEntry(TranscriptEntry):
+    """
+    An entry holding one assistant message.
+    """
+
+    kind: Annotated[Literal["assistant"], Field(alias="type")]
+    """
+    The tag of an assistant entry.
+    """
+
+    message: AssistantMessage
+    """
+    The message.
+    """
+
+    @property
+    def skill_calls(self) -> list[SkillCall]:
+        """
+        :meth:`TranscriptEntry.skill_calls`, read from the message's skill blocks.
+        """
         return [
-            cls.from_json(block["input"])
-            for block in content
-            if isinstance(block, dict)
-            and block.get("type") == "tool_use"
-            and block.get("name") == BuiltInTool.RUN_SKILL
+            block.call
+            for block in self.message.content
+            if isinstance(block, SkillToolUse)
         ]
 
 
@@ -88,5 +182,5 @@ class SessionTranscript:
             call.runs(invocation)
             for line in TextFile(self.path).read().splitlines()
             if line.strip()
-            for call in SkillCall.every_call_in(json.loads(line))
+            for call in TranscriptEntry.from_line(line).skill_calls
         )

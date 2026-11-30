@@ -15,7 +15,8 @@ import pytest
 
 import basstler.plan_site.plan_board
 from basstler.git.commands import GitCommandRunner
-from basstler.plan_site.board_sync import BoardSync
+from basstler.plan_site.board_sync import BoardSync, SessionHookInput
+from basstler.playbook.plugin import HookEvent
 from basstler.plan_site.plan_board import (
     BoardCommand,
     BoardOption,
@@ -125,6 +126,39 @@ def test_a_sync_is_due_again_once_the_spacing_passed(
     sync.start(datetime.now())
 
     assert sync.is_due(datetime.now() + sync.minimum_spacing + timedelta(seconds=1))
+
+
+def test_a_session_s_end_syncs_however_recently_one_started(
+    checkout: GitCommandRunner, recorded_starts: list[list[str]]
+):
+    """
+    The session end's sync always starts, so the session's last plan state reaches the
+    boards.
+    """
+    sync = BoardSync(checkout)
+    sync.start(datetime.now())
+
+    SessionHookInput.from_json({"hook_event_name": HookEvent.SESSION_END}).start(
+        sync, datetime.now()
+    )
+
+    assert len(recorded_starts) == 2
+
+
+def test_a_session_s_start_keeps_the_spacing(
+    checkout: GitCommandRunner, recorded_starts: list[list[str]]
+):
+    """
+    A session start soon after another sync starts none.
+    """
+    sync = BoardSync(checkout)
+    sync.start(datetime.now())
+
+    started = SessionHookInput.from_json(
+        {"hook_event_name": HookEvent.SESSION_START}
+    ).start(sync, datetime.now())
+
+    assert started is None
 
 
 # %% the update a session runs

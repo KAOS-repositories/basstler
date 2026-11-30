@@ -37,7 +37,7 @@
 ```
 
 {% endif %}
-{% if item.notes or item.blockers %}
+{% if shows_notes and (item.notes or item.blockers) %}
 <details><summary>Notes</summary>
 
 {% if item.notes %}
@@ -58,4 +58,8 @@
 {% endfor %}
 
 ---
+{% if not shows_notes %}
+<sub>Notes and blockers are left out: with them, the board is longer than a comment can be.</sub>
+
+{% endif %}
 <sub>Rewritten in place each time the plan or one of its pull requests changes.</sub>

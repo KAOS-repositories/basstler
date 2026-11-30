@@ -8,18 +8,24 @@ Usage:
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Annotated
+
+from pydantic import Field
 
 import basstler.plan_site.plan_board
 from basstler.class_property import classproperty
 from basstler.git.commands import GitCommandRunner
 from basstler.github.login_lending import GitHubLoginLendingRunner
+from basstler.json_model import ValidatedJSONModel
 from basstler.locations import ClaudeCodeVariable
+from basstler.playbook.plugin import HookEvent
 from basstler.playbook.turn_end import (
     ContinuedTurn,
     EndingTurn,
@@ -77,6 +83,13 @@ class BoardSync:
         """
         if not self.is_due(now):
             return None
+        return self.start_now()
+
+    def start_now(self) -> subprocess.Popen[bytes]:
+        """
+        :return: The update, started whenever the last one started, as :meth:`start`
+            starts it.
+        """
         self.started_stamp.parent.mkdir(parents=True, exist_ok=True)
         self.started_stamp.touch()
         log = self.git.repository_state_path(BoardSyncStateLocation.LOG)
@@ -122,9 +135,34 @@ class BoardSyncStep(TurnEndStep):
         return None
 
 
+class SessionHookInput(ValidatedJSONModel):
+    """
+    The input Claude Code gives a session start or end hook.
+    """
+
+    event: Annotated[HookEvent, Field(alias="hook_event_name")]
+    """
+    The event the hook runs on.
+    """
+
+    def start(self, sync: BoardSync, now: datetime) -> subprocess.Popen[bytes] | None:
+        """
+        :param sync: The checkout's sync.
+        :param now: The current time.
+        :return: The update: always at a session's end, so its last plan state reaches
+            the boards, else only when due.
+        """
+        if self.event is HookEvent.SESSION_END:
+            return sync.start_now()
+        return sync.start(now)
+
+
 if __name__ == "__main__":
-    BoardSync(
-        GitCommandRunner(
-            Path(os.environ.get(ClaudeCodeVariable.PROJECT_DIRECTORY, Path.cwd()))
-        )
-    ).start(datetime.now())
+    SessionHookInput.from_json(json.loads(sys.stdin.read())).start(
+        BoardSync(
+            GitCommandRunner(
+                Path(os.environ.get(ClaudeCodeVariable.PROJECT_DIRECTORY, Path.cwd()))
+            )
+        ),
+        datetime.now(),
+    )

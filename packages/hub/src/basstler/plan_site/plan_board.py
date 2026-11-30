@@ -42,7 +42,7 @@ from basstler.plan_site.__main__ import PlanSource
 from basstler.plan_site.hub import NotesBranch
 from basstler.shell_configuration import PersonalNotesSetting
 from basstler.standard_streams import StandardStreamHandler
-from basstler.plan_site.cards import ItemAction, ItemCard, StartNowAction
+from basstler.plan_site.cards import ItemAction, ItemCard, StartNowAction, WaveSection
 from basstler.plan_site.locations import SiteTemplate
 from basstler.plan_site.plan_rendering import PlanRendering
 from basstler.render_common import TemplatePage
@@ -53,6 +53,11 @@ This module's logger, which is also what its command prints through.
 """
 
 # %% the post
+
+MAXIMUM_COMMENT_LENGTH = 65536
+"""
+The most characters GitHub takes in an issue comment's body.
+"""
 
 
 class PlanBoardPost(GitHubPost):
@@ -70,6 +75,22 @@ class PlanBoardPost(GitHubPost):
     """
     The board's tables, in Markdown and HTML.
     """
+
+    @classmethod
+    def names_plan(cls, markdown: str, plan_identifier: str) -> bool:
+        """
+        :param markdown: A comment's body, which may be edited by hand.
+        :param plan_identifier: A plan's id.
+        :return: Whether the body is a board of that plan, read off its marker and the
+            first line of its plan section alone, whatever the rest holds.
+        """
+        lines = markdown.splitlines()
+        heading = cls.sections["plan_identifier"].heading
+        if not cls.is_marked_in(markdown) or heading not in lines:
+            return False
+        after_heading = lines[lines.index(heading) + 1 :]
+        named = next((line.strip() for line in after_heading if line.strip()), None)
+        return named == plan_identifier
 
 
 # %% what a card shows
@@ -152,8 +173,16 @@ class BoardCard:
             ModelSymbol.label_of(item.recommended_model),
         ]
         if item.pull_request_number is not None:
-            labels.append(f"🔗 #{item.pull_request_number}")
+            labels.append(self.pull_request_label_of(item.pull_request_number))
         return labels
+
+    @staticmethod
+    def pull_request_label_of(number: int) -> str:
+        """
+        :param number: An item's pull request number.
+        :return: Its label on a card.
+        """
+        return f"🔗 #{number}"
 
     @property
     def waiting_dependencies(self) -> list[str]:
@@ -209,10 +238,27 @@ class PlanBoard(PlanRendering, TemplatePage):
             identifier: BoardCard(card, self.plan.id)
             for identifier, card in self.classify_items().items()
         }
+        waves = self.wave_sections()
+        post = self.post_of(cards, waves, shows_notes=True)
+        if len(post.markdown) <= MAXIMUM_COMMENT_LENGTH:
+            return post
+        return self.post_of(cards, waves, shows_notes=False)
+
+    def post_of(
+        self,
+        cards: dict[str, BoardCard],
+        waves: list[WaveSection],
+        shows_notes: bool,
+    ) -> PlanBoardPost:
+        """
+        :param cards: Each item's card, by item id.
+        :param waves: The plan's waves, holding its tracks and their items.
+        :param shows_notes: Whether each card folds its item's notes and blockers in;
+            ``False`` says on the board that they are left out.
+        :return: The board, as the post its tracking issue holds.
+        """
         board = self.render_template(
-            plan=self.plan,
-            waves=self.wave_sections(),
-            cards=cards,
+            plan=self.plan, waves=waves, cards=cards, shows_notes=shows_notes
         )
         return PlanBoardPost(plan_identifier=self.plan.id, board=board.strip())
 
@@ -284,7 +330,7 @@ class TrackingIssueBoard(HasRepository):
         if posted is None:
             comment = IssueComment(self.repository, self.issue_number, post)
             return BoardWrite(BoardUpdate.POSTED, self.github.attempt_send(comment))
-        if PlanBoardPost.from_markdown(posted.body) == post:
+        if posted.body.strip() == post.markdown.strip():
             return BoardWrite(BoardUpdate.UNCHANGED, None)
         edit = IssueCommentEdit(self.repository, posted.identifier, post)
         return BoardWrite(BoardUpdate.EDITED, self.github.attempt_send(edit))
@@ -302,9 +348,7 @@ class TrackingIssueBoard(HasRepository):
             (
                 comment
                 for comment in map(PostedIssueComment.from_json, comments)
-                if PlanBoardPost.is_marked_in(comment.body)
-                and PlanBoardPost.from_markdown(comment.body).plan_identifier
-                == plan_identifier
+                if PlanBoardPost.names_plan(comment.body, plan_identifier)
             ),
             None,
         )
@@ -390,8 +434,23 @@ class RepositoryBoards:
         """
         :param plan: A valid plan naming its tracking issue.
         :param plan_directory: The plans its ``depends_on`` entries resolve against.
-        :return: Whether GitHub took the write, or none was needed.
+        :return: Whether GitHub took the write, or none was needed; no board is written
+            on an issue of a repository that is not private.
         """
+        tracking_repository = Repository.parse(plan.default_repository)
+        visibility = RepositoryVisibility.read_from(self.github, tracking_repository)
+        if visibility is RepositoryVisibility.UNREADABLE:
+            logger.error(
+                f"{plan.id} has no board: GitHub does not tell whether "
+                f"{tracking_repository} is private"
+            )
+            return False
+        if visibility is not RepositoryVisibility.PRIVATE:
+            logger.info(
+                f"{plan.id} has no board: its tracking issue is on {visibility} "
+                f"{tracking_repository}, where a private plan is never posted"
+            )
+            return True
         references = DependencyResolver(plan, plan_directory).pull_request_references
         board = PlanBoard(
             plan=plan,
@@ -401,7 +460,7 @@ class RepositoryBoards:
             plan_directory=plan_directory,
         ).render()
         issue = TrackingIssueBoard(
-            Repository.parse(plan.default_repository), plan.tracking_issue, self.github
+            tracking_repository, plan.tracking_issue, self.github
         )
         write = issue.update(board)
         if write.response is not None and write.response.failure is not None:

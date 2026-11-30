@@ -26,6 +26,7 @@ from basstler.plan_site.cards import StartNowAction
 from basstler.plan_site.plan_board import (
     BoardCard,
     BoardUpdate,
+    MAXIMUM_COMMENT_LENGTH,
     ModelSymbol,
     PlanBoard,
     PlanBoardPost,
@@ -124,7 +125,7 @@ def test_a_card_labels_its_status_model_and_pull_request():
     assert card.labels == [
         StatusSymbol.label_of(ItemStatus.IN_PROGRESS),
         ModelSymbol.label_of(ModelAlias.SONNET),
-        "🔗 #2",
+        BoardCard.pull_request_label_of(card.card.item.pull_request_number),
     ]
 
 
@@ -233,13 +234,21 @@ def recorded_comments() -> list[dict]:
     return json.loads(TextFile(DatasetLocation.PLAN_BOARD_ISSUE_COMMENTS).read())
 
 
-def issue_answering(comments: list[dict]) -> RecordedGitHubClient:
+def issue_answering(
+    comments: list[dict],
+    repository_details: DatasetLocation = DatasetLocation.REPOSITORY_PRIVATE,
+) -> RecordedGitHubClient:
     """
     :param comments: The comments the tracking issue holds.
+    :param repository_details: The resource of the tracking issue's repository, private
+        unless another is given.
     :return: A client listing them as one page.
     """
     return RecordedGitHubClient(
-        pages={REPOSITORY.issue_comments_path(ISSUE_NUMBER): [comments]}
+        responses={
+            REPOSITORY.api_path: json.loads(TextFile(repository_details).read())
+        },
+        pages={REPOSITORY.issue_comments_path(ISSUE_NUMBER): [comments]},
     )
 
 
@@ -273,6 +282,30 @@ def test_a_board_is_posted_when_the_issue_holds_none_of_its_plan():
     assert (update.update, github.writes) == (
         BoardUpdate.POSTED,
         [IssueComment(REPOSITORY, ISSUE_NUMBER, post)],
+    )
+
+
+def test_a_hand_edited_board_is_replaced():
+    """
+    A board comment whose sections were edited away is still found by its marker and
+    plan id, and edited back into a board.
+    """
+    post = rendered_board()
+    broken = PostedIssueComment(
+        body=f"{PlanBoardPost.marker}\n\n"
+        f"{PlanBoardPost.sections['plan_identifier'].heading}\n\n"
+        f"{post.plan_identifier}\n\nEdited by hand.",
+        author_login="octocat",
+        created_at="2026-11-04T00:00:00Z",
+        identifier=105,
+    )
+    github = issue_answering([broken.to_json()])
+
+    update = TrackingIssueBoard(REPOSITORY, ISSUE_NUMBER, github).update(post)
+
+    assert (update.update, github.writes) == (
+        BoardUpdate.EDITED,
+        [IssueCommentEdit(REPOSITORY, broken.identifier, post)],
     )
 
 
@@ -385,4 +418,43 @@ def test_notes_that_cannot_be_fetched_update_no_board(tmp_path: Path):
     assert (update_fetched(str(tmp_path / "missing.git"), github), github.writes) == (
         False,
         [],
+    )
+
+
+def test_a_plan_tracked_on_a_public_repository_gets_no_board(tmp_path: Path):
+    """
+    A private plan is never posted on an issue of a public repository.
+    """
+    clone_url = notes_remote_holding(
+        tmp_path,
+        {
+            Path(board_plan().id) / DatasetLocation.PLAN_BOARD_PLAN.name: TextFile(
+                DatasetLocation.PLAN_BOARD_PLAN
+            ).read()
+        },
+    )
+    github = issue_answering([], DatasetLocation.REPOSITORY_NOT_FORK)
+
+    assert (update_fetched(clone_url, github), github.writes) == (True, [])
+
+
+# %% a board too long for a comment
+
+
+def test_a_board_too_long_for_a_comment_leaves_the_notes_out():
+    """
+    When the notes would push the board past GitHub's limit, it is rendered without
+    them, and says so.
+    """
+    plan = board_plan()
+    plan.items[1].notes = "a long note " * (MAXIMUM_COMMENT_LENGTH // 10)
+
+    post = PlanBoard(plan=plan, live_pull_requests=LIVE_PULL_REQUESTS).render()
+
+    assert (
+        len(post.markdown) <= MAXIMUM_COMMENT_LENGTH,
+        "<details>" in post.board,
+    ) == (
+        True,
+        False,
     )

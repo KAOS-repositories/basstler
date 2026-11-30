@@ -8,7 +8,7 @@ on:
   workflow_call:
     inputs:
       basstler_branch_or_tag:
-        description: "The basstler branch, tag or commit whose renderer writes the boards"
+        description: "The basstler branch or tag whose renderer writes the boards"
         required: true
         type: string
       notes_branch:

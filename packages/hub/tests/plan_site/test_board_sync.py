@@ -18,6 +18,7 @@ from basstler.git.commands import GitCommandRunner
 from basstler.plan_site.board_sync import BoardSync
 from basstler.plan_site.plan_board import (
     BoardCommand,
+    BoardOption,
     CheckoutBoards,
     RepositoryBoards,
 )
@@ -96,7 +97,7 @@ def test_the_hook_starts_the_sync_of_its_checkout(
             "-m",
             basstler.plan_site.plan_board.__spec__.name,
             BoardCommand.SYNC,
-            "--project-root",
+            BoardOption.PROJECT_ROOT,
             str(checkout.working_directory),
         ]
     ]
@@ -150,6 +151,20 @@ def test_a_public_repository_keeps_no_boards(checkout: GitCommandRunner):
     updated = CheckoutBoards(checkout, github).update(recorded_pull_requests())
 
     assert (updated, github.writes) == (True, [])
+
+
+def test_a_repository_of_unknown_visibility_fails_the_update(
+    checkout: GitCommandRunner,
+):
+    """
+    The plan site leaves out a repository whose visibility GitHub would not say, so
+    the update fails rather than reading it as shown there.
+    """
+    github = RecordedGitHubClient()
+
+    updated = CheckoutBoards(checkout, github).update(recorded_pull_requests())
+
+    assert (updated, github.writes) == (False, [])
 
 
 def test_a_private_repository_s_boards_are_updated_from_its_notes_remote(

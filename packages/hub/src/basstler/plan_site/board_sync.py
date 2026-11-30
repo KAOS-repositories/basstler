@@ -28,7 +28,7 @@ from basstler.playbook.turn_end import (
     TurnEndStep,
 )
 from basstler.plan_site.locations import BoardSyncStateLocation
-from basstler.plan_site.plan_board import BoardCommand
+from basstler.plan_site.plan_board import BoardCommand, BoardOption
 
 # %% starting an update
 
@@ -87,7 +87,7 @@ class BoardSync:
                     "-m",
                     basstler.plan_site.plan_board.__spec__.name,
                     BoardCommand.SYNC,
-                    "--project-root",
+                    BoardOption.PROJECT_ROOT,
                     str(self.git.working_directory),
                 ],
                 stdin=subprocess.DEVNULL,

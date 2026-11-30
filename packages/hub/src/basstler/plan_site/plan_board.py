@@ -441,7 +441,8 @@ class CheckoutBoards:
         """
         :param pull_request_source: Where the live pull request state comes from.
         :return: Whether every board is current or none is kept, ``False`` when the
-            notes cannot be fetched or GitHub refused a write.
+            notes' visibility is unknown, they cannot be fetched or GitHub refused a
+            write.
         """
         location = PersonalNotesLocation.resolve(self.git.working_directory, os.environ)
         remote = GitHubRemote(self.git, location.remote)
@@ -450,7 +451,10 @@ class CheckoutBoards:
             logger.info(f"{location.remote} is not on GitHub, so it keeps no boards")
             return True
         visibility = RepositoryVisibility.read_from(self.github, repository)
-        if visibility is not RepositoryVisibility.PRIVATE:
+        if visibility is RepositoryVisibility.UNREADABLE:
+            logger.error(f"GitHub would not say whether {repository} is private")
+            return False
+        if visibility is RepositoryVisibility.PUBLIC:
             logger.info(
                 f"{repository} is {visibility}, so the plan site shows its plans"
             )
@@ -477,6 +481,17 @@ class BoardCommand(StrEnum):
     """
     Update the boards of the checkout's notes repository when it is private, as a
     session's hooks do.
+    """
+
+
+class BoardOption(StrEnum):
+    """
+    The options of the module's commands, as the command line spells them.
+    """
+
+    PROJECT_ROOT = "--project-root"
+    """
+    The checkout :attr:`BoardCommand.SYNC` reads the personal-notes settings of.
     """
 
 
@@ -521,8 +536,8 @@ def sync(*, project_root: Path = Path()) -> int:
     repository holding them is private; the plan site shows any other's plans.
 
     :param project_root: The checkout whose personal-notes settings name the notes.
-    :return: 0 when every board is current or the notes are not private, 1 when the
-        notes cannot be fetched or GitHub refused a write.
+    :return: 0 when every board is current or the notes are public, 1 when the notes'
+        visibility is unknown, they cannot be fetched or GitHub refused a write.
     """
     boards = CheckoutBoards(GitCommandRunner(project_root), GitHubRestClient())
     return 0 if boards.update(GitHubPullRequestSource.from_environment()) else 1

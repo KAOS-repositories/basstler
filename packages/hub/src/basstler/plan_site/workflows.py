@@ -166,7 +166,7 @@ class PlanSiteTemplate(StrEnum):
 
     BOARD_WORKFLOW = "plan_board_workflow.yml"
     """
-    The workflow on a private repository's notes and default branches.
+    The workflow on a private repository's default branch.
     """
 
     STORE_TOKEN_COMMAND = "plan_site_store_token_command.sh"

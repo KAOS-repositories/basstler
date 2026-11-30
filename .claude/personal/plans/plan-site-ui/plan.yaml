@@ -117,13 +117,13 @@ items:
   status: not started
   recommended_model: sonnet
   session: https://claude.ai/code/session_018wfiv8Q3LnSawpSqXsYsWJ
-  notes: For private repositories set up from a cloud session, where the local site cannot
-    run. A workflow on the private repository, started by the same triggers as the Pages build
-    (a notes push and pull request changes), renders each plan into one labelled issue (created
-    once, then its body edited) with the repository's own GITHUB_TOKEN, so no token is stored.
-    Only people who can read the repository see it, and the GitHub mobile app opens it. It
-    reuses the site's plan reading; a body past GitHub's size limit links the rest. Setup
-    offers it for a private repository, in any session.
+  notes: >
+    For private repositories, where the local site cannot run, e.g. on a phone. A workflow on the
+    Pages build's triggers renders each plan into one comment on its tracking issue, edited in
+    place, with the repository's own GITHUB_TOKEN. Layout as business_consulting#162: a table per
+    wave, a column per track, a card per item (id, title, status, model and PR chips), the site
+    button's command in a fenced code frame, notes and blockers in <details>. Reuses ItemClassifier
+    and ItemAction.command. Setup offers it.
 - id: live-card-checks
   title: Item cards show their pull request's CI, merge status and open review threads as
     they are now

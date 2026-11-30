@@ -83,5 +83,8 @@ request a draft and its description and progress note true to the work; record
 decisions as they are made, and stop to ask only past the bar in
 [`execution-modes.md`](../plan-item-mode/execution-modes.md). Work that needs more than
 this pull request goes to the plan's tracking issue and the user. Finish by pushing the
-work; the Stop hook then asks once for `/code-review high --fix <number>`: run it, push
-its fixes, then report what was built and decided.
+work, then, in the same turn, run
+`"${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh" plan.kickoff_review` and do what it prints:
+the code review the kickoff owes. Never wait for the Stop hook to ask; it asks only for a
+review this command has not handed out. Push the review's fixes, then report what was
+built and decided.

@@ -10,6 +10,7 @@ import json
 import os
 import subprocess
 import sys
+from dataclasses import replace
 
 import pytest
 
@@ -239,36 +240,72 @@ def test_the_stop_hook_run_as_its_module_asks_for_the_review(
     assert json.loads(completed.stdout) == ContinuedTurn(owed.review_request).to_json()
 
 
-def test_the_session_asks_for_its_own_review_once_the_work_is_pushed(
+def turn_with_transcript(transcript: DatasetLocation) -> EndingTurn:
+    """
+    :param transcript: The session's recorded transcript.
+    :return: A turn ending with nothing running in the background, in that session.
+    """
+    return replace(
+        ending_turn(DatasetLocation.TURN_AWAITING_NO_SUBAGENT),
+        transcript_path=transcript.value,
+    )
+
+
+def test_the_session_is_handed_its_review_once_the_work_is_pushed(
     opened_repository: ScratchRepository,
     kickoff_end: KickoffEnd,
     ledger: OwedReviewLedger,
 ):
     """
-    Right after pushing, the session reads the review it owes and records it requested.
+    Right after pushing, the session reads the review it owes, recorded handed out.
     """
     owed = ledger.owed_by(NEW_BRANCH)
     finish_work(opened_repository)
 
-    assert (kickoff_end.request(), stage_of(ledger)) == (
+    assert (kickoff_end.hand_out(), stage_of(ledger)) == (
         owed.review_request,
-        ReviewStage.REQUESTED,
+        ReviewStage.HANDED_OUT,
     )
 
 
-def test_a_review_the_session_ran_itself_is_not_asked_again(
+def test_a_handed_out_review_the_session_ran_is_not_asked_again(
     opened_repository: ScratchRepository,
     kickoff_end: KickoffEnd,
     ledger: OwedReviewLedger,
-    quiet_turn: EndingTurn,
 ):
     """
-    Once the session requested and ran its review and pushed, the turn's end settles it.
+    A transcript showing the review's run settles it once its fixes are pushed.
     """
     finish_work(opened_repository)
-    kickoff_end.request()
+    kickoff_end.hand_out()
 
-    assert (kickoff_end.answer(quiet_turn), stage_of(ledger)) == (None, None)
+    answer = kickoff_end.answer(
+        turn_with_transcript(DatasetLocation.TRANSCRIPT_REVIEW_RUN)
+    )
+
+    assert (answer, stage_of(ledger)) == (None, None)
+
+
+def test_a_handed_out_review_the_session_did_not_run_is_asked_for(
+    opened_repository: ScratchRepository,
+    kickoff_end: KickoffEnd,
+    ledger: OwedReviewLedger,
+):
+    """
+    A transcript without the review's run keeps the turn going with the review.
+    """
+    owed = ledger.owed_by(NEW_BRANCH)
+    finish_work(opened_repository)
+    kickoff_end.hand_out()
+
+    answer = kickoff_end.answer(
+        turn_with_transcript(DatasetLocation.TRANSCRIPT_REVIEW_NOT_RUN)
+    )
+
+    assert (answer, stage_of(ledger)) == (
+        ContinuedTurn(owed.review_request),
+        ReviewStage.REQUESTED,
+    )
 
 
 def test_unpushed_work_owes_no_request_yet(
@@ -279,7 +316,7 @@ def test_unpushed_work_owes_no_request_yet(
     """
     commit_work(opened_repository)
 
-    assert kickoff_end.request() is None
+    assert kickoff_end.hand_out() is None
 
 
 def test_unpushed_work_is_not_yet_reviewed(

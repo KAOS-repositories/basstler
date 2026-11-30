@@ -28,6 +28,7 @@ from basstler.playbook.turn_end import (
     TurnEndStep,
 )
 from basstler.plan.locations import PlanStateLocation
+from basstler.playbook.transcript import SessionTranscript
 from basstler.standard_streams import StandardStreamHandler
 from basstler.text_file import TextFile
 
@@ -47,6 +48,12 @@ class ReviewStage(StrEnum):
     OWED = "owed"
     """
     The work is still being done; the review is asked for once it is pushed.
+    """
+
+    HANDED_OUT = "handed-out"
+    """
+    The session read the review from :meth:`KickoffEnd.hand_out`; the turn's end checks
+    its transcript for the review's run.
     """
 
     REQUESTED = "requested"
@@ -98,11 +105,18 @@ class OwedReview(ValidatedJSONModel):
         return f"{self.remote}/{self.base_branch}"
 
     @property
+    def review_invocation(self) -> CodeReviewInvocation:
+        """
+        The code review the branch owes, on its pull request.
+        """
+        return CodeReviewInvocation(self.pull_request_number)
+
+    @property
     def review_request(self) -> str:
         """
         What Claude is told to do when the turn that finished the work ends.
         """
-        review = CodeReviewInvocation(self.pull_request_number)
+        review = self.review_invocation
         return (
             f"The kickoff of {self.branch} is pushed and ends with its code review: run "
             f"the {review.skill.skill_name} skill with the arguments "
@@ -192,12 +206,17 @@ class KickoffEnd:
         owed = self.owed_review()
         if owed is None:
             return None
-        if owed.stage is ReviewStage.OWED:
-            request = self.request()
-            return ContinuedTurn(request) if request is not None else None
+        ledger = OwedReviewLedger(self.git)
+        if owed.stage is ReviewStage.OWED and not self.is_ready_for_review(owed):
+            return None
+        if owed.stage is ReviewStage.OWED or (
+            owed.stage is ReviewStage.HANDED_OUT
+            and not SessionTranscript(turn.transcript_path).ran(owed.review_invocation)
+        ):
+            ledger.owe(replace(owed, stage=ReviewStage.REQUESTED))
+            return ContinuedTurn(owed.review_request)
         if turn.awaits_subagent:
             return LaterStepsHeld()
-        ledger = OwedReviewLedger(self.git)
         if self.is_published():
             ledger.settle(owed.branch)
             return None
@@ -206,10 +225,10 @@ class KickoffEnd:
         ledger.owe(replace(owed, stage=ReviewStage.FIXES_PUSH_REQUESTED))
         return ContinuedTurn(owed.fixes_push_request)
 
-    def request(self) -> str | None:
+    def hand_out(self) -> str | None:
         """
-        Record the checked-out branch's owed review as requested once its work is pushed
-        beyond its base, so the turn's end does not ask for it again.
+        Hand the checked-out branch's owed review to the session once its work is pushed
+        beyond its base; the turn's end asks for it only if the transcript shows no run.
 
         :return: What the session is told to do, ``None`` when no review is to be handed
             out now.
@@ -217,10 +236,17 @@ class KickoffEnd:
         owed = self.owed_review()
         if owed is None or owed.stage is not ReviewStage.OWED:
             return None
-        if not (self.is_published() and self.differs_from_base(owed)):
+        if not self.is_ready_for_review(owed):
             return None
-        OwedReviewLedger(self.git).owe(replace(owed, stage=ReviewStage.REQUESTED))
+        OwedReviewLedger(self.git).owe(replace(owed, stage=ReviewStage.HANDED_OUT))
         return owed.review_request
+
+    def is_ready_for_review(self, owed: OwedReview) -> bool:
+        """
+        :param owed: The checked-out branch's owed review.
+        :return: Whether its work is pushed and changes something beyond its base.
+        """
+        return self.is_published() and self.differs_from_base(owed)
 
     def owed_review(self) -> OwedReview | None:
         """
@@ -283,7 +309,7 @@ def request_review() -> StackExitCode:
 
     :return: :attr:`StackExitCode.SUCCESS`.
     """
-    request = KickoffEnd(GitCommandRunner(Path.cwd())).request()
+    request = KickoffEnd(GitCommandRunner(Path.cwd())).hand_out()
     logger.info(
         request
         or "No code review to hand out: the branch owes none, its work is not yet "

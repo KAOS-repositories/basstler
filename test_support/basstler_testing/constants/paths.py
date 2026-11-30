@@ -331,6 +331,20 @@ class DatasetLocation(PathEnumeration):
     A repository's REST response for one whose default branch is not ``main``.
     """
 
+    TRANSCRIPT_REVIEW_RUN = DIRECTORY / "session-transcript" / "review-run.jsonl"
+    """
+    A session transcript, as Claude Code writes it, that pushed its work and ran
+    ``/code-review high --fix 143``.
+    """
+
+    TRANSCRIPT_REVIEW_NOT_RUN = (
+        DIRECTORY / "session-transcript" / "review-not-run.jsonl"
+    )
+    """
+    A session transcript that pushed its work and ran other skills, a review of another
+    pull request among them, but not the review of pull request 143.
+    """
+
     MAIN_FAILURE_OPEN_ISSUE = DIRECTORY / "main-failure" / "open-issue.json"
     """
     The open issue reporting main's failing tests, as the issues API lists it.

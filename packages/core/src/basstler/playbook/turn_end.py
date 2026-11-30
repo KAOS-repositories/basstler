@@ -58,6 +58,11 @@ class EndingTurn(ValidatedJSONModel):
     The input Claude Code gives a ``Stop`` hook.
     """
 
+    transcript_path: Path
+    """
+    Where Claude Code writes the session's transcript.
+    """
+
     background_tasks: tuple[BackgroundTask, ...] = ()
     """
     The work still running, which the session is paused waiting for.

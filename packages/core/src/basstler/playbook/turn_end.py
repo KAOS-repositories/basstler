@@ -57,6 +57,11 @@ class EndingTurn(ValidatedJSONModel):
     The input Claude Code gives a ``Stop`` hook.
     """
 
+    session_id: str
+    """
+    The session the turn belongs to.
+    """
+
     background_tasks: tuple[BackgroundTask, ...] = ()
     """
     The work still running, which the session is paused waiting for.
@@ -99,6 +104,17 @@ class ContinuedTurn(ValidatedJSONModel):
     decision: Literal[TurnEndDecision.BLOCK] = TurnEndDecision.BLOCK
     """
     That the turn does not end.
+    """
+
+
+class EndedTurn(ValidatedJSONModel):
+    """
+    What the turn's end prints to show the user something as the turn ends.
+    """
+
+    system_message: Annotated[str, Field(alias="systemMessage")]
+    """
+    The text Claude Code shows the user.
     """
 
 
@@ -155,6 +171,21 @@ class TurnEndStep(PlaybookComponent, ABC):
 
 
 @dataclass(frozen=True)
+class TurnEndNotice(PlaybookComponent, ABC):
+    """
+    Something a playbook shows the user when a turn ends.
+    """
+
+    @abstractmethod
+    def describe(self, project_root: Path, turn: EndingTurn) -> str | None:
+        """
+        :param project_root: The checkout the session works in.
+        :param turn: The turn that is ending.
+        :return: The text to show, ``None`` when there is nothing to show.
+        """
+
+
+@dataclass(frozen=True)
 class TurnEnd:
     """
     The turn-end steps of a playbook.
@@ -191,6 +222,20 @@ class TurnEnd:
                 return answer
         return None
 
+    def notice(self, project_root: Path, turn: EndingTurn) -> EndedTurn | None:
+        """
+        :param project_root: The checkout the session works in.
+        :param turn: The turn that is ending.
+        :return: What every notice of the playbook shows, in playbook order, one
+            paragraph each; ``None`` when none shows anything.
+        """
+        texts = [
+            text
+            for notice in self.playbook.components_of(TurnEndNotice)
+            if (text := notice.describe(project_root, turn)) is not None
+        ]
+        return EndedTurn("\n\n".join(texts)) if texts else None
+
 
 # %% the command line
 
@@ -203,7 +248,8 @@ The command, which reads the hook input from standard input.
 @app.default
 def end_turn() -> StackExitCode:
     """
-    Run the project's turn-end steps, and print what keeps the turn going when one does.
+    Run the project's turn-end steps, and print what keeps the turn going when one
+    does, else what the notices show as the turn ends.
 
     :return: :attr:`StackExitCode.SUCCESS`, also when nothing is printed.
     """
@@ -211,9 +257,10 @@ def end_turn() -> StackExitCode:
     project_root = Path(
         os.environ.get(ClaudeCodeVariable.PROJECT_DIRECTORY, Path.cwd())
     )
-    continued = TurnEnd(PlaybookFile(project_root).read()).run(project_root, turn)
-    if continued is not None:
-        sys.stdout.write(json.dumps(continued.to_json()))
+    turn_end = TurnEnd(PlaybookFile(project_root).read())
+    answer = turn_end.run(project_root, turn) or turn_end.notice(project_root, turn)
+    if answer is not None:
+        sys.stdout.write(json.dumps(answer.to_json()))
     return StackExitCode.SUCCESS
 
 

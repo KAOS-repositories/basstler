@@ -162,6 +162,26 @@ def test_raises_when_a_branch_is_coerced_to_a_boolean(tmp_path):
         BranchIndex(tmp_path, Path("plans"), PlanDocument.MANIFEST).render()
 
 
+# %% BranchIndex.plan_for_branch
+
+
+def test_an_indexed_branch_names_its_plan(tmp_path):
+    """
+    A rendered index is read back: each item branch names the plan holding it.
+    """
+    _write_plan(tmp_path / "plans", "plan-a", "  - branch: feature-x\n")
+    index = BranchIndex(tmp_path, Path("plans"), PlanDocument.MANIFEST).render()
+
+    assert BranchIndex.plan_for_branch(index, "feature-x") == "plan-a"
+
+
+def test_a_branch_the_index_lacks_names_no_plan():
+    """
+    A branch no item names has no plan.
+    """
+    assert BranchIndex.plan_for_branch("feature-x\tplan-a\n", "feature-y") is None
+
+
 # %% main - subcommand dispatch
 
 

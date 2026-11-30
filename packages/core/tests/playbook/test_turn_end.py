@@ -14,6 +14,7 @@ from basstler.playbook.playbook import Playbook
 from basstler.playbook.plugin import HookEvent, PackageModuleCommand
 from basstler.playbook.turn_end import (
     ContinuedTurn,
+    EndedTurn,
     EndingTurn,
     LaterStepsHeld,
     TurnEnd,
@@ -22,7 +23,11 @@ from basstler.playbook.turn_end import (
 
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.plugin_hooks import ending_turn, registered_hook_commands
-from .turn_end_steps import ChangingStep, PushedWorkStep
+import json
+
+from basstler.text_file import TextFile
+
+from .turn_end_steps import ChangingStep, FixedNotice, PushedWorkStep
 
 # %% the order the steps run in
 
@@ -92,7 +97,49 @@ def test_a_turn_every_step_lets_end_ends(tmp_path: Path, turn: EndingTurn):
     assert TurnEnd(playbook).run(tmp_path, turn) is None
 
 
+# %% what the turn's end shows the user
+
+
+def test_every_notice_of_a_turn_is_shown_in_playbook_order(
+    tmp_path: Path, turn: EndingTurn
+):
+    """
+    The notices' texts are shown together, one paragraph each, leaving out a notice
+    with nothing to show.
+    """
+    notices = (FixedNotice("first"), FixedNotice(None), FixedNotice("second"))
+
+    ended = TurnEnd(Playbook(notices)).notice(tmp_path, turn)
+
+    assert ended == EndedTurn("first\n\nsecond")
+
+
+def test_a_turn_without_a_notice_to_show_shows_nothing(
+    tmp_path: Path, turn: EndingTurn
+):
+    """
+    With nothing any notice shows, the turn's end prints nothing.
+    """
+    assert TurnEnd(Playbook((FixedNotice(None),))).notice(tmp_path, turn) is None
+
+
+def test_a_notice_is_shown_as_the_hook_s_system_message():
+    """
+    Claude Code shows the user a Stop hook's ``systemMessage``.
+    """
+    assert EndedTurn("links").to_json() == {"systemMessage": "links"}
+
+
 # %% what Claude Code sends and is told
+
+
+def test_a_turn_names_its_session(turn: EndingTurn):
+    """
+    The turn's end reads which session the turn belongs to.
+    """
+    recorded = json.loads(TextFile(DatasetLocation.TURN_AWAITING_NO_SUBAGENT).read())
+
+    assert turn.session_id == recorded["session_id"]
 
 
 @pytest.mark.parametrize(

@@ -1,0 +1,21 @@
+schema_version: 1
+id: session-plan
+title: The plan a session's branch is tracked by
+description: One item, on the branch the session works on.
+default_repository: example/project
+tracking_issue: 9
+waves:
+  - id: only
+    name: The only wave
+tracks:
+  - id: work
+    name: Work
+    wave: only
+items:
+  - id: session-work
+    title: The session's work
+    branch: claude/session-work
+    track: work
+    status: in progress
+    pull_request_number: 7
+    recommended_model: sonnet

@@ -125,7 +125,7 @@ items:
     place, with the repository's own GITHUB_TOKEN. Layout as business_consulting#162: a table per
     wave, a column per track, a card per item (id, title, status, model and PR chips), the site
     button's command in a fenced code frame, notes and blockers in <details>. Reuses ItemClassifier
-    and ItemAction.command. Setup offers it.
+    and ItemAction.command. The setup offer is private-plans-board-setup's.
 - id: live-card-checks
   title: Item cards show their pull request's CI, merge status and open review threads as
     they are now
@@ -140,4 +140,19 @@ items:
     and finished check suites; pages re-read the head's checks and the mergeable state when
     shown, within GitHub's unauthenticated rate limit; the build counts open threads, since
     a page cannot call GraphQL. The local server allows these reads too. The base stays base-chip's.
+
+- id: private-plans-board-setup
+  title: Setup offers a private repository the workflow that keeps each plan's board on its
+    tracking issue
+  track: lifecycle
+  depends_on: [private-plans-issue]
+  status: not started
+  recommended_model: sonnet
+  notes: >
+    Split from private-plans-issue (#349) on 2026-11-30. /setup-personal-notes, for a private
+    repository, offers BoardWorkflow: it writes it onto the notes branch and opens a pull
+    request adding it to the default branch, as publication does for the merge workflow.
+    Generalise publication.py's default-branch proposal (write_merge_workflow,
+    MergeWorkflowProposal) so both workflows share it, and keep the board workflow current
+    as merge_workflow_refresh keeps the merge workflow.
 landed_item_count: 3

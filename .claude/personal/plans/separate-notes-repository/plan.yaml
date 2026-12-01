@@ -93,3 +93,6 @@ items:
     read both repositories'' visibility, warn with the fix (make the notes private, or move
     them to a private notes repository), and setup refuses such a pair unless confirmed.'
 landed_item_count: 2
+
+focus:
+- tooling

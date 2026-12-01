@@ -27,5 +27,3 @@ items:
   notes: 'Plans come from a configured plan store: the team repository''s default branch holds the shared
     plan.yaml files, and each member writes notes.md, git identity, settings and pr-progress to their
     own notes/<login> branch of it, so no two people ever write one branch.'
-focus:
-- tooling

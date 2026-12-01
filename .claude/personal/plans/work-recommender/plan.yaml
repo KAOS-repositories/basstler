@@ -31,11 +31,14 @@ items:
   status: in progress
   recommended_model: sonnet
   kind: feature
-  notes: 'Items gain kind (bug, cleanup, feature), defaulting from the bug label on the PR;
-    plans gain focus (phd for EQL, KRROOD and robotics work; tooling for basstler; side),
-    items may override it, and a tooling feature carries leverage (high or low: how much it
-    speeds up PhD work). Validated on save as enums in plan_model; the existing plans are
-    backfilled.'
+  notes: >
+    Items gain kind (bug, maintenance, feature), defaulting from the bug label on the PR, required
+    on new items. Plans gain focus, a list of areas; an item may override it with one area.
+    basstler-plan ships only the FocusArea base; the areas themselves (the owner's phd, tooling,
+    startup, side) are declared by a playbook. Validated on save.
+
+    Leverage moved to the recommender's ItemAttribute work; inferring focus from the repositories an
+    item changes is a later item.
 - id: priority-policy
   title: Keep the owner's priorities in one policy file on the registry's notes
   branch: null

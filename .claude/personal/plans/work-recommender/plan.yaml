@@ -215,5 +215,3 @@ items:
     and eql for the PhD area), as rules the code checks. An item''s focus is inferred from what
     it changes and a declared focus that disagrees is reported. Needs plans to record which
     repositories and paths an item targets first. From the owner''s review of #353.'
-focus:
-- tooling

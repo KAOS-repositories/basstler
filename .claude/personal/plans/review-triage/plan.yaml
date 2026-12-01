@@ -197,3 +197,6 @@ items:
   notes: 'Draft #266 at 24a109f8 on #265: one git cat-file --batch, one grep for all rename candidates;
     CRAM 1019 in 33 s instead of 345 s.'
 landed_item_count: 6
+
+focus:
+- tooling

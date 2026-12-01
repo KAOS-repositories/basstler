@@ -22,6 +22,11 @@ items:
   pull_request_number: 353
   track: recommender
   session: https://claude.ai/code/session_01JxHGiQGLEggA5FaC8mbCRv
+  blockers:
+    - >-
+      Owner review of #353 at a8c4d7f: 10 open threads. Design answers needed on where focus areas
+      live (default playbook vs owner's), leverage beyond tooling features, one focus per item,
+      inferring focus from repositories touched. CI green, merge clean.
   depends_on: []
   status: in progress
   recommended_model: sonnet

@@ -27,6 +27,7 @@ items:
   - agentic-loops/loop-end-to-end
   status: not started
   recommended_model: opus
+  kind: feature
   notes: /plan-item-review runs a Claude Code dynamic workflow - one finder per changed file, one agent
     per finding that tries to prove it wrong at the head commit, then a ranking. It returns a checked
     {blocking, findings} result. It replaces only the /code-review and AGENTS.md steps; code-rules check
@@ -39,6 +40,7 @@ items:
   - agentic-loops/loop-end-to-end
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: From round 2 on, the review reads only the diff since the commit the last round reviewed, plus
     whether each earlier finding was addressed, judged with the resolve's reply on its thread. Test that
     code accepted in round 1 gets no new finding in round 2.
@@ -49,6 +51,7 @@ items:
   - agentic-loops/loop-end-to-end
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: An optional review model in LoopSettings, passed as create_session's model in the cloud and as
     --model locally. If it is not set, nothing changes. Tests on the cloud request and the local command
     line.
@@ -60,6 +63,7 @@ items:
   - review-workflow
   status: not started
   recommended_model: opus
+  kind: feature
   notes: Run one item's full loop as a single dynamic workflow, with its stop rules and guardrails in
     the script. Compare it with the session chain on hand-over failures, cost, and whether its agents
     follow the resolve skill, then keep or drop it. This is a new kind of loop, so propose it on agentic-loops'
@@ -71,6 +75,7 @@ items:
   - agentic-loops/loop-end-to-end
   status: deferred
   recommended_model: opus
+  kind: feature
   notes: Kept in reserve for loops that must keep running with the computer off, or that serve a team,
     using claude-code-action on pull_request_review. Deferred because it depends on GitHub's scheduler,
     which breaks the rule that decisions come from data, not timing. Reconsider only if the session chain

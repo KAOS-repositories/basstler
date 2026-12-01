@@ -63,6 +63,3 @@ items:
     so a placeholder is spelled once in its dataclass and the template. Not ValidatedJSONModel:
     the values are produced here, not parsed from outside. Changes main''s workflows only;
     rendered files stay byte-identical.'
-
-focus:
-- tooling

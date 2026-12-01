@@ -33,3 +33,6 @@ items:
     checked with its reason, and the brief never says clean while one is.
 
     '
+
+focus:
+- tooling

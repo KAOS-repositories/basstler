@@ -21,6 +21,7 @@ items:
   depends_on: []
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: 'HookEvent knows only SessionStart, Stop and PreToolUse. Add every event Claude Code
     runs hooks on (SessionEnd, UserPromptSubmit, PostToolUse, PreCompact, Notification, SubagentStop),
     each a HookDefinition subclass with the fields its registration takes, such as SessionStart''s
@@ -34,6 +35,7 @@ items:
   - basstler-packages/project-plugin-files
   status: not started
   recommended_model: opus
+  kind: feature
   notes: 'basstler generates only a skill''s frontmatter and title; the body is a hand-written
     SKILL.md the build checks exists. A project whose skills are krrood rule Sections, none
     written by hand, needs a Skill whose body is rendered from them, with shared sections stated
@@ -46,6 +48,7 @@ items:
   - basstler-packages/project-plugin-files
   status: not started
   recommended_model: opus
+  kind: feature
   notes: 'Claude Desktop on Windows runs hooks and Bash commands on the Windows side, while
     the package lives in WSL. A playbook''s commands are then run through wsl.exe and the paths
     a hook is handed or a skill names are translated between Windows and Linux. Mirror business_consulting''s
@@ -58,6 +61,7 @@ items:
   - basstler-packages/project-plugin-files
   status: not started
   recommended_model: opus
+  kind: feature
   notes: 'business_consulting''s operator works in a sources root of client documents, not
     a repository. A playbook can target such a directory: it writes its CLAUDE.md and .claude/settings.json
     (permissions allow-list, env) from templates with the paths filled in, beside the hooks
@@ -73,6 +77,7 @@ items:
   - workspace-target
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: 'basstler''s tests mimic KAOS-repositories/business_consulting''s operator workspace
     as a contribution under test_support: skills generated from rule Sections with a pointer
     in German, a recording script on SessionStart, Stop and SessionEnd fed recorded hook payloads

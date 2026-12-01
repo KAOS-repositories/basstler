@@ -396,7 +396,7 @@ class ManifestKey(KeySpecification, Enum):
 
     FOCUS = ("focus", ValueStyle.SEQUENCE)
     """
-    The areas of the owner's work a plan or item serves - see :class:`Focus`.
+    The areas of the owner's work a plan or item serves - see :class:`FocusArea`.
     """
 
     LEVERAGE = ("leverage",)

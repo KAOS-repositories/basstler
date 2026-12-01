@@ -47,7 +47,7 @@ from basstler.plan.exceptions import (
 )
 from basstler.plan.model import ExternalDependency, ItemStatus, ManifestKey
 from basstler.plan.model_alias import ModelAlias
-from basstler.plan.work_classification import Focus, ItemKind, Leverage
+from basstler.plan.work_classification import FocusArea, ItemKind, Leverage
 
 # %% dependency cycles
 
@@ -259,6 +259,18 @@ class PlanValidator:
 
     An item outside it is new and must carry a ``recommended_model``.
     """
+
+    focus_areas: tuple[FocusArea, ...] = field(default_factory=FocusArea.installed)
+    """
+    The areas a ``focus`` may name.
+    """
+
+    @property
+    def focus_names(self) -> list[str]:
+        """
+        :return: The name of each of :attr:`focus_areas`.
+        """
+        return [area.name for area in self.focus_areas]
 
     def validate(self) -> None:
         """
@@ -487,7 +499,7 @@ class PlanValidator:
         :param holder: The plan or one of its items, as loaded.
         :param item_identifier: The item's effective id, or ``None`` for the plan.
         :return: A problem for a ``focus`` that is no list, and for each entry outside
-            :class:`Focus`.
+            :attr:`focus_areas`.
         """
         focus = holder.get(ManifestKey.FOCUS.key)
         if focus is None:
@@ -497,7 +509,7 @@ class PlanValidator:
         return [
             UnknownManifestValue(ManifestKey.FOCUS, entry, item_identifier)
             for entry in entries
-            if not valid or entry not in list(Focus)
+            if not valid or entry not in self.focus_names
         ]
 
     def classification_problems(
@@ -527,8 +539,10 @@ class PlanValidator:
         focus = item.get(ManifestKey.FOCUS.key) or self.manifest.get(
             ManifestKey.FOCUS.key
         )
-        serves_tooling = isinstance(focus, list) and Focus.TOOLING in focus
-        if kind != ItemKind.FEATURE or not serves_tooling:
+        serves_leveraged_area = isinstance(focus, list) and any(
+            area.carries_leverage and area.name in focus for area in self.focus_areas
+        )
+        if kind != ItemKind.FEATURE or not serves_leveraged_area:
             problems.append(MisplacedLeverage(item_identifier))
         return problems
 

@@ -15,9 +15,23 @@ from basstler.plan.exceptions import (
 from basstler.plan.model import ManifestKey
 from basstler.plan.structure import Plan
 from basstler.plan.validation import PlanValidator
-from basstler.plan.work_classification import Focus, ItemKind, Leverage
+from basstler.plan.work_classification import FocusArea, ItemKind, Leverage
 
 from basstler_testing.manifest_builders import manifest_item, minimal_plan
+
+PHD, TOOLING, STARTUP, SIDE = FocusArea.installed_names()
+
+# %% the areas of the default playbook
+
+
+def test_the_default_playbook_offers_every_area_the_owner_works_in():
+    assert FocusArea.installed_names() == ("phd", "tooling", "startup", "side")
+
+
+def test_only_tooling_carries_leverage_in_the_default_playbook():
+    carrying = [area.name for area in FocusArea.installed() if area.carries_leverage]
+    assert carrying == [TOOLING]
+
 
 # %% accepted values
 
@@ -29,13 +43,13 @@ def test_validation_accepts_every_item_kind(kind):
 
 
 def test_validation_accepts_several_focuses_on_one_plan():
-    focus = [Focus.STARTUP.value, Focus.TOOLING.value]
+    focus = [STARTUP, TOOLING]
     PlanValidator(minimal_plan(focus=focus)).validate()
 
 
 def test_validation_accepts_an_item_focus_overriding_its_plans():
-    items = [manifest_item("a", focus=[Focus.SIDE.value])]
-    PlanValidator(minimal_plan(focus=[Focus.PHD.value], items=items)).validate()
+    items = [manifest_item("a", focus=[SIDE])]
+    PlanValidator(minimal_plan(focus=[PHD], items=items)).validate()
 
 
 # %% refused values
@@ -57,12 +71,10 @@ def test_validation_rejects_an_unknown_plan_focus():
 
 
 def test_validation_rejects_a_focus_that_is_no_list():
-    items = [manifest_item("a", focus=Focus.PHD.value)]
+    items = [manifest_item("a", focus=PHD)]
     problems = PlanValidator(minimal_plan(items=items)).problems
     assert problems == [
-        UnknownManifestValue(
-            key=ManifestKey.FOCUS, value=Focus.PHD.value, item_identifier="a"
-        )
+        UnknownManifestValue(key=ManifestKey.FOCUS, value=PHD, item_identifier="a")
     ]
 
 
@@ -71,7 +83,7 @@ def test_validation_rejects_an_unknown_leverage():
         manifest_item(
             "a",
             kind=ItemKind.FEATURE.value,
-            focus=[Focus.TOOLING.value],
+            focus=[TOOLING],
             leverage="huge",
         )
     ]
@@ -93,7 +105,7 @@ def tooling_feature(**overrides):
     """
     fields = {
         "kind": ItemKind.FEATURE.value,
-        "focus": [Focus.TOOLING.value],
+        "focus": [TOOLING],
         "leverage": Leverage.HIGH.value,
     }
     return manifest_item("a", **{**fields, **overrides})
@@ -107,7 +119,7 @@ def test_validation_accepts_leverage_on_a_feature_whose_plan_is_tooling_and_star
     items = [
         manifest_item("a", kind=ItemKind.FEATURE.value, leverage=Leverage.LOW.value)
     ]
-    focus = [Focus.STARTUP.value, Focus.TOOLING.value]
+    focus = [STARTUP, TOOLING]
     PlanValidator(minimal_plan(focus=focus, items=items)).validate()
 
 
@@ -118,7 +130,7 @@ def test_validation_rejects_leverage_on_a_bug():
 
 
 def test_validation_rejects_leverage_on_a_feature_outside_tooling():
-    items = [tooling_feature(focus=[Focus.PHD.value])]
+    items = [tooling_feature(focus=[PHD])]
     problems = PlanValidator(minimal_plan(items=items)).problems
     assert problems == [MisplacedLeverage(item_identifier="a")]
 
@@ -134,15 +146,15 @@ def test_a_rejected_classification_is_reported_with_the_other_problems():
 
 
 def test_an_item_without_a_focus_serves_its_plans():
-    focus = [Focus.STARTUP.value, Focus.TOOLING.value]
+    focus = [STARTUP, TOOLING]
     plan = Plan.from_mapping(minimal_plan(focus=focus))
-    assert plan.items[0].focus == [Focus.STARTUP, Focus.TOOLING]
+    assert plan.items[0].focus == [STARTUP, TOOLING]
 
 
 def test_an_item_focus_replaces_its_plans():
-    items = [manifest_item("a", focus=[Focus.SIDE.value])]
-    plan = Plan.from_mapping(minimal_plan(focus=[Focus.PHD.value], items=items))
-    assert plan.items[0].focus == [Focus.SIDE]
+    items = [manifest_item("a", focus=[SIDE])]
+    plan = Plan.from_mapping(minimal_plan(focus=[PHD], items=items))
+    assert plan.items[0].focus == [SIDE]
 
 
 def test_an_item_and_plan_without_focus_serve_none():

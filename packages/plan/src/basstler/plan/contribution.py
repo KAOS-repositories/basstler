@@ -14,6 +14,7 @@ from basstler.playbook.command_group import CommandGroup
 from basstler.playbook.component import PlaybookComponent
 from basstler.playbook.contribution import PackageContribution
 from basstler.playbook.skill import Skill
+from basstler.plan.work_classification import FocusArea
 from basstler.session_tool import BuiltInTool, CloudSessionTool, GitHubTool, SessionTool
 
 # %% skills
@@ -216,8 +217,8 @@ class PlanRecommendModelsSkill(Skill):
 
 class PlanContribution(PackageContribution):
     """
-    The plan commands, the skills that create and work plans, and the turn-end step that
-    ends a kickoff with its code review.
+    The plan commands, the skills that create and work plans, the turn-end step that
+    ends a kickoff with its code review, and the focus areas plans can serve.
     """
 
     @classproperty
@@ -232,4 +233,14 @@ class PlanContribution(PackageContribution):
             PlanItemResolveSkill(),
             PlanRecommendModelsSkill(),
             KickoffReviewStep(),
+            FocusArea("phd", "The doctoral research: EQL, KRROOD and robotics."),
+            FocusArea(
+                "tooling",
+                "The tools the owner works with, such as basstler.",
+                carries_leverage=True,
+            ),
+            FocusArea(
+                "startup", "The owner's startup, such as Chaos and Bachelor Hub."
+            ),
+            FocusArea("side", "Everything else."),
         )

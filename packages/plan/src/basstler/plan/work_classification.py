@@ -4,7 +4,11 @@ What kind of work a plan item is and which of the owner's areas it serves.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from enum import StrEnum
+
+from basstler.playbook.component import PlaybookComponent
+from basstler.playbook.playbook import DefaultPlaybook
 
 
 class ItemKind(StrEnum):
@@ -28,38 +32,40 @@ class ItemKind(StrEnum):
     """
 
 
-class Focus(StrEnum):
+@dataclass(frozen=True)
+class FocusArea(PlaybookComponent):
     """
-    The area of the owner's work a plan or item serves; one plan can serve several.
-    """
-
-    PHD = "phd"
-    """
-    The doctoral research: EQL, KRROOD and robotics work.
+    An area of the owner's work that a plan or item can serve; one plan can serve several.
     """
 
-    TOOLING = "tooling"
+    name: str
     """
-    The tools the owner works with, such as basstler.
-    """
-
-    STARTUP = "startup"
-    """
-    The owner's startup, such as Chaos and Bachelor Hub.
+    The spelling ``plan.yaml``'s ``focus`` uses.
     """
 
-    SIDE = "side"
+    description: str
     """
-    Everything else.
+    What work the area covers.
+    """
+
+    carries_leverage: bool = False
+    """
+    Whether a feature serving this area records its :class:`Leverage`.
     """
 
     @classmethod
-    def from_manifest(cls, entries: list[str] | None) -> list[Focus]:
+    def installed_names(cls) -> tuple[str, ...]:
         """
-        :param entries: A validated ``focus`` value, or ``None`` when the key is absent.
-        :return: Each entry as a member, empty when there are none.
+        :return: The name of each area in the default playbook, in its order.
         """
-        return [cls(entry) for entry in entries or []]
+        return tuple(area.name for area in cls.installed())
+
+    @classmethod
+    def installed(cls) -> tuple[FocusArea, ...]:
+        """
+        :return: The areas of the default playbook, in its order.
+        """
+        return DefaultPlaybook().components_of(cls)
 
 
 class Leverage(StrEnum):

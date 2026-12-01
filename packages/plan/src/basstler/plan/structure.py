@@ -14,7 +14,7 @@ from basstler.github.pull_request_state import LiveState, PullRequestRecord
 from basstler.github.repository import GitHubAddress, PullRequestReference
 from basstler.plan.model import ExternalDependency, ItemStatus, ManifestKey
 from basstler.plan.model_alias import ModelAlias
-from basstler.plan.work_classification import Focus, ItemKind, Leverage
+from basstler.plan.work_classification import ItemKind, Leverage
 from basstler.render_common import sanitize_http_url
 
 # %% waves and tracks
@@ -170,7 +170,7 @@ class Item:
     What the item does to the code, or ``None`` when the manifest does not say.
     """
 
-    focus: list[Focus] = field(default_factory=list)
+    focus: list[str] = field(default_factory=list)
     """
     The areas of the owner's work the item serves: its own when it names some, else its
     plan's.
@@ -322,7 +322,7 @@ class Item:
 
     @classmethod
     def from_mapping(
-        cls, data: dict[str, Any], plan_focus: list[Focus] | None = None
+        cls, data: dict[str, Any], plan_focus: list[str] | None = None
     ) -> Item:
         """Build an item from one entry of plan.yaml's ``items[]`` - only
         called after :meth:`PlanValidator.validate` has already confirmed the data
@@ -334,7 +334,7 @@ class Item:
         recommended_model = data.get(ManifestKey.RECOMMENDED_MODEL.key)
         kind = data.get(ManifestKey.KIND.key)
         leverage = data.get(ManifestKey.LEVERAGE.key)
-        own_focus = Focus.from_manifest(data.get(ManifestKey.FOCUS.key))
+        own_focus = list(data.get(ManifestKey.FOCUS.key) or [])
         return cls(
             title=data[ManifestKey.TITLE.key],
             branch=data.get(ManifestKey.BRANCH.key),
@@ -443,7 +443,7 @@ class Plan:
     How many items landed and were dropped from the plan, which still count as done.
     """
 
-    focus: list[Focus] = field(default_factory=list)
+    focus: list[str] = field(default_factory=list)
     """
     The areas of the owner's work the plan serves, which its items inherit.
     """
@@ -473,7 +473,7 @@ class Plan:
     def from_mapping(cls, data: dict[str, Any]) -> Plan:
         """Build a plan from a freshly-loaded plan.yaml - only called after
         :meth:`PlanValidator.validate` has already confirmed the data is well-formed."""
-        focus = Focus.from_manifest(data.get(ManifestKey.FOCUS.key))
+        focus = list(data.get(ManifestKey.FOCUS.key) or [])
         return cls(
             id=data[ManifestKey.IDENTIFIER.key],
             title=data[ManifestKey.TITLE.key],

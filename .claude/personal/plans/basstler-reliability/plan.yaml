@@ -167,6 +167,3 @@ items:
   recommended_model: sonnet
   kind: maintenance
 landed_item_count: 3
-
-focus:
-- tooling

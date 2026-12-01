@@ -128,14 +128,15 @@ default for it. Session start names the branch's plan's items that have none (th
 `kind` says what an item does to the code: `bug` fixes wrong behaviour, `cleanup` improves
 the code or removes duplication without changing behaviour, `feature` adds a capability.
 
-`focus` says which area of the owner's work a plan serves, and an item may override it:
-`phd` (EQL, KRROOD and robotics), `tooling` (basstler), `startup` (such as Chaos and
-Bachelor Hub) and `side`. It is a list because one body of work can serve several areas:
+`focus` says which area of the owner's work a plan serves, and an item may override it.
+The areas are `FocusArea` components of the playbook, so a distribution adds or replaces
+them; the default playbook offers `phd` (EQL, KRROOD and robotics), `tooling` (basstler),
+`startup` (such as Chaos and Bachelor Hub) and `side`. It is a list because one body of work can serve several areas:
 Bachelor Hub is both `startup` and `tooling`. An item that names no focus serves its plan's.
 
-`leverage` (`high` or `low`, by how much the item speeds up PhD work) belongs to tooling
-features only: validation refuses it on any other item, where an item's focus is its own
-or else its plan's. Every value is validated on save; none is required yet.
+`leverage` (`high` or `low`, by how much the item speeds up PhD work) belongs to features
+serving an area that carries leverage (`tooling` by default): validation refuses it on any
+other item, where an item's focus is its own or else its plan's. Every value is validated on save; none is required yet.
 
 ### Why `status` is deliberately thin
 

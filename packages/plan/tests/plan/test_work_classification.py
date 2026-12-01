@@ -9,14 +9,20 @@ import pytest
 
 from basstler.plan.exceptions import (
     InvalidFocus,
+    MissingRequiredKey,
     MisplacedLeverage,
     PlanValidationError,
     UnknownManifestValue,
 )
 from basstler.plan.model import ManifestKey
 from basstler.plan.structure import Plan
-from basstler.plan.validation import PlanValidator
-from basstler.plan.work_classification import FocusArea, ItemKind, Leverage
+from basstler.plan.validation import PlanValidator, ValidationConfiguration
+from basstler.plan.work_classification import (
+    FocusArea,
+    ItemKind,
+    Leverage,
+    NewItemRequirement,
+)
 from basstler.playbook.playbook import DefaultPlaybook
 
 from basstler_testing.manifest_builders import manifest_item, minimal_plan
@@ -115,6 +121,54 @@ def test_validation_rejects_an_unknown_leverage():
     ]
 
 
+def test_validation_rejects_the_kind_cleanup_which_is_now_maintenance():
+    items = [manifest_item("a", kind="cleanup")]
+    problems = PlanValidator(minimal_plan(items=items)).problems
+    assert problems == [
+        UnknownManifestValue(key=ManifestKey.KIND, value="cleanup", item_identifier="a")
+    ]
+
+
+@pytest.mark.parametrize("leverage", list(Leverage))
+def test_validation_accepts_every_leverage_on_a_tooling_feature(leverage):
+    items = [tooling_feature(leverage=leverage.value)]
+    PlanValidator(minimal_plan(items=items)).validate()
+
+
+# %% a new item must say what kind it is
+
+
+def test_a_save_requires_a_kind_on_an_item_the_saved_plan_lacks():
+    items = [manifest_item("old", kind=None), manifest_item("new", kind=None)]
+    validator = PlanValidator(
+        minimal_plan(items=items), saved_item_identifiers=frozenset({"old"})
+    )
+    assert validator.problems == [MissingRequiredKey("new", ManifestKey.KIND)]
+
+
+def test_a_save_accepts_a_new_item_that_has_a_kind():
+    items = [manifest_item("new", kind=ItemKind.BUG.value)]
+    PlanValidator(
+        minimal_plan(items=items), saved_item_identifiers=frozenset()
+    ).validate()
+
+
+def test_a_playbook_without_the_requirement_leaves_the_kind_optional():
+    playbook = DefaultPlaybook().without_components(*NewItemRequirement.defaults)
+    items = [manifest_item("new", kind=None)]
+    PlanValidator(
+        minimal_plan(items=items),
+        saved_item_identifiers=frozenset(),
+        configuration=ValidationConfiguration.from_playbook(playbook),
+    ).validate()
+
+
+def test_the_default_playbook_requires_what_the_defaults_name():
+    assert DefaultPlaybook().components_of(NewItemRequirement) == (
+        NewItemRequirement.defaults
+    )
+
+
 # %% leverage belongs to tooling features
 
 
@@ -189,4 +243,5 @@ def test_an_item_reads_its_kind_and_leverage():
 
 
 def test_an_item_without_a_kind_has_none():
-    assert Plan.from_mapping(minimal_plan()).items[0].kind is None
+    items = [manifest_item("a", kind=None)]
+    assert Plan.from_mapping(minimal_plan(items=items)).items[0].kind is None

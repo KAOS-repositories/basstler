@@ -22,7 +22,7 @@ from basstler.plan import model
 from basstler.plan.dependencies import PlanDirectory
 from basstler.plan.exceptions import OriginNamesNoRepository, PlanValidationError
 from basstler.plan.merge import PlanMerge, PlanVersion
-from basstler.plan.validation import PlanValidator
+from basstler.plan.validation import PlanValidator, ValidationConfiguration
 from basstler.standard_streams import StandardStreamHandler
 from basstler.text_file import TextFile
 
@@ -217,7 +217,11 @@ class PlanManifest:
             found.
         """
         PlanValidator(
-            self.content, plan_directory, checkout_repository, saved_item_identifiers
+            self.content,
+            plan_directory,
+            checkout_repository,
+            saved_item_identifiers,
+            ValidationConfiguration.from_project(Path.cwd()),
         ).validate()
 
     @staticmethod

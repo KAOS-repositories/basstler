@@ -388,6 +388,32 @@ class UnknownManifestValue(ValidationProblem):
 
 
 @dataclass
+class MissingRequiredKey(ValidationProblem):
+    """
+    A new item lacks a key the playbook requires of new items.
+    """
+
+    item_identifier: str
+    """
+    The offending item's effective id.
+    """
+
+    key: ManifestKey
+    """
+    The key the item must set.
+    """
+
+    def error_message(self) -> str:
+        return f"new item {self.item_identifier!r} has no {self.key.key}"
+
+    def suggest_correction(self) -> str:
+        return (
+            f"set {self.key.key} in plan.yaml (see plugin/skills/plan-create/"
+            "plan-schema.md), or leave it out of the playbook's new item requirements"
+        )
+
+
+@dataclass
 class InvalidFocus(ValidationProblem):
     """
     A ``focus`` is not a list of area names.

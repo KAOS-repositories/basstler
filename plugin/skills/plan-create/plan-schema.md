@@ -89,9 +89,9 @@ items:                         # the actual trackable units of work - flat,
     status: not started | in progress | blocked | deferred | done  # underscores (not_started) still read
     recommended_model: opus | sonnet | haiku  # required: the Claude Code alias suited to the item's
                                                # difficulty; see "Choosing the recommended model"
-    kind: bug | cleanup | feature  # optional: what the item does to the code
+    kind: bug | maintenance | feature  # required on new items by default: what the item does to the code
     focus: [phd | tooling | startup | side, ...]  # optional: overrides the plan's focus
-    leverage: high | low        # optional, tooling features only: how much the item speeds up
+    leverage: high | medium | low  # optional, tooling features only: how much the item speeds up
                                  # PhD work
     session: <url or omitted>
     notes: "short, freeform"
@@ -125,7 +125,7 @@ default for it. Session start names the branch's plan's items that have none (th
 
 ### Kind and focus
 
-`kind` says what an item does to the code: `bug` fixes wrong behaviour, `cleanup` improves
+`kind` says what an item does to the code: `bug` fixes wrong behaviour, `maintenance` improves
 the code or removes duplication without changing behaviour, `feature` adds a capability.
 
 `focus` says which area of the owner's work a plan serves, and an item may override it.
@@ -134,9 +134,12 @@ them; the default playbook offers `phd` (EQL, KRROOD and robotics), `tooling` (b
 `startup` (such as Chaos and Bachelor Hub) and `side`. It is a list because one body of work can serve several areas:
 Bachelor Hub is both `startup` and `tooling`. An item that names no focus serves its plan's.
 
-`leverage` (`high` or `low`, by how much the item speeds up PhD work) belongs to features
+`leverage` (`high`, `medium` or `low`, by how much the item speeds up PhD work) belongs to features
 serving an area that carries leverage (`tooling` by default): validation refuses it on any
-other item, where an item's focus is its own or else its plan's. Every value is validated on save; none is required yet.
+other item, where an item's focus is its own or else its plan's. Every value is validated on save. A save refuses a new item without a `kind` while the
+playbook holds a `NewItemRequirement` for it, which the default playbook does; a project
+that leaves the component out of its own playbook makes `kind` optional. Items saved
+before the requirement may keep none.
 
 ### Why `status` is deliberately thin
 

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from basstler.plan.item_bootstrap.manifest_text import ManifestText
 from basstler.plan.item_bootstrap.opening import WorkOpener
+from basstler.plan.work_classification import ItemKind
 from basstler.plan.model import (
     ItemStatus,
     ManifestKey,
@@ -114,6 +115,7 @@ def test_recording_a_new_item_in_an_indentless_plan_publishes_it(
         title="A brand new item",
         track="a-track",
         status=ItemStatus.NOT_STARTED,
+        kind=ItemKind.FEATURE,
     ).record(project_root=indentless_plan_repository.project_root)
 
     item = published_items(indentless_plan_repository)[NEW_ITEM]

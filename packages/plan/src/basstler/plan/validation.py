@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field
 from functools import cached_property
+from pathlib import Path
 from typing import Any
 
 import rustworkx
@@ -30,6 +31,7 @@ from basstler.plan.exceptions import (
     InvalidSchemaVersion,
     MalformedDependencyReference,
     MisplacedLeverage,
+    MissingRequiredKey,
     MissingPlanDirectory,
     MissingRecommendedModel,
     PlanInAnotherRepository,
@@ -48,7 +50,60 @@ from basstler.plan.exceptions import (
 )
 from basstler.plan.model import ExternalDependency, ItemStatus, ManifestKey
 from basstler.plan.model_alias import ModelAlias
-from basstler.plan.work_classification import FocusArea, ItemKind, Leverage
+from basstler.playbook.playbook import Playbook, PlaybookFile
+from basstler.plan.work_classification import (
+    FocusArea,
+    ItemKind,
+    Leverage,
+    NewItemRequirement,
+)
+
+# %% playbook configuration
+
+
+@dataclass(frozen=True)
+class ValidationConfiguration:
+    """
+    What a playbook configures about a plan's validation.
+    """
+
+    focus_areas: tuple[FocusArea, ...] = field(
+        default_factory=lambda: FocusArea.defaults
+    )
+    """
+    The areas a ``focus`` may name.
+    """
+
+    new_item_requirements: tuple[NewItemRequirement, ...] = field(
+        default_factory=lambda: NewItemRequirement.defaults
+    )
+    """
+    The keys a new item must set.
+    """
+
+    @classmethod
+    def from_playbook(cls, playbook: Playbook) -> ValidationConfiguration:
+        """
+        :param playbook: The playbook a project runs basstler with.
+        :return: The configuration its components give.
+        """
+        return cls(
+            playbook.components_of(FocusArea),
+            playbook.components_of(NewItemRequirement),
+        )
+
+    @classmethod
+    def from_project(cls, project_root: Path) -> ValidationConfiguration:
+        """
+        :param project_root: The root of a project.
+        :return: The configuration of the playbook the project declares, or the
+            default one when it declares none, which loads no distribution.
+        """
+        playbook_file = PlaybookFile(project_root)
+        if not playbook_file.path.is_file():
+            return cls()
+        return cls.from_playbook(playbook_file.read())
+
 
 # %% dependency cycles
 
@@ -261,20 +316,20 @@ class PlanValidator:
     An item outside it is new and must carry a ``recommended_model``.
     """
 
-    focus_areas: tuple[FocusArea, ...] = field(
-        default_factory=lambda: FocusArea.defaults
+    configuration: ValidationConfiguration = field(
+        default_factory=lambda: ValidationConfiguration()
     )
     """
-    The areas a ``focus`` may name; the default playbook's, unless the caller passes the
-    areas of the playbook it runs.
+    What the playbook configures about the rules; the default playbook's, unless the
+    caller passes the playbook it runs.
     """
 
     @cached_property
     def focus_names(self) -> list[str]:
         """
-        :return: The name of each of :attr:`focus_areas`.
+        :return: The name of each focus area the configuration offers.
         """
-        return [area.name for area in self.focus_areas]
+        return [area.name for area in self.configuration.focus_areas]
 
     def validate(self) -> None:
         """
@@ -468,6 +523,12 @@ class PlanValidator:
         ):
             problems.append(UnknownRecommendedModel(item_identifier, recommended_model))
         problems.extend(self.classification_problems(item, item_identifier))
+        problems.extend(
+            MissingRequiredKey(item_identifier, requirement.key)
+            for requirement in self.configuration.new_item_requirements
+            if self.is_new_item(item_identifier)
+            and item.get(requirement.key.key) is None
+        )
         depends_on = item.get(ManifestKey.DEPENDS_ON.key)
         if depends_on is not None and not isinstance(depends_on, list):
             problems.append(InvalidDependsOn(item_identifier, type(depends_on)))
@@ -548,7 +609,8 @@ class PlanValidator:
             ManifestKey.FOCUS.key
         )
         serves_leveraged_area = isinstance(focus, list) and any(
-            area.carries_leverage and area.name in focus for area in self.focus_areas
+            area.carries_leverage and area.name in focus
+            for area in self.configuration.focus_areas
         )
         if kind != ItemKind.FEATURE or not serves_leveraged_area:
             problems.append(MisplacedLeverage(item_identifier))

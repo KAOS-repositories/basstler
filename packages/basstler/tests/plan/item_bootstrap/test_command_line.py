@@ -10,6 +10,7 @@ import subprocess
 from basstler.plan.item_bootstrap.commands import BootstrapCommand
 from basstler.plan.item_bootstrap.vocabulary import PlanItemBootstrapExitCode, ReportKey
 from basstler.plan.model_alias import ModelAlias
+from basstler.plan.work_classification import ItemKind
 from basstler.plan.model import (
     ItemStatus,
     ManifestKey,
@@ -104,6 +105,31 @@ def test_the_record_subcommand_writes_the_recommended_model_it_is_given(
         ]
         == ModelAlias.SONNET
     )
+
+
+def test_the_record_subcommand_writes_the_kind_it_is_given(
+    bootstrap_repository: ScratchRepository,
+):
+    result = run_bootstrap(
+        bootstrap_repository,
+        *record_arguments(PLAN_IDENTIFIER, "--kind", ItemKind.MAINTENANCE.value),
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert (
+        published_items(bootstrap_repository)[EXISTING_ITEM][ManifestKey.KIND.key]
+        == ItemKind.MAINTENANCE
+    )
+
+
+def test_the_record_subcommand_refuses_a_kind_that_is_no_member(
+    bootstrap_repository: ScratchRepository,
+):
+    result = run_bootstrap(
+        bootstrap_repository, *record_arguments(PLAN_IDENTIFIER, "--kind", "cleanup")
+    )
+
+    assert result.returncode == PlanItemBootstrapExitCode.USAGE
 
 
 def test_the_record_subcommand_refuses_a_model_that_is_no_alias(

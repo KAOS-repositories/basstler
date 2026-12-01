@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from basstler.class_property import classproperty
+from basstler.plan.model import ManifestKey
 from basstler.playbook.component import PlaybookComponent
 
 
@@ -21,7 +22,7 @@ class ItemKind(StrEnum):
     Fixes behaviour that is wrong.
     """
 
-    CLEANUP = "cleanup"
+    MAINTENANCE = "maintenance"
     """
     Improves the code or removes duplication without changing behaviour.
     """
@@ -81,7 +82,32 @@ class Leverage(StrEnum):
     Speeds it up noticeably.
     """
 
+    MEDIUM = "medium"
+    """
+    Speeds it up somewhat.
+    """
+
     LOW = "low"
     """
     Speeds it up little.
     """
+
+
+@dataclass(frozen=True)
+class NewItemRequirement(PlaybookComponent):
+    """
+    A key every item a save adds to a plan must carry; a playbook without it leaves the
+    key optional.
+    """
+
+    key: ManifestKey
+    """
+    The key the new item must set.
+    """
+
+    @classproperty
+    def defaults(cls) -> tuple[NewItemRequirement, ...]:
+        """
+        The requirements basstler itself makes of a new item beyond its model.
+        """
+        return (cls(ManifestKey.KIND),)

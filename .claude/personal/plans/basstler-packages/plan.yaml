@@ -193,3 +193,6 @@ items:
   status: not started
   recommended_model: sonnet
 landed_item_count: 10
+
+focus:
+- tooling

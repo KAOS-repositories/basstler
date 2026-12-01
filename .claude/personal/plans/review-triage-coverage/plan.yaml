@@ -117,3 +117,6 @@ items:
     decorator returning a wrapper that forwards *args and **kwargs unchanged under the decorated
     function's leading names. Turns the 92 CRAM 1072 add(part=...) calls under
     synchronized_attribute_modification mechanical: 51 files needing review down to 34.
+
+focus:
+- tooling

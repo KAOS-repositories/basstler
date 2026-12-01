@@ -50,13 +50,13 @@ from basstler.plan.exceptions import (
 )
 from basstler.plan.model import ExternalDependency, ItemStatus, ManifestKey
 from basstler.plan.model_alias import ModelAlias
-from basstler.playbook.playbook import Playbook, PlaybookFile
 from basstler.plan.work_classification import (
     FocusArea,
     ItemKind,
     Leverage,
     NewItemRequirement,
 )
+from basstler.playbook.playbook import Playbook, PlaybookFile
 
 # %% playbook configuration
 

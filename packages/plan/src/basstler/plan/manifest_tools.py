@@ -9,6 +9,7 @@ import sys
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import cached_property
+import os
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -22,6 +23,7 @@ from basstler.plan import model
 from basstler.plan.dependencies import PlanDirectory
 from basstler.plan.exceptions import OriginNamesNoRepository, PlanValidationError
 from basstler.plan.merge import PlanMerge, PlanVersion
+from basstler.locations import ClaudeCodeVariable
 from basstler.plan.validation import PlanValidator, ValidationConfiguration
 from basstler.standard_streams import StandardStreamHandler
 from basstler.text_file import TextFile
@@ -221,7 +223,9 @@ class PlanManifest:
             plan_directory,
             checkout_repository,
             saved_item_identifiers,
-            ValidationConfiguration.from_project(Path.cwd()),
+            ValidationConfiguration.from_project(
+                Path(os.environ.get(ClaudeCodeVariable.PROJECT_DIRECTORY, Path.cwd()))
+            ),
         ).validate()
 
     @staticmethod

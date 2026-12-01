@@ -10,7 +10,7 @@ from basstler.class_property import classproperty
 from basstler.plan.handover_command import plan_handover_app
 from basstler.plan.kickoff_review import KickoffReviewStep
 from basstler.plan.repository_rules_command import repository_rules_app
-from basstler.plan.work_classification import FocusArea, NewItemRequirement
+from basstler.plan.work_classification import NewItemRequirement
 from basstler.playbook.command_group import CommandGroup
 from basstler.playbook.component import PlaybookComponent
 from basstler.playbook.contribution import PackageContribution
@@ -218,7 +218,7 @@ class PlanRecommendModelsSkill(Skill):
 class PlanContribution(PackageContribution):
     """
     The plan commands, the skills that create and work plans, the turn-end step that
-    ends a kickoff with its code review, the focus areas plans can serve, and the keys a new item must set.
+    ends a kickoff with its code review, and the keys a new item must set.
     """
 
     @classproperty
@@ -233,6 +233,5 @@ class PlanContribution(PackageContribution):
             PlanItemResolveSkill(),
             PlanRecommendModelsSkill(),
             KickoffReviewStep(),
-            *FocusArea.defaults,
             *NewItemRequirement.defaults,
         )

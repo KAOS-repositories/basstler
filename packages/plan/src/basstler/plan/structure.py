@@ -14,7 +14,7 @@ from basstler.github.pull_request_state import LiveState, PullRequestRecord
 from basstler.github.repository import GitHubAddress, PullRequestReference
 from basstler.plan.model import ExternalDependency, ItemStatus, ManifestKey
 from basstler.plan.model_alias import ModelAlias
-from basstler.plan.work_classification import ItemKind, Leverage
+from basstler.plan.work_classification import ItemKind
 from basstler.render_common import sanitize_http_url
 
 # %% waves and tracks
@@ -172,13 +172,7 @@ class Item:
 
     focus: list[str] = field(default_factory=list)
     """
-    The areas of the owner's work the item serves: its own when it names some, else its
-    plan's.
-    """
-
-    leverage: Leverage | None = None
-    """
-    How much a tooling feature speeds up PhD work, or ``None`` when none is recorded.
+    The areas of work the item serves: the one it names, else its plan's.
     """
 
     notes: str | None = None
@@ -333,8 +327,7 @@ class Item:
         notes = data.get(ManifestKey.NOTES.key)
         recommended_model = data.get(ManifestKey.RECOMMENDED_MODEL.key)
         kind = data.get(ManifestKey.KIND.key)
-        leverage = data.get(ManifestKey.LEVERAGE.key)
-        own_focus = list(data.get(ManifestKey.FOCUS.key) or [])
+        own_focus = data.get(ManifestKey.FOCUS.key)
         return cls(
             title=data[ManifestKey.TITLE.key],
             branch=data.get(ManifestKey.BRANCH.key),
@@ -348,8 +341,7 @@ class Item:
                 ModelAlias(recommended_model) if recommended_model else None
             ),
             kind=ItemKind(kind) if kind else None,
-            focus=own_focus or list(plan_focus or []),
-            leverage=Leverage(leverage) if leverage else None,
+            focus=[own_focus] if own_focus else list(plan_focus or []),
             notes=notes.strip() if notes else None,
             depends_on=list(data.get(ManifestKey.DEPENDS_ON.key) or []),
             external_dependencies=[
@@ -445,7 +437,7 @@ class Plan:
 
     focus: list[str] = field(default_factory=list)
     """
-    The areas of the owner's work the plan serves, which its items inherit.
+    The areas of work the plan serves, which an item naming none serves too.
     """
 
     @cached_property

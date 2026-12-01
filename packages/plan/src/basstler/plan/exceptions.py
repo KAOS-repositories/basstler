@@ -362,7 +362,7 @@ class UnknownRecommendedModel(ValidationProblem):
 @dataclass
 class UnknownManifestValue(ValidationProblem):
     """
-    A ``kind``, ``focus`` or ``leverage`` holds a value its enumeration lacks.
+    A ``kind`` or ``focus`` holds a value outside those it accepts.
     """
 
     key: ManifestKey
@@ -416,7 +416,7 @@ class MissingRequiredKey(ValidationProblem):
 @dataclass
 class InvalidFocus(ValidationProblem):
     """
-    A ``focus`` is not a list of area names.
+    A plan's ``focus`` is not a list of area names, or an item's is not one area name.
     """
 
     value: Any
@@ -433,30 +433,12 @@ class InvalidFocus(ValidationProblem):
         owner = (
             "the plan" if self.item_identifier is None else repr(self.item_identifier)
         )
-        return f"{owner} has a focus that is no list: {self.value!r}"
+        return f"{owner} has a focus of the wrong shape: {self.value!r}"
 
     def suggest_correction(self) -> str:
-        return "write focus as a list, one area name per entry"
-
-
-@dataclass
-class MisplacedLeverage(ValidationProblem):
-    """
-    An item that is no tooling feature carries a ``leverage``.
-    """
-
-    item_identifier: str
-    """
-    The offending item's effective id.
-    """
-
-    def error_message(self) -> str:
-        return f"item {self.item_identifier!r} has a leverage but is no tooling feature"
-
-    def suggest_correction(self) -> str:
-        return (
-            "remove leverage, or make the item a feature whose focus includes tooling"
-        )
+        if self.item_identifier is None:
+            return "write the plan's focus as a list, one area name per entry"
+        return "give the item one area name, splitting an item that serves several"
 
 
 @dataclass

@@ -5,6 +5,7 @@ every :class:`~basstler.plan.exceptions.ValidationProblem` it carries at once.
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from collections import Counter
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -30,7 +31,6 @@ from basstler.plan.exceptions import (
     InvalidManifestRoot,
     InvalidSchemaVersion,
     MalformedDependencyReference,
-    MisplacedLeverage,
     MissingRequiredKey,
     MissingPlanDirectory,
     MissingRecommendedModel,
@@ -53,7 +53,6 @@ from basstler.plan.model_alias import ModelAlias
 from basstler.plan.work_classification import (
     FocusArea,
     ItemKind,
-    Leverage,
     NewItemRequirement,
 )
 from basstler.playbook.playbook import Playbook, PlaybookFile
@@ -67,11 +66,9 @@ class ValidationConfiguration:
     What a playbook configures about a plan's validation.
     """
 
-    focus_areas: tuple[FocusArea, ...] = field(
-        default_factory=lambda: FocusArea.defaults
-    )
+    focus_areas: tuple[FocusArea, ...] = ()
     """
-    The areas a ``focus`` may name.
+    The areas a ``focus`` may name; while there are none, a ``focus`` may name any.
     """
 
     new_item_requirements: tuple[NewItemRequirement, ...] = field(
@@ -80,6 +77,15 @@ class ValidationConfiguration:
     """
     The keys a new item must set.
     """
+
+    def accepts_focus(self, spelling: Any) -> bool:
+        """
+        :param spelling: One entry of a ``focus``.
+        :return: Whether it names one of :attr:`focus_areas`, or none are declared.
+        """
+        return not self.focus_areas or spelling in {
+            area.spelling for area in self.focus_areas
+        }
 
     @classmethod
     def from_playbook(cls, playbook: Playbook) -> ValidationConfiguration:
@@ -120,7 +126,9 @@ class DependencyGraph:
     """
 
     plan_id: Any
-    """The validated plan's own id."""
+    """
+    The validated plan's own id.
+    """
 
     plan_directory: PlanDirectory | None = None
     """
@@ -325,11 +333,24 @@ class PlanValidator:
     """
 
     @cached_property
-    def focus_names(self) -> list[str]:
+    def item_checks(self) -> tuple[ItemCheck, ...]:
         """
-        :return: The name of each focus area the configuration offers.
+        The rules each item follows, in the order their problems are reported.
         """
-        return [area.name for area in self.configuration.focus_areas]
+        return tuple(
+            check(self)
+            for check in (
+                TrackCheck,
+                StatusCheck,
+                RecommendedModelCheck,
+                KindCheck,
+                ItemFocusCheck,
+                NewItemRequirementCheck,
+                DependsOnCheck,
+                ExternalDependenciesCheck,
+                BlockersCheck,
+            )
+        )
 
     def validate(self) -> None:
         """
@@ -355,7 +376,7 @@ class PlanValidator:
             *self.duplicate_identifier_problems(),
             *self.shared_branch_problems(),
             *self.removed_item_problems(),
-            *self.focus_problems(self.manifest, None),
+            *self.plan_focus_problems(),
             *(problem for item in self.items for problem in self.item_problems(item)),
             *self.cycle_problems(),
             *self.wave_problems(),
@@ -501,120 +522,32 @@ class PlanValidator:
 
     def item_problems(self, item: dict[str, Any]) -> list[ValidationProblem]:
         """
-        Every problem one item carries.
+        Every problem one item carries, under each of :attr:`item_checks`.
 
         :param item: The item, as loaded.
         """
         item_identifier = self.identifier_of(item)
-        problems: list[ValidationProblem] = []
-        if item.get(ManifestKey.TRACK.key) not in self.track_identifiers:
-            problems.append(
-                UnknownTrack(item_identifier, item.get(ManifestKey.TRACK.key))
-            )
-        if item.get(ManifestKey.STATUS.key) not in ItemStatus.accepted_spellings():
-            problems.append(
-                UnknownStatus(item_identifier, item.get(ManifestKey.STATUS.key))
-            )
-        recommended_model = item.get(ManifestKey.RECOMMENDED_MODEL.key)
-        if recommended_model is None and self.is_new_item(item_identifier):
-            problems.append(MissingRecommendedModel(item_identifier))
-        elif recommended_model is not None and recommended_model not in list(
-            ModelAlias
-        ):
-            problems.append(UnknownRecommendedModel(item_identifier, recommended_model))
-        problems.extend(self.classification_problems(item, item_identifier))
-        problems.extend(
-            MissingRequiredKey(item_identifier, requirement.key)
-            for requirement in self.configuration.new_item_requirements
-            if self.is_new_item(item_identifier)
-            and item.get(requirement.key.key) is None
-        )
-        depends_on = item.get(ManifestKey.DEPENDS_ON.key)
-        if depends_on is not None and not isinstance(depends_on, list):
-            problems.append(InvalidDependsOn(item_identifier, type(depends_on)))
-        else:
-            problems.extend(
-                problem
-                for entry in depends_on or []
-                if (problem := self.dependency_problem(item_identifier, entry))
-                is not None
-            )
-        external_dependencies = item.get(ManifestKey.EXTERNAL_DEPENDENCIES.key)
-        if external_dependencies is not None and not isinstance(
-            external_dependencies, list
-        ):
-            problems.append(
-                InvalidExternalDependencies(item_identifier, external_dependencies)
-            )
-        else:
-            problems.extend(
-                InvalidExternalDependencies(item_identifier, entry)
-                for entry in external_dependencies or []
-                if not ExternalDependency.is_readable(entry)
-            )
-        blockers = item.get(ManifestKey.BLOCKERS.key)
-        if blockers is not None and not isinstance(blockers, list):
-            problems.append(InvalidBlockers(item_identifier, type(blockers)))
-        return problems
+        return [
+            problem
+            for check in self.item_checks
+            for problem in check.problems(item, item_identifier)
+        ]
 
-    def focus_problems(
-        self, holder: dict[str, Any], item_identifier: str | None
-    ) -> list[ValidationProblem]:
+    def plan_focus_problems(self) -> list[ValidationProblem]:
         """
-        :param holder: The plan or one of its items, as loaded.
-        :param item_identifier: The item's effective id, or ``None`` for the plan.
-        :return: A problem for a ``focus`` that is no list, or for each entry outside
-            :attr:`focus_areas`.
+        :return: A problem for a plan ``focus`` that is no list, or for each entry the
+            configuration does not accept.
         """
-        focus = holder.get(ManifestKey.FOCUS.key)
+        focus = self.manifest.get(ManifestKey.FOCUS.key)
         if focus is None:
             return []
         if not isinstance(focus, list):
-            return [InvalidFocus(focus, item_identifier)]
+            return [InvalidFocus(focus, None)]
         return [
-            UnknownManifestValue(ManifestKey.FOCUS, entry, item_identifier)
+            UnknownManifestValue(ManifestKey.FOCUS, entry, None)
             for entry in focus
-            if entry not in self.focus_names
+            if not self.configuration.accepts_focus(entry)
         ]
-
-    def classification_problems(
-        self, item: dict[str, Any], item_identifier: str
-    ) -> list[ValidationProblem]:
-        """
-        :param item: The item, as loaded.
-        :param item_identifier: The item's effective id.
-        :return: A problem for each of the item's ``kind``, ``focus`` and ``leverage``
-            outside its enumeration, and for a ``leverage`` on anything but a tooling
-            feature.
-        """
-        problems = self.focus_problems(item, item_identifier)
-        if any(isinstance(problem, InvalidFocus) for problem in problems):
-            return problems
-        kind = item.get(ManifestKey.KIND.key)
-        if kind is not None and kind not in list(ItemKind):
-            problems.append(
-                UnknownManifestValue(ManifestKey.KIND, kind, item_identifier)
-            )
-        leverage = item.get(ManifestKey.LEVERAGE.key)
-        if leverage is None:
-            return problems
-        if kind is not None and kind not in list(ItemKind):
-            return problems
-        if leverage not in list(Leverage):
-            problems.append(
-                UnknownManifestValue(ManifestKey.LEVERAGE, leverage, item_identifier)
-            )
-            return problems
-        focus = item.get(ManifestKey.FOCUS.key) or self.manifest.get(
-            ManifestKey.FOCUS.key
-        )
-        serves_leveraged_area = isinstance(focus, list) and any(
-            area.carries_leverage and area.name in focus
-            for area in self.configuration.focus_areas
-        )
-        if kind != ItemKind.FEATURE or not serves_leveraged_area:
-            problems.append(MisplacedLeverage(item_identifier))
-        return problems
 
     def dependency_problem(
         self, item_identifier: str, entry: Any
@@ -702,3 +635,185 @@ class PlanValidator:
                 self.checkout_repository,
             )
         ]
+
+
+# %% item checks
+
+
+@dataclass(frozen=True)
+class ItemCheck(ABC):
+    """
+    One rule every item of a plan follows; a new rule is a new subclass.
+    """
+
+    validator: PlanValidator
+    """
+    The validation of the plan holding the item.
+    """
+
+    @abstractmethod
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        """
+        :param item: The item, as loaded.
+        :param item_identifier: The item's effective id.
+        :return: Every problem the item has under this rule.
+        """
+
+
+@dataclass(frozen=True)
+class TrackCheck(ItemCheck):
+    """
+    An item's ``track`` names a declared track.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        track = item.get(ManifestKey.TRACK.key)
+        if track in self.validator.track_identifiers:
+            return []
+        return [UnknownTrack(item_identifier, track)]
+
+
+@dataclass(frozen=True)
+class StatusCheck(ItemCheck):
+    """
+    An item's ``status`` is one :class:`ItemStatus` accepts.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        status = item.get(ManifestKey.STATUS.key)
+        if status in ItemStatus.accepted_spellings():
+            return []
+        return [UnknownStatus(item_identifier, status)]
+
+
+@dataclass(frozen=True)
+class RecommendedModelCheck(ItemCheck):
+    """
+    A new item has a ``recommended_model``, and any item's is a :class:`ModelAlias`.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        recommended_model = item.get(ManifestKey.RECOMMENDED_MODEL.key)
+        if recommended_model is None:
+            if self.validator.is_new_item(item_identifier):
+                return [MissingRecommendedModel(item_identifier)]
+            return []
+        if recommended_model in list(ModelAlias):
+            return []
+        return [UnknownRecommendedModel(item_identifier, recommended_model)]
+
+
+@dataclass(frozen=True)
+class KindCheck(ItemCheck):
+    """
+    An item's ``kind``, when it has one, is an :class:`ItemKind`.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        kind = item.get(ManifestKey.KIND.key)
+        if kind is None or kind in list(ItemKind):
+            return []
+        return [UnknownManifestValue(ManifestKey.KIND, kind, item_identifier)]
+
+
+@dataclass(frozen=True)
+class ItemFocusCheck(ItemCheck):
+    """
+    An item's ``focus``, when it has one, is one area name the configuration accepts.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        focus = item.get(ManifestKey.FOCUS.key)
+        if focus is None:
+            return []
+        if not isinstance(focus, str):
+            return [InvalidFocus(focus, item_identifier)]
+        if self.validator.configuration.accepts_focus(focus):
+            return []
+        return [UnknownManifestValue(ManifestKey.FOCUS, focus, item_identifier)]
+
+
+@dataclass(frozen=True)
+class NewItemRequirementCheck(ItemCheck):
+    """
+    A new item sets every key the configuration's :class:`NewItemRequirement` names.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        if not self.validator.is_new_item(item_identifier):
+            return []
+        return [
+            MissingRequiredKey(item_identifier, requirement.key)
+            for requirement in self.validator.configuration.new_item_requirements
+            if item.get(requirement.key.key) is None
+        ]
+
+
+@dataclass(frozen=True)
+class DependsOnCheck(ItemCheck):
+    """
+    An item's ``depends_on`` is a list whose every entry resolves.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        depends_on = item.get(ManifestKey.DEPENDS_ON.key)
+        if depends_on is not None and not isinstance(depends_on, list):
+            return [InvalidDependsOn(item_identifier, type(depends_on))]
+        return [
+            problem
+            for entry in depends_on or []
+            if (problem := self.validator.dependency_problem(item_identifier, entry))
+            is not None
+        ]
+
+
+@dataclass(frozen=True)
+class ExternalDependenciesCheck(ItemCheck):
+    """
+    An item's ``external_dependencies`` is a list of readable entries.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        external_dependencies = item.get(ManifestKey.EXTERNAL_DEPENDENCIES.key)
+        if external_dependencies is not None and not isinstance(
+            external_dependencies, list
+        ):
+            return [InvalidExternalDependencies(item_identifier, external_dependencies)]
+        return [
+            InvalidExternalDependencies(item_identifier, entry)
+            for entry in external_dependencies or []
+            if not ExternalDependency.is_readable(entry)
+        ]
+
+
+@dataclass(frozen=True)
+class BlockersCheck(ItemCheck):
+    """
+    An item's ``blockers`` is a list.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        blockers = item.get(ManifestKey.BLOCKERS.key)
+        if blockers is None or isinstance(blockers, list):
+            return []
+        return [InvalidBlockers(item_identifier, type(blockers))]

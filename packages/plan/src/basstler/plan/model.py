@@ -396,12 +396,8 @@ class ManifestKey(KeySpecification, Enum):
 
     FOCUS = ("focus", ValueStyle.SEQUENCE)
     """
-    The areas of the owner's work a plan or item serves - see :class:`FocusArea`.
-    """
-
-    LEVERAGE = ("leverage",)
-    """
-    How much a tooling feature speeds up PhD work - see :class:`Leverage`.
+    The areas of work a plan serves, or the one area an item serves - see
+    :class:`FocusArea`.
     """
 
     SESSION = ("session",)

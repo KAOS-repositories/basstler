@@ -5,12 +5,14 @@ Tests for what kind of work an item is and which focus it serves: the values
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import pytest
 
+from basstler.class_property import classproperty
 from basstler.plan.exceptions import (
     InvalidFocus,
     MissingRequiredKey,
-    MisplacedLeverage,
     PlanValidationError,
     UnknownManifestValue,
 )
@@ -20,31 +22,53 @@ from basstler.plan.validation import PlanValidator, ValidationConfiguration
 from basstler.plan.work_classification import (
     FocusArea,
     ItemKind,
-    Leverage,
     NewItemRequirement,
 )
 from basstler.playbook.playbook import DefaultPlaybook
 
 from basstler_testing.manifest_builders import manifest_item, minimal_plan
 
-PHD, TOOLING, STARTUP, SIDE = (area.name for area in FocusArea.defaults)
-
-# %% the areas of the default playbook
+# %% areas a playbook declares
 
 
-def test_the_default_playbook_offers_every_area_the_owner_works_in():
-    assert DefaultPlaybook().components_of(FocusArea) == FocusArea.defaults
+@dataclass(frozen=True)
+class DeclaredArea(FocusArea):
+    """
+    An area the playbook under test declares.
+    """
+
+    @classproperty
+    def spelling(cls) -> str:
+        return "declared"
 
 
-def test_only_tooling_carries_leverage_in_the_default_playbook():
-    carrying = [
-        area.name
-        for area in DefaultPlaybook().components_of(FocusArea)
-        if area.carries_leverage
-    ]
-    assert carrying == [
-        area.name for area in FocusArea.defaults if area.carries_leverage
-    ]
+@dataclass(frozen=True)
+class OtherDeclaredArea(FocusArea):
+    """
+    A second area the playbook under test declares.
+    """
+
+    @classproperty
+    def spelling(cls) -> str:
+        return "other-declared"
+
+
+DECLARED_AREAS = ValidationConfiguration(
+    focus_areas=(DeclaredArea(), OtherDeclaredArea())
+)
+
+
+def validator_with_declared_areas(manifest):
+    """
+    :param manifest: The raw plan to validate.
+    :return: A validator whose playbook declares :class:`DeclaredArea` and
+        :class:`OtherDeclaredArea`.
+    """
+    return PlanValidator(manifest, configuration=DECLARED_AREAS)
+
+
+def test_the_default_playbook_declares_no_focus_area():
+    assert DefaultPlaybook().components_of(FocusArea) == ()
 
 
 # %% accepted values
@@ -56,14 +80,20 @@ def test_validation_accepts_every_item_kind(kind):
     PlanValidator(minimal_plan(items=items)).validate()
 
 
-def test_validation_accepts_several_focuses_on_one_plan():
-    focus = [STARTUP, TOOLING]
-    PlanValidator(minimal_plan(focus=focus)).validate()
+def test_validation_accepts_any_focus_while_no_area_is_declared():
+    items = [manifest_item("a", focus="anything")]
+    PlanValidator(minimal_plan(focus=["whatever"], items=items)).validate()
 
 
-def test_validation_accepts_an_item_focus_overriding_its_plans():
-    items = [manifest_item("a", focus=[SIDE])]
-    PlanValidator(minimal_plan(focus=[PHD], items=items)).validate()
+def test_validation_accepts_several_declared_focuses_on_one_plan():
+    focus = [DeclaredArea.spelling, OtherDeclaredArea.spelling]
+    validator_with_declared_areas(minimal_plan(focus=focus)).validate()
+
+
+def test_validation_accepts_one_declared_focus_on_an_item():
+    items = [manifest_item("a", focus=OtherDeclaredArea.spelling)]
+    focus = [DeclaredArea.spelling]
+    validator_with_declared_areas(minimal_plan(focus=focus, items=items)).validate()
 
 
 # %% refused values
@@ -77,50 +107,6 @@ def test_validation_rejects_an_unknown_item_kind():
     ]
 
 
-def test_validation_rejects_an_unknown_plan_focus():
-    problems = PlanValidator(minimal_plan(focus=["hobby"])).problems
-    assert problems == [
-        UnknownManifestValue(key=ManifestKey.FOCUS, value="hobby", item_identifier=None)
-    ]
-
-
-def test_validation_rejects_a_focus_that_is_no_list():
-    items = [manifest_item("a", focus=PHD)]
-    problems = PlanValidator(minimal_plan(items=items)).problems
-    assert problems == [InvalidFocus(value=PHD, item_identifier="a")]
-
-
-def test_a_focus_that_is_no_list_does_not_also_misplace_the_leverage():
-    items = [tooling_feature(focus=TOOLING)]
-    problems = PlanValidator(minimal_plan(items=items)).problems
-    assert problems == [InvalidFocus(value=TOOLING, item_identifier="a")]
-
-
-def test_an_unknown_kind_does_not_also_misplace_the_leverage():
-    items = [tooling_feature(kind="chore")]
-    problems = PlanValidator(minimal_plan(items=items)).problems
-    assert problems == [
-        UnknownManifestValue(key=ManifestKey.KIND, value="chore", item_identifier="a")
-    ]
-
-
-def test_validation_rejects_an_unknown_leverage():
-    items = [
-        manifest_item(
-            "a",
-            kind=ItemKind.FEATURE.value,
-            focus=[TOOLING],
-            leverage="huge",
-        )
-    ]
-    problems = PlanValidator(minimal_plan(items=items)).problems
-    assert problems == [
-        UnknownManifestValue(
-            key=ManifestKey.LEVERAGE, value="huge", item_identifier="a"
-        )
-    ]
-
-
 def test_validation_rejects_the_kind_cleanup_which_is_now_maintenance():
     items = [manifest_item("a", kind="cleanup")]
     problems = PlanValidator(minimal_plan(items=items)).problems
@@ -129,10 +115,46 @@ def test_validation_rejects_the_kind_cleanup_which_is_now_maintenance():
     ]
 
 
-@pytest.mark.parametrize("leverage", list(Leverage))
-def test_validation_accepts_every_leverage_on_a_tooling_feature(leverage):
-    items = [tooling_feature(leverage=leverage.value)]
-    PlanValidator(minimal_plan(items=items)).validate()
+def test_validation_rejects_a_plan_focus_outside_the_declared_areas():
+    problems = validator_with_declared_areas(minimal_plan(focus=["hobby"])).problems
+    assert problems == [
+        UnknownManifestValue(key=ManifestKey.FOCUS, value="hobby", item_identifier=None)
+    ]
+
+
+def test_validation_rejects_an_item_focus_outside_the_declared_areas():
+    items = [manifest_item("a", focus="hobby")]
+    problems = validator_with_declared_areas(minimal_plan(items=items)).problems
+    assert problems == [
+        UnknownManifestValue(key=ManifestKey.FOCUS, value="hobby", item_identifier="a")
+    ]
+
+
+def test_validation_rejects_a_plan_focus_that_is_no_list():
+    focus = DeclaredArea.spelling
+    problems = PlanValidator(minimal_plan(focus=focus)).problems
+    assert problems == [InvalidFocus(value=focus, item_identifier=None)]
+
+
+def test_validation_rejects_several_focuses_on_one_item():
+    focus = [DeclaredArea.spelling, OtherDeclaredArea.spelling]
+    items = [manifest_item("a", focus=focus)]
+    problems = PlanValidator(minimal_plan(items=items)).problems
+    assert problems == [InvalidFocus(value=focus, item_identifier="a")]
+
+
+def test_a_rejected_classification_is_reported_with_the_other_problems():
+    items = [manifest_item("a", kind="chore")]
+    with pytest.raises(PlanValidationError) as error:
+        validator_with_declared_areas(
+            minimal_plan(focus=["hobby"], items=items)
+        ).validate()
+    assert error.value.problems == [
+        UnknownManifestValue(
+            key=ManifestKey.FOCUS, value="hobby", item_identifier=None
+        ),
+        UnknownManifestValue(key=ManifestKey.KIND, value="chore", item_identifier="a"),
+    ]
 
 
 # %% a new item must say what kind it is
@@ -169,66 +191,26 @@ def test_the_default_playbook_requires_what_the_defaults_name():
     )
 
 
-# %% leverage belongs to tooling features
-
-
-def tooling_feature(**overrides):
-    """
-    :param overrides: Keys replacing the tooling feature's own.
-    :return: One raw item that is a tooling feature with a leverage.
-    """
-    fields = {
-        "kind": ItemKind.FEATURE.value,
-        "focus": [TOOLING],
-        "leverage": Leverage.HIGH.value,
-    }
-    return manifest_item("a", **{**fields, **overrides})
-
-
-def test_validation_accepts_leverage_on_a_tooling_feature():
-    PlanValidator(minimal_plan(items=[tooling_feature()])).validate()
-
-
-def test_validation_accepts_leverage_on_a_feature_whose_plan_is_tooling_and_startup():
-    items = [
-        manifest_item("a", kind=ItemKind.FEATURE.value, leverage=Leverage.LOW.value)
-    ]
-    focus = [STARTUP, TOOLING]
-    PlanValidator(minimal_plan(focus=focus, items=items)).validate()
-
-
-def test_validation_rejects_leverage_on_a_bug():
-    items = [tooling_feature(kind=ItemKind.BUG.value)]
-    problems = PlanValidator(minimal_plan(items=items)).problems
-    assert problems == [MisplacedLeverage(item_identifier="a")]
-
-
-def test_validation_rejects_leverage_on_a_feature_outside_tooling():
-    items = [tooling_feature(focus=[PHD])]
-    problems = PlanValidator(minimal_plan(items=items)).problems
-    assert problems == [MisplacedLeverage(item_identifier="a")]
-
-
-def test_a_rejected_classification_is_reported_with_the_other_problems():
-    items = [manifest_item("a", kind="chore")]
-    with pytest.raises(PlanValidationError) as error:
-        PlanValidator(minimal_plan(focus=["hobby"], items=items)).validate()
-    assert len(error.value.problems) == 2
+def test_a_playbook_declaring_areas_configures_them():
+    areas = (DeclaredArea(), OtherDeclaredArea())
+    playbook = DefaultPlaybook().with_components(*areas)
+    configuration = ValidationConfiguration.from_playbook(playbook)
+    assert configuration.focus_areas == areas
 
 
 # %% how a plan reads its classification
 
 
 def test_an_item_without_a_focus_serves_its_plans():
-    focus = [STARTUP, TOOLING]
+    focus = [DeclaredArea.spelling, OtherDeclaredArea.spelling]
     plan = Plan.from_mapping(minimal_plan(focus=focus))
-    assert plan.items[0].focus == [STARTUP, TOOLING]
+    assert plan.items[0].focus == focus
 
 
 def test_an_item_focus_replaces_its_plans():
-    items = [manifest_item("a", focus=[SIDE])]
-    plan = Plan.from_mapping(minimal_plan(focus=[PHD], items=items))
-    assert plan.items[0].focus == [SIDE]
+    items = [manifest_item("a", focus=OtherDeclaredArea.spelling)]
+    plan = Plan.from_mapping(minimal_plan(focus=[DeclaredArea.spelling], items=items))
+    assert plan.items[0].focus == [OtherDeclaredArea.spelling]
 
 
 def test_an_item_and_plan_without_focus_serve_none():
@@ -236,10 +218,9 @@ def test_an_item_and_plan_without_focus_serve_none():
     assert plan.items[0].focus == []
 
 
-def test_an_item_reads_its_kind_and_leverage():
-    plan = Plan.from_mapping(minimal_plan(items=[tooling_feature()]))
-    item = plan.items[0]
-    assert (item.kind, item.leverage) == (ItemKind.FEATURE, Leverage.HIGH)
+def test_an_item_reads_its_kind():
+    items = [manifest_item("a", kind=ItemKind.BUG.value)]
+    assert Plan.from_mapping(minimal_plan(items=items)).items[0].kind == ItemKind.BUG
 
 
 def test_an_item_without_a_kind_has_none():

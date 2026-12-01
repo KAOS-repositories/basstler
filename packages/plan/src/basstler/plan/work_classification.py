@@ -1,15 +1,18 @@
 """
-What kind of work a plan item is and which of the owner's areas it serves.
+What kind of work a plan item is and which areas of work it serves.
 """
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import StrEnum
 
 from basstler.class_property import classproperty
 from basstler.plan.model import ManifestKey
 from basstler.playbook.component import PlaybookComponent
+
+# %% item kind
 
 
 class ItemKind(StrEnum):
@@ -33,64 +36,26 @@ class ItemKind(StrEnum):
     """
 
 
+# %% focus areas
+
+
 @dataclass(frozen=True)
-class FocusArea(PlaybookComponent):
+class FocusArea(PlaybookComponent, ABC):
     """
-    An area of the owner's work that a plan or item can serve; one plan can serve several.
-    """
+    An area of work a plan or item can serve, each a subclass a playbook declares.
 
-    name: str
-    """
-    The spelling ``plan.yaml``'s ``focus`` uses.
-    """
-
-    description: str
-    """
-    What work the area covers.
-    """
-
-    carries_leverage: bool = False
-    """
-    Whether a feature serving this area records its :class:`Leverage`.
+    basstler declares none: the areas are the playbook owner's own.
     """
 
     @classproperty
-    def defaults(cls) -> tuple[FocusArea, ...]:
+    @abstractmethod
+    def spelling(cls) -> str:
         """
-        The areas basstler itself offers, which a validation names when no playbook is
-        loaded.
+        The spelling ``plan.yaml``'s ``focus`` uses for the area.
         """
-        return (
-            cls("phd", "The doctoral research: EQL, KRROOD and robotics."),
-            cls(
-                "tooling",
-                "The tools the owner works with, such as basstler.",
-                carries_leverage=True,
-            ),
-            cls("startup", "The owner's startup, such as Chaos and Bachelor Hub."),
-            cls("side", "Everything else."),
-        )
 
 
-class Leverage(StrEnum):
-    """
-    How much a tooling feature speeds up the owner's PhD work.
-    """
-
-    HIGH = "high"
-    """
-    Speeds it up noticeably.
-    """
-
-    MEDIUM = "medium"
-    """
-    Speeds it up somewhat.
-    """
-
-    LOW = "low"
-    """
-    Speeds it up little.
-    """
+# %% new item requirements
 
 
 @dataclass(frozen=True)

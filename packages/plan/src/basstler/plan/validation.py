@@ -260,9 +260,12 @@ class PlanValidator:
     An item outside it is new and must carry a ``recommended_model``.
     """
 
-    focus_areas: tuple[FocusArea, ...] = field(default_factory=FocusArea.installed)
+    focus_areas: tuple[FocusArea, ...] = field(
+        default_factory=lambda: FocusArea.defaults
+    )
     """
-    The areas a ``focus`` may name.
+    The areas a ``focus`` may name; the default playbook's, unless the caller passes the
+    areas of the playbook it runs.
     """
 
     @property

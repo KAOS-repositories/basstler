@@ -7,8 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
+from basstler.class_property import classproperty
 from basstler.playbook.component import PlaybookComponent
-from basstler.playbook.playbook import DefaultPlaybook
 
 
 class ItemKind(StrEnum):
@@ -53,19 +53,22 @@ class FocusArea(PlaybookComponent):
     Whether a feature serving this area records its :class:`Leverage`.
     """
 
-    @classmethod
-    def installed_names(cls) -> tuple[str, ...]:
+    @classproperty
+    def defaults(cls) -> tuple[FocusArea, ...]:
         """
-        :return: The name of each area in the default playbook, in its order.
+        The areas basstler itself offers, which a validation names when no playbook is
+        loaded.
         """
-        return tuple(area.name for area in cls.installed())
-
-    @classmethod
-    def installed(cls) -> tuple[FocusArea, ...]:
-        """
-        :return: The areas of the default playbook, in its order.
-        """
-        return DefaultPlaybook().components_of(cls)
+        return (
+            cls("phd", "The doctoral research: EQL, KRROOD and robotics."),
+            cls(
+                "tooling",
+                "The tools the owner works with, such as basstler.",
+                carries_leverage=True,
+            ),
+            cls("startup", "The owner's startup, such as Chaos and Bachelor Hub."),
+            cls("side", "Everything else."),
+        )
 
 
 class Leverage(StrEnum):

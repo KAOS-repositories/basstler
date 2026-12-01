@@ -15,21 +15,31 @@ from basstler.plan.exceptions import (
 from basstler.plan.model import ManifestKey
 from basstler.plan.structure import Plan
 from basstler.plan.validation import PlanValidator
+from basstler.playbook.playbook import DefaultPlaybook
 from basstler.plan.work_classification import FocusArea, ItemKind, Leverage
 
 from basstler_testing.manifest_builders import manifest_item, minimal_plan
 
-PHD, TOOLING, STARTUP, SIDE = FocusArea.installed_names()
+PHD, TOOLING, STARTUP, SIDE = (area.name for area in FocusArea.defaults)
 
 # %% the areas of the default playbook
 
 
 def test_the_default_playbook_offers_every_area_the_owner_works_in():
-    assert FocusArea.installed_names() == ("phd", "tooling", "startup", "side")
+    assert tuple(area.name for area in DefaultPlaybook().components_of(FocusArea)) == (
+        "phd",
+        "tooling",
+        "startup",
+        "side",
+    )
 
 
 def test_only_tooling_carries_leverage_in_the_default_playbook():
-    carrying = [area.name for area in FocusArea.installed() if area.carries_leverage]
+    carrying = [
+        area.name
+        for area in DefaultPlaybook().components_of(FocusArea)
+        if area.carries_leverage
+    ]
     assert carrying == [TOOLING]
 
 

@@ -46,6 +46,8 @@ from basstler.locations import ProjectLocation
 from basstler.plan.dependencies import DependencyResolver, PlanDirectory
 from basstler.plan.exceptions import PlanValidationError
 from basstler.plan.model import PlanDocument
+from basstler.plan.work_classification import FocusArea
+from basstler.playbook.playbook import DefaultPlaybook
 from basstler.plan.repository_rules import RepositoryRules
 from basstler.plan.structure import Plan
 from basstler.plan.validation import PlanValidator
@@ -377,7 +379,11 @@ class RepositorySite(SiteSection[RepositorySummary]):
         :return: Why it is left out of the site, logging it, or ``None`` when its
             manifest passes validation.
         """
-        problems = PlanValidator(source.manifest, self.plan_directory).problems
+        problems = PlanValidator(
+            source.manifest,
+            self.plan_directory,
+            focus_areas=DefaultPlaybook().components_of(FocusArea),
+        ).problems
         if not problems:
             return None
         page = SkippedPage(

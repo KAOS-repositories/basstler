@@ -233,14 +233,5 @@ class PlanContribution(PackageContribution):
             PlanItemResolveSkill(),
             PlanRecommendModelsSkill(),
             KickoffReviewStep(),
-            FocusArea("phd", "The doctoral research: EQL, KRROOD and robotics."),
-            FocusArea(
-                "tooling",
-                "The tools the owner works with, such as basstler.",
-                carries_leverage=True,
-            ),
-            FocusArea(
-                "startup", "The owner's startup, such as Chaos and Bachelor Hub."
-            ),
-            FocusArea("side", "Everything else."),
+            *FocusArea.defaults,
         )

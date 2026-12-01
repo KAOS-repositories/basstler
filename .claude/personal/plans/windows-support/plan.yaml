@@ -20,6 +20,7 @@ items:
   branch: null
   status: deferred
   recommended_model: haiku
+  kind: feature
   track: fixes
   depends_on: []
   pull_request_number: null
@@ -34,6 +35,7 @@ items:
     README documents
   status: not started
   recommended_model: sonnet
+  kind: bug
   track: fixes
   depends_on: []
   notes: 'Found 2026-11-22 from PowerShell with the environment''s python.exe: it raised PluginRootUnsetError

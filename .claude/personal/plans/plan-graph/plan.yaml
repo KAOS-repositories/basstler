@@ -171,3 +171,6 @@ items:
     Low clutter by default: the focused item''s neighbourhood, other plans as one node each,
     done hidden; click to expand. Marks where depends_on and the PR base disagree; overlaps
     dashed;'
+
+focus:
+- tooling

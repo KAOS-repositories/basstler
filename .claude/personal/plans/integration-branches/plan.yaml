@@ -25,6 +25,7 @@ tracks:
 items:
 - id: integration-branch-field
   recommended_model: sonnet
+  kind: feature
   title: Every plan has an integration branch, integration/<plan-id>, created with the plan
   branch: null
   pull_request_number: null
@@ -37,6 +38,7 @@ items:
     review-triage.sh one-liner with BASSTLER_REF.'
 - id: merge-on-push
   recommended_model: opus
+  kind: feature
   title: A session merges every push of an item's branch into its plan's integration branch
   branch: null
   pull_request_number: null
@@ -51,6 +53,7 @@ items:
     next session push of that branch.'
 - id: integration-ci
   recommended_model: sonnet
+  kind: feature
   title: Tests run on every push to an integration branch, and a red run opens an issue for its plan
   branch: null
   pull_request_number: null
@@ -63,6 +66,7 @@ items:
     green push. Event-driven via workflow_run, no schedule.'
 - id: failure-routing
   recommended_model: opus
+  kind: feature
   title: Route an integration failure to the item that introduced it, or fix it on the branch
   branch: null
   pull_request_number: null
@@ -77,6 +81,7 @@ items:
     owning item''s branch when one is open.'
 - id: default-branch-sync
   recommended_model: sonnet
+  kind: feature
   title: Merge the default branch into each integration branch when an item lands
   branch: null
   pull_request_number: null
@@ -89,6 +94,7 @@ items:
     with the plan.'
 - id: adopt-existing
   recommended_model: haiku
+  kind: maintenance
   title: Move review-triage-coverage and review-triage-stack onto integration branches
   branch: null
   pull_request_number: null

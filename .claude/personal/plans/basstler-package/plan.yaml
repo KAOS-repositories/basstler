@@ -41,6 +41,7 @@ items:
   branch: claude/magical-albattani-9fbkd5
   status: blocked
   recommended_model: sonnet
+  kind: feature
   track: carried-across
   depends_on: []
   pull_request_number: 12
@@ -61,6 +62,7 @@ items:
   track: setup
   status: not started
   recommended_model: sonnet
+  kind: feature
   depends_on: []
   notes: 'Session start and /setup-personal-notes put the basstler console script on PATH at the plugin''s
     release: uv tool install basstler==<release> (a clone of the release when PyPI lacks it) into uv''s

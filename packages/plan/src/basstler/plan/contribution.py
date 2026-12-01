@@ -10,11 +10,11 @@ from basstler.class_property import classproperty
 from basstler.plan.handover_command import plan_handover_app
 from basstler.plan.kickoff_review import KickoffReviewStep
 from basstler.plan.repository_rules_command import repository_rules_app
+from basstler.plan.work_classification import FocusArea
 from basstler.playbook.command_group import CommandGroup
 from basstler.playbook.component import PlaybookComponent
 from basstler.playbook.contribution import PackageContribution
 from basstler.playbook.skill import Skill
-from basstler.plan.work_classification import FocusArea
 from basstler.session_tool import BuiltInTool, CloudSessionTool, GitHubTool, SessionTool
 
 # %% skills

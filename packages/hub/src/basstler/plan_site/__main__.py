@@ -46,11 +46,11 @@ from basstler.locations import ProjectLocation
 from basstler.plan.dependencies import DependencyResolver, PlanDirectory
 from basstler.plan.exceptions import PlanValidationError
 from basstler.plan.model import PlanDocument
-from basstler.plan.work_classification import FocusArea
-from basstler.playbook.playbook import DefaultPlaybook
 from basstler.plan.repository_rules import RepositoryRules
 from basstler.plan.structure import Plan
 from basstler.plan.validation import PlanValidator
+from basstler.plan.work_classification import FocusArea
+from basstler.playbook.playbook import DefaultPlaybook
 from basstler.plan_site.cards import PlanTimeAttribute
 from basstler.plan_site.exceptions import PlansCheckoutFailedError
 from basstler.plan_site.hub import NotesBranch, PlanHub, SiteAddress

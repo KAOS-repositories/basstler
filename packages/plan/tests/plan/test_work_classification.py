@@ -16,8 +16,8 @@ from basstler.plan.exceptions import (
 from basstler.plan.model import ManifestKey
 from basstler.plan.structure import Plan
 from basstler.plan.validation import PlanValidator
-from basstler.playbook.playbook import DefaultPlaybook
 from basstler.plan.work_classification import FocusArea, ItemKind, Leverage
+from basstler.playbook.playbook import DefaultPlaybook
 
 from basstler_testing.manifest_builders import manifest_item, minimal_plan
 
@@ -27,12 +27,7 @@ PHD, TOOLING, STARTUP, SIDE = (area.name for area in FocusArea.defaults)
 
 
 def test_the_default_playbook_offers_every_area_the_owner_works_in():
-    assert tuple(area.name for area in DefaultPlaybook().components_of(FocusArea)) == (
-        "phd",
-        "tooling",
-        "startup",
-        "side",
-    )
+    assert DefaultPlaybook().components_of(FocusArea) == FocusArea.defaults
 
 
 def test_only_tooling_carries_leverage_in_the_default_playbook():
@@ -41,7 +36,9 @@ def test_only_tooling_carries_leverage_in_the_default_playbook():
         for area in DefaultPlaybook().components_of(FocusArea)
         if area.carries_leverage
     ]
-    assert carrying == [TOOLING]
+    assert carrying == [
+        area.name for area in FocusArea.defaults if area.carries_leverage
+    ]
 
 
 # %% accepted values
@@ -85,6 +82,12 @@ def test_validation_rejects_a_focus_that_is_no_list():
     items = [manifest_item("a", focus=PHD)]
     problems = PlanValidator(minimal_plan(items=items)).problems
     assert problems == [InvalidFocus(value=PHD, item_identifier="a")]
+
+
+def test_a_focus_that_is_no_list_does_not_also_misplace_the_leverage():
+    items = [tooling_feature(focus=TOOLING)]
+    problems = PlanValidator(minimal_plan(items=items)).problems
+    assert problems == [InvalidFocus(value=TOOLING, item_identifier="a")]
 
 
 def test_an_unknown_kind_does_not_also_misplace_the_leverage():

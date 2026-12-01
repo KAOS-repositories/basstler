@@ -269,7 +269,7 @@ class PlanValidator:
     areas of the playbook it runs.
     """
 
-    @property
+    @cached_property
     def focus_names(self) -> list[str]:
         """
         :return: The name of each of :attr:`focus_areas`.
@@ -527,6 +527,8 @@ class PlanValidator:
             feature.
         """
         problems = self.focus_problems(item, item_identifier)
+        if any(isinstance(problem, InvalidFocus) for problem in problems):
+            return problems
         kind = item.get(ManifestKey.KIND.key)
         if kind is not None and kind not in list(ItemKind):
             problems.append(

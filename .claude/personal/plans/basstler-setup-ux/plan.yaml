@@ -155,6 +155,3 @@ items:
     e.g. the billing lock and the settings page that fixes it. A build start says it started
     a run, never that the site is updated.'
 tracking_issue: 135
-
-focus:
-- tooling

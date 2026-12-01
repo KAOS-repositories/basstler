@@ -94,6 +94,3 @@ items:
     read) on a 403, and reports not reported when those are refused too; business_consulting-notes'' Goal
     page now shows #163''s CI. Next: when a notes repository cannot be fetched, name it instead of reporting
     ''no item of any plan''.'
-
-focus:
-- tooling

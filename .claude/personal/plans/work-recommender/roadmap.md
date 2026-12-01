@@ -6,4 +6,8 @@
 - It renders on the site only; there is no Artifact version.
 - Effort is counted in size-bucket points, never in item counts; shares and meters are weekly, the queue is daily.
 - Each stage of a PR that needs the owner is its own task; waiting on someone else is a state, never a queued task or a counted point.
+- Ideas are not debt: only committed items count, and every item ends done, not needed, merged into another or postponed with a wake condition.
+- Every ranked entry shows its reasons; habit findings only propose priorities.yaml changes, which the owner accepts.
+- The pages reward finishing and never punish a missed day: weekly summaries, no daily streaks.
+- Hosted, multi-device and team versions of these pages are BasstlerHub's; every action is reachable in basstler first.
 - Ships as the opt-in basstler-recommender distribution (basstler-packages), never in DefaultPlaybook: its ranker and policy model are general, so team-repository/malloche ranks with it too; the PhD focus, thesis meter and reading and writing slots are the owner's configuration and own playbook. Item kind lives in basstler-plan; focus and leverage are ItemAttribute and panels SitePanel components.

@@ -45,6 +45,3 @@ items:
     session, and pass Windows paths to the Windows interpreter. A Windows CI case runs the
     command.'
 landed_item_count: 2
-
-focus:
-- tooling

@@ -139,6 +139,3 @@ items:
     review threads and offers to sort them as review-comment-sorting does. No Actions workflow:
     a session does the sorting.'
 landed_item_count: 1
-
-focus:
-- tooling

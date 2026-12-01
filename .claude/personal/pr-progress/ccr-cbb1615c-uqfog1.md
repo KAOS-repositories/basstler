@@ -1,9 +1,14 @@
 ## Plan
-- ItemKind (bug, maintenance, feature) and Leverage (high, medium, low); focus areas and the new-item kind requirement are playbook components; validated on save.
+Answer the owner's review at a8c4d7f (decided with the owner, 2026-12-01):
+- Drop leverage; the recommender's ItemAttribute work takes it.
+- basstler-plan ships only the FocusArea base; the owner's areas go in their own playbook.
+- An item names at most one focus; a plan may serve several.
+- Split classification validation into one check class per rule.
+- Tests: no reliance on defaults order; assert problem types.
+- Focus inferred from repositories touched: new work-recommender item.
+
 ## Done
-- Rename cleanup to maintenance, medium leverage, kind required on new items (configurable), --kind on record/update.
-- Plan focus and every item's kind backfilled on the notes branch (223 items).
-- Three medium code reviews run and their fixes pushed; CI fixes.
+- Stack pass, merge probe CLEAN, CI green at a8c4d7f.
+
 ## Next
-- Confirm CI green on the latest push.
-- Open review findings: record accepts a new item without kind (the save refuses it); plan site validates with the default playbook; leverage not backfilled.
+- Implement the above test-first, push, reply on each thread.

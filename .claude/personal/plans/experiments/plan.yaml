@@ -168,3 +168,6 @@ items:
     experiment. On #967 basstler+Pyrefly leaves the same 12 files as basstler alone, for +7 % time;
     no checker disputes basstler. Chose Pyrefly for #240. CI on the head not read. Next: review,
     after #214.'
+
+focus:
+- tooling

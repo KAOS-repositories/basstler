@@ -194,6 +194,3 @@ items:
     with it; unresolved receivers refused and listed. Source case: #257 (HasRepository, owned
     branches).'
 landed_item_count: 2
-
-focus:
-- tooling

@@ -79,3 +79,6 @@ items:
     (startup and resume record a session, clear and compact do not, as kpi-collection/kpi-session-and-onboarding
     does there), a first set-up that records an onboarding, a Windows host and the permissions.
     It asserts the built files are what the workspace needs.'
+
+focus:
+- tooling

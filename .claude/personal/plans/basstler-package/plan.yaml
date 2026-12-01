@@ -55,3 +55,16 @@ items:
     Move review_triage.python_source into krrood source analysis (#213 review).
   blockers:
   - Waits on krrood-light-core/krrood-distributions being released on PyPI (CRAM notes).
+
+- id: global-command
+  title: basstler runs from any terminal on Ubuntu and Windows, at the project's plugin release
+  track: setup
+  status: not started
+  recommended_model: sonnet
+  depends_on: []
+  notes: 'Session start and /setup-personal-notes put the basstler console script on PATH at the plugin''s
+    release: uv tool install basstler==<release> (a clone of the release when PyPI lacks it) into uv''s
+    tool bin (~/.local/bin; %USERPROFILE%\.local\bin on Windows), and uv tool update-shell puts that on
+    PATH; pip install --user without uv. A check-setup row reports whether the basstler on PATH matches.
+    Docs say how to get it. Runs with no session (see windows-support/direct-setup-command-on-windows).
+    A Windows CI job runs basstler --help.'

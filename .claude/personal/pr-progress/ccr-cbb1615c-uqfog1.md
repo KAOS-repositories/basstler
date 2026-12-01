@@ -1,6 +1,7 @@
 ## Plan
 - ItemKind and Leverage enums; focus names are FocusArea playbook components; validated on save.
 ## Done
-- Model, parsing, validation, schema doc, tests; review fixes; focus moved into the playbook; all 33 plans backfilled with focus tooling.
+- Implementation, schema doc, tests, review fixes, plan focus backfill.
+- CI fixed: the validator no longer loads the whole playbook (broke under stubbed hub modules); the site build passes the playbook's areas; focus added to the block-styled keys test.
 ## Next
-- Owner review. Follow-ups: require kind on new items, backfill kind per item, bug-label default, recommender distribution adds areas.
+- Confirm CI is green on 0defa4f7; owner review. Follow-ups: require kind on new items, backfill kind, bug-label default.

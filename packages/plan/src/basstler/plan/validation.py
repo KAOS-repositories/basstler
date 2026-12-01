@@ -36,7 +36,9 @@ from basstler.plan.exceptions import (
     SelfPlanReference,
     SharedBranch,
     UnknownDependency,
+    MisplacedLeverage,
     UnknownDependencyPlan,
+    UnknownManifestValue,
     UnknownRecommendedModel,
     UnknownStatus,
     UnknownTrack,
@@ -45,6 +47,7 @@ from basstler.plan.exceptions import (
 )
 from basstler.plan.model import ExternalDependency, ItemStatus, ManifestKey
 from basstler.plan.model_alias import ModelAlias
+from basstler.plan.work_classification import Focus, ItemKind, Leverage
 
 # %% dependency cycles
 
@@ -281,6 +284,7 @@ class PlanValidator:
             *self.duplicate_identifier_problems(),
             *self.shared_branch_problems(),
             *self.removed_item_problems(),
+            *self.focus_problems(self.manifest, None),
             *(problem for item in self.items for problem in self.item_problems(item)),
             *self.cycle_problems(),
             *self.wave_problems(),
@@ -447,6 +451,7 @@ class PlanValidator:
             ModelAlias
         ):
             problems.append(UnknownRecommendedModel(item_identifier, recommended_model))
+        problems.extend(self.classification_problems(item, item_identifier))
         depends_on = item.get(ManifestKey.DEPENDS_ON.key)
         if depends_on is not None and not isinstance(depends_on, list):
             problems.append(InvalidDependsOn(item_identifier, type(depends_on)))
@@ -473,6 +478,57 @@ class PlanValidator:
         blockers = item.get(ManifestKey.BLOCKERS.key)
         if blockers is not None and not isinstance(blockers, list):
             problems.append(InvalidBlockers(item_identifier, type(blockers)))
+        return problems
+
+    def focus_problems(
+        self, holder: dict[str, Any], item_identifier: str | None
+    ) -> list[ValidationProblem]:
+        """
+        :param holder: The plan or one of its items, as loaded.
+        :param item_identifier: The item's effective id, or ``None`` for the plan.
+        :return: A problem for a ``focus`` that is no list, and for each entry outside
+            :class:`Focus`.
+        """
+        focus = holder.get(ManifestKey.FOCUS.key)
+        if focus is None:
+            return []
+        entries = focus if isinstance(focus, list) else [focus]
+        valid = isinstance(focus, list)
+        return [
+            UnknownManifestValue(ManifestKey.FOCUS, entry, item_identifier)
+            for entry in entries
+            if not valid or entry not in list(Focus)
+        ]
+
+    def classification_problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        """
+        :param item: The item, as loaded.
+        :param item_identifier: The item's effective id.
+        :return: A problem for each of the item's ``kind``, ``focus`` and ``leverage``
+            outside its enumeration, and for a ``leverage`` on anything but a tooling
+            feature.
+        """
+        problems = self.focus_problems(item, item_identifier)
+        kind = item.get(ManifestKey.KIND.key)
+        if kind is not None and kind not in list(ItemKind):
+            problems.append(
+                UnknownManifestValue(ManifestKey.KIND, kind, item_identifier)
+            )
+        leverage = item.get(ManifestKey.LEVERAGE.key)
+        if leverage is None:
+            return problems
+        if leverage not in list(Leverage):
+            problems.append(
+                UnknownManifestValue(ManifestKey.LEVERAGE, leverage, item_identifier)
+            )
+            return problems
+        focus = item.get(ManifestKey.FOCUS.key) or self.manifest.get(
+            ManifestKey.FOCUS.key
+        )
+        if kind != ItemKind.FEATURE or Focus.TOOLING not in (focus or []):
+            problems.append(MisplacedLeverage(item_identifier))
         return problems
 
     def dependency_problem(

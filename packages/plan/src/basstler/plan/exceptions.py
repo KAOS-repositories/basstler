@@ -13,6 +13,7 @@ from basstler.exceptions import DataclassException
 from basstler.exit_codes import CommandFailure, ManifestToolsExitCode
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.plan.handover_options import PlanHandoverOption
+from basstler.plan.model import ManifestKey
 
 if TYPE_CHECKING:
     from basstler.plan.merge import PlanPart
@@ -355,6 +356,54 @@ class UnknownRecommendedModel(ValidationProblem):
         return (
             f"item {self.item_identifier!r} has unknown recommended_model "
             f"{self.recommended_model!r}"
+        )
+
+
+@dataclass
+class UnknownManifestValue(ValidationProblem):
+    """
+    A ``kind``, ``focus`` or ``leverage`` holds a value its enumeration lacks.
+    """
+
+    key: ManifestKey
+    """
+    The key holding the value.
+    """
+
+    value: Any
+    """
+    Whatever the key actually held.
+    """
+
+    item_identifier: str | None
+    """
+    The offending item's effective id, or ``None`` when the plan itself holds it.
+    """
+
+    def error_message(self) -> str:
+        owner = (
+            "the plan" if self.item_identifier is None else repr(self.item_identifier)
+        )
+        return f"{owner} has unknown {self.key.key} {self.value!r}"
+
+
+@dataclass
+class MisplacedLeverage(ValidationProblem):
+    """
+    An item that is no tooling feature carries a ``leverage``.
+    """
+
+    item_identifier: str
+    """
+    The offending item's effective id.
+    """
+
+    def error_message(self) -> str:
+        return f"item {self.item_identifier!r} has a leverage but is no tooling feature"
+
+    def suggest_correction(self) -> str:
+        return (
+            "remove leverage, or make the item a feature whose focus includes tooling"
         )
 
 

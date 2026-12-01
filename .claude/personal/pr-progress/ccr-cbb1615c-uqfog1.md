@@ -1,14 +1,13 @@
 ## Plan
-Answer the owner's review at a8c4d7f (decided with the owner, 2026-12-01):
-- Drop leverage; the recommender's ItemAttribute work takes it.
-- basstler-plan ships only the FocusArea base; the owner's areas go in their own playbook.
-- An item names at most one focus; a plan may serve several.
-- Split classification validation into one check class per rule.
-- Tests: no reliance on defaults order; assert problem types.
-- Focus inferred from repositories touched: new work-recommender item.
+- Kind and focus on plan items; FocusArea is a playbook base and basstler declares no area.
+- An item names one focus; a plan may serve several; focus is checked once areas are declared.
+- Item validation is one ItemCheck subclass per rule.
 
 ## Done
-- Stack pass, merge probe CLEAN, CI green at a8c4d7f.
+- Fourth review (a8c4d7f) answered in 8327dbe1: all 10 threads replied to and resolved.
+- Leverage moved to ranked-work-list; focus-inference added as a new item.
+- Local pytest passes except hub env-only failures (no Playwright browser; dispatch_check fails at a8c4d7f too).
 
 ## Next
-- Implement the above test-first, push, reply on each thread.
+- CI at 8327dbe1 not checked yet.
+- Owner re-review; the owner's own playbook declares phd, tooling, startup, side.

@@ -23,6 +23,7 @@ items:
   - review-triage-stack/reexported-imports
   status: in progress
   recommended_model: sonnet
+  kind: feature
   notes: 'Draft #317 at 2b783e24 on #311. A name only the head imports is mechanical when its code uses
     it only as whole decorators whose source member the base commit defines as an identity function.
     Turns 7 of CRAM 1062''s files mechanical.'
@@ -36,6 +37,7 @@ items:
   - identity-decorator-imports
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: >
     Draft #318 at e4e56931 on #317, merged into claude/practical-hawking-nf0g3o at 5cf4ecef.
     ImportDifference and UnprovenDifference from the import, docstring, comment and code
@@ -51,6 +53,7 @@ items:
   - rejection-reasons
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: >
     Draft #319 at edc0f1f8 on #318, merged into claude/practical-hawking-nf0g3o at 4df961c3.
     CallForwarder lists pytest.raises and pytest.warns; keywords are proven against the callable
@@ -65,6 +68,7 @@ items:
   - rejection-reasons
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: >
     Draft #320 at 7b6d2546 on #318, merged into claude/practical-hawking-nf0g3o at 4df961c3.
     code-block python examples in docstrings are judged as code; doctest >>> and bare :: blocks are
@@ -80,6 +84,7 @@ items:
   - rejection-reasons
   status: in progress
   recommended_model: sonnet
+  kind: feature
   notes: >
     Draft #322 at 5d7cd033 on #318, merged into claude/practical-hawking-nf0g3o at 5cf4ecef.
     DecoratorPolicy.reads passes a decorator the commit defines as an identity function. Turns the 33
@@ -95,6 +100,7 @@ items:
   - rejection-reasons
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: >
     Draft #323 at c5073226 on #318, merged into claude/practical-hawking-nf0g3o at 5cf4ecef.
     docstrings-added-or-removed (opt-in) and test-docstrings-added-or-removed (default, opt-out) rules;
@@ -111,6 +117,7 @@ items:
   - identity-decorated-signatures
   status: in progress
   recommended_model: sonnet
+  kind: feature
   notes: >
     Draft #324 at b92c710e on #322, merged into claude/practical-hawking-nf0g3o at 11bdfc8e
     (review-triage 459 passed there). DecoratorPolicy.reads passes a

@@ -50,6 +50,8 @@ default_repository: <owner>/<repo>   # used by every item unless it sets its own
                                        # (roadmap.md is a fixed sibling filename, not configurable)
 tracking_issue: <int, optional> # see "Proposing structural changes" below
 landed_item_count: <int, optional> # written by the save: items that landed and were dropped
+focus: [phd | tooling | startup | side, ...]  # optional: the areas of the owner's work the plan
+                                               # serves; its items inherit it (see "Kind and focus")
 
 waves:                         # ordered phases, purely organizational
   - id: <wave-id>
@@ -87,6 +89,10 @@ items:                         # the actual trackable units of work - flat,
     status: not started | in progress | blocked | deferred | done  # underscores (not_started) still read
     recommended_model: opus | sonnet | haiku  # required: the Claude Code alias suited to the item's
                                                # difficulty; see "Choosing the recommended model"
+    kind: bug | cleanup | feature  # optional: what the item does to the code
+    focus: [phd | tooling | startup | side, ...]  # optional: overrides the plan's focus
+    leverage: high | low        # optional, tooling features only: how much the item speeds up
+                                 # PhD work
     session: <url or omitted>
     notes: "short, freeform"
     blockers: ["freeform reasons", ...]   # optional, defaults to []
@@ -116,6 +122,20 @@ difficulty. An item saved before the field existed may keep none, and nothing fi
 default for it. Session start names the branch's plan's items that have none (the
 `recommended models` line): judge each by difficulty and set it with `item_bootstrap update
 --recommended-model`.
+
+### Kind and focus
+
+`kind` says what an item does to the code: `bug` fixes wrong behaviour, `cleanup` improves
+the code or removes duplication without changing behaviour, `feature` adds a capability.
+
+`focus` says which area of the owner's work a plan serves, and an item may override it:
+`phd` (EQL, KRROOD and robotics), `tooling` (basstler), `startup` (such as Chaos and
+Bachelor Hub) and `side`. It is a list because one body of work can serve several areas:
+Bachelor Hub is both `startup` and `tooling`. An item that names no focus serves its plan's.
+
+`leverage` (`high` or `low`, by how much the item speeds up PhD work) belongs to tooling
+features only: validation refuses it on any other item, where an item's focus is its own
+or else its plan's. Every value is validated on save; none is required yet.
 
 ### Why `status` is deliberately thin
 

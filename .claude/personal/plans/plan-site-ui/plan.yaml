@@ -27,6 +27,7 @@ items:
   track: display
   status: not started
   recommended_model: sonnet
+  kind: feature
   depends_on: []
   notes: A plan's last activity is the later of the last notes commit touching its directory
     and the newest updated_at of its items' pull requests; the notes fetch keeps enough history
@@ -38,6 +39,7 @@ items:
   track: display
   status: not started
   recommended_model: opus
+  kind: feature
   depends_on: []
   notes: Design tokens, one type scale, light and dark; sticky header with breadcrumbs, search
     and a slot for the Refresh button; keyboard-accessible item menu; toasts. The plan page
@@ -51,6 +53,7 @@ items:
   track: display
   status: in progress
   recommended_model: sonnet
+  kind: feature
   branch: claude/plan-site-ui-themes-8hqtdk
   pull_request_number: 212
   session: https://claude.ai/code/session_018wfiv8TNFzr6VY6TbNCbE6
@@ -67,6 +70,7 @@ items:
   track: display
   status: not started
   recommended_model: sonnet
+  kind: feature
   depends_on: []
   notes: 'The build reads each item''s pull request base from GitHub. A card gets a base chip,
     always a link: the default branch, linking to its branch page; a branch some plan item
@@ -79,6 +83,7 @@ items:
   depends_on: []
   status: not started
   recommended_model: sonnet
+  kind: feature
   session: https://claude.ai/code/session_018wfiv7jmDwVqQj2xLpXnwJ
   notes: 'From Hesham87/Platform_maintainer: taking the site away was manual: the dispatch
     workflow, the hub entry and the merge workflow branch and pull request by hand, then the
@@ -91,6 +96,7 @@ items:
   depends_on: []
   status: not started
   recommended_model: sonnet
+  kind: feature
   session: https://claude.ai/code/session_018wfiv7jmDwVqQj2xLpXnwJ
   notes: 'Linux landed with local-site-open (systemd user unit and a .desktop launcher). Windows:
     a Task Scheduler task at logon running serve with pythonw, and a Start-menu .url shortcut
@@ -103,6 +109,7 @@ items:
   track: display
   status: not started
   recommended_model: sonnet
+  kind: feature
   depends_on: []
   notes: The plan page shows account rules and notes, repository rules and notes, plan rules
     (roadmap.md) and plan and item notes, each labelled with where it lives. Selecting text
@@ -118,6 +125,7 @@ items:
   depends_on: []
   status: in progress
   recommended_model: sonnet
+  kind: feature
   session: https://claude.ai/code/session_01JxHGiMYgAxLft8hCKmoxop
   notes: >
     For private repositories, e.g. read on a phone: each plan's board is one comment on its
@@ -133,6 +141,7 @@ items:
   depends_on: []
   status: not started
   recommended_model: opus
+  kind: feature
   session: https://claude.ai/code/session_018wfiv8Q3LnSawpSqXsYsWJ
   notes: The build reads CI and GitHub's mergeable state, but rebuilds only on a plan save
     or a pull request state change, so a finished CI run or a new push leaves the CI chip
@@ -148,6 +157,7 @@ items:
   depends_on: [private-plans-issue]
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: >
     Split from private-plans-issue (#349) on 2026-11-30. Sessions already keep the boards
     current; /setup-personal-notes, for a private repository, offers the optional BoardWorkflow
@@ -166,6 +176,7 @@ items:
   depends_on: []
   status: in progress
   recommended_model: sonnet
+  kind: feature
   notes: >
     Owner, 2026-11-30: at every Stop (SessionEnd output is never shown), the session writes,
     from a template of its own, the plan site page if the site exists, the tracking issue and

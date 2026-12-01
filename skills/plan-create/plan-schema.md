@@ -127,10 +127,11 @@ default for it. Session start names the branch's plan's items that have none (th
 the code or removes duplication without changing behaviour, `feature` adds a capability.
 
 `focus` says which areas of work a plan serves, as a list, since one body of work can serve
-several. An item may name one area of its own, which replaces its plan's; an item that would need
-several is better split. The areas are subclasses of `FocusArea` that a playbook declares, each
-with its `spelling`; basstler declares none, so while a playbook declares no area, `focus` may name
-any. Once it declares some, `focus` must name one of them.
+several. An item may name one area of its own, which replaces its plan's. An item that serves
+several areas is split into one item per area; never drop areas until one is left, which hides
+work the item still does. The areas are subclasses of `FocusArea` that a playbook declares, each
+named after its class without `Area` (`ToolingArea` is `tooling`). basstler declares none, and
+`focus` must name an area the project's playbook declares, so leave it out until there is one.
 
 Every value is validated on save. A save refuses a new item without a `kind` while the
 playbook holds a `NewItemRequirement` for it, which the default playbook does; a project

@@ -23,6 +23,7 @@ items:
   - move-triage
   status: in progress
   recommended_model: sonnet
+  kind: feature
   branch: ccr-37402cb7-cls5ht-keyword-arguments
   session: https://claude.ai/code/session_01JxHGiQ6QwrU1DCxnD3WaYc
   pull_request_number: 214
@@ -39,6 +40,7 @@ items:
   depends_on: []
   status: in progress
   recommended_model: sonnet
+  kind: feature
   notes: 'The general part of #214 (moves, triage since a commit, opt-in rules), split out
     by moving files. report and mark-viewed default to the viewer''s last submitted review,
     else the merge base; --from-merge-base asks for the whole change. Main merged at 74ab12a5
@@ -54,6 +56,7 @@ items:
   - move-triage
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: A file the repository generates, starting with AGENTS.md from basstler code-rules
     agents-md (code_rules/command_line.py generate_agents_instructions), is mechanical when
     regenerating it from the head's sources reproduces the head's file. Each generated file
@@ -69,6 +72,7 @@ items:
   - binding-renames
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #241 at 157be7bc, restacked on #226''s 8f01b9a9. split-mechanical: statement-level
     mechanical commit proven with the PR''s renames, head tree after, summary in the description.
     Samples: one unviewed file per rename. Local splits: CRAM 609 3435 to 1455 lines, business_consulting
@@ -84,6 +88,7 @@ items:
   - keyword-argument-triage
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #253 on #214, pushed at 61f0f5ef. Renames of module members and class methods/attributes
     are proven by resolution; scripts/review-triage.sh runs the triage on any repository.
     CRAM 527 at 6f2bd2c4: 99 of 440 need review from the merge base. CI not read; #254 not
@@ -98,6 +103,7 @@ items:
   - binding-renames
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #254 on #253, pushed at dba4f8b4. A document''s python code blocks and MyST
     {code-cell} ipython3 cells, after their options, are read as one module and resolved like
     a Python file. CRAM 527: 58 of 335 need review; run there with --mark-viewed. CI not read.
@@ -112,6 +118,7 @@ items:
   depends_on: []
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #262 on #226. mark-viewed-in-reviews starts from LastReviewStart, which viewed-state-start
     removes; when restacked onto that item, it moves onto the viewed-state start. The engine and this
     CLI stay public; marking every team reviewer''s files on each push is BasstlerHub''s (basstlerhub-review/team-viewed-state).'
@@ -122,6 +129,7 @@ items:
   depends_on: []
   status: in progress
   recommended_model: sonnet
+  kind: maintenance
   notes: 'Folded into branch-owns-its-repository at the user''s request; it lands in that
     item''s pull request, #257, which also moves each remaining model that redeclares repository
     onto HasRepository.
@@ -136,6 +144,7 @@ items:
   - experiments/receiver-inference-experiment
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #240 at 1b6fb9f6, stacked on #238 (experiments/receiver-inference-experiment)
     on #214. Pins pyrefly==1.4.1; reveals receivers once per pull request; --no-type-checker.
     Conflicts with its base (needs-resolution), CI not read. Next: restack onto #238.'
@@ -149,6 +158,7 @@ items:
   depends_on: []
   status: in progress
   recommended_model: sonnet
+  kind: bug
   notes: 'Draft #310 at 4201c9eb, off main.'
 
 - id: install-docs
@@ -160,6 +170,7 @@ items:
   depends_on: []
   status: in progress
   recommended_model: haiku
+  kind: feature
   notes: 'Draft bug #314 at 0b81fef4, off main: the docs install is one uvx basstler@latest command; the
     git-URL pip install failed. CI not read.'
 
@@ -172,6 +183,7 @@ items:
   - binding-renames
   status: in progress
   recommended_model: sonnet
+  kind: bug
   notes: 'Draft bug #263 at ee918f35 on #253: a merge commit with conflict markers crashed tokenize.'
 
 - id: script-pull-request-url
@@ -183,6 +195,7 @@ items:
   - binding-renames
   status: in progress
   recommended_model: sonnet
+  kind: feature
   notes: 'Draft #265 at 62815229 on #253.'
 
 - id: speed-and-progress
@@ -194,6 +207,7 @@ items:
   - script-pull-request-url
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #266 at 24a109f8 on #265: one git cat-file --batch, one grep for all rename candidates;
     CRAM 1019 in 33 s instead of 345 s.'
 landed_item_count: 6

@@ -214,3 +214,6 @@ items:
   notes: 'A README section and a docs page on writing a rule, choosing its enforcement, overriding
     it personally, reading a decision and its log line, and a /add-rule walk-through that resolves
     a conflict.'
+
+focus:
+- tooling

@@ -21,6 +21,7 @@ items:
   branch: null
   status: not started
   recommended_model: opus
+  kind: feature
   track: team-store
   depends_on: []
   notes: 'Plans come from a configured plan store: the team repository''s default branch holds the shared

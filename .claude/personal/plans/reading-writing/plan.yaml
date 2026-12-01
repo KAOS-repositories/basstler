@@ -1,0 +1,161 @@
+schema_version: 1
+id: reading-writing
+title: 'Reading and writing as plan items: grounded reading, guided writing, progress from git'
+description: 'Reading and writing become plan items like any other, depending on and depended
+  on by implementation items. Each addresses a proven problem. Claude prepares a reading brief
+  with sourced summaries or a writing skeleton with hints, the user answers and writes, and
+  progress is read from git. Off by default; the owner turns it on in personal settings.'
+default_repository: KAOS-repositories/basstler
+tracking_issue: 356
+waves:
+- id: foundation
+  name: Foundation
+  description: The activity field, the thesis repository and the problem gate
+- id: guidance
+  name: Guidance and progress
+  description: What a reading or writing item starts with, and how its progress is read
+tracks:
+- id: items
+  name: Activity and gate
+  wave: foundation
+- id: thesis
+  name: Thesis repository and citations
+  wave: foundation
+- id: kickoff
+  name: Reading and writing kickoff
+  wave: guidance
+- id: progress
+  name: Progress and follow-up
+  wave: guidance
+items:
+- id: item-activity
+  title: Items record their activity - implement, read or write - when the owner opts in
+  branch: null
+  pull_request_number: null
+  track: items
+  depends_on:
+  - work-recommender/item-kind-and-focus
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'New manifest key activity (implement, read, write; implement when absent), a second
+    axis beside kind: kind says why the work exists, activity what is done. Honoured only when
+    a personal setting enables it: committed default off, layered like plan-item-modes.toml.
+    The item card shows an activity chip.'
+- id: thesis-repository
+  title: A thesis repository holds the thesis, the review paper, reading notes and references.bib
+  branch: null
+  pull_request_number: null
+  track: thesis
+  depends_on:
+  - work-recommender/priority-policy
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'priorities.yaml names the thesis repository. Layout: the thesis and the review paper
+    (LaTeX), literature/ with one note per source, references.bib as the one source of citation
+    keys. Zotero with Better BibTeX auto-export into references.bib is optional. Read and write
+    items are pull requests there. Ask before adding a BibTeX parsing dependency.'
+- id: problem-gate
+  title: A read or write item addresses a problem, and starts only once one is proven
+  branch: null
+  pull_request_number: null
+  track: items
+  depends_on:
+  - item-activity
+  - problems/item-addresses
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'Save refuses a read or write item with no addresses. Kickoff refuses to start one
+    while every problem it addresses is suspected, beside check_dependency_readiness - except
+    a scouting item (an initial literature review, a new area), which needs a time box instead.
+    Whether evidence convinces stays the user''s call.'
+- id: reading-kickoff
+  title: Kickoff of a read item writes a reading brief with sourced, located summaries
+  branch: null
+  pull_request_number: null
+  track: kickoff
+  depends_on:
+  - problem-gate
+  - thesis-repository
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'The brief, a pull request on the thesis repository: the problem, 2-4 questions, a
+    time box, the depth (Keshav''s first, second or third pass), sources fetched - never cited
+    from memory - each summarised with quotes, section or page and link, their BibTeX entries,
+    and one claim worth testing in a spike. Done when the questions are answered, or the time
+    box ends and what remains is registered as a smaller problem.'
+- id: writing-kickoff
+  title: Kickoff of a write item commits a section skeleton with hints, questions and sources
+  branch: null
+  pull_request_number: null
+  track: kickoff
+  depends_on:
+  - problem-gate
+  - thesis-repository
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'A write item is one section, sized for a few 25-50 minute sessions. Kickoff commits
+    headings, per-paragraph hints and questions as LaTeX comments, links to the pull requests,
+    results and reading notes it draws on, and a target length. Claude prepares outlines and
+    hints; the user writes the prose. Fits thesis, documentation and review paper alike.'
+- id: implementation-grounding
+  title: Implementation items load the reading notes they depend on and cite them in code
+  branch: null
+  pull_request_number: null
+  track: kickoff
+  depends_on:
+  - reading-kickoff
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'Kickoff of an implementation item that depends on a read item loads that note into
+    the session; the code cites it with :cite: using the references.bib key. Once the item merges,
+    the session proposes a write item for its method and results, added only if accepted.'
+- id: citation-checker
+  title: "A code rule checks that every :cite: key resolves in a references.bib"
+  branch: null
+  pull_request_number: null
+  track: thesis
+  depends_on:
+  - thesis-repository
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'A CodeRuleChecker set on a new rule: every :cite:`key` in a docstring resolves in
+    docs/references.bib or the thesis repository''s references.bib. The rule that summaries
+    are sourced and located stays a rule without a checker.'
+- id: progress-from-git
+  title: Reading and writing progress, and working sessions, are read from git
+  branch: null
+  pull_request_number: null
+  track: progress
+  depends_on:
+  - reading-kickoff
+  - writing-kickoff
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'Reading progress: the share of a brief''s questions answered. Writing: the share of
+    hint comments replaced by text, words and compiled pages added. Sessions and their time
+    of day from commit timestamps. A one-line /log command only as a fallback. Feeds work-recommender/progress-meters
+    and habit-statistics.'
+- id: unwritten-results
+  title: Merged work with results and no write item is registered as a problem
+  branch: null
+  pull_request_number: null
+  track: progress
+  depends_on:
+  - item-activity
+  - problems/problem-post
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'A scan, run at the site build, of merged implementation items that carry experiment
+    output or results and that no write item addresses; each is registered as a ''result not
+    written up'' problem, so writing follows what is finished.'
+focus:
+- tooling

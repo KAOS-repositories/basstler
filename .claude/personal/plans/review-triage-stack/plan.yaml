@@ -208,6 +208,3 @@ items:
   status: in progress
   recommended_model: sonnet
   kind: feature
-
-focus:
-- tooling

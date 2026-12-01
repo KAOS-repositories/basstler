@@ -34,6 +34,7 @@ items:
   depends_on: []
   status: not started
   recommended_model: opus
+  kind: feature
   notes: 'A validated model on the notes branch beside the hub: goal, sandbox (fork, scratch repository
     or branch), stage, verdict and session. Stages: described, running, accepted, dropped, split, upstream.
     Each stage declares its allowed moves once (described: plan first, experiment first, one PR, fold into an existing plan; running:
@@ -49,6 +50,7 @@ items:
   - experiment-record
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: 'When a task is described, a rule in plugin/hooks/session-rules.md offers the described stage''s
     moves with a recommended one, before the persistent-plan rule. /experiment (plugin/skills/experiment/SKILL.md)
     opens the sandbox, records the entry and iterates until the user picks a move; at every stage it offers
@@ -63,6 +65,7 @@ items:
   - experiment-record
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: The hub page lists running and accepted experiments, each with its goal, sandbox link, stage,
     verdict and one link per allowed move (Split into a plan, Open upstream, Drop, ...), read from the
     same model as the session's prompt. Dropped and finished experiments sink into a collapsed section.
@@ -77,6 +80,7 @@ items:
   - experiment-skill
   status: not started
   recommended_model: opus
+  kind: feature
   notes: From an accepted experiment, one session drafts a plan of independently testable items with tracks
     and waves (through /plan-create, sandbox diff and conversation as source), then implements each item
     from the sandbox's diff, opens the stacked draft PRs and records each one through plan.item_bootstrap
@@ -91,6 +95,7 @@ items:
   - experiment-skill
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: Opens the working result as one draft pull request from the fork to the upstream, never pushing
     to the upstream, and records it on the entry, which moves to upstream. Keep as a fork-only PR opens
     it on the fork instead. Shares the promotion path with basstler-v3-stacks/upstream-promotion once
@@ -105,6 +110,7 @@ items:
   - experiment-record
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: 'The sandbox branch is owned by an item from the first push and named experiment/<id> at the
     start: renaming it later closes its pull request (goal-paths #232 became #235). Stage and verdict
     are entry fields, not item notes, which hit the 600-character limit. The end is an owner step with
@@ -120,6 +126,7 @@ items:
   - experiment-skill
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: 'One commit series per future item, never mixing two. Ask only on design decisions, not after
     every iteration. Merge the default branch into the sandbox at every session start or resume of
     the experiment; its conflicts become the next step. When the experiment changes the plan schema,
@@ -135,6 +142,7 @@ items:
   - hub-experiments
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: 'While the site repository''s basstler_branch_or_tag names the sandbox, each push to the sandbox
     starts a build; today only plan saves do. The experiment''s moves set that setting to the sandbox
     and back to main, never by hand: it broke when goal-paths'' branch was renamed.'
@@ -147,6 +155,7 @@ items:
   depends_on: []
   status: in progress
   recommended_model: sonnet
+  kind: feature
   session: https://claude.ai/code/session_018wfiv9k6sCx5uYKVxX4fgM
   notes: 'Feedback from using the goal-paths verdict step: its card only said what to tell a session. An
     owner item with decision: experiment-verdict now shows a button per answer on the plan and goal
@@ -164,6 +173,7 @@ items:
   - review-triage/keyword-argument-triage
   status: in progress
   recommended_model: sonnet
+  kind: feature
   notes: 'Draft #238 at e20dbe0e on #214: the basstler.experiments package and its receiver-inference
     experiment. On #967 basstler+Pyrefly leaves the same 12 files as basstler alone, for +7 % time;
     no checker disputes basstler. Chose Pyrefly for #240. CI on the head not read. Next: review,

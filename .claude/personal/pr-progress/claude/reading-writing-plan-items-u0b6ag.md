@@ -7,7 +7,7 @@ Plan
 Done
 - Cause found: session start's uv sync rewrote the stack-only test environment through the stand-in
 - Guard and its test, test moved, fork helper and fixture moved to test_support (fe7e6635)
-- Stack, git, rules and the new basstler tests pass in their own environments
+- Stack, git, rules and the full basstler suite (1238 passed, 1 skipped) pass in their own environments
 
 Next
-- Read the full basstler suite's local result and CI on #357
+- Read CI on #357

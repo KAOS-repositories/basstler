@@ -82,6 +82,3 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-
-focus:
-- tooling

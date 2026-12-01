@@ -25,6 +25,7 @@ items:
   depends_on: []
   status: in progress
   recommended_model: sonnet
+  kind: feature
   notes: 'Draft #227 at d49949c2 on #222 (7e5aa084). Bash is located in the environment parameter,
     else os.environ; a tuple stays a tuple; fixes declare imports per place (CodeFix.required_imports).
     128 code-rule tests pass; full suite and CI not read. Next: merge #222''s tip 6ed0232c.
@@ -41,6 +42,7 @@ items:
   depends_on: []
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #228 at dff36388, stacked on #227. Adds FileUriChecker (as_uri) and WRITE_PATHS_AS_POSIX_TEXT:
     str(path), f-string path fields and bare os.path.relpath become as_posix(), for paths
     the module shows statically (path enum members from absolute imports, pathlib calls and
@@ -59,6 +61,7 @@ items:
   - review-triage/move-triage
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #270 at ccf5a768 with #227, #228 and #266 merged. On #220 at 958944a1 (from
     ff84098e): 121 of 183 mechanical, all read back VIEWED; 62 need review. Still in review
     on purpose: scratch_repository (initial branch, dropped ignore_errors), test_invoking_checkout
@@ -73,6 +76,7 @@ items:
   - rule-fix-triage
   status: not started
   recommended_model: sonnet
+  kind: maintenance
   notes: For a file mixing a rule fix and a real change, reverse the fix's actions on the
     head and show the remaining diff against the base in the report.
 - id: action-plan-triage
@@ -86,6 +90,7 @@ items:
   - rule-fix-triage
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #271 at 094e5abf, restacked onto #270 ff661565 with #223 merged: #266''s modules
     placed in the workspace (progress in basstler-core with tqdm, templates in basstler-review-triage);
     CommitTree keeps both reads; plan replay judges in worker processes. #223 at 25bbd5ca:
@@ -100,6 +105,7 @@ items:
   - action-plan-triage
   status: not started
   recommended_model: opus
+  kind: feature
   notes: When a Code-Modification-Plan trailer names a release other than the running one,
     install that tagged release into a cached environment and replay the plan with its builder,
     so a later builder change cannot unmake an older proof.
@@ -110,6 +116,7 @@ items:
   - action-plan-triage
   status: not started
   recommended_model: opus
+  kind: feature
   notes: Commits made and signed by an identity only the tool holds (a key or a CI app), verified
     by the triage before it trusts them, so nobody can fake one; replay stays the proof for
     every other commit. Decide the identity and how it is verified.
@@ -118,6 +125,7 @@ items:
   track: pattern-fixes
   status: not started
   recommended_model: opus
+  kind: feature
   depends_on:
   - action-plan-triage
   notes: 'review-triage fix-overrides: for each INCOMPATIBLE_OVERRIDES call (#266), rename
@@ -135,6 +143,7 @@ items:
   depends_on: []
   status: in progress
   recommended_model: sonnet
+  kind: feature
   notes: 'Draft #245 at 932c111c on main (#222 landed): SymbolRename, ImportRelocation and
     basstler code-modification rename|relocate-import. Pre-workspace layout; #271 moves code_modification
     into packages/rules, so whichever lands second restacks. CI not read.'
@@ -145,6 +154,7 @@ items:
   - symbol-rename-actions
   status: not started
   recommended_model: opus
+  kind: feature
   notes: 'Remove the field and its docstring, inherit the mixin, add the import, rewrite positional
     constructor calls to keywords across the repository. Refuse a mutable class inheriting
     a frozen mixin, or a differing type. Ship a FixableChecker for the field-declared-once
@@ -157,6 +167,7 @@ items:
   - symbol-rename-actions
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: Move ReceiverInference, AnnotationInference, CombinedInference, TypeChecker/Pyrefly
     and RevealedReceivers where both packages import them, so a rewrite the applier makes
     is one the triage confirms. One inference, never a copy.
@@ -167,6 +178,7 @@ items:
   - shared-receiver-inference
   status: not started
   recommended_model: opus
+  kind: feature
   notes: 'x.field becomes x.holder.field (self.git to self.repository.git); a receiver neither
     basstler nor Pyrefly resolves is refused and listed. Source case: #257 (HasRepository,
     owned branches).'
@@ -177,6 +189,7 @@ items:
   - shared-receiver-inference
   status: not started
   recommended_model: opus
+  kind: feature
   notes: 'head.name_from(repository) becomes repository.head_name(head), the definition moving
     with it; unresolved receivers refused and listed. Source case: #257 (HasRepository, owned
     branches).'

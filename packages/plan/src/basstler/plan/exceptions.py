@@ -388,6 +388,32 @@ class UnknownManifestValue(ValidationProblem):
 
 
 @dataclass
+class InvalidFocus(ValidationProblem):
+    """
+    A ``focus`` is not a list of area names.
+    """
+
+    value: Any
+    """
+    Whatever ``focus`` actually held.
+    """
+
+    item_identifier: str | None
+    """
+    The offending item's effective id, or ``None`` when the plan itself holds it.
+    """
+
+    def error_message(self) -> str:
+        owner = (
+            "the plan" if self.item_identifier is None else repr(self.item_identifier)
+        )
+        return f"{owner} has a focus that is no list: {self.value!r}"
+
+    def suggest_correction(self) -> str:
+        return "write focus as a list, one area name per entry"
+
+
+@dataclass
 class MisplacedLeverage(ValidationProblem):
     """
     An item that is no tooling feature carries a ``leverage``.

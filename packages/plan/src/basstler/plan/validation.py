@@ -24,6 +24,7 @@ from basstler.plan.exceptions import (
     InvalidBlockers,
     InvalidDependsOn,
     InvalidExternalDependencies,
+    InvalidFocus,
     InvalidLandedItemCount,
     InvalidManifestRoot,
     InvalidSchemaVersion,
@@ -501,18 +502,18 @@ class PlanValidator:
         """
         :param holder: The plan or one of its items, as loaded.
         :param item_identifier: The item's effective id, or ``None`` for the plan.
-        :return: A problem for a ``focus`` that is no list, and for each entry outside
+        :return: A problem for a ``focus`` that is no list, or for each entry outside
             :attr:`focus_areas`.
         """
         focus = holder.get(ManifestKey.FOCUS.key)
         if focus is None:
             return []
-        entries = focus if isinstance(focus, list) else [focus]
-        valid = isinstance(focus, list)
+        if not isinstance(focus, list):
+            return [InvalidFocus(focus, item_identifier)]
         return [
             UnknownManifestValue(ManifestKey.FOCUS, entry, item_identifier)
-            for entry in entries
-            if not valid or entry not in self.focus_names
+            for entry in focus
+            if entry not in self.focus_names
         ]
 
     def classification_problems(
@@ -533,6 +534,8 @@ class PlanValidator:
             )
         leverage = item.get(ManifestKey.LEVERAGE.key)
         if leverage is None:
+            return problems
+        if kind is not None and kind not in list(ItemKind):
             return problems
         if leverage not in list(Leverage):
             problems.append(

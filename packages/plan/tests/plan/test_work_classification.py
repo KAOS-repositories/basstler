@@ -8,6 +8,7 @@ from __future__ import annotations
 import pytest
 
 from basstler.plan.exceptions import (
+    InvalidFocus,
     MisplacedLeverage,
     PlanValidationError,
     UnknownManifestValue,
@@ -83,8 +84,14 @@ def test_validation_rejects_an_unknown_plan_focus():
 def test_validation_rejects_a_focus_that_is_no_list():
     items = [manifest_item("a", focus=PHD)]
     problems = PlanValidator(minimal_plan(items=items)).problems
+    assert problems == [InvalidFocus(value=PHD, item_identifier="a")]
+
+
+def test_an_unknown_kind_does_not_also_misplace_the_leverage():
+    items = [tooling_feature(kind="chore")]
+    problems = PlanValidator(minimal_plan(items=items)).problems
     assert problems == [
-        UnknownManifestValue(key=ManifestKey.FOCUS, value=PHD, item_identifier="a")
+        UnknownManifestValue(key=ManifestKey.KIND, value="chore", item_identifier="a")
     ]
 
 

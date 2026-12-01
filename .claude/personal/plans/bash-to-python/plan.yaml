@@ -19,6 +19,7 @@ items:
   branch: null
   status: deferred
   recommended_model: haiku
+  kind: maintenance
   track: conversion
   depends_on: []
   pull_request_number: null

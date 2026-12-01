@@ -105,6 +105,3 @@ items:
   notes: 'Both plans feed claude/practical-hawking-nf0g3o today, against one branch per plan. Ask the
     user whether one plan absorbs the other or each gets its own integration branch, then move the
     branch, update the curl one-liners, and drop review-triage-coverage''s merge rule from its roadmap.'
-
-focus:
-- tooling

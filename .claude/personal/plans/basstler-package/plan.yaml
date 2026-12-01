@@ -70,6 +70,3 @@ items:
     PATH; pip install --user without uv. A check-setup row reports whether the basstler on PATH matches.
     Docs say how to get it. Runs with no session (see windows-support/direct-setup-command-on-windows).
     A Windows CI job runs basstler --help.'
-
-focus:
-- tooling

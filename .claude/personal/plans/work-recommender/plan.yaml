@@ -23,16 +23,19 @@ items:
   track: recommender
   session: https://claude.ai/code/session_01JxHGiQGLEggA5FaC8mbCRv
   blockers:
-    - "Owner re-review of #353 at 8327dbe1, which answers all 10 threads of the review at a8c4d7f."
+    - >-
+      Owner re-review of #353 at 4d180e9b, which answers all 6 comments of the fifth review at
+      8327dbe1.
   depends_on: []
   status: in progress
   recommended_model: sonnet
   kind: feature
   notes: >
     Items gain kind (bug, maintenance, feature), defaulting from the bug label on the PR, required
-    on new items. Plans gain focus, a list of areas; an item may override it with one area.
-    basstler-plan ships only the FocusArea base; the areas themselves (the owner's phd, tooling,
-    startup, side) are declared by a playbook. Validated on save.
+    on new items. Plans gain focus, a list of areas; an item may override it with one area, and an
+    item serving several is split. basstler-plan ships only the FocusArea base, each area named
+    after its class; the areas themselves (the owner's phd, tooling, startup, side) are declared by
+    a playbook, and focus must name a declared one. Validated on save.
 
     Leverage moved to the recommender's ItemAttribute work; inferring focus from the repositories an
     item changes is a later item.

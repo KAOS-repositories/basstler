@@ -25,6 +25,7 @@ items:
   depends_on: []
   status: in progress
   recommended_model: sonnet
+  kind: feature
   notes: 'Items gain kind (bug, cleanup, feature), defaulting from the bug label on the PR;
     plans gain focus (phd for EQL, KRROOD and robotics work; tooling for basstler; side),
     items may override it, and a tooling feature carries leverage (high or low: how much it
@@ -39,6 +40,7 @@ items:
   - item-kind-and-focus
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: 'A priorities.yaml beside _hub.yaml, parsed into pydantic dataclasses: kind order
     (bug, cleanup, feature); daily queue shape (10 slots: 3 external reviews, 5 PR stages,
     1 reading, 1 writing) and a daily point budget; weekly targets (PhD at least 50% of points);
@@ -54,6 +56,7 @@ items:
   - priority-policy
   status: not started
   recommended_model: opus
+  kind: feature
   notes: 'Ranks deterministically by the policy what is actionable now across hub repositories:
     startable items, each open PR''s next stage that needs the owner (self-review, review
     threads, CI, conflicts), and each external issue''s next stage that needs the owner, ranked
@@ -69,6 +72,7 @@ items:
   - ranked-work-list
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: The hub page carries a 'Today' sidebar with the daily queue of ten and a 'Recommended'
     tab with the whole ranked list, grouped by kind with the reasons. The panel reads one
     published recommendations.json, fetched without cache on page load, and shows when it
@@ -83,6 +87,7 @@ items:
   - ranked-work-list
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: Fetches open PRs not authored by the owner and not yet reviewed by them, on every
     repository the owner works on or has a fork of (the fork's upstream included). Ranked
     deterministically by topic relatedness to the owner's queued PR stages (shared changed
@@ -97,6 +102,7 @@ items:
   - external-review-candidates
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: 'Ranking runs once, in the plan site build; the page never ranks. Every trigger starts that one
     build: a plan save (build_start), a merge, an issue or PR opened, closed or labelled in a hub repository
     (the merge dispatch workflow extended to those events), and one morning cron for the new day''s queue,
@@ -111,6 +117,7 @@ items:
   - daily-queue-refresh
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: 'Weekly meters in points: PhD share, review share, writing sessions, points finished
     against recent weeks; done stages and reviews come from GitHub, reading and writing are
     logged. Thesis meter from the LaTeX repository: compiled pages against 150, words / 250

@@ -1,8 +1,6 @@
 ## Plan
-- Enums ItemKind, Focus (phd, tooling, startup, side), Leverage in basstler.plan.model; focus is a list.
-- Item kind/focus/leverage and plan focus parsed in structure.py; validated on save.
-- Document in plan-schema.md; backfill plan focus on the notes branch.
+- ItemKind and Leverage enums; focus names are FocusArea playbook components; validated on save.
 ## Done
-- Branch, draft PR #353, plan item recorded in progress.
+- Model, parsing, validation, schema doc, tests; review fixes; focus moved into the playbook; all 33 plans backfilled with focus tooling.
 ## Next
-- Tests, then the model and validation changes.
+- Owner review. Follow-ups: require kind on new items, backfill kind per item, bug-label default, recommender distribution adds areas.

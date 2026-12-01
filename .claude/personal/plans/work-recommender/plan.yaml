@@ -18,11 +18,12 @@ tracks:
 items:
 - id: item-kind-and-focus
   title: Record what kind of work each item is and how close it is to the PhD
-  branch: null
-  pull_request_number: null
+  branch: ccr-cbb1615c-uqfog1
+  pull_request_number: 353
   track: recommender
+  session: https://claude.ai/code/session_01JxHGiQGLEggA5FaC8mbCRv
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: sonnet
   notes: 'Items gain kind (bug, cleanup, feature), defaulting from the bug label on the PR;
     plans gain focus (phd for EQL, KRROOD and robotics work; tooling for basstler; side),

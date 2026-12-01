@@ -50,8 +50,8 @@ default_repository: <owner>/<repo>   # used by every item unless it sets its own
                                        # (roadmap.md is a fixed sibling filename, not configurable)
 tracking_issue: <int, optional> # see "Proposing structural changes" below
 landed_item_count: <int, optional> # written by the save: items that landed and were dropped
-focus: [phd | tooling | startup | side, ...]  # optional: the areas of the owner's work the plan
-                                               # serves; its items inherit it (see "Kind and focus")
+focus: [<area>, ...]  # optional: the areas of work the plan serves, which its items inherit
+                      # (see "Kind and focus")
 
 waves:                         # ordered phases, purely organizational
   - id: <wave-id>
@@ -90,9 +90,7 @@ items:                         # the actual trackable units of work - flat,
     recommended_model: opus | sonnet | haiku  # required: the Claude Code alias suited to the item's
                                                # difficulty; see "Choosing the recommended model"
     kind: bug | maintenance | feature  # required on new items by default: what the item does to the code
-    focus: [phd | tooling | startup | side, ...]  # optional: overrides the plan's focus
-    leverage: high | medium | low  # optional, tooling features only: how much the item speeds up
-                                 # PhD work
+    focus: <area>  # optional: the one area the item serves, replacing the plan's focus
     session: <url or omitted>
     notes: "short, freeform"
     blockers: ["freeform reasons", ...]   # optional, defaults to []
@@ -128,15 +126,13 @@ default for it. Session start names the branch's plan's items that have none (th
 `kind` says what an item does to the code: `bug` fixes wrong behaviour, `maintenance` improves
 the code or removes duplication without changing behaviour, `feature` adds a capability.
 
-`focus` says which area of the owner's work a plan serves, and an item may override it.
-The areas are `FocusArea` components of the playbook, so a distribution adds or replaces
-them; the default playbook offers `phd` (EQL, KRROOD and robotics), `tooling` (basstler),
-`startup` (such as Chaos and Bachelor Hub) and `side`. It is a list because one body of work can serve several areas:
-Bachelor Hub is both `startup` and `tooling`. An item that names no focus serves its plan's.
+`focus` says which areas of work a plan serves, as a list, since one body of work can serve
+several. An item may name one area of its own, which replaces its plan's; an item that would need
+several is better split. The areas are subclasses of `FocusArea` that a playbook declares, each
+with its `spelling`; basstler declares none, so while a playbook declares no area, `focus` may name
+any. Once it declares some, `focus` must name one of them.
 
-`leverage` (`high`, `medium` or `low`, by how much the item speeds up PhD work) belongs to features
-serving an area that carries leverage (`tooling` by default): validation refuses it on any
-other item, where an item's focus is its own or else its plan's. Every value is validated on save. A save refuses a new item without a `kind` while the
+Every value is validated on save. A save refuses a new item without a `kind` while the
 playbook holds a `NewItemRequirement` for it, which the default playbook does; a project
 that leaves the component out of its own playbook makes `kind` optional. Items saved
 before the requirement may keep none.

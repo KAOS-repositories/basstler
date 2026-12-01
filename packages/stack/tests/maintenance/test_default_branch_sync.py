@@ -8,10 +8,7 @@ the real ones - no network access involved.
 
 from __future__ import annotations
 
-import pytest
-
 from basstler.github.client import GitHubAttemptReader
-from basstler.locations import PluginLocation
 from basstler.maintenance.default_branch_sync import (
     BaseOutcome,
     DefaultBranchReport,
@@ -24,9 +21,7 @@ from basstler.shell_configuration import FetchedBranchReference
 from basstler_testing.constants.notes import ScratchBranch
 from basstler_testing.github.path_answering_client import PathAnsweringClient
 from basstler_testing.github.visibility_client import visibility_client
-from basstler_testing.hooks.session_start_summary import SummaryLine, summary_value
-from basstler_testing.scratch_repository import ScratchRepository
-from .forked_scratch_repository import (
+from basstler_testing.maintenance.forked_scratch_repository import (
     DEFAULT_BRANCH,
     FORK_REMOTE,
     FORK_REPOSITORY,
@@ -36,20 +31,6 @@ from .forked_scratch_repository import (
     UPSTREAM_REPOSITORY,
     ForkedScratchRepository,
 )
-
-
-@pytest.fixture
-def forked(
-    scratch_repository: ScratchRepository, monkeypatch
-) -> ForkedScratchRepository:
-    """
-    :param scratch_repository: The initialized scratch repository and notes remote.
-    :param monkeypatch: Moves the test into the clone, which the configuration resolves
-        the project from.
-    :return: A fork, its upstream and a clone of it, all at one commit.
-    """
-    monkeypatch.chdir(scratch_repository.project_root)
-    return ForkedScratchRepository.laid_out_in(scratch_repository)
 
 
 def sync(
@@ -381,38 +362,3 @@ def test_catches_the_base_up_but_not_the_fork_when_no_token_is_available(
     assert forked.local_default_branch_tip() == upstream_tip
     assert report.fork_fast_forward is FastForwardOutcome.REFUSED_WIDER_VISIBILITY
     assert forked.fork_default_branch_tip() == fork_tip
-
-
-# %% the session-start line
-
-
-def test_session_start_reports_the_catching_up_and_still_starts(
-    forked: ForkedScratchRepository,
-):
-    repository = forked.repository
-    repository.install_hook_scripts(
-        PluginLocation.PERSONAL_NOTES_CONFIGURATION_SCRIPT.name,
-        PluginLocation.SESSION_START_MESSAGES_SCRIPT.name,
-        PluginLocation.SESSION_START_SCRIPT.name,
-    )
-    repository.install_package()
-    repository.install_package_environment()
-    upstream_tip = forked.advance_upstream(2)
-
-    result = repository.run_hook_script(PluginLocation.SESSION_START_SCRIPT.name)
-
-    assert result.returncode == 0, result.stderr
-    assert forked.local_default_branch_tip() == upstream_tip
-    line = summary_value(result.stdout, SummaryLine.DEFAULT_BRANCH)
-    assert (
-        line
-        == DefaultBranchReport(
-            BaseOutcome.FAST_FORWARDED,
-            base_branch=DEFAULT_BRANCH,
-            upstream=forked.upstream.repository.full_name,
-            commits_behind=2,
-        ).outcome_line
-    )
-    assert summary_value(result.stdout, SummaryLine.PLAN_STATE_SHA).startswith(
-        forked.commit_at(f"refs/heads/{ScratchBranch.PERSONAL_NOTES}")
-    )

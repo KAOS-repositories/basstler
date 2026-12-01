@@ -26,6 +26,7 @@ items:
   depends_on: []
   status: in progress
   recommended_model: opus
+  kind: feature
   session: https://claude.ai/code/session_018wfiv5szXTK6zAAyzgUyKD
   notes: 'Experiment entry. Sandbox: this branch off main, draft #235 (#232 closed at the rename), never merged. Stage: running.
     Verdict: none (the owner''s step verdict). Seven parts built, one commit series each; they
@@ -40,6 +41,7 @@ items:
   track: sandbox
   depends_on: []
   status: not started
+  kind: feature
   performed_by: owner
   decision: experiment-verdict
   notes: 'Yours whenever you have used it enough. Tell a session one of: accept (it splits
@@ -55,6 +57,7 @@ items:
   - verdict
   status: not started
   recommended_model: opus
+  kind: feature
   notes: 'Built in the experiment at 34cd5bd9 (draft #235): a target or depends_on may be <owner>/<name>:<plan-id>/<item-id>;
     goal set/path/next fetch that repository''s notes branch, and the hub site shares every listed repository''s
     plans and links a step to its card there. goal path kpi-pilot-team-plans prints 12 steps across basstler
@@ -67,6 +70,7 @@ items:
   branch: null
   status: not started
   recommended_model: sonnet
+  kind: feature
   track: sandbox
   depends_on:
   - cross-repository-goal-targets
@@ -81,6 +85,7 @@ items:
   branch: null
   status: not started
   recommended_model: sonnet
+  kind: bug
   track: sandbox
   depends_on:
   - cross-repository-goal-targets

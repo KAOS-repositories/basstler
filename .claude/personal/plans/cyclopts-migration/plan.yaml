@@ -21,6 +21,7 @@ items:
   depends_on: []
   status: not started
   recommended_model: sonnet
+  kind: maintenance
   notes: >
     Replace basstler/command_line.py's argparse Command base (declare_arguments) and port
     maintenance/__main__.py, maintenance/commands.py and plan/item_bootstrap/commands.py; the
@@ -32,6 +33,7 @@ items:
   depends_on: []
   status: not started
   recommended_model: sonnet
+  kind: maintenance
   notes: >
     Port upstream_reviews/__main__.py, request.py, action/__main__.py, helper/__main__.py and
     helper/fetch.py.
@@ -41,6 +43,7 @@ items:
   depends_on: []
   status: not started
   recommended_model: sonnet
+  kind: maintenance
   notes: >
     Port plan_site/__main__.py and plan_site/hub.py. Open #141 and #140 also change these files;
     probe with stack merge-probe before starting.
@@ -50,6 +53,7 @@ items:
   depends_on: []
   status: not started
   recommended_model: sonnet
+  kind: maintenance
   notes: >
     Port setup/steps.py, setup/dependencies.py, setup/personal_notes.py,
     personal_notes/progress_notes.py, release_version.py, actions_usage.py and actions_budget.py,

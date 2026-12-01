@@ -44,6 +44,7 @@ items:
   depends_on: []
   status: in progress
   recommended_model: opus
+  kind: feature
   branch: ccr-a129c995-gp0fm8
   pull_request_number: 315
   session: https://claude.ai/code/session_01JxHGiLtj9SNPjpaC8bZNCS
@@ -65,6 +66,7 @@ items:
   - scope-action-guard
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: Turn the loop on, start a small item, and follow it through review and resolve on a computer
     and in the cloud. Fix whatever breaks - hand-overs, guardrails, prompts or skill instructions. Write
     down the round the loop ended in and why, every hand-over comment, and each stage's cost. loop-review-quality
@@ -76,6 +78,7 @@ items:
   - review-resolve-loop
   status: not started
   recommended_model: opus
+  kind: feature
   notes: Before a stage ends, finish-changes and finish-review check that the next session can start (for
     example, that claude is installed locally). If it cannot, they fail and say how to fix it. Each step
     gets one pull request comment - started (stage, round, session), ended (why), or handed over (which
@@ -89,6 +92,7 @@ items:
   - loud-handover
   status: not started
   recommended_model: opus
+  kind: feature
   notes: finish-review counts the open threads its review posted at the reviewed commit instead of trusting
     a --findings number. Each step comment carries the round and the commit in a marker the next stage
     reads. If the next stage finds a newer commit, it re-reads the threads for that commit and says so.
@@ -101,6 +105,7 @@ items:
   - loud-handover
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: Local sessions start with --permission-mode, the stage's allowed tools, --max-turns and --max-budget-usd
     from new LoopSettings fields with defaults, and --output-format stream-json into the log. The session
     id goes in the step comment. Guardrail 2 - once the loop has spent 80% of its budget, it hands over
@@ -112,6 +117,7 @@ items:
   - github-loop-state
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: Guardrail 1. The loop stops and hands over when a round has as many blocking findings as the
     round before, repeats a finding on a line an earlier round flagged, or leaves the commit unchanged.
     The comment says which. Tests over sequences of round states read from the step markers.
@@ -122,6 +128,7 @@ items:
   - github-loop-state
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: From the step markers, for each pull request - rounds used, how the loop ended, blocking findings
     per round, findings the user dismissed by hand (the false-positive rate), and cost. Shown on the plan
     site. Tests on sample comment streams.
@@ -132,6 +139,7 @@ items:
   - whole-plan-loop
   status: deferred
   recommended_model: opus
+  kind: feature
   notes: Deferred with whole-plan-loop. A LoopContract holds what only the user decides - before the run,
     the goal, checks, intent, budgets and autonomy; after it, the merge policy, the review, the most loop
     pull requests awaiting review (output cap) and how often to audit. None has a default, so a contract
@@ -144,6 +152,7 @@ items:
   - loop-contract
   status: deferred
   recommended_model: sonnet
+  kind: feature
   notes: Deferred with loop-contract. For each checkpoint, suggest answers read from the repository -
     test and lint commands from pyproject.toml, code-rules check, the CI checks, the paths to protect,
     the dependency files - and from the plan's items and the repository rules. A suggestion is only an
@@ -156,6 +165,7 @@ items:
   - checkpoint-suggestions
   status: deferred
   recommended_model: opus
+  kind: feature
   notes: Deferred with loop-contract. Asks one checkpoint at a time with the suggestions, answers the
     user's questions before moving on, and never fills in an answer itself. Then shows the seven guardrails
     and their defaults to keep, change or add to, shows the final contract, and saves it. checkpoints.md
@@ -170,6 +180,7 @@ items:
   - loud-handover
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: Guardrail 3, wider than the old test-tamper-guard. A PreToolUse hook, active only in loop sessions,
     blocks edits to a fixed list of protected paths - tests, CI config, linter config and rule files.
     The session then hands over instead of working around it. The review also marks any protected file
@@ -182,6 +193,7 @@ items:
   - loud-handover
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: Guardrails 4, 5 and 7, as a PreToolUse hook with fixed rules, active only in loop sessions. It
     blocks changes to the dependency files, pyproject.toml and uv.lock (4), and merge, release, delete,
     secrets and upstream comments (5). A refused permission ends the stage with a hand-over, never a workaround
@@ -194,6 +206,7 @@ items:
   - review-resolve-loop
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: Replaces blocking-findings-stop and ci-gate. Each finding is blocking (a /code-review bug, a
     code-rules violation, a failing check) or advisory; only blocking findings start a resolve. The deterministic
     checks are code-rules check and the head commit's CI runs. Done needs both - the checks pass and no
@@ -207,6 +220,7 @@ items:
   - loop-end-to-end
   status: deferred
   recommended_model: opus
+  kind: feature
   notes: Deferred until the per-item loop has proven itself. One loop works through a plan's items in
     dependency order. A loop this large needs the user to set its goal, checks and limits, which is why
     the checkpoint items wait for it. Design it on the tracking issue first.

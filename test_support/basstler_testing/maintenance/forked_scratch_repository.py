@@ -8,14 +8,16 @@ built locally here, laid out under ``<owner>/<name>.git`` so their URLs name a r
 the way GitHub does - which is what lets the stacked-PR configuration resolve which remote
 is which, with no network access and no test-only seam in the code under test.
 
-Kept beside :mod:`scratch_repository` rather than in it: every other hook test builds on
-that plain clone, and none of them has a fork.
+Kept apart from :mod:`basstler_testing.scratch_repository` rather than in it: every other
+hook test builds on that plain clone, and none of them has a fork.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+
+import pytest
 
 from basstler.github.repository import Repository
 from basstler.locations import ProjectLocation
@@ -345,3 +347,20 @@ class ForkedScratchRepository:
         return self.repository.run_git(
             "rev-parse", DEFAULT_BRANCH, cwd=self.fork.path
         ).stdout.strip()
+
+
+# %% the fixture
+
+
+@pytest.fixture
+def forked(
+    scratch_repository: ScratchRepository, monkeypatch
+) -> ForkedScratchRepository:
+    """
+    :param scratch_repository: The initialized scratch repository and notes remote.
+    :param monkeypatch: Moves the test into the clone, which the configuration resolves
+        the project from.
+    :return: A fork, its upstream and a clone of it, all at one commit.
+    """
+    monkeypatch.chdir(scratch_repository.project_root)
+    return ForkedScratchRepository.laid_out_in(scratch_repository)

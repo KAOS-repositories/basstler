@@ -19,6 +19,7 @@ import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+from importlib.metadata import distributions
 from pathlib import Path, PurePosixPath
 from types import ModuleType
 
@@ -26,6 +27,7 @@ from basstler.directory_tree import DirectoryTree
 from basstler.bash import Bash
 from basstler.git.commands import GitCommandRunner
 from basstler.locations import PackageLocation, PluginLocation
+from basstler.package_map import Distribution
 from basstler.shell_configuration import PersonalNotesSetting
 from basstler.shell_configuration import ShellConfigurationFunction
 from basstler.text_file import TextFile
@@ -37,6 +39,7 @@ from .constants.environment import (
 )
 from .constants.notes import ScratchBranch
 from .constants.paths import DatasetLocation, RepositoryLocation, SkillDirectory
+from .exceptions import IncompleteSuiteEnvironmentError
 from .plugin_manifest import PluginManifest, PluginManifestKey
 from .script_runner import BashScriptRunner
 
@@ -492,7 +495,12 @@ class ScratchRepository:
         its own environment no longer finds that environment's installed packages.
 
         :return: The interpreter written.
+        :raises IncompleteSuiteEnvironmentError: When the suite's interpreter lacks the
+            full package, which a session start would install into the suite's own
+            environment.
         """
+        if not any(distributions(name=Distribution.META_PACKAGE)):
+            raise IncompleteSuiteEnvironmentError(Path(sys.executable))
         interpreter = write_interpreter_wrapper(
             Path(
                 self.configuration_value(ConfigurationVariable.ENVIRONMENT_INTERPRETER)

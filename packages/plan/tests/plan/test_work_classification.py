@@ -9,16 +9,17 @@ from dataclasses import dataclass
 
 import pytest
 
-from basstler.class_property import classproperty
 from basstler.plan.exceptions import (
     InvalidFocus,
+    ItemServesSeveralAreas,
     MissingRequiredKey,
     PlanValidationError,
     UnknownManifestValue,
 )
 from basstler.plan.model import ManifestKey
 from basstler.plan.structure import Plan
-from basstler.plan.validation import PlanValidator, ValidationConfiguration
+from basstler.plan.validation import PlanValidator
+from basstler.plan.validation_configuration import ValidationConfiguration
 from basstler.plan.work_classification import (
     FocusArea,
     ItemKind,
@@ -37,20 +38,12 @@ class DeclaredArea(FocusArea):
     An area the playbook under test declares.
     """
 
-    @classproperty
-    def spelling(cls) -> str:
-        return "declared"
-
 
 @dataclass(frozen=True)
 class OtherDeclaredArea(FocusArea):
     """
     A second area the playbook under test declares.
     """
-
-    @classproperty
-    def spelling(cls) -> str:
-        return "other-declared"
 
 
 DECLARED_AREAS = ValidationConfiguration(
@@ -71,6 +64,10 @@ def test_the_default_playbook_declares_no_focus_area():
     assert DefaultPlaybook().components_of(FocusArea) == ()
 
 
+def test_an_area_is_named_after_its_class():
+    assert OtherDeclaredArea.area_name == "other-declared"
+
+
 # %% accepted values
 
 
@@ -80,19 +77,14 @@ def test_validation_accepts_every_item_kind(kind):
     PlanValidator(minimal_plan(items=items)).validate()
 
 
-def test_validation_accepts_any_focus_while_no_area_is_declared():
-    items = [manifest_item("a", focus="anything")]
-    PlanValidator(minimal_plan(focus=["whatever"], items=items)).validate()
-
-
 def test_validation_accepts_several_declared_focuses_on_one_plan():
-    focus = [DeclaredArea.spelling, OtherDeclaredArea.spelling]
+    focus = [DeclaredArea.area_name, OtherDeclaredArea.area_name]
     validator_with_declared_areas(minimal_plan(focus=focus)).validate()
 
 
 def test_validation_accepts_one_declared_focus_on_an_item():
-    items = [manifest_item("a", focus=OtherDeclaredArea.spelling)]
-    focus = [DeclaredArea.spelling]
+    items = [manifest_item("a", focus=OtherDeclaredArea.area_name)]
+    focus = [DeclaredArea.area_name]
     validator_with_declared_areas(minimal_plan(focus=focus, items=items)).validate()
 
 
@@ -107,11 +99,16 @@ def test_validation_rejects_an_unknown_item_kind():
     ]
 
 
-def test_validation_rejects_the_kind_cleanup_which_is_now_maintenance():
-    items = [manifest_item("a", kind="cleanup")]
-    problems = PlanValidator(minimal_plan(items=items)).problems
+def test_validation_rejects_any_focus_while_no_area_is_declared():
+    items = [manifest_item("a", focus="anything")]
+    problems = PlanValidator(minimal_plan(focus=["whatever"], items=items)).problems
     assert problems == [
-        UnknownManifestValue(key=ManifestKey.KIND, value="cleanup", item_identifier="a")
+        UnknownManifestValue(
+            key=ManifestKey.FOCUS, value="whatever", item_identifier=None
+        ),
+        UnknownManifestValue(
+            key=ManifestKey.FOCUS, value="anything", item_identifier="a"
+        ),
     ]
 
 
@@ -131,16 +128,22 @@ def test_validation_rejects_an_item_focus_outside_the_declared_areas():
 
 
 def test_validation_rejects_a_plan_focus_that_is_no_list():
-    focus = DeclaredArea.spelling
+    focus = DeclaredArea.area_name
     problems = PlanValidator(minimal_plan(focus=focus)).problems
     assert problems == [InvalidFocus(value=focus, item_identifier=None)]
 
 
+def test_validation_rejects_an_item_focus_that_is_no_area_name():
+    items = [manifest_item("a", focus=3)]
+    problems = PlanValidator(minimal_plan(items=items)).problems
+    assert problems == [InvalidFocus(value=3, item_identifier="a")]
+
+
 def test_validation_rejects_several_focuses_on_one_item():
-    focus = [DeclaredArea.spelling, OtherDeclaredArea.spelling]
+    focus = [DeclaredArea.area_name, OtherDeclaredArea.area_name]
     items = [manifest_item("a", focus=focus)]
     problems = PlanValidator(minimal_plan(items=items)).problems
-    assert problems == [InvalidFocus(value=focus, item_identifier="a")]
+    assert problems == [ItemServesSeveralAreas(item_identifier="a", areas=focus)]
 
 
 def test_a_rejected_classification_is_reported_with_the_other_problems():
@@ -202,15 +205,15 @@ def test_a_playbook_declaring_areas_configures_them():
 
 
 def test_an_item_without_a_focus_serves_its_plans():
-    focus = [DeclaredArea.spelling, OtherDeclaredArea.spelling]
+    focus = [DeclaredArea.area_name, OtherDeclaredArea.area_name]
     plan = Plan.from_mapping(minimal_plan(focus=focus))
     assert plan.items[0].focus == focus
 
 
 def test_an_item_focus_replaces_its_plans():
-    items = [manifest_item("a", focus=OtherDeclaredArea.spelling)]
-    plan = Plan.from_mapping(minimal_plan(focus=[DeclaredArea.spelling], items=items))
-    assert plan.items[0].focus == [OtherDeclaredArea.spelling]
+    items = [manifest_item("a", focus=OtherDeclaredArea.area_name)]
+    plan = Plan.from_mapping(minimal_plan(focus=[DeclaredArea.area_name], items=items))
+    assert plan.items[0].focus == [OtherDeclaredArea.area_name]
 
 
 def test_an_item_and_plan_without_focus_serve_none():

@@ -48,7 +48,8 @@ from basstler.plan.exceptions import PlanValidationError
 from basstler.plan.model import PlanDocument
 from basstler.plan.repository_rules import RepositoryRules
 from basstler.plan.structure import Plan
-from basstler.plan.validation import PlanValidator, ValidationConfiguration
+from basstler.plan.validation import PlanValidator
+from basstler.plan.validation_configuration import ValidationConfiguration
 from basstler.playbook.playbook import DefaultPlaybook
 from basstler.plan_site.cards import PlanTimeAttribute
 from basstler.plan_site.exceptions import PlansCheckoutFailedError

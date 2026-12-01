@@ -416,7 +416,8 @@ class MissingRequiredKey(ValidationProblem):
 @dataclass
 class InvalidFocus(ValidationProblem):
     """
-    A plan's ``focus`` is not a list of area names, or an item's is not one area name.
+    A plan's ``focus`` is not a list of area names, or an item's is neither an area name
+    nor a list.
     """
 
     value: Any
@@ -438,7 +439,34 @@ class InvalidFocus(ValidationProblem):
     def suggest_correction(self) -> str:
         if self.item_identifier is None:
             return "write the plan's focus as a list, one area name per entry"
-        return "give the item one area name, splitting an item that serves several"
+        return "give the item the name of the one area it serves"
+
+
+@dataclass
+class ItemServesSeveralAreas(ValidationProblem):
+    """
+    An item's ``focus`` lists several areas, where an item serves one.
+    """
+
+    item_identifier: str
+    """
+    The offending item's effective id.
+    """
+
+    areas: list[Any]
+    """
+    The areas the item's ``focus`` lists.
+    """
+
+    def error_message(self) -> str:
+        return f"item {self.item_identifier!r} serves several areas: {self.areas!r}"
+
+    def suggest_correction(self) -> str:
+        return (
+            "split the item into one item per area, each doing that area's part of the "
+            "work; never drop areas until one is left, which hides work the item still "
+            "does"
+        )
 
 
 @dataclass

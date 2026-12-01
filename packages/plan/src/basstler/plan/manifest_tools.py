@@ -24,7 +24,8 @@ from basstler.plan.dependencies import PlanDirectory
 from basstler.plan.exceptions import OriginNamesNoRepository, PlanValidationError
 from basstler.plan.merge import PlanMerge, PlanVersion
 from basstler.locations import ClaudeCodeVariable
-from basstler.plan.validation import PlanValidator, ValidationConfiguration
+from basstler.plan.validation import PlanValidator
+from basstler.plan.validation_configuration import ValidationConfiguration
 from basstler.standard_streams import StandardStreamHandler
 from basstler.text_file import TextFile
 
@@ -213,8 +214,8 @@ class PlanManifest:
             against; without one, such an entry is refused.
         :param checkout_repository: The repository the ``origin`` of the checkout saving
             the manifest names, or ``None`` when no save is being checked.
-        :param saved_item_identifiers: The items the plan's saved copy holds, or ``None``
-            when no save is being checked.
+        :param saved_item_identifiers: The items the plan's saved copy holds, or
+            ``None`` when no save is being checked.
         :raises PlanValidationError: If it breaks any rule, carrying every problem
             found.
         """

@@ -157,5 +157,3 @@ items:
   notes: 'A scan, run at the site build, of merged implementation items that carry experiment
     output or results and that no write item addresses; each is registered as a ''result not
     written up'' problem, so writing follows what is finished.'
-focus:
-- tooling

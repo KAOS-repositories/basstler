@@ -107,6 +107,37 @@ items:
   notes: 'GitHub has no template feature for review threads, so the templates are post classes:
     a fix reply (what changed, the commit), a disagreement (why, what is asked) and a question.
     Resolve and kickoff reply only through them.'
+
+- id: review-comment-sorting
+  title: Review and resolve sort every comment and finding, registering out-of-scope problems
+  branch: null
+  pull_request_number: null
+  track: intake
+  depends_on:
+  - thread-templates
+  - problems/session-registers-findings
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'Each review thread, comment and review-tool finding is sorted: in scope (fix it), out-of-scope
+    problem (register it, reply with its link and why, record it in PR progress, no code change),
+    question (answer; a revealed knowledge gap is registered), plan proposal (to /plan-propose)
+    or declined (reply why). Scope per scope-decision.md. pre_existing /code-review findings
+    take the same path. The item mode decides whether filing waits for one batched confirmation.'
+
+- id: unsorted-threads-at-merge
+  title: Threads left unresolved when a pull request merges are offered for sorting
+  branch: null
+  pull_request_number: null
+  track: intake
+  depends_on:
+  - review-comment-sorting
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'When session start records a merged item done, it lists the pull request''s unresolved
+    review threads and offers to sort them as review-comment-sorting does. No Actions workflow:
+    a session does the sorting.'
 landed_item_count: 1
 
 focus:

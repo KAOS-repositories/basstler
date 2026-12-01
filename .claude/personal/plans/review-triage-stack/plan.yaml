@@ -22,6 +22,7 @@ items:
   - member-moves
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #303 at 68105e99 on #302. One paged GraphQL snapshot reads headRefOid and each file''s
     viewerViewedState: VIEWED skipped, UNVIEWED from the merge base, DISMISSED from the latest checkpoint
     head where it was VIEWED. Marking stops if headRefOid moved.'
@@ -40,6 +41,7 @@ items:
   - review-triage/per-reviewer-viewed-marking
   status: in progress
   recommended_model: sonnet
+  kind: feature
   notes: 'Draft #299 at 4263bc13: the base of the restacked triage stack (#300-#313). claude/practical-hawking-nf0g3o
     holds #309 + #311-#314.'
 - id: script-workspace-install
@@ -52,6 +54,7 @@ items:
   - triage-integration
   status: in progress
   recommended_model: sonnet
+  kind: feature
   notes: 'Draft #300 at ecaee4fe. The docs show the curl one-liner with BASSTLER_REF for an unmerged branch.'
 - id: namespace-packages
   title: Resolve a namespace package's modules by their project's src directory
@@ -63,6 +66,7 @@ items:
   - script-workspace-install
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #301 at eee5dc99.'
 - id: member-moves
   title: Prove a class attribute moved into a like class mechanical where it is read
@@ -74,6 +78,7 @@ items:
   - namespace-packages
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #302 at 1ad759e8.'
 - id: reproducing-definitions
   title: Prove a definition moved under a new name mechanical by which head definition reproduces it
@@ -85,6 +90,7 @@ items:
   - viewed-state-start
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #304 at bfcb05b9.'
 - id: reason-lines
   title: Keep reason line numbers right in files whose module documentation is left out
@@ -96,6 +102,7 @@ items:
   - reproducing-definitions
   status: in progress
   recommended_model: sonnet
+  kind: bug
   notes: 'Draft #305 at 94aa275a.'
 - id: property-methods
   title: Prove a property read turned into a method call mechanical
@@ -107,6 +114,7 @@ items:
   - reason-lines
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #306 at 452d2568.'
 - id: renamed-pass-reasons
   title: Report the reasons of the judgment that renamed a file's members
@@ -118,6 +126,7 @@ items:
   - property-methods
   status: in progress
   recommended_model: sonnet
+  kind: feature
   notes: 'Draft #307 at 57e60b9d. Tests failed at e9d601e0 (basstler-github metadata had no Source URL);
     the re-run is not read.'
 - id: parameter-receivers
@@ -130,6 +139,7 @@ items:
   - renamed-pass-reasons
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #308 at 5d105245.'
 - id: reviewer-workflow
   title: Mark viewed for every reviewer, on their own schedule
@@ -141,6 +151,7 @@ items:
   - parameter-receivers
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #309 at 7641fad9: per-reviewer-viewed-marking (#262) ported onto the stack. The command
     stays public for one reviewer''s own computer; the scheduled team caller is superseded by BasstlerHub''s
     basstlerhub-review/team-viewed-state once that lands.'
@@ -154,6 +165,7 @@ items:
   - reviewer-workflow
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #311 at 854b6c15.'
 - id: viewed-checkpoints-in-notes
   title: Keep the files seen viewed on the personal-notes branch
@@ -165,6 +177,7 @@ items:
   - reviewer-workflow
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #312 at 81ca28d1. Without a notes branch the checkpoints stay in the clone and the run
     warns, naming /setup-personal-notes.'
 - id: pyrefly-receivers
@@ -177,6 +190,7 @@ items:
   - reviewer-workflow
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Draft #313 at 40e10177: pyrefly-receiver-fallback (#240) ported onto the stack.'
 
 - id: notes-push-credential
@@ -193,6 +207,7 @@ items:
   - viewed-checkpoints-in-notes
   status: in progress
   recommended_model: sonnet
+  kind: feature
 
 focus:
 - tooling

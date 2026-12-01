@@ -31,6 +31,7 @@ items:
   depends_on: []
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: '.github/ISSUE_TEMPLATE/*.yml generated from the same classes (krrood issue-forms:
     a generated header, never edited, a check that the file is current). Forms: plan tracking
     issue and structural change proposal. Setup installs them on each repository; plan-create
@@ -45,6 +46,7 @@ items:
   depends_on: []
   status: in progress
   recommended_model: opus
+  kind: feature
   notes: 'Its own pull request, after github-post-templates. Sections: what changes and why,
     then the plan edits it implies (items added, removed, moved, re-scoped, depends_on rewired)
     as structured lines a session can apply and the plan page can show. Parses back from a
@@ -58,6 +60,7 @@ items:
   - proposal-template
   status: not started
   recommended_model: opus
+  kind: feature
   notes: 'Moved from experiments. Kickoff, resolve, add-plan-item, plan-goal and every plan
     edit start by listing the tracking-issue comments since the plan''s last handled one (a
     command), then sort each: announcement, an item''s notes, or a structural change. Prose
@@ -74,6 +77,7 @@ items:
   - feedback-intake
   status: not started
   recommended_model: opus
+  kind: feature
   notes: '/plan-propose <plan> "<prose>": renders the proposal template from the prose, works
     out its consequent plan edits, posts it on the tracking issue, asks the user, then applies
     and saves the plan and records the comment handled. A comment written on the issue goes
@@ -88,6 +92,7 @@ items:
   - plan-propose-skill
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: 'The Pages site is static, so the box only builds the command: the prose the user
     types, the plan id and the item id on an item card, copied like the existing command buttons.'
 - id: thread-templates
@@ -98,6 +103,7 @@ items:
   depends_on: []
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: 'GitHub has no template feature for review threads, so the templates are post classes:
     a fix reply (what changed, the commit), a disagreement (why, what is asked) and a question.
     Resolve and kickoff reply only through them.'

@@ -49,6 +49,8 @@ from basstler.plan.model import PlanDocument
 from basstler.plan.repository_rules import RepositoryRules
 from basstler.plan.structure import Plan
 from basstler.plan.validation import PlanValidator
+from basstler.plan.validation_configuration import ValidationConfiguration
+from basstler.playbook.playbook import DefaultPlaybook
 from basstler.plan_site.cards import PlanTimeAttribute
 from basstler.plan_site.exceptions import PlansCheckoutFailedError
 from basstler.plan_site.hub import NotesBranch, PlanHub, SiteAddress
@@ -377,7 +379,11 @@ class RepositorySite(SiteSection[RepositorySummary]):
         :return: Why it is left out of the site, logging it, or ``None`` when its
             manifest passes validation.
         """
-        problems = PlanValidator(source.manifest, self.plan_directory).problems
+        problems = PlanValidator(
+            source.manifest,
+            self.plan_directory,
+            configuration=ValidationConfiguration.from_playbook(DefaultPlaybook()),
+        ).problems
         if not problems:
             return None
         page = SkippedPage(

@@ -389,6 +389,17 @@ class ManifestKey(KeySpecification, Enum):
     The Claude model suited to the item's difficulty - see :class:`ModelAlias`.
     """
 
+    KIND = ("kind",)
+    """
+    What the item does to the code - see :class:`ItemKind`.
+    """
+
+    FOCUS = ("focus", ValueStyle.SEQUENCE)
+    """
+    The areas of work a plan serves, or the one area an item serves - see
+    :class:`FocusArea`.
+    """
+
     SESSION = ("session",)
     """
     The session doing the work.

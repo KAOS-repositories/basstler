@@ -10,6 +10,7 @@ from typing import Any
 from basstler.plan.exceptions import InvalidSchemaVersion
 from basstler.plan.model import ItemStatus, ManifestKey
 from basstler.plan.model_alias import ModelAlias
+from basstler.plan.work_classification import ItemKind
 
 from .fixture_plans import (
     PLAN_UNDER_TEST_ID,
@@ -66,6 +67,7 @@ def manifest_item(identifier: str, **overrides: Any) -> dict[str, Any]:
         ManifestKey.TRACK.key: "track-1",
         ManifestKey.STATUS.key: ItemStatus.NOT_STARTED.value,
         ManifestKey.RECOMMENDED_MODEL.key: ModelAlias.SONNET.value,
+        ManifestKey.KIND.key: ItemKind.FEATURE.value,
     }
     entry.update(
         {

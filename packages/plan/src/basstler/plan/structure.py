@@ -14,6 +14,7 @@ from basstler.github.pull_request_state import LiveState, PullRequestRecord
 from basstler.github.repository import GitHubAddress, PullRequestReference
 from basstler.plan.model import ExternalDependency, ItemStatus, ManifestKey
 from basstler.plan.model_alias import ModelAlias
+from basstler.plan.work_classification import ItemKind
 from basstler.render_common import sanitize_http_url
 
 # %% waves and tracks
@@ -164,6 +165,16 @@ class Item:
     recommended.
     """
 
+    kind: ItemKind | None = None
+    """
+    What the item does to the code, or ``None`` when the manifest does not say.
+    """
+
+    focus: list[str] = field(default_factory=list)
+    """
+    The areas of work the item serves: the one it names, else its plan's.
+    """
+
     notes: str | None = None
     """
     Free-text notes shown on the item's card.
@@ -304,12 +315,19 @@ class Item:
         return f"status-{status.name.lower()}"
 
     @classmethod
-    def from_mapping(cls, data: dict[str, Any]) -> Item:
+    def from_mapping(
+        cls, data: dict[str, Any], plan_focus: list[str] | None = None
+    ) -> Item:
         """Build an item from one entry of plan.yaml's ``items[]`` - only
         called after :meth:`PlanValidator.validate` has already confirmed the data
-        is well-formed."""
+        is well-formed.
+
+        :param plan_focus: The focus the item serves when it names none.
+        """
         notes = data.get(ManifestKey.NOTES.key)
         recommended_model = data.get(ManifestKey.RECOMMENDED_MODEL.key)
+        kind = data.get(ManifestKey.KIND.key)
+        own_focus = data.get(ManifestKey.FOCUS.key)
         return cls(
             title=data[ManifestKey.TITLE.key],
             branch=data.get(ManifestKey.BRANCH.key),
@@ -322,6 +340,8 @@ class Item:
             recommended_model=(
                 ModelAlias(recommended_model) if recommended_model else None
             ),
+            kind=ItemKind(kind) if kind else None,
+            focus=[own_focus] if own_focus else list(plan_focus or []),
             notes=notes.strip() if notes else None,
             depends_on=list(data.get(ManifestKey.DEPENDS_ON.key) or []),
             external_dependencies=[
@@ -415,6 +435,11 @@ class Plan:
     How many items landed and were dropped from the plan, which still count as done.
     """
 
+    focus: list[str] = field(default_factory=list)
+    """
+    The areas of work the plan serves, which an item naming none serves too.
+    """
+
     @cached_property
     def items_by_identifier(self) -> dict[str, Item]:
         """
@@ -440,6 +465,7 @@ class Plan:
     def from_mapping(cls, data: dict[str, Any]) -> Plan:
         """Build a plan from a freshly-loaded plan.yaml - only called after
         :meth:`PlanValidator.validate` has already confirmed the data is well-formed."""
+        focus = list(data.get(ManifestKey.FOCUS.key) or [])
         return cls(
             id=data[ManifestKey.IDENTIFIER.key],
             title=data[ManifestKey.TITLE.key],
@@ -453,8 +479,10 @@ class Plan:
                 for track in data.get(ManifestKey.TRACKS.key, [])
             ],
             items=[
-                Item.from_mapping(item) for item in data.get(ManifestKey.ITEMS.key, [])
+                Item.from_mapping(item, focus)
+                for item in data.get(ManifestKey.ITEMS.key, [])
             ],
             tracking_issue=data.get(ManifestKey.TRACKING_ISSUE.key),
             landed_item_count=data.get(ManifestKey.LANDED_ITEM_COUNT.key, 0),
+            focus=focus,
         )

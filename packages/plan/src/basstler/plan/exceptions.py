@@ -13,6 +13,7 @@ from basstler.exceptions import DataclassException
 from basstler.exit_codes import CommandFailure, ManifestToolsExitCode
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.plan.handover_options import PlanHandoverOption
+from basstler.plan.model import ManifestKey
 
 if TYPE_CHECKING:
     from basstler.plan.merge import PlanPart
@@ -355,6 +356,116 @@ class UnknownRecommendedModel(ValidationProblem):
         return (
             f"item {self.item_identifier!r} has unknown recommended_model "
             f"{self.recommended_model!r}"
+        )
+
+
+@dataclass
+class UnknownManifestValue(ValidationProblem):
+    """
+    A ``kind`` or ``focus`` holds a value outside those it accepts.
+    """
+
+    key: ManifestKey
+    """
+    The key holding the value.
+    """
+
+    value: Any
+    """
+    Whatever the key actually held.
+    """
+
+    item_identifier: str | None
+    """
+    The offending item's effective id, or ``None`` when the plan itself holds it.
+    """
+
+    def error_message(self) -> str:
+        owner = (
+            "the plan" if self.item_identifier is None else repr(self.item_identifier)
+        )
+        return f"{owner} has unknown {self.key.key} {self.value!r}"
+
+
+@dataclass
+class MissingRequiredKey(ValidationProblem):
+    """
+    A new item lacks a key the playbook requires of new items.
+    """
+
+    item_identifier: str
+    """
+    The offending item's effective id.
+    """
+
+    key: ManifestKey
+    """
+    The key the item must set.
+    """
+
+    def error_message(self) -> str:
+        return f"new item {self.item_identifier!r} has no {self.key.key}"
+
+    def suggest_correction(self) -> str:
+        return (
+            f"set {self.key.key} in plan.yaml (see plugin/skills/plan-create/"
+            "plan-schema.md), or leave it out of the playbook's new item requirements"
+        )
+
+
+@dataclass
+class InvalidFocus(ValidationProblem):
+    """
+    A plan's ``focus`` is not a list of area names, or an item's is neither an area name
+    nor a list.
+    """
+
+    value: Any
+    """
+    Whatever ``focus`` actually held.
+    """
+
+    item_identifier: str | None
+    """
+    The offending item's effective id, or ``None`` when the plan itself holds it.
+    """
+
+    def error_message(self) -> str:
+        owner = (
+            "the plan" if self.item_identifier is None else repr(self.item_identifier)
+        )
+        return f"{owner} has a focus of the wrong shape: {self.value!r}"
+
+    def suggest_correction(self) -> str:
+        if self.item_identifier is None:
+            return "write the plan's focus as a list, one area name per entry"
+        return "give the item the name of the one area it serves"
+
+
+@dataclass
+class ItemServesSeveralAreas(ValidationProblem):
+    """
+    An item's ``focus`` lists several areas, where an item serves one.
+    """
+
+    item_identifier: str
+    """
+    The offending item's effective id.
+    """
+
+    areas: list[Any]
+    """
+    The areas the item's ``focus`` lists.
+    """
+
+    def error_message(self) -> str:
+        return f"item {self.item_identifier!r} serves several areas: {self.areas!r}"
+
+    def suggest_correction(self) -> str:
+        return (
+            "split the item into one item per area, each doing that area's part of the "
+            "work; never drop areas until one is left, which hides work the item still "
+            "does"
         )
 
 

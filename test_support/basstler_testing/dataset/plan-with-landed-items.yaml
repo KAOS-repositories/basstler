@@ -20,6 +20,7 @@ items:
     depends_on: []
     status: done
     recommended_model: sonnet
+    kind: feature
     notes: >
       Merged; nothing here is needed again.
   - id: open
@@ -30,6 +31,7 @@ items:
     depends_on: [landed]
     status: in_progress
     recommended_model: sonnet
+    kind: feature
     notes: >
       Builds on the landed item.
   - id: queued
@@ -40,5 +42,6 @@ items:
     depends_on: [landed, open]
     status: not_started
     recommended_model: sonnet
+    kind: feature
     notes: >
       Waits on the open item.

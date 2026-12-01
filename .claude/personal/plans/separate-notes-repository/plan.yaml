@@ -33,6 +33,7 @@ items:
   depends_on: []
   status: not started
   recommended_model: sonnet
+  kind: bug
   notes: 'setup.personal_notes --remote https://github.com/KAOS-repositories/business_consulting-notes.git
     said ''The notes branch already exists; left untouched'' and check-setup''s notes_branch
     row said found on ''origin'': it looked at the checkout''s origin, so the new notes repository
@@ -46,6 +47,7 @@ items:
   depends_on: []
   status: not started
   recommended_model: haiku
+  kind: bug
   notes: 'setup.personal_notes --remote team-notes (a remote whose URL is a GitHub repository)
     printed ''it names no GitHub repository, or no GitHub token is set'' and skipped the owner
     check. Read the remote''s URL before parsing it, and say which of the two causes applied.
@@ -59,6 +61,7 @@ items:
   - setup-creates-notes-branch-on-notes-repository
   status: not started
   recommended_model: opus
+  kind: feature
   notes: 'For a private project with no fork, offer <owner>/<repo>-notes (organisation or
     personal) holding only the notes branch, public or private as the user picks; create it,
     record it, register it on the plan site. A teammate joins with one command. Interim: all
@@ -73,6 +76,7 @@ items:
   depends_on: []
   status: not started
   recommended_model: sonnet
+  kind: feature
   notes: 'On Windows the claude.ai plugin (v4.0.3) and an old Claude Code marketplace copy
     (~/.claude/plugins/cache/basstler, v3.10.8, enabled in ~/.claude/settings.json) were both
     present. Running the old copy''s basstler.sh against the 4.0.3 environment failed with
@@ -85,6 +89,7 @@ items:
   branch: null
   status: not started
   recommended_model: sonnet
+  kind: feature
   track: sync-safety
   depends_on: []
   notes: 'Found 2026-11-22: tomsch420/business_consulting-notes is public and holds PR progress

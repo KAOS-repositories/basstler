@@ -87,6 +87,10 @@ def test_validation_rejects_an_unknown_leverage():
 
 
 def tooling_feature(**overrides):
+    """
+    :param overrides: Keys replacing the tooling feature's own.
+    :return: One raw item that is a tooling feature with a leverage.
+    """
     fields = {
         "kind": ItemKind.FEATURE.value,
         "focus": [Focus.TOOLING.value],

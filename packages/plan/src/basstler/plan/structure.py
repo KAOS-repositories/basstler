@@ -348,7 +348,7 @@ class Item:
                 ModelAlias(recommended_model) if recommended_model else None
             ),
             kind=ItemKind(kind) if kind else None,
-            focus=own_focus or plan_focus or [],
+            focus=own_focus or list(plan_focus or []),
             leverage=Leverage(leverage) if leverage else None,
             notes=notes.strip() if notes else None,
             depends_on=list(data.get(ManifestKey.DEPENDS_ON.key) or []),

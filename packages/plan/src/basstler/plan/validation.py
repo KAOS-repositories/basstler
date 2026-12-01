@@ -28,6 +28,7 @@ from basstler.plan.exceptions import (
     InvalidManifestRoot,
     InvalidSchemaVersion,
     MalformedDependencyReference,
+    MisplacedLeverage,
     MissingPlanDirectory,
     MissingRecommendedModel,
     PlanInAnotherRepository,
@@ -36,7 +37,6 @@ from basstler.plan.exceptions import (
     SelfPlanReference,
     SharedBranch,
     UnknownDependency,
-    MisplacedLeverage,
     UnknownDependencyPlan,
     UnknownManifestValue,
     UnknownRecommendedModel,
@@ -527,7 +527,8 @@ class PlanValidator:
         focus = item.get(ManifestKey.FOCUS.key) or self.manifest.get(
             ManifestKey.FOCUS.key
         )
-        if kind != ItemKind.FEATURE or Focus.TOOLING not in (focus or []):
+        serves_tooling = isinstance(focus, list) and Focus.TOOLING in focus
+        if kind != ItemKind.FEATURE or not serves_tooling:
             problems.append(MisplacedLeverage(item_identifier))
         return problems
 

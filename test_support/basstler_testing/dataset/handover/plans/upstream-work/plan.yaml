@@ -20,6 +20,7 @@ items:
   depends_on: []
   status: in_progress
   recommended_model: sonnet
+  kind: feature
   session: https://claude.ai/code/session_handover_fixture
   notes: Stands on main alone.
 - id: top-layer
@@ -29,3 +30,4 @@ items:
   - base-layer
   status: not_started
   recommended_model: haiku
+  kind: feature

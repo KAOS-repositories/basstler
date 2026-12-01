@@ -20,6 +20,7 @@ items:
   - upstream-work/base-layer
   status: in_progress
   recommended_model: opus
+  kind: feature
   session: https://claude.ai/code/session_handover_fixture
   blockers:
   - Waiting on the base layer's review.

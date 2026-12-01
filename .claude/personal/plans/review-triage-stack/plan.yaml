@@ -193,3 +193,6 @@ items:
   - viewed-checkpoints-in-notes
   status: in progress
   recommended_model: sonnet
+
+focus:
+- tooling

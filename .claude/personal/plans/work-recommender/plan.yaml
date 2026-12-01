@@ -117,3 +117,5 @@ items:
     beside it, trend and projected finish. The reading slot picks related .bib entries from
     the repositories'' notes; the writing slot names the thesis chapter of finished PRs. /plan-create
     and /add-plan-item offer related .bib entries as reading items, added only if accepted.'
+focus:
+- tooling

@@ -102,3 +102,6 @@ items:
     a fix reply (what changed, the commit), a disagreement (why, what is asked) and a question.
     Resolve and kickoff reply only through them.'
 landed_item_count: 1
+
+focus:
+- tooling

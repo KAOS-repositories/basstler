@@ -79,3 +79,6 @@ items:
   depends_on: []
   status: not started
   recommended_model: opus
+
+focus:
+- tooling

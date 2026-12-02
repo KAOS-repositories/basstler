@@ -76,15 +76,15 @@ items:
   track: detection
   depends_on:
   - graph-model
+  - review-model/shared-definition-catalogue
   status: not started
   recommended_model: opus
   kind: feature
-  notes: '`src/basstler/definitions.py`. Per branch against its merge base with `main`, and
-    on main for every symbol a plan names: `ast` records packages (their `__init__` docstring),
-    modules, classes, functions and methods as `Definition`s - dotted path, kind, file, bases,
-    signature, full docstring, added or modified. Non-Python files by path and first heading:
-    the #110/#106 collision was two sessions building the same markdown under two names. From
-    design-overlap.'
+  notes: 'Build on review-model/shared-definition-catalogue, the triage''s DefinitionIndex grown into
+    one catalogue, rather than a second definitions.py. Per branch against its merge base with main, and
+    on main for every symbol a plan names: packages, modules, classes, functions and methods with dotted
+    path, kind, file, bases, signature, docstring, added or modified. Non-Python files by path and first
+    heading: the #110/#106 collision was two sessions building the same markdown under two names.'
 - id: overlap-detector
   title: Report the items that define the same thing, declared or derived, under any name
   branch: null
@@ -180,3 +180,16 @@ items:
     Low clutter by default: the focused item''s neighbourhood, other plans as one node each,
     done hidden; click to expand. Marks where depends_on and the PR base disagree; overlaps
     dashed;'
+
+- id: cross-repository-dependencies
+  title: An item depends on an item in another repository's plans, read live
+  track: cross-repository
+  depends_on: []
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: depends_on accepts <owner>/<repo>:<plan-id>/<item-id>, the spelling goals already use, resolved
+    against that repository's notes branch as listed in the hub and read live like a same-repository reference;
+    one the token cannot read is unverified, never ready. The cycle check spans repositories. external_dependencies
+    stays a handover snapshot. Needed first by basstlerhub-review, whose items depend on review-model,
+    flows-as-code and change-evidence. Share the parser with goal-paths/cross-repository-goal-targets.

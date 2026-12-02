@@ -1,0 +1,197 @@
+schema_version: 1
+id: flows-as-code
+title: "Flows as code: use cases and flows written as executable Python, read without running and traced in CI"
+description: >
+  A reviewed project's use cases and end-to-end flows are plain Python classes: docstrings
+  hold every description, step and condition methods are the steps and branches, and
+  FlowExample inputs are both tests and the runs that are traced. basstler reads their
+  skeleton from the syntax tree without importing, traces each example in CI into a call
+  tree, diffs base and head per flow, and checks that every change is run by a flow and every
+  scenario has an example. It starts as an experiment on one business_consulting flow.
+default_repository: KAOS-repositories/basstler
+waves:
+- id: experiment
+  name: "Wave 1: The construct tried end to end"
+- id: extraction
+  name: "Wave 2: Reading, tracing and diffing flows"
+- id: rules
+  name: "Wave 3: Rules the coding agent follows"
+tracks:
+- id: experiment
+  name: Experiment and verdict
+  wave: experiment
+- id: construct
+  name: The construct and its readers
+  wave: extraction
+- id: flow-diff
+  name: Flow files and flow diffs
+  wave: extraction
+- id: rules
+  name: Flow rules
+  wave: rules
+items:
+- id: experiment
+  title: "Build the use-case and flow construct end to end on one business_consulting flow"
+  track: experiment
+  depends_on: []
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Sandbox branch experiment/flows-as-code here and one in business_consulting. UseCase,
+    Flow, @step, @condition, FlowExample and @targets; a syntax-tree reader; a sys.monitoring
+    tracer; output in the_reviewer's current .reviewer flow YAML so the GUI shows it
+    unchanged. Rewrite one real flow (the mandate process) and record what was awkward for
+    the agent to write. Check business_consulting runs Python 3.12+, which sys.monitoring
+    needs.
+- id: verdict
+  title: "Decide the flows-as-code experiment: accept and split, drop, or keep iterating"
+  track: experiment
+  depends_on:
+  - experiment
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    The owner's decision, from the experiment's flow as shown in the_reviewer and its record
+    of what was awkward. Accept rewrites the items below from what the experiment learned;
+    the alternatives kept open are an explicit plan tree in cramph's style and tagging
+    existing tests as flows.
+- id: flow-construct
+  title: "The basstler-flows distribution: UseCase, Flow, step, condition, FlowExample and targets"
+  track: construct
+  depends_on:
+  - verdict
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Plain Python with no runtime cost outside tracing. A UseCase names its actor and the
+    flows that realise it; a Flow's run calls only steps and conditions; clocks, randomness
+    and I/O come in as constructor ports; a FlowExample names its inputs from committed
+    fixtures and is collected by pytest as a test; @targets says which step or definition a
+    unit test is for. Granularity: one flow per user-facing entry point.
+- id: static-flow-reader
+  title: "Read use cases, flows, steps, conditions, scenarios and docstrings from the syntax tree"
+  track: construct
+  depends_on:
+  - flow-construct
+  - review-model/review-graph-model
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Never imports. A scenario is a path through the named conditions in run, enumerated
+    statically; loops count once. Each node goes into the review graph with its docstring as
+    declared prose, so the sky view needs no run at all. A run that calls anything but steps
+    and conditions is a FlowShape finding, not a silent gap.
+- id: flow-tracer
+  title: "Trace every FlowExample into a deterministic call tree of the project's own code"
+  track: construct
+  depends_on:
+  - flow-construct
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    sys.monitoring PY_START and PY_RETURN, switched off per code location outside the
+    project; pinned PYTHONHASHSEED and injected clock; per-example coverage contexts. Fold
+    repeated subtrees into loops and hide high fan-in helpers, always with a hidden-calls
+    count. Node ids are qualified name plus call path, stable across commits. Runs only in
+    tests and CI, never in the triage.
+- id: call-alternatives
+  title: "Show the callees each call site could reach statically, and the ones nothing resolves"
+  track: construct
+  depends_on:
+  - flow-tracer
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    Reuse the triage's call resolution and receiver inference (calls.py, Pyrefly fallback)
+    rather than a second call graph; PyCG only if they leave gaps the experiment measures.
+    Beside the traced tree, each call site lists its other possible callees and any
+    unresolved callee with its reason, so a reviewer sees what the examples did not run.
+- id: generated-reviewer-files
+  title: "Generate the .reviewer flow files from the code, kept in the repository and proven by regenerating"
+  track: flow-diff
+  depends_on:
+  - static-flow-reader
+  - flow-tracer
+  - review-triage/generated-file-triage
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    basstler flows write regenerates them; CI fails when they differ from the code, as
+    Temporal's replay tests do. generated-file-triage declares the generator, so a PR's
+    regenerated flow files cost the reviewer nothing while a flow's change still shows in the
+    diff. Hand-written .reviewer YAML stays only as a fallback for projects without flows.
+- id: flow-diff
+  title: "Diff each flow's call tree between base and head, marking where every change lands"
+  track: flow-diff
+  depends_on:
+  - flow-tracer
+  - review-model/entity-changes
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Calls inserted, deleted, moved or changed, and body-changed nodes whose entity changed
+    while the calls stayed; each flow's first divergence; roll-ups to class visits and the
+    flow. Align trees with AppMap's open costs (match 0, move 1, insert or delete 2, change
+    2.5) after checking its licence. The result is the review graph's affects links.
+- id: change-coverage-rule
+  title: "Every changed line outside a proven mechanical entity is run by at least one flow example"
+  track: rules
+  depends_on:
+  - flow-tracer
+  - review-model/entity-verdicts
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Per-example coverage intersected with the diff: added and changed lines run on the head,
+    deleted lines run on the base. Unit tests do not count, flow examples do. The message
+    names the entity and says to extend a flow's examples or add a flow. Exemptions
+    (non-Python files, migrations, configuration) are a repository policy, not a default.
+- id: scenario-coverage-rule
+  title: "Every scenario of a flow has an example, and every targets marker names code its test runs"
+  track: rules
+  depends_on:
+  - static-flow-reader
+  - flow-tracer
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    ScenarioWithoutExample when a path through the conditions has no example whose trace took
+    it; TargetNeverRun when a test's @targets names a step or definition its coverage never
+    reaches, since executed is not tested and declared is not executed. Both are findings in
+    the review graph with closed resolutions.
+- id: flow-shape-rules
+  title: "Code rules for flows: shape, ports, entry points and description lengths"
+  track: rules
+  depends_on:
+  - static-flow-reader
+  - operator-workspaces/every-hook-event
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    AgentRules with checkers in AGENTS.md: run calls only steps and conditions; I/O only
+    through ports; every user-facing entry point is a flow; the_reviewer's word limits for
+    titles and summaries. Fast advice from a PostToolUse hook and the stop hook; the same
+    rules re-run in CI are the verdict.
+- id: authoring-guide
+  title: "Port the_reviewer's authoring guide to flows written as code"
+  track: rules
+  depends_on:
+  - flow-construct
+  status: not started
+  recommended_model: haiku
+  kind: maintenance
+  notes: >
+    the_reviewer's docs/AUTHORING.md becomes basstler's guide: what each docstring of a use
+    case, flow, step, condition and function holds, how short it is, and when to update it.
+    The YAML-specific parts are dropped once generated-reviewer-files lands.

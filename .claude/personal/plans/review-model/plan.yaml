@@ -1,0 +1,217 @@
+schema_version: 1
+id: review-model
+title: "Review model: a typed graph of what a pull request changes, proves and leaves to read"
+description: >
+  basstler emits one versioned review document per pair of commits: every function and
+  class at base and head matched across the change, each change's verdict (the proof that
+  makes it mechanical, or the reason to read it), the code left to read, and the links from
+  changes to use cases, flows, tests and claims, each tagged by how it was established. The
+  document is the semantic diff: BasstlerHub and the_reviewer only read it, and anyone
+  re-derives it with the public CLI.
+default_repository: KAOS-repositories/basstler
+waves:
+- id: entities
+  name: "Wave 1: Functions and classes matched and judged"
+- id: document
+  name: "Wave 2: The review graph and its document"
+- id: symbol-review
+  name: "Wave 3: Reviewing by symbol"
+tracks:
+- id: entities
+  name: Entities, matches and verdicts
+  wave: entities
+- id: soundness
+  name: Soundness of the proofs entities inherit
+  wave: entities
+- id: document
+  name: Review graph and document
+  wave: document
+- id: symbol-review
+  name: Per-symbol code, diffs and comment anchors
+  wave: symbol-review
+items:
+- id: shared-definition-catalogue
+  title: "One static catalogue of a commit's definitions, shared by the triage, plan-graph and the review model"
+  track: entities
+  depends_on:
+  - review-triage-stack/triage-integration
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Grow the stack's DefinitionIndex and CommitDefinitions (claude/practical-hawking-nf0g3o)
+    into the one catalogue: per definition its qualified name, kind, file span, bases,
+    signature, docstring, dataclass fields and attribute types, and a normalised body hash.
+    Read with ast, never by importing. plan-graph/definition-catalogue builds on it instead
+    of a second definitions.py; class diagrams read their relations from it.
+- id: soundness-edges
+  title: "Close the import soundness edges before entity verdicts inherit them"
+  track: soundness
+  depends_on:
+  - review-triage-stack/triage-integration
+  status: not started
+  recommended_model: opus
+  kind: bug
+  notes: >
+    Found reading main for the research report (the_reviewer reports/, 2026-12-02); check
+    each on the stack first, it may be fixed there. ImportBindings.agrees_with checks only
+    names both versions bind; imports are stripped at every block level; module-level side
+    effects of imports are ignored. Add an adversarial fixture per edge that must stay
+    needs-review, and fix the comparison where one passes.
+- id: entity-changes
+  title: "Match every function and class between base and head, recording how each match was made"
+  track: entities
+  depends_on:
+  - shared-definition-catalogue
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    A Change per definition: before and after (either may be absent) and its match basis,
+    in order: same qualified name; same normalised body under a new name (a proven move or
+    rename, reusing the triage's proofs); same name with an edited body; DefinitionSuccession
+    similarity (detected, never proven); else removed and added. A doubtful match is never
+    made: an honest removed-and-added pair is preferred.
+- id: entity-verdicts
+  title: "Give every changed function and class its own verdict and reason"
+  track: entities
+  depends_on:
+  - entity-changes
+  - soundness-edges
+  - review-triage-coverage/rejection-reasons
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Split each file's judgment by top-level definition: mechanical with the proof kind that
+    made it so, or needs review with the rejection reason and its first changed line. A file
+    stays marked viewed only when every entity in it is mechanical, so the file verdicts and
+    mark-viewed keep their meaning.
+- id: entity-residue
+  title: "Name the code left to read in each entity once every proven change in it is reversed"
+  track: entities
+  depends_on:
+  - entity-verdicts
+  - code-rule-fixes/reduced-review-diff
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Generalise reduced-review-diff from rule fixes to every proof kind (renames, moves,
+    keyword conversions, replayed modification plans): reverse them on the head entity and
+    keep the remaining diff against the base. The residue is what a reviewer must read; its
+    size, not the diff's, is the PR's review size.
+- id: false-mechanical-rate
+  title: "Measure how often a behaviour change is wrongly proven mechanical, per proof kind"
+  track: soundness
+  depends_on:
+  - entity-verdicts
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    A corpus of seeded behaviour changes disguised as mechanical ones (getattr and mock.patch
+    strings, __all__, decorators that register on import, reordered side-effecting imports),
+    run in CI; any one judged mechanical fails the build. Report the rate per proof kind with
+    the corpus size, so the number a reviewer trusts is published, not assumed.
+- id: review-graph-model
+  title: "A typed, schema-versioned review graph whose every link carries its basis"
+  track: document
+  depends_on:
+  - entity-changes
+  - plan-graph/graph-model
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Pydantic models: Entity, Change, UseCase, Flow, Step, Condition, Scenario, Test, Run,
+    Claim, Finding, and Link (source, target, kind, basis). Kinds: realises, covers, targets,
+    executes, affects, supports, addresses. Basis: declared, derived, measured, proven; they
+    are the GUI's trust tiers. Findings carry closed resolutions as plan-graph's do. Code
+    nodes are plan-graph's Package > Module > Class > Function, not a second hierarchy.
+- id: prose-binding
+  title: "Bind every docstring the GUI shows to the hash of the code it describes"
+  track: document
+  depends_on:
+  - review-graph-model
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    Each description is declared testimony carrying the normalised body hash of its entity
+    at the commit it was read. A body that changed while its docstring did not, or prose that
+    names a definition that no longer exists, is a StaleDescription finding. Structural
+    docstring sections are checked against signatures (pydoclint) and examples run as
+    doctests; nothing else about prose is claimed as checked.
+- id: class-relations
+  title: "Class relations at base and head, scoped to a flow or to a pull request"
+  track: document
+  depends_on:
+  - shared-definition-catalogue
+  - review-graph-model
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    From the catalogue: inheritance, and associations from annotated fields and attribute
+    types. Two scopes: the classes a flow visits with only the members it calls, and the
+    classes a PR touches plus one step out, with relations and fields added or removed
+    marked. pyreverse's depth controls are the model. krrood's ClassDiagram (LGPL, imports
+    classes) is a reference only, never copied.
+- id: review-document
+  title: "basstler review-triage document emits the review graph as JSON with a published JSON Schema"
+  track: document
+  depends_on:
+  - review-graph-model
+  - entity-verdicts
+  - entity-residue
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    A TriageOutput writing the graph for a base and head, keyed by both commits, the basstler
+    release and the rule-set hash, reproducible byte for byte. Its JSON Schema is published
+    with each release and the_reviewer's TypeScript types are generated from it; the document
+    carries a major version a reader refuses when unknown. Flow and evidence sections stay
+    empty until flows-as-code and change-evidence fill them.
+- id: symbol-diff
+  title: "Show any function or class at base and head as one small diff keeping the file's line numbers"
+  track: symbol-review
+  depends_on:
+  - entity-verdicts
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    review-triage symbol-diff <pr> <qualified name>: both spans from the catalogue, the match
+    basis shown, a mechanical entity collapsed to its proof with the diff on request, and the
+    residue marked. The spans and hunks go into the review document so an interface renders
+    them without a checkout.
+- id: symbol-interdiff
+  title: "Show what changed in each function and class since a reviewer last viewed it, across force-pushes"
+  track: symbol-review
+  depends_on:
+  - symbol-diff
+  - review-triage-stack/viewed-checkpoints-in-notes
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    From the reviewer's viewed checkpoint head to the current head, per entity, matched
+    through entity-changes so a rename or move between pushes keeps its history. A
+    checkpoint whose commit is gone after a force-push falls back to the merge base and says
+    so. Head commits a review saw are recorded so they stay readable.
+- id: comment-anchors
+  title: "Anchor a comment to a line, function or class, re-anchor it on each push, and map it to GitHub's coordinates"
+  track: symbol-review
+  depends_on:
+  - entity-changes
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Pure functions. An anchor holds the qualified name, signature and body hashes and an
+    offset in the symbol. Re-anchoring tries same name, proven rename or move, similarity,
+    nearest line, file, else orphaned, and reports which, never dropping a comment. Mapping
+    to GitHub: a range thread over the symbol, else its header line, else a file comment
+    naming it, with a hidden marker so a synced thread maps back.

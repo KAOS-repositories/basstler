@@ -8,9 +8,9 @@ the real ones - no network access involved.
 
 from __future__ import annotations
 
-import pytest
 
 from basstler.github.client import GitHubAttemptReader
+from basstler.github.repository import Repository
 from basstler.maintenance.default_branch_sync import (
     BaseOutcome,
     DefaultBranchReport,
@@ -355,26 +355,31 @@ def test_publishes_a_public_upstream_base_to_a_fork_whatever_it_is(
     assert forked.fork_default_branch_tip() == upstream_tip
 
 
-@pytest.mark.parametrize(
-    ("parent_is_private", "outcome"),
-    [
-        (False, FastForwardOutcome.PUSHED),
-        (True, FastForwardOutcome.REFUSED_WIDER_VISIBILITY),
-    ],
-)
-def test_decides_on_the_upstream_s_visibility_its_fork_reports(
+def test_publishes_to_a_fork_that_reports_its_upstream_public(
     forked: ForkedScratchRepository,
-    parent_is_private: bool,
-    outcome: FastForwardOutcome,
 ):
+    upstream_tip = forked.advance_upstream(1)
+    fork = ForkedRepository(parent=UPSTREAM_REPOSITORY, parent_is_private=False)
+
+    report = sync(forked, visibility_client(forks={FORK_REPOSITORY: fork}))
+
+    assert report.fork_fast_forward is FastForwardOutcome.PUSHED
+    assert forked.fork_default_branch_tip() == upstream_tip
+
+
+def test_refuses_to_publish_to_a_fork_of_another_repository(
+    forked: ForkedScratchRepository,
+):
+    fork_tip = forked.fork_default_branch_tip()
     forked.advance_upstream(1)
     fork = ForkedRepository(
-        parent=UPSTREAM_REPOSITORY, parent_is_private=parent_is_private
+        parent=Repository("another-owner", "a-project"), parent_is_private=False
     )
 
     report = sync(forked, visibility_client(forks={FORK_REPOSITORY: fork}))
 
-    assert report.fork_fast_forward is outcome
+    assert report.fork_fast_forward is FastForwardOutcome.REFUSED_WIDER_VISIBILITY
+    assert forked.fork_default_branch_tip() == fork_tip
 
 
 def test_catches_the_base_up_but_not_the_fork_when_no_token_is_available(

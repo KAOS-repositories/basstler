@@ -63,7 +63,7 @@ def test_a_fork_s_parent_default_branch_belongs_to_the_parent():
         }
     )
 
-    assert details.parent_default_branch == Branch(REPOSITORY, "main")
+    assert details.parent.default_branch == Branch(REPOSITORY, "main")
 
 
 def test_a_pull_request_end_belongs_to_the_repository_its_payload_names():

@@ -8,7 +8,9 @@ the real ones - no network access involved.
 
 from __future__ import annotations
 
+
 from basstler.github.client import GitHubAttemptReader
+from basstler.github.repository import Repository
 from basstler.maintenance.default_branch_sync import (
     BaseOutcome,
     DefaultBranchReport,
@@ -20,7 +22,10 @@ from basstler.shell_configuration import FetchedBranchReference
 
 from basstler_testing.constants.notes import ScratchBranch
 from basstler_testing.github.path_answering_client import PathAnsweringClient
-from basstler_testing.github.visibility_client import visibility_client
+from basstler_testing.github.visibility_client import (
+    ForkedRepository,
+    visibility_client,
+)
 from basstler_testing.maintenance.forked_scratch_repository import (
     DEFAULT_BRANCH,
     FORK_REMOTE,
@@ -348,6 +353,33 @@ def test_publishes_a_public_upstream_base_to_a_fork_whatever_it_is(
 
     assert report.fork_fast_forward is FastForwardOutcome.PUSHED
     assert forked.fork_default_branch_tip() == upstream_tip
+
+
+def test_publishes_to_a_fork_that_reports_its_upstream_public(
+    forked: ForkedScratchRepository,
+):
+    upstream_tip = forked.advance_upstream(1)
+    fork = ForkedRepository(parent=UPSTREAM_REPOSITORY, parent_is_private=False)
+
+    report = sync(forked, visibility_client(forks={FORK_REPOSITORY: fork}))
+
+    assert report.fork_fast_forward is FastForwardOutcome.PUSHED
+    assert forked.fork_default_branch_tip() == upstream_tip
+
+
+def test_refuses_to_publish_to_a_fork_of_another_repository(
+    forked: ForkedScratchRepository,
+):
+    fork_tip = forked.fork_default_branch_tip()
+    forked.advance_upstream(1)
+    fork = ForkedRepository(
+        parent=Repository("another-owner", "a-project"), parent_is_private=False
+    )
+
+    report = sync(forked, visibility_client(forks={FORK_REPOSITORY: fork}))
+
+    assert report.fork_fast_forward is FastForwardOutcome.REFUSED_WIDER_VISIBILITY
+    assert forked.fork_default_branch_tip() == fork_tip
 
 
 def test_catches_the_base_up_but_not_the_fork_when_no_token_is_available(

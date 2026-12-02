@@ -5,17 +5,60 @@ What GitHub's repository resource says about a repository.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import Field
 
 from basstler.git.branch import Branch
 from basstler.github.permission_level import PermissionLevel
 from basstler.github.pull_request_state import ForkLineage
-from basstler.github.repository import Repository
+from basstler.github.repository import HasRepository, Repository
 from basstler.github.repository_resources import RepositoryRead
-from basstler.github.wire_form import BranchName, RepositoryDefaultBranch
-from basstler.json_model import RawValueReader, ValidatedJSONModel
+from basstler.github.wire_form import BranchName, RepositoryDefaultBranch, WireForm
+from basstler.json_model import ObjectReader, RawValueReader, ValidatedJSONModel
+
+# %% the repository a fork was forked from
+
+
+@dataclass(frozen=True)
+class ForkParent:
+    """
+    The repository a fork was forked from, as the fork's resource describes it.
+    """
+
+    default_branch: Branch[Repository]
+    """
+    The parent's default branch.
+    """
+
+    is_private: bool | None
+    """
+    Whether only the people and tokens granted access can read the parent, ``None`` when
+    the resource does not say.
+    """
+
+
+class ForkParentForm(WireForm[ForkParent], ObjectReader):
+    """
+    A fork's parent, written as the repository resource that names it.
+    """
+
+    @property
+    def read_keys(self) -> frozenset[str]:
+        return RepositoryDefaultBranch().read_keys | {"private"}
+
+    def read(self, value: Any, read: HasRepository | None) -> ForkParent:
+        return ForkParent(
+            default_branch=RepositoryDefaultBranch().read(value, read),
+            is_private=value.get("private"),
+        )
+
+    def write(self, owned: ForkParent) -> dict[str, Any]:
+        written = RepositoryDefaultBranch().write(owned.default_branch)
+        if owned.is_private is None:
+            return written
+        return written | {"private": owned.is_private}
+
 
 # %% the repository resource
 
@@ -54,12 +97,9 @@ class RepositoryDetails(ValidatedJSONModel):
     Whether only the people and tokens granted access can read it.
     """
 
-    parent_default_branch: Annotated[
-        Branch[Repository] | None, Field(alias="parent"), RepositoryDefaultBranch()
-    ] = None
+    parent: Annotated[ForkParent | None, ForkParentForm()] = None
     """
-    The default branch of the repository it was forked from, ``None`` when it is no
-    fork.
+    The repository it was forked from, ``None`` when it is no fork.
     """
 
     contents_access: Annotated[
@@ -75,11 +115,11 @@ class RepositoryDetails(ValidatedJSONModel):
         """
         What the repository was forked from, ``None`` unless it is a fork.
         """
-        if self.parent_default_branch is None:
+        if self.parent is None:
             return None
         return ForkLineage(
-            upstream_repository=self.parent_default_branch.repository,
-            upstream_default_branch=self.parent_default_branch.name,
+            upstream_repository=self.parent.default_branch.repository,
+            upstream_default_branch=self.parent.default_branch.name,
             fork_default_branch=self.default_branch.name,
         )
 

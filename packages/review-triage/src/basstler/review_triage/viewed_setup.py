@@ -234,11 +234,11 @@ class MarkViewedSetup(TemplatePage):
         if installed is not None and installed.text == self.caller_workflow:
             self.steps.append(SetupStep(description, SetupState.ALREADY_DONE))
             return True
-        if details.parent_default_branch is not None and self.holds_workflow(
-            client, details.parent_default_branch
+        if details.parent is not None and self.holds_workflow(
+            client, details.parent.default_branch
         ):
             return self.fast_forward_fork(
-                client, details.parent_default_branch, details, description
+                client, details.parent.default_branch, details, description
             )
         outcome = self.workflow_proposal(details).propose(client)
         self.report_proposal(description, details, outcome)
@@ -329,9 +329,9 @@ class MarkViewedSetup(TemplatePage):
         :return: The repository the workflow is proposed to: a fork's parent, whose
             default branch the fork follows, else the workflow repository itself.
         """
-        if details.parent_default_branch is None:
+        if details.parent is None:
             return self.workflow_repository
-        return details.parent_default_branch.repository
+        return details.parent.default_branch.repository
 
     def workflow_proposal(self, details: RepositoryDetails) -> FileProposal:
         """
@@ -616,6 +616,6 @@ class MarkViewedSetup(TemplatePage):
         """
         if self.pull_request_repository is not None:
             return self.pull_request_repository
-        if details.parent_default_branch is not None:
-            return details.parent_default_branch.repository
+        if details.parent is not None:
+            return details.parent.default_branch.repository
         return self.workflow_repository

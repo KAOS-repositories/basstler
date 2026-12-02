@@ -1,0 +1,198 @@
+schema_version: 1
+id: change-evidence
+title: "Change evidence: what a pull request's changes prove, derived from tests run at base and head"
+description: >
+  Claims about a change (fixed, faster, handles more cases, unchanged, regression) are never
+  written by the coding agent. A test marker says why a test exists, the reviewed
+  repository's CI runs the affected tests at base and head in one pinned job, and basstler
+  derives each claim, its strength and the flow steps it lands on, signed as an attestation.
+  A claim with no record shows as claimed, unproven; a regression shows whether anyone
+  claimed it or not.
+default_repository: KAOS-repositories/basstler
+waves:
+- id: runs
+  name: "Wave 1: Tests run at base and head"
+- id: claims
+  name: "Wave 2: Claims derived from the runs"
+- id: integrity
+  name: "Wave 3: Evidence that cannot be gamed"
+tracks:
+- id: runs
+  name: Markers, runs and records
+  wave: runs
+- id: claims
+  name: Claims and their strength
+  wave: claims
+- id: integrity
+  name: Integrity of the evidence
+  wave: integrity
+items:
+- id: evidence-cost
+  title: "Measure what running tests at base and head costs per pull request on business_consulting"
+  track: runs
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    A throwaway script over ten real business_consulting pull requests: minutes for the
+    affected tests at base and head, k repeats in two orders, benchmarks and mutants on
+    changed lines. Its numbers set the repeat count, mutation scope and budget the items
+    below use; nothing here guesses them.
+- id: test-markers
+  title: "Markers that say why a test exists: regression, benchmark and partition"
+  track: runs
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    @regression(problem="<owner>/<repo>#<n>"), @benchmark(of=<function or flow>) and
+    @partition("<input category>") in a small pytest plugin, read statically from test
+    sources. Hypothesis tests tag generated cases with event() per partition. Markers
+    survive the merge, so the reason a test exists stays in the code.
+- id: base-head-runner
+  title: "Run the tests a change affects at base and head in one pinned job"
+  track: runs
+  depends_on:
+  - test-markers
+  - evidence-cost
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Head's tests on the base code and on the head, in one image, with a pinned
+    PYTHONHASHSEED and k repeats in file and random order. Selection is coverage-based and
+    safe (per-test contexts, as pytest-testmon does): every test that runs a changed line,
+    every marked test the PR adds or changes. Writes one Run per test and commit.
+- id: failure-classifier
+  title: "Tell an assertion failure from a missing name when a head test fails on the base"
+  track: runs
+  depends_on:
+  - base-head-runner
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    An assertion failure or a wrong exception on an existing API is a behaviour difference; an
+    ImportError, AttributeError or collection error on a name the base lacks is new behaviour,
+    not a fixed bug. Each base Run records which, so a claim never rests on the wrong kind.
+- id: evidence-record
+  title: "One evidence record per head commit, signed by the CI run as an in-toto attestation"
+  track: runs
+  depends_on:
+  - base-head-runner
+  - review-model/review-graph-model
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Runs, measurements and environment digest as the review graph's evidence section,
+    attested with actions/attest and checked by basstler evidence verify. The record is keyed
+    by base and head; a reader shows nothing as verified for a head it does not match.
+- id: evidence-workflow
+  title: "A workflow the reviewed repository installs once runs the evidence on every push"
+  track: runs
+  depends_on:
+  - evidence-record
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    Shipped like the review-triage example workflow, with a set-up command that proposes it
+    as a pull request. The pull request's code runs only on the repository's own runners;
+    BasstlerHub reads and verifies the record and never runs it. contents: read and
+    id-token and attestations write are all it needs.
+- id: claim-derivation
+  title: "Derive each change's claims from its markers and base and head outcomes"
+  track: claims
+  depends_on:
+  - failure-classifier
+  - evidence-record
+  - review-model/entity-changes
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Fixed: a regression test failing on the base on an assertion and passing on the head.
+    More cases: the same per partition. Unchanged: every test running the changed lines
+    passes on both and every changed line ran. Regression: any pass on base turned fail on
+    head. A marker whose outcome disagrees is contradicted. Claims attach to flow steps
+    through coverage, never through prose.
+- id: benchmark-claims
+  title: "Faster or slower, with a confidence interval, on the function or flow the benchmark names"
+  track: claims
+  depends_on:
+  - claim-derivation
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Base and head interleaved in one job; a deterministic instruction-count model where I/O
+    does not matter, else n runs with a 95% interval (Kalibera and Jones). Stated as
+    "-8.1% +/- 1.9% (simulated cycles)", naming the model. An interval that includes zero
+    makes no claim; past the threshold it is a regression whatever was claimed.
+- id: mutation-strength
+  title: "Mutate only the changed lines and report which mutants the cited tests kill"
+  track: claims
+  depends_on:
+  - claim-derivation
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    mutmut or cosmic-ray limited to the diff, run with the tests a claim cites. Surviving
+    mutants are a strength qualifier beside the claim, never an upgrade: a claim resting on
+    tests that kill nothing shows as weak, and a flow example counts as verifying a change
+    only when it kills that change's mutants.
+- id: flakiness-scores
+  title: "Keep a flakiness score per test from its history and show it beside every claim"
+  track: claims
+  depends_on:
+  - base-head-runner
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    A probabilistic score from every recorded run, as Meta's is, instead of calling a test
+    not flaky; order-dependent failures (most of Python's) are told apart by the two orders.
+    A claim whose deciding test is flakier than a threshold is shown as unsettled.
+- id: problem-links
+  title: "A fixed claim addresses its problem, and its regression test becomes the problem's evidence"
+  track: claims
+  depends_on:
+  - claim-derivation
+  - problems/problem-post
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    The regression marker's problem reference links the claim to the problem's issue; the
+    failing base run is the click-through evidence the problems plan requires for proven, and
+    the passing head run for solved. The review graph's addresses link carries it.
+- id: test-weakening
+  title: "Flag tests a pull request weakens, and judge the head with the base's copies of changed tests"
+  track: integrity
+  depends_on:
+  - base-head-runner
+  - agentic-loops/checker-tamper-guard
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Removed or loosened assertions, added skips and xfails, expected values edited beside the
+    code they judge, and special cases keyed on test inputs. The base's version of every
+    changed test also runs on the head; a difference is a finding. One detector, shared with
+    checker-tamper-guard, not a second one.
+- id: agent-final-report
+  title: "The coding agent ends with a structured report of special cases, tests changed and anything not run"
+  track: integrity
+  depends_on:
+  - test-markers
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    Agents disclose special-casing when asked for a report and almost never otherwise
+    (Truthgate, 2026). The stop hook requires the report as a validated file, the review graph
+    shows it as declared testimony, and test-weakening checks it against the diff.

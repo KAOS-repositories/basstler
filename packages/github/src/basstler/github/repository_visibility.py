@@ -52,6 +52,26 @@ class RepositoryVisibility(StrEnum):
             return cls.UNREADABLE
         return cls.PRIVATE if details.is_private else cls.PUBLIC
 
+    @classmethod
+    def read_from_fork(
+        cls, github: GitHubAttemptReader, *, upstream: Repository, fork: Repository
+    ) -> RepositoryVisibility:
+        """
+        :param github: What answers the fork's resource.
+        :param upstream: The repository to look up.
+        :param fork: A repository forked from *upstream*.
+        :return: Who can read *upstream*, as *fork*'s resource reports it; unreadable
+            when that resource is refused, does not say, or names another parent.
+        """
+        details = RepositoryDetailsRead(fork).attempt(github).resource
+        if details is None or details.parent is None:
+            return cls.UNREADABLE
+        if details.parent.is_private is None:
+            return cls.UNREADABLE
+        if details.parent.default_branch.repository != upstream:
+            return cls.UNREADABLE
+        return cls.PRIVATE if details.parent.is_private else cls.PUBLIC
+
 
 @dataclass(frozen=True)
 class ReaderWithoutCredential(GitHubAttemptReader):

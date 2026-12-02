@@ -8,6 +8,8 @@ the real ones - no network access involved.
 
 from __future__ import annotations
 
+import pytest
+
 from basstler.github.client import GitHubAttemptReader
 from basstler.maintenance.default_branch_sync import (
     BaseOutcome,
@@ -20,7 +22,10 @@ from basstler.shell_configuration import FetchedBranchReference
 
 from basstler_testing.constants.notes import ScratchBranch
 from basstler_testing.github.path_answering_client import PathAnsweringClient
-from basstler_testing.github.visibility_client import visibility_client
+from basstler_testing.github.visibility_client import (
+    ForkedRepository,
+    visibility_client,
+)
 from basstler_testing.maintenance.forked_scratch_repository import (
     DEFAULT_BRANCH,
     FORK_REMOTE,
@@ -348,6 +353,28 @@ def test_publishes_a_public_upstream_base_to_a_fork_whatever_it_is(
 
     assert report.fork_fast_forward is FastForwardOutcome.PUSHED
     assert forked.fork_default_branch_tip() == upstream_tip
+
+
+@pytest.mark.parametrize(
+    ("parent_is_private", "outcome"),
+    [
+        (False, FastForwardOutcome.PUSHED),
+        (True, FastForwardOutcome.REFUSED_WIDER_VISIBILITY),
+    ],
+)
+def test_decides_on_the_upstream_s_visibility_its_fork_reports(
+    forked: ForkedScratchRepository,
+    parent_is_private: bool,
+    outcome: FastForwardOutcome,
+):
+    forked.advance_upstream(1)
+    fork = ForkedRepository(
+        parent=UPSTREAM_REPOSITORY, parent_is_private=parent_is_private
+    )
+
+    report = sync(forked, visibility_client(forks={FORK_REPOSITORY: fork}))
+
+    assert report.fork_fast_forward is outcome
 
 
 def test_catches_the_base_up_but_not_the_fork_when_no_token_is_available(

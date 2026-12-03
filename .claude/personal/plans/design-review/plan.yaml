@@ -1,0 +1,201 @@
+schema_version: 1
+id: design-review
+title: "Design review: design moves found, measured and fixed, not only read in the diff"
+description: >
+  Reviews the changes that improve the code's model without changing its behaviour:
+  interfaces, mixins, derived generics, moved responsibilities, removed duplication.
+  Class-relation diffs become change facts, deterministic detectors post findings that
+  agents resolve through recipes, and knowledge-accessibility measures show what a change
+  made easier to query and to infer. Every detector and measure is first validated on the
+  labelled commits and review threads of cram2#346 and cram2#1019.
+default_repository: KAOS-repositories/basstler
+tracking_issue: 362
+waves:
+- id: corpus
+  name: "Wave 1: The labelled corpus and the experiment"
+- id: detectors
+  name: "Wave 2: Detectors and the findings loop"
+- id: graph
+  name: "Wave 3: Design changes in the review document"
+tracks:
+- id: corpus
+  name: Corpus, experiment and verdict
+  wave: corpus
+- id: detectors
+  name: Design detectors
+  wave: detectors
+- id: findings
+  name: Findings an agent resolves
+  wave: detectors
+- id: graph
+  name: Class-graph changes and accessibility
+  wave: graph
+items:
+- id: design-corpus
+  title: "Label every commit and review thread of cram2#346 and cram2#1019 by the design move it makes or asks for"
+  track: corpus
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    A dataset in test_support: each commit with a DesignMove enum label from its message
+    (Phase n, Review:), each review thread with its concern and the commit that answered it.
+    The 161 thread labels are drafted on the research page; threads come from upstream-reviews
+    --include-resolved. Both PRs are in the fork's history: merge aa650c209 for #346, and
+    fork#527 (base 9f5289e6, head de4ef0e2) for #1019.
+- id: design-measures-experiment
+  title: "Compute every candidate measure and detector at each corpus commit and its parent"
+  track: corpus
+  depends_on:
+  - design-corpus
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Throwaway scripts on experiment/design-review: per commit the class-graph facts,
+    duplication, type precision, queryability, extension cost, and a prototype of every
+    wave 2 detector. Per measure: does it fire before the commit that answered its thread and
+    stop after, stay quiet on commits that are not design work, and move as reviewers asked.
+    Flow measures come from flows-as-code/golden-flows-experiment.
+- id: design-review-verdict
+  title: "Decide which measures and detectors reach reviewers, from the experiment's numbers"
+  track: corpus
+  depends_on:
+  - design-measures-experiment
+  - flows-as-code/golden-flows-experiment
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    The owner's decision. Keep a detector only if it fires on its labelled commits and stays
+    under 10% not-useful on the rest; keep a measure only if it tracks the labels. Accepting
+    rewrites the wave 2 and 3 items from what the experiment learned; a dropped detector or
+    measure leaves the plan.
+- id: redundant-generic-binding
+  title: "Find a generic parameter bound when another bound parameter already fixes it"
+  track: detectors
+  depends_on:
+  - design-review-verdict
+  - review-model/shared-definition-catalogue
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    From the catalogue's bases: a class binding two parameters where one is derivable from the
+    other's bound type, as krrood's DerivedGenericParameter declares. About 12 #1019 threads
+    ask exactly this. The fix, binding only the most specific type, is
+    knowledge-actions/generic-recipes.
+- id: hierarchy-shape-detectors
+  title: "Find bases that do not earn their place, members that reach unrelated classes, and costly extension points"
+  track: detectors
+  depends_on:
+  - design-review-verdict
+  - review-model/shared-definition-catalogue
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    A base with one subclass or contributing one member; a member added to a base that
+    inheritors in other packages receive (the cross product on KinematicStructureEntity,
+    #1019); extension cost, the bases and abstract members a new leaf class must supply,
+    compared at base and head (ichumuh: "so many new interfaces"). Findings name every
+    inheritor and the counts.
+- id: duplication-detectors
+  title: "Find copied code, repeated value sets, and members several classes share without a base"
+  track: detectors
+  depends_on:
+  - design-review-verdict
+  - review-model/shared-definition-catalogue
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Exact copies by the catalogue's normalised body hash (proven); near copies by token
+    similarity (detected); two enums or literal sets holding the same values. A concept
+    lattice over classes and their fields and signatures (Snelting and Tip) finds members
+    shared by classes with no common ancestor; the fix is a mixin or base
+    (code-rule-fixes/field-to-mixin, knowledge-actions/structure-recipes).
+- id: type-precision-detectors
+  title: "Find values typed less precisely than their uses: Any, strings for enum members, ints used as bools, concrete parameters"
+  track: detectors
+  depends_on:
+  - design-review-verdict
+  - code-rule-fixes/shared-receiver-inference
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Any and missing hints; a str compared with an existing StrEnum's values; an int only ever
+    0 or 1; a parameter typed as a concrete class whose body uses only its abstract base's
+    members (widen it: dependency inversion), and a base-typed one narrowed by isinstance
+    (narrow it). Receiver types come from the shared inference, never a second one.
+- id: type-switch-detector
+  title: "Find isinstance and type-field branches that subclasses or a SpecificityRule family should replace"
+  track: detectors
+  depends_on:
+  - design-review-verdict
+  - review-model/shared-definition-catalogue
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    An if/elif chain of three or more branches on project types or a type field (JDeodorant's
+    type-checking smell), and rule families ordered by a priority int instead of class
+    specificity. The fix is knowledge-actions/dispatch-recipe, kept honest by the declared
+    invariants, never proven mechanical.
+- id: design-findings-loop
+  title: "Post design findings that an agent resolves through recipes, with a not-useful rate per detector"
+  track: findings
+  depends_on:
+  - design-review-verdict
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Each finding a GitHubPost naming its detector, the code and the recipe that fixes it; the
+    agent applies the recipe, the declared invariants must hold, and the thread resolves with
+    the commit. A not-useful control on every finding; a detector over 10% not-useful
+    (Tricorder) is switched off until reworded or fixed. Where no recipe fits, the finding is
+    a decision prompt with usage evidence.
+- id: class-change-facts
+  title: "Record a pull request's class-relation diff as change facts that can be queried"
+  track: graph
+  depends_on:
+  - review-model/class-relations
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    UMLDiff-style facts (Xing and Stroulia): a class, field, base, member or generic binding
+    added, removed, moved or retyped, each with its base and head spans, in the review
+    document. Queries over the facts name design moves, and knowledge-actions explains them
+    as actions. A named move is detected, never proven.
+- id: knowledge-accessibility
+  title: "Measure what a change made easier to query and to infer"
+  track: graph
+  depends_on:
+  - design-review-verdict
+  - review-model/shared-definition-catalogue
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    Domain queryability: the share of fields typed as project classes, which EQL navigates,
+    against str, dict and Any, and the concepts reachable from each root class. Type-inference
+    ease: the share of receivers the shared inference resolves, Any and isinstance counts, and
+    Pyright's type completeness. Base against head as derived measurements, never a gate.
+- id: meaning-structure-gap
+  title: "Find classes close in meaning but unrelated in the model"
+  track: graph
+  depends_on:
+  - design-review-verdict
+  - review-model/shared-definition-catalogue
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    Similarity of identifiers and docstrings (TF-IDF or LSI, deterministic, after C3
+    conceptual cohesion) against distance in the inheritance and association graph. Pairs
+    close in meaning and far in structure are reported for a reviewer to relate or rename.
+    Language-model embeddings appear only as a labelled opinion.

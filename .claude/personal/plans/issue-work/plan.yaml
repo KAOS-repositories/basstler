@@ -1,0 +1,78 @@
+schema_version: 1
+id: issue-work
+title: 'Issue-driven work: skills that extend one another, one routed /work-on command'
+description: 'Turn one GitHub issue into one piece of work without doing kickoff by hand.
+  Skills become classes that extend a base skill (pull-request-kickoff and -resolve), so
+  plan items and issues add only their own steps; /work-on routes deterministically, from
+  notes and GitHub facts, to the skill that applies. An issue is a single task, never a
+  plan; it is recorded on a planned item only when it is that item''s work.
+
+  '
+default_repository: KAOS-repositories/basstler
+tracking_issue: 366
+waves:
+- id: issue-work
+  name: Issue work
+  description: Skill inheritance, the split kickoff and resolve, the router, then issues
+tracks:
+- id: skills
+  name: Skills and routing
+  wave: issue-work
+items:
+- id: skill-inheritance
+  title: Skills extend a base skill; plan-item-resolve extends a new pull-request-resolve
+  branch: claude/awesome-faraday-fgukrz
+  pull_request_number: null
+  track: skills
+  depends_on: []
+  status: in progress
+  recommended_model: opus
+  kind: feature
+  notes: 'Skill subclasses its base skill class (one level, single inheritance); allowed_tools
+    = base tools + added_tools; the generated header links the base; a derived skill''s
+    "At step N" / "Instead of step N" headings must name a base step (checker + rule).
+    pull-request-resolve is today''s resolve without plan parts; /plan-item-resolve <pr>
+    keeps working. release:minor.'
+- id: kickoff-split
+  title: plan-item-kickoff extends a new pull-request-kickoff; running commands checks worktrees
+  branch: null
+  pull_request_number: null
+  track: skills
+  depends_on:
+  - skill-inheritance
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'pull-request-kickoff {description}: gate, stack pass, project rules, mode, plan,
+    bootstrap (draft PR, PR progress --branch), implement, review. running-commands.md gains
+    a general check: a shared venv''s editable install may point at another checkout''s src,
+    so put the worktree''s src first on PYTHONPATH. Kickoff reading set stays <= 20,000 chars
+    by moving text; if not, ask.'
+- id: work-on-router
+  title: /work-on routes to the kickoff or resolve skill that applies, decided in basstler code
+  branch: null
+  pull_request_number: null
+  track: skills
+  depends_on:
+  - kickoff-split
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'basstler.plan.work_routing: targets (plan item, pull request, description) read
+    facts from notes and GitHub and give a WorkSituation enum mapped to a SkillInvocation;
+    prints situation, skill, arguments, facts, reason. A failed read is not checked: stop,
+    never guess. Judgement stays in the routed skill. Plan site buttons copy /work-on.'
+- id: issue-skills
+  title: issue-kickoff, issue-resolve and issue-prompts, with issue_number on plan items
+  branch: null
+  pull_request_number: null
+  track: skills
+  depends_on:
+  - work-on-router
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'Live issue as the brief (notes stay short). IssueReference (#N, N, URL), issue
+    read, assign (stop if someone else is assigned), listing by author, PRs referencing it
+    (REST timeline). Optional issue_number on items; a fold records it there. Closes #N in
+    the PR body. Comments since the branch''s last PR-progress save. Router issue situations.'

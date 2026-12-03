@@ -38,7 +38,12 @@ from basstler.setup.steps import PersonalNotesSetting
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.constants.site import SiteRepository, SiteSampleText
 from basstler_testing.github.pull_request_api import api_pull_request
-from basstler_testing.plan.goal_path_fixtures import GOAL, recorded_pull_requests
+from basstler_testing.plan.goal_path_fixtures import (
+    GOAL,
+    MILESTONE_GOAL,
+    milestone_path_with,
+    recorded_pull_requests,
+)
 from basstler_testing.plan import merged_dependencies_fixtures as merged_dependency_plan
 from basstler_testing.plan import pushes_done_dependencies_fixtures as pushes_done_plan
 from basstler_testing.plan.owner_steps_fixtures import GOAL as OWNER_STEP_GOAL
@@ -225,6 +230,67 @@ class TestTheGoalPage:
         assert GoalPage.anchor_of(waiting.awaited[0]) == (
             f"step-{waiting.awaited[0].plan_id}-{waiting.awaited[0].item_identifier}"
         )
+
+
+# %% milestones on the goal's page
+
+MILESTONE_GOAL_URL = ADDRESS.goal_url(NOTES_REPOSITORY, MILESTONE_GOAL.identifier)
+"""
+Where the dataset's milestone goal's page is served from.
+"""
+
+
+def milestone_goal_plan_files() -> dict[Path, str]:
+    """
+    :return: The goal plans' files, with the milestone goal beside the plain one.
+    """
+    return goal_plan_files() | {
+        Path(ProjectLocation.PLAN_GOALS.name)
+        / f"{MILESTONE_GOAL.identifier}.yaml": MILESTONE_GOAL.render()
+    }
+
+
+class TestTheMilestonesOnTheGoalPage:
+    """
+    A goal with milestones shows each in its wave, with its state, before the steps.
+    """
+
+    def test_every_milestone_has_a_card_with_its_state_and_wave(self, tmp_path: Path):
+        """
+        Each milestone's card carries the state and wave its path computes.
+        """
+        build_site(tmp_path, milestone_goal_plan_files())
+        page = page_at(tmp_path, MILESTONE_GOAL_URL)
+        path = milestone_path_with(recorded_pull_requests(draft=True))
+
+        assert [
+            f'id="milestone-{progress.milestone.identifier}" class="milestone" '
+            f'data-milestone-state="{progress.state.value}" '
+            f'data-milestone-wave="{progress.wave}"' in page
+            for progress in path.milestones
+        ] == [True] * len(MILESTONE_GOAL.milestones)
+
+    def test_a_milestone_links_the_milestones_it_waits_for(self, tmp_path: Path):
+        """
+        A waiting milestone links each milestone it waits for.
+        """
+        build_site(tmp_path, milestone_goal_plan_files())
+        page = page_at(tmp_path, MILESTONE_GOAL_URL)
+        path = milestone_path_with(recorded_pull_requests(draft=True))
+        awaited = {name for progress in path.milestones for name in progress.awaited}
+
+        assert awaited
+        assert [link_to(f"#milestone-{name}") in page for name in awaited] == [
+            True
+        ] * len(awaited)
+
+    def test_a_goal_without_milestones_shows_none(self, tmp_path: Path):
+        """
+        The milestones section is left out when the goal has none.
+        """
+        build_site(tmp_path, milestone_goal_plan_files())
+
+        assert 'id="goal-milestones"' not in page_at(tmp_path, GOAL_URL)
 
 
 # %% the repository's index

@@ -5,6 +5,8 @@ path back from it.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from basstler.locations import PluginLocation, ProjectLocation
@@ -13,13 +15,16 @@ from basstler.plan.goal import Goal, GoalStore
 from basstler.plan.goal_command import (
     GoalExitCode,
     read_path,
+    save_goal,
     set_goal,
     summary_lines,
 )
 from basstler.plan.goal_path import GoalPath
 from basstler.plan.dependencies import PlanDirectory
 
+from basstler.text_file import TextFile
 from basstler_testing.constants.paths import DatasetLocation
+from basstler_testing.plan.goal_path_fixtures import MILESTONE_GOAL
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
 from basstler_testing.scratch_repository import ScratchRepository
 
@@ -54,7 +59,9 @@ def goal_repository(
     scratch_repository.publish_notes_branch(
         {
             ProjectLocation.PLANS
-            / file.relative_to(DatasetLocation.GOAL_PLANS): file.read_text(encoding="utf-8")
+            / file.relative_to(DatasetLocation.GOAL_PLANS): file.read_text(
+                encoding="utf-8"
+            )
             for file in sorted(DatasetLocation.GOAL_PLANS.rglob("*.yaml"))
         }
     )
@@ -148,6 +155,55 @@ class TestSavingAGoal:
 
         assert (
             goal_repository.published_file(GoalStore.goal_path("unreachable")) is None
+        )
+
+
+class TestSavingAGoalFile:
+    """
+    ``goal save`` pushes the goal a file holds, milestones and all.
+    """
+
+    def test_a_goal_with_milestones_is_pushed_as_written(
+        self, goal_repository: ScratchRepository
+    ):
+        """
+        The notes remote gets the file's goal with its milestones.
+        """
+        status = save_goal(DatasetLocation.MILESTONE_GOAL)
+
+        assert (
+            status,
+            Goal.from_yaml(
+                goal_repository.published_file(
+                    GoalStore.goal_path(MILESTONE_GOAL.identifier)
+                )
+            ),
+        ) == (GoalExitCode.SUCCESS, MILESTONE_GOAL)
+
+    def test_a_milestone_item_naming_nothing_is_not_pushed(
+        self, goal_repository: ScratchRepository, tmp_path: Path
+    ):
+        """
+        A milestone naming no item keeps its goal off the notes remote.
+        """
+        unreachable = Goal.from_json(
+            {
+                "id": "unreachable-milestone",
+                "title": "Nothing reaches this",
+                "milestones": [
+                    {"id": "none", "title": "None", "items": ["review-triage/no-item"]}
+                ],
+            }
+        )
+        file = tmp_path / "goal.yaml"
+        TextFile(file).write(unreachable.render())
+
+        with pytest.raises(UnresolvedGoalReferenceError):
+            save_goal(file)
+
+        assert (
+            goal_repository.published_file(GoalStore.goal_path(unreachable.identifier))
+            is None
         )
 
 

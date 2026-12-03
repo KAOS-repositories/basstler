@@ -13,6 +13,7 @@ from basstler.plan.dependencies import DependencyReference, PlanDirectory
 from basstler.plan.goal import Goal
 from basstler.plan.goal_path import (
     GoalPath,
+    MilestoneProgress,
     PathStep,
 )
 from basstler.plan.structure import Item, Plan
@@ -91,6 +92,41 @@ The goal every path is computed for.
 """
 
 
+MILESTONE_GOAL = Goal.from_yaml(
+    DatasetLocation.MILESTONE_GOAL.read_text(encoding="utf-8")
+)
+"""
+The goal over the same plans that groups its items into milestones.
+"""
+
+
+class MilestoneId(StrEnum):
+    """
+    The milestones of :data:`MILESTONE_GOAL`, each for what the tests single it out for.
+    """
+
+    MOVES_TRIAGED = "moves-triaged"
+    """
+    Bundles an item in progress that depends on nothing.
+    """
+
+    RULE_FIXES_LANDED = "rule-fixes-landed"
+    """
+    Bundles an item in progress that depends on nothing.
+    """
+
+    REVIEW_DIFF_REDUCED = "review-diff-reduced"
+    """
+    Bundles a not-started item that reaches both milestones above through an item no
+    milestone bundles.
+    """
+
+    ACTIONS_MARK_VIEWED = "actions-mark-viewed"
+    """
+    Bundles two items, one of which depends on an item whose plan records a blocker.
+    """
+
+
 def reference_of(
     item_identifier: str, plan_id: str = GoalPlanId.REVIEW_TRIAGE
 ) -> DependencyReference:
@@ -160,10 +196,30 @@ def path_with(
     return GoalPath.compute(GOAL, plan_directory, pull_requests)
 
 
+def milestone_path_with(pull_requests: RecordedPullRequestSource) -> GoalPath:
+    """
+    :return: :data:`MILESTONE_GOAL`'s path over the goal plans, with those pull requests.
+    """
+    return GoalPath.compute(
+        MILESTONE_GOAL, PlanDirectory(DatasetLocation.GOAL_PLANS), pull_requests
+    )
+
+
+def milestone_of(path: GoalPath, identifier: str) -> MilestoneProgress:
+    """
+    :return: The path's progress of the milestone with that id.
+    """
+    (progress,) = [
+        progress
+        for progress in path.milestones
+        if progress.milestone.identifier == identifier
+    ]
+    return progress
+
+
 def step_of(path: GoalPath, reference: DependencyReference) -> PathStep:
     """
     :return: The path's step for the referenced item.
     """
     (step,) = [step for step in path.steps if step.reference == reference]
     return step
-

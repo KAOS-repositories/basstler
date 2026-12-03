@@ -29,11 +29,72 @@ from basstler.shell_configuration import FetchedBranchReference
 # %% the goal
 
 
+def refuse_references_without_plan(references: list[str], named_as: str) -> None:
+    """
+    :param references: Item references as a goal file writes them.
+    :param named_as: What the references are, for the error.
+    :raises ValueError: If one is not ``<plan-id>/<item-id>`` or
+        ``<owner>/<name>:<plan-id>/<item-id>``.
+    """
+    malformed = [
+        text
+        for text in references
+        if not (reference := DependencyReference.from_text(text)).is_well_formed
+        or not reference.names_another_plan
+    ]
+    if malformed:
+        raise ValueError(
+            f"{named_as} are each <plan-id>/<item-id> or "
+            f"<owner>/<name>:<plan-id>/<item-id>; got {', '.join(malformed)}"
+        )
+
+
+class GoalMilestone(ValidatedJSONModel):
+    """
+    A named stage on the way to a goal, reached once every item it bundles is finished.
+    """
+
+    identifier: Annotated[str, pydantic.Field(alias="id")]
+    """
+    The milestone's short name, unique within its goal.
+    """
+
+    title: str
+    """
+    What is true once the milestone is reached.
+    """
+
+    items: list[str]
+    """
+    The items the milestone bundles, each written as a goal's targets are.
+    """
+
+    @pydantic.field_validator("items")
+    @classmethod
+    def refuse_item_without_plan(cls, items: list[str]) -> list[str]:
+        """
+        :param items: The items as read.
+        :raises ValueError: If one names no plan, or there are none.
+        :return: The same items.
+        """
+        if not items:
+            raise ValueError("a milestone bundles at least one item")
+        refuse_references_without_plan(items, "a milestone's items")
+        return items
+
+    @property
+    def item_references(self) -> list[DependencyReference]:
+        """
+        :attr:`items`, parsed.
+        """
+        return [DependencyReference.from_text(item) for item in self.items]
+
+
 class Goal(ValidatedJSONModel):
     """
     An outcome and the items whose completion reaches it.
 
-    Only the targets are stored; what they need is read from the plans.
+    Only the targets and milestones are stored; what they need is read from the plans.
     """
 
     identifier: Annotated[str, pydantic.Field(alias="id")]
@@ -46,10 +107,16 @@ class Goal(ValidatedJSONModel):
     The outcome, as a sentence that is true once the goal is reached.
     """
 
-    targets: list[str]
+    targets: list[str] = pydantic.Field(default_factory=list)
     """
-    The items that reach the outcome, each as ``<plan-id>/<item-id>``, or as
-    ``<owner>/<name>:<plan-id>/<item-id>`` for an item of another repository's notes.
+    The items that reach the outcome beyond those its milestones bundle, each as
+    ``<plan-id>/<item-id>``, or as ``<owner>/<name>:<plan-id>/<item-id>`` for an item
+    of another repository's notes.
+    """
+
+    milestones: list[GoalMilestone] = pydantic.Field(default_factory=list)
+    """
+    The stages the path is grouped into, in the order the goal lists them.
     """
 
     @pydantic.field_validator("targets")
@@ -57,22 +124,30 @@ class Goal(ValidatedJSONModel):
     def refuse_target_without_plan(cls, targets: list[str]) -> list[str]:
         """
         :param targets: The targets as read.
-        :raises ValueError: If one is not ``<plan-id>/<item-id>``, or there are none.
+        :raises ValueError: If one is not ``<plan-id>/<item-id>``.
         :return: The same targets.
         """
-        malformed = [
-            target
-            for target in targets
-            if not (reference := DependencyReference.from_text(target)).is_well_formed
-            or not reference.names_another_plan
-        ]
-        if malformed or not targets:
-            raise ValueError(
-                "a goal needs at least one target, each <plan-id>/<item-id> or "
-                "<owner>/<name>:<plan-id>/<item-id>; got "
-                + (", ".join(malformed) or "none")
-            )
+        refuse_references_without_plan(targets, "a goal's targets")
         return targets
+
+    @pydantic.model_validator(mode="after")
+    def refuse_goal_without_items(self) -> Goal:
+        """
+        :raises ValueError: If the goal names no item, two milestones share an id, or
+            one item is bundled by two milestones.
+        :return: The same goal.
+        """
+        if not self.targets and not self.milestones:
+            raise ValueError("a goal needs at least one target or milestone")
+        identifiers = [milestone.identifier for milestone in self.milestones]
+        repeated = sorted({name for name in identifiers if identifiers.count(name) > 1})
+        if repeated:
+            raise ValueError(f"milestone ids are repeated: {', '.join(repeated)}")
+        bundled = [item for milestone in self.milestones for item in milestone.items]
+        shared = sorted({item for item in bundled if bundled.count(item) > 1})
+        if shared:
+            raise ValueError(f"items in more than one milestone: {', '.join(shared)}")
+        return self
 
     @classmethod
     def from_yaml(cls, text: str) -> Goal:
@@ -107,17 +182,19 @@ class Goal(ValidatedJSONModel):
     @property
     def target_references(self) -> list[DependencyReference]:
         """
-        :attr:`targets`, parsed.
+        :attr:`targets` and every milestone's items, parsed, each once.
         """
-        return [DependencyReference.from_text(target) for target in self.targets]
+        texts = self.targets + [
+            item for milestone in self.milestones for item in milestone.items
+        ]
+        return [DependencyReference.from_text(text) for text in dict.fromkeys(texts)]
 
     def render(self) -> str:
         """
-        :return: The goal file's YAML.
+        :return: The goal file's YAML, leaving out the fields left empty.
         """
-        return yaml.safe_dump(
-            self.to_json(), sort_keys=False, allow_unicode=True, width=92
-        )
+        written = {key: value for key, value in self.to_json().items() if value}
+        return yaml.safe_dump(written, sort_keys=False, allow_unicode=True, width=92)
 
 
 # %% goals on the notes branch

@@ -149,12 +149,12 @@ class ProgressBranch(StrEnum):
     Its pull request merged.
     """
 
-    DELETED = "claude/deleted-work"
-    """
-    Its pull request merged and the branch was deleted.
-    """
-
     UNOPENED = "unopened-work"
     """
     It has no pull request yet.
+    """
+
+    UNPUSHED = "claude/unpushed-work"
+    """
+    It has no pull request and is not on the remote yet.
     """

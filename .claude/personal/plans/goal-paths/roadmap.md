@@ -5,3 +5,4 @@
 - Every part ships tests against a fixture copy of the #220 runbook's plans.
 - While the experiment runs, each commit belongs to one future item, so the split moves commits and never untangles them.
 - A goal file lists milestones, each a title and the items it bundles; the path shows one step per milestone, done when all its items are, and folds a plan's chain of items into the milestone that needs it, so a goal across many plans stays readable.
+- Beside the plans' depends_on, a goal may say one step waits for another for the goal's sake only, such as every engine item waiting for the review loop. The path layers by both, and marks which waits are the goal's and which the plans'.

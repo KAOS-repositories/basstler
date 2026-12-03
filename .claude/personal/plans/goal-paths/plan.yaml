@@ -103,3 +103,12 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
+
+- id: goal-waits
+  title: "A goal declares waits of its own between its steps"
+  branch: null
+  track: sandbox
+  depends_on: []
+  status: not started
+  recommended_model: opus
+  kind: feature

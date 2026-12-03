@@ -1,0 +1,140 @@
+schema_version: 1
+id: invariants
+title: "Invariants and measurements: what a change must keep, measured at base and head"
+description: >
+  Every change keeps some things fixed: tests passing, golden outputs of queries and rules,
+  speed within a bound, debt counts that may only fall. Invariants declare these,
+  measurements record values with their method and interval, and both are checked at base
+  and head on every commit an agent makes and in CI. A refactor declares its invariants
+  before its first change, as the verbalization refactor's Phase 0 safety net did, and every
+  recipe step and design fix must keep them.
+default_repository: KAOS-repositories/basstler
+tracking_issue: 364
+waves:
+- id: model
+  name: "Wave 1: Invariants and measurements declared"
+- id: kinds
+  name: "Wave 2: The kinds of invariant"
+- id: loop
+  name: "Wave 3: Kept along the way"
+tracks:
+- id: model
+  name: The invariant and measurement model
+  wave: model
+- id: kinds
+  name: Golden outputs, ratchets, benchmarks and quality
+  wave: kinds
+- id: loop
+  name: Checking and showing them
+  wave: loop
+items:
+- id: invariant-model
+  title: "Declare invariants and measurements in the reviewed repository, each with its kind and how it is checked"
+  track: model
+  depends_on:
+  - change-evidence/test-markers
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    An Invariant is what must hold between base and head: equal (golden outputs), passing
+    (tests), within a bound (a benchmark), not worse (a ratchet). A Measurement is a value
+    with unit, method and interval, keyed by commit. Both are declared in the repository's
+    playbook contribution, read statically, and their results join change-evidence's
+    evidence record as claims.
+- id: golden-outputs
+  title: "Golden outputs of queries and rules: pinned results a change keeps or declares changed"
+  track: kinds
+  depends_on:
+  - invariant-model
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    A golden marker on characterization tests (the verbalization Phase 0 tests are the model)
+    and golden files of rule outputs: each rule's conclusion or rendering for fixed inputs. A
+    changed golden output fails unless the pull request declares it, the new value shown
+    beside the old in the review. Regenerating golden files is a reviewed commit.
+- id: ratchet-invariants
+  title: "Debt counts that may only fall: rule violations and guardrails with recorded baselines"
+  track: kinds
+  depends_on:
+  - invariant-model
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    Generalise the verbalization guardrails (getattr 37, attribute try/except 3, module-level
+    state 2): each code rule's violation count per package in a baseline file. A new
+    violation fails; a fixed one lowers the baseline in the same commit. Existing rules become
+    invariants without fixing the whole repository first.
+- id: benchmark-invariants
+  title: "Speed bounds on named functions and flows, checked base against head"
+  track: kinds
+  depends_on:
+  - invariant-model
+  - change-evidence/benchmark-claims
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    A declared bound on a function or flow entry point (for example T @ point within 10% of
+    the base, asked in cram2#1019's review), measured as change-evidence measures: one job,
+    an interval, a named model. Outside the bound is a broken invariant whatever was claimed;
+    inside it is the unchanged-speed claim a refactor needs.
+- id: quality-measurements
+  title: "Track design-review's measures per commit, as measurements with a direction"
+  track: kinds
+  depends_on:
+  - invariant-model
+  - design-review/knowledge-accessibility
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    Queryability, receiver resolution, duplication, extension cost and flow consistency,
+    recorded per commit with the direction that is better. Never a gate unless a team
+    declares one a ratchet. The history shows whether a series of cleanups made the code's
+    knowledge more accessible.
+- id: safety-net-first
+  title: "A refactoring item declares its invariants before its first change"
+  track: loop
+  depends_on:
+  - golden-outputs
+  - ratchet-invariants
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    For a maintenance item, plan-item-kickoff asks for its invariants and records them on the
+    item; the first commit adds the missing golden tests and baselines (the Phase 0 pattern),
+    and the review shows a refactor's invariants beside its diff. An item without declared
+    invariants is flagged at kickoff, not started silently.
+- id: invariant-loop
+  title: "Check the declared invariants on every agent commit and in CI, stopping at the first broken one"
+  track: loop
+  depends_on:
+  - invariant-model
+  - change-evidence/base-head-runner
+  - operator-workspaces/every-hook-event
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    A fast subset (golden outputs and ratchets the change touches) as advice in the stop hook;
+    the full set on the pushed commit in CI as the verdict. A broken invariant names the
+    commit that broke it, and knowledge-actions/migration-runs stops there. The base's copies
+    of changed golden tests also run on the head (change-evidence/test-weakening).
+- id: invariant-evidence
+  title: "Show each invariant's result at base and head in the review document"
+  track: loop
+  depends_on:
+  - invariant-loop
+  - review-model/review-document
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    Each invariant as a claim with its measured basis and record: a quiet "kept" when all
+    hold, a pinned "broken" otherwise, and declared changes of golden outputs listed for
+    reading. BasstlerHub's semantic-review/invariants-panel renders them.

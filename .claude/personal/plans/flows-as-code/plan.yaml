@@ -43,7 +43,8 @@ items:
     tracer; output in the_reviewer's current .reviewer flow YAML so the GUI shows it
     unchanged. Rewrite one real flow (the mandate process) and record what was awkward for
     the agent to write. Check business_consulting runs Python 3.12+, which sys.monitoring
-    needs.
+    needs. Judge it on business_consulting#238 (0ac359d vs main): review top-down from
+    the flow, and check the rollover shows in each step it changed.
 - id: verdict
   title: "Decide the flows-as-code experiment: accept and split, drop, or keep iterating"
   track: experiment
@@ -140,7 +141,8 @@ items:
     Calls inserted, deleted, moved or changed, and body-changed nodes whose entity changed
     while the calls stayed; each flow's first divergence; roll-ups to class visits and the
     flow. Align trees with AppMap's open costs (match 0, move 1, insert or delete 2, change
-    2.5) after checking its licence. The result is the review graph's affects links.
+    2.5) after checking its licence. The result is the review graph's affects links. One
+    condition a change adds in several steps of a flow is a finding, as #238's rollover was.
 - id: change-coverage-rule
   title: "Every changed line outside a proven mechanical entity is run by at least one flow example"
   track: rules

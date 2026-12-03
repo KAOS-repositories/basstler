@@ -73,12 +73,13 @@ items:
     never guess. Judgement stays in the routed skill. Plan site buttons copy /work-on.'
 - id: issue-skills
   title: issue-kickoff, issue-resolve and issue-prompts, with issue_number on plan items
-  branch: null
-  pull_request_number: null
+  branch: claude/awesome-faraday-fgukrz-issue-work
+  pull_request_number: 374
   track: skills
+  session: https://claude.ai/code/session_018wfiv6ja39FBTABYRj1BKo
   depends_on:
   - work-on-router
-  status: not started
+  status: in progress
   recommended_model: opus
   kind: feature
   notes: 'Live issue as the brief (notes stay short). IssueReference (#N, N, URL), issue

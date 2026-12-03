@@ -29,7 +29,7 @@ class StackedPRMaintenanceSkill(Skill):
             'branches upstream. Invoke as "/stacked-pr-maintenance '
             '[fork={owner/repo}] [upstream={owner/repo}] [stacked-on={branch}]". '
             "Use when asked to restack or promote the stack, and as the first "
-            "step of plan-item-kickoff and plan-item-resolve."
+            "step of the kickoff and resolve skills."
         )
 
     @classproperty

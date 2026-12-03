@@ -212,14 +212,27 @@ class PlanItemResolve(PlanSavingSkill):
     """
 
 
-class PullRequestResolve(BasstlerSkill):
+class PullRequestWork(BasstlerSkill, ABC):
     """
-    Unblocks or resumes a pull request, saving its progress note and committing to it.
+    A skill that works on a pull request no plan tracks, saving its progress note and
+    committing to it.
     """
 
     @classproperty
     def additional_checks(cls) -> frozenset[SetupCheck]:
         return frozenset({SetupCheck.NOTES_FILE, SetupCheck.GIT_IDENTITY})
+
+
+class PullRequestKickoff(PullRequestWork):
+    """
+    Starts work no plan tracks.
+    """
+
+
+class PullRequestResolve(PullRequestWork):
+    """
+    Unblocks or resumes a pull request.
+    """
 
 
 class UpstreamReviews(BasstlerSkill):

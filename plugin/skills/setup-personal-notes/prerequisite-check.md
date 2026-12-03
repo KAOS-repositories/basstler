@@ -1,9 +1,8 @@
 # Prerequisite check: running setup instead of failing
 
-Every skill that reads or writes the personal-notes branch — `plan-create`,
-`plan-item-kickoff`, `plan-item-resolve`, `add-plan-item`, `upstream-reviews` —
-depends on a one-time setup the user may not have done yet, which otherwise fails
-confusingly deep in the skill. Check first, and fix it.
+Every skill that reads or writes the personal-notes branch depends on a one-time
+setup the user may not have done yet, which otherwise fails confusingly deep in the
+skill. Check first, and fix it.
 
 ## The procedure
 
@@ -18,8 +17,7 @@ step. It names the skill:
 `check-setup.sh`'s rows for those alone and exits for them alone, so a row the skill
 does not use, such as `plan_site`, never stops it; the session start reports those.
 
-**Exit code 0 — set up.** Say nothing about setup at all; carry straight on
-with the skill. A user who is already set up must never hear about it.
+**Exit code 0 — set up.** Say nothing about setup; carry straight on with the skill.
 
 **Exit code 1, and every row that is not `ok` or `info` is `in-progress`** — a
 session start is installing it right now. Run
@@ -42,9 +40,8 @@ is how the two drift apart.
    This is a statement, not a question: never ask whether to run the setup.
 2. Invoke `/setup-personal-notes` via the `Skill` tool and let it finish, passing it
    `--require-upstream` as its argument when the gate printed a `stack_upstream` row,
-   so it checks the same things. It asks its own questions for the decisions that are
-   genuinely the user's — which repository their notes live in, what goes in them,
-   whether to create labels — and does the mechanical parts without asking.
+   so it checks the same things. It asks the user only what is genuinely theirs to
+   decide.
 3. Run the gate again. If it now exits 0, continue with the skill as though
    nothing had happened. If it still doesn't, report what remains unresolved and
    stop — do not push on into work that will fail later for the same reason.

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-Resolve how a plan-item skill starts an item: by asking, by planning, or on its own.
+Resolve how a kickoff or resolve skill starts its work: by asking, by planning, or on
+its own.
 
-``plan-item-kickoff`` and ``plan-item-resolve`` both gather their context and then hand
-the user a plan to approve. That gate is worth keeping where a plan genuinely needs a
+The kickoff and resolve skills gather their context and then hand the user a plan to
+approve. That gate is worth keeping where a plan genuinely needs a
 decision; what is wrong is that it is unconditional, so it costs the same round trip on
 an item whose notes and roadmap section already settle every design call.
 
@@ -133,12 +134,12 @@ class PlanItemSkill(StrEnum):
 
     KICKOFF = "kickoff"
     """
-    ``plan-item-kickoff``, which starts an item that has not been started.
+    The kickoff skills, which start work that has not been started.
     """
 
     RESOLVE = "resolve"
     """
-    ``plan-item-resolve``, which unblocks or resumes one already underway.
+    The resolve skills, which unblock or resume work already underway.
     """
 
     @property

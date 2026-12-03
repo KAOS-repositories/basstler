@@ -169,10 +169,11 @@ items:
   recommended_model: sonnet
   kind: feature
   notes: >
-    UMLDiff-style facts (Xing and Stroulia): a class, field, base, member or generic binding
-    added, removed, moved or retyped, each with its base and head spans, in the review
-    document. Queries over the facts name design moves, and knowledge-actions explains them
-    as actions. A named move is detected, never proven.
+    UMLDiff-style facts (Xing and Stroulia): a class, field, base, member or generic binding added,
+    removed, moved or retyped, each with its base and head spans, in the review document. The facts
+    are plain objects that EQL queries directly, and a design move is named by an EQL query over
+    them; knowledge-actions explains them as actions. A named move is detected, never proven.
+
 - id: knowledge-accessibility
   title: "Measure what a change made easier to query and to infer"
   track: graph
@@ -183,10 +184,12 @@ items:
   recommended_model: sonnet
   kind: feature
   notes: >
-    Domain queryability: the share of fields typed as project classes, which EQL navigates,
-    against str, dict and Any, and the concepts reachable from each root class. Type-inference
-    ease: the share of receivers the shared inference resolves, Any and isinstance counts, and
-    Pyright's type completeness. Base against head as derived measurements, never a gate.
+    Queryability measured directly: a fixed set of questions about the code (every value given in a
+    frame, every rule that reads a field) runs as EQL queries over the static catalogue at base and
+    head, and the measure is how many get a definite answer. Beside it, the share of fields typed as
+    project classes, receivers the shared inference resolves, Any and isinstance counts, and Pyright's
+    type completeness. Derived measurements, never a gate.
+
 - id: meaning-structure-gap
   title: "Find classes close in meaning but unrelated in the model"
   track: graph

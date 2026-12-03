@@ -11,6 +11,7 @@ review-triage-inference-experiments	experiments
 experiment/goal-paths	goal-paths
 goal-milestones	goal-paths
 goal-waits	goal-paths
+goal-lanes	goal-paths
 claude/awesome-faraday-fgukrz	issue-work
 claude/awesome-faraday-fgukrz-kickoff-split	issue-work
 claude/awesome-faraday-fgukrz-work-on	issue-work

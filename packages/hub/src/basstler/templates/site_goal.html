@@ -57,6 +57,7 @@
         <div class="chips">
           <span class="chip {{ vocabulary.chip_tone.of_milestone_state(progress.state) }}">{{ progress.state.value | capitalize }}</span>
           <span class="chip chip-idle">{{ progress.steps | selectattr("is_finished") | list | length }} / {{ progress.steps | length }} items</span>
+          {% if milestone.lane %}<a class="chip chip-lane" href="#lane-{{ milestone.lane }}">{{ milestone.lane }}</a>{% endif %}
           {% for awaited in progress.awaited %}{% if loop.first %}<span class="owner-releases">after</span>{% endif %} <a class="chip" href="#milestone-{{ awaited }}">{{ awaited }}</a>{% endfor %}
         </div>
         <span class="item-identifier">{{ milestone.identifier }}</span>
@@ -115,6 +116,23 @@
     </ul>
     {% endif %}
   </section>
+
+  {% if path.lanes %}
+  <section class="goal-lanes" id="goal-lanes">
+    <h2>Lanes</h2>
+    <div class="lane-grid">
+    {% for lane in path.lanes %}
+    {% set done = lane.milestones_in(milestone_state.DONE) | length %}
+      <article class="lane" id="lane-{{ lane.lane.identifier }}" data-lane-done="{{ done }}" data-lane-milestones="{{ lane.milestones | length }}" data-lane-ready="{{ lane.milestones_in(milestone_state.READY) | length }}">
+        <h3>{{ lane.lane.title }}</h3>
+        <div class="lane-bar"><span style="width: {{ (100 * done / lane.milestones | length) | round | int if lane.milestones else 0 }}%"></span></div>
+        <p class="lane-meta">{{ done }} / {{ lane.milestones | length }} milestones done · {{ lane.milestones_in(milestone_state.READY) | length }} ready · {% if lane.lane.owner %}<span class="lane-owner">@{{ lane.lane.owner }}</span>{% else %}nobody carries it yet{% endif %}</p>
+        {% if lane.lane.note %}<p class="lane-note">{{ lane.lane.note }}</p>{% endif %}
+      </article>
+    {% endfor %}
+    </div>
+  </section>
+  {% endif %}
 
   {% if path.milestones %}
   <section class="goal-milestones" id="goal-milestones">

@@ -40,7 +40,10 @@ from basstler_testing.constants.site import SiteRepository, SiteSampleText
 from basstler_testing.github.pull_request_api import api_pull_request
 from basstler_testing.plan.goal_path_fixtures import (
     GOAL,
+    LANE_OWNER,
     MILESTONE_GOAL,
+    LaneId,
+    milestone_goal_in_lanes,
     milestone_path_with,
     recorded_pull_requests,
 )
@@ -283,6 +286,36 @@ class TestTheMilestonesOnTheGoalPage:
         assert [link_to(f"#milestone-{name}") in page for name in awaited] == [
             True
         ] * len(awaited)
+
+    def test_every_lane_shows_its_progress_and_owner(self, tmp_path: Path):
+        """
+        Each lane's card counts its done milestones and names who carries it.
+        """
+        goal = milestone_goal_in_lanes()
+        build_site(
+            tmp_path,
+            goal_plan_files()
+            | {
+                Path(ProjectLocation.PLAN_GOALS.name)
+                / f"{goal.identifier}.yaml": goal.render()
+            },
+        )
+        page = page_at(tmp_path, MILESTONE_GOAL_URL)
+        path = GoalPath.compute(
+            goal,
+            PlanDirectory(DatasetLocation.GOAL_PLANS),
+            recorded_pull_requests(draft=True),
+        )
+        triage = next(
+            lane for lane in path.lanes if lane.lane.identifier == LaneId.TRIAGE
+        ).report()
+
+        assert (
+            f'id="lane-{LaneId.TRIAGE}" '
+            f'data-lane-done="{len(triage.done_milestones)}" '
+            f'data-lane-milestones="{len(triage.milestones)}"' in page,
+            f"@{LANE_OWNER}" in page,
+        ) == (True, True)
 
     def test_a_goal_without_milestones_shows_none(self, tmp_path: Path):
         """

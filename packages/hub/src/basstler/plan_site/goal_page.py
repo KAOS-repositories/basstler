@@ -11,7 +11,7 @@ from datetime import datetime
 from basstler.class_property import classproperty
 from basstler.locations import SiteTemplate
 from basstler.plan.dependencies import DependencyReference
-from basstler.plan.goal_path import GoalPath
+from basstler.plan.goal_path import GoalPath, MilestoneState
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan_site.plan_page_vocabulary import PlanPageVocabulary
 from basstler.render_common import TemplatePage
@@ -148,4 +148,5 @@ class GoalPage(TemplatePage):
             recheck_script_template=SiteTemplate.PLAN_PULL_REQUEST_RECHECK_SCRIPT.name,
             vocabulary=PlanPageVocabulary(),
             available_models=list(ModelAlias),
+            milestone_state=MilestoneState,
         )

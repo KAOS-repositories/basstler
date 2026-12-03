@@ -58,6 +58,7 @@
           <span class="chip {{ vocabulary.chip_tone.of_milestone_state(progress.state) }}">{{ progress.state.value | capitalize }}</span>
           <span class="chip chip-idle">{{ progress.steps | selectattr("is_finished") | list | length }} / {{ progress.steps | length }} items</span>
           {% for awaited in progress.awaited %}{% if loop.first %}<span class="owner-releases">after</span>{% endif %} <a class="chip" href="#milestone-{{ awaited }}">{{ awaited }}</a>{% endfor %}
+          {% for awaited in progress.awaited_on_goal %}{% if loop.first %}<span class="owner-releases">and, by the goal, after</span>{% endif %} <a class="chip chip-goal-wait" href="#milestone-{{ awaited }}">{{ awaited }}</a>{% endfor %}
         </div>
         <span class="item-identifier">{{ milestone.identifier }}</span>
         <ul class="milestone-items">

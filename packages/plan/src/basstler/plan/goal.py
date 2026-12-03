@@ -69,6 +69,12 @@ class GoalMilestone(ValidatedJSONModel):
     The items the milestone bundles, each written as a goal's targets are.
     """
 
+    after: list[str] = pydantic.Field(default_factory=list)
+    """
+    The ids of the milestones it waits for on the goal's say, beyond those its items
+    depend on through the plans.
+    """
+
     @pydantic.field_validator("items")
     @classmethod
     def refuse_item_without_plan(cls, items: list[str]) -> list[str]:
@@ -133,8 +139,9 @@ class Goal(ValidatedJSONModel):
     @pydantic.model_validator(mode="after")
     def refuse_goal_without_items(self) -> Goal:
         """
-        :raises ValueError: If the goal names no item, two milestones share an id, or
-            one item is bundled by two milestones.
+        :raises ValueError: If the goal names no item, two milestones share an id, a
+            milestone waits for itself or for no milestone of the goal, or one item is
+            bundled by two milestones.
         :return: The same goal.
         """
         if not self.targets and not self.milestones:
@@ -143,6 +150,18 @@ class Goal(ValidatedJSONModel):
         repeated = sorted({name for name in identifiers if identifiers.count(name) > 1})
         if repeated:
             raise ValueError(f"milestone ids are repeated: {', '.join(repeated)}")
+        unknown = sorted(
+            {
+                awaited
+                for milestone in self.milestones
+                for awaited in milestone.after
+                if awaited not in identifiers or awaited == milestone.identifier
+            }
+        )
+        if unknown:
+            raise ValueError(
+                f"milestones wait for no other milestone of the goal: {', '.join(unknown)}"
+            )
         bundled = [item for milestone in self.milestones for item in milestone.items]
         shared = sorted({item for item in bundled if bundled.count(item) > 1})
         if shared:

@@ -301,6 +301,7 @@ a.chip:hover { border-color: currentColor; }
 .milestone[data-milestone-state="blocked"] { border-color: var(--bad); }
 .milestone-items { margin: var(--space-2) 0 0; padding-left: 1.1rem; font-size: 0.88rem; }
 .milestone-items a { color: inherit; }
+.chip-goal-wait { border: 1px dashed var(--border); }
 .milestone-item-finished a { color: var(--text-muted); text-decoration: line-through; }
 .goal-finished ul { font-size: 0.88rem; padding-left: var(--space-5); }
 .owner-move { font-size: 0.82rem; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }

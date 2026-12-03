@@ -76,6 +76,12 @@ milestone names but one needs is folded into the first milestone that reaches it
 orders milestones into waves by the plans' `depends_on`, and gives each a state (done,
 blocked, in progress, ready or waiting).
 
+When a milestone must wait for another for the goal's sake alone - a rule the plans do not
+record as a dependency, such as every engine item waiting for the review loop - list that
+milestone under its `after:`. The path layers by both, marks which waits are the goal's,
+and keeps the milestone from being ready until the milestones it waits for are done. Add a
+real dependency between items to their plans instead.
+
 ## 4. Read the path and judge it
 
 ```bash

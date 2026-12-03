@@ -132,7 +132,7 @@ items:
     members (widen it: dependency inversion), and a base-typed one narrowed by isinstance
     (narrow it). Receiver types come from the shared inference, never a second one.
 - id: type-switch-detector
-  title: "Find isinstance and type-field branches that subclasses or a SpecificityRule family should replace"
+  title: "Find isinstance and type-field branches, and one condition repeated across places, that subclasses or a SpecificityRule family should replace"
   track: detectors
   depends_on:
   - design-review-verdict
@@ -141,10 +141,12 @@ items:
   recommended_model: sonnet
   kind: feature
   notes: >
-    An if/elif chain of three or more branches on project types or a type field (JDeodorant's
-    type-checking smell), and rule families ordered by a priority int instead of class
-    specificity. The fix is knowledge-actions/dispatch-recipe, kept honest by the declared
-    invariants, never proven mechanical.
+    An if/elif chain of three or more branches on project types or a type field, rule
+    families ordered by a priority int instead of class specificity, and one condition on an
+    attribute that a change adds in three or more functions or classes (repeated switches, as
+    `pre_financing.rollover is not None` in KAOS-repositories/business_consulting#238). The
+    fix is knowledge-actions/dispatch-recipe - a strategy or a list of handlers - kept honest
+    by the declared invariants, never proven mechanical.
 - id: design-findings-loop
   title: "Post design findings that an agent resolves through recipes, with a not-useful rate per detector"
   track: findings

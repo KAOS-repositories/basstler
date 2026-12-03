@@ -41,6 +41,8 @@ from basstler_testing.github.pull_request_api import api_pull_request
 from basstler_testing.plan.goal_path_fixtures import (
     GOAL,
     MILESTONE_GOAL,
+    MilestoneId,
+    milestone_goal_waiting,
     milestone_path_with,
     recorded_pull_requests,
 )
@@ -283,6 +285,24 @@ class TestTheMilestonesOnTheGoalPage:
         assert [link_to(f"#milestone-{name}") in page for name in awaited] == [
             True
         ] * len(awaited)
+
+    def test_a_wait_of_the_goals_own_is_marked_as_the_goals(self, tmp_path: Path):
+        """
+        A wait the goal declares links its milestone as a goal's wait.
+        """
+        goal = milestone_goal_waiting(
+            {MilestoneId.MOVES_TRIAGED: [MilestoneId.RULE_FIXES_LANDED]}
+        )
+        files = goal_plan_files() | {
+            Path(ProjectLocation.PLAN_GOALS.name)
+            / f"{goal.identifier}.yaml": goal.render()
+        }
+        build_site(tmp_path, files)
+
+        assert (
+            f'class="chip chip-goal-wait" href="#milestone-'
+            f'{MilestoneId.RULE_FIXES_LANDED}"' in page_at(tmp_path, MILESTONE_GOAL_URL)
+        )
 
     def test_a_goal_without_milestones_shows_none(self, tmp_path: Path):
         """

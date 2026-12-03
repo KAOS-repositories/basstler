@@ -262,6 +262,11 @@ class MilestoneReport(ValidatedJSONModel):
     The repositories its items' pull requests live in, as ``owner/name``.
     """
 
+    awaits_on_goal: list[str] = pydantic.Field(default_factory=list)
+    """
+    The milestones it waits for only because the goal says so, by id.
+    """
+
 
 class GoalPathReport(ValidatedJSONModel):
     """
@@ -864,6 +869,8 @@ class GoalPath:
         )
         if milestone.awaits:
             line += f"  - after {', '.join(milestone.awaits)}"
+        if milestone.awaits_on_goal:
+            line += f"  - by the goal after {', '.join(milestone.awaits_on_goal)}"
         return line
 
     @staticmethod
@@ -966,6 +973,16 @@ class MilestoneProgress:
     The ids of the milestones whose items its items depend on.
     """
 
+    awaited_on_goal: tuple[str, ...]
+    """
+    The ids of the milestones it waits for only because the goal says so.
+    """
+
+    goal_waits_done: bool
+    """
+    Whether every milestone of :attr:`awaited_on_goal` is done.
+    """
+
     wave: int
     """
     How many milestones deep it waits, counted from one for those that wait for none.
@@ -995,7 +1012,7 @@ class MilestoneProgress:
             for step in self.steps
         ):
             return MilestoneState.IN_PROGRESS
-        if any(step.action is not None for step in unfinished):
+        if self.goal_waits_done and any(step.action is not None for step in unfinished):
             return MilestoneState.READY
         return MilestoneState.WAITING
 
@@ -1014,6 +1031,7 @@ class MilestoneProgress:
             ],
             supporting_items=[step.reference.text for step in self.supporting_steps],
             awaits=list(self.awaited),
+            awaits_on_goal=list(self.awaited_on_goal),
             repositories=sorted(
                 {
                     step.resolved.repository
@@ -1093,7 +1111,7 @@ class MilestoneMap:
 
     def progress(self) -> tuple[MilestoneProgress, ...]:
         """
-        :raises graphlib.CycleError: If two milestones wait for each other.
+        :raises graphlib.CycleError: If milestones wait for each other in a circle.
         :return: Each milestone's progress, in the order the goal lists them; an item no
             milestone bundles supports the first milestone that reaches it.
         """
@@ -1101,12 +1119,30 @@ class MilestoneMap:
         reach = {
             milestone.identifier: self.reach_of(milestone) for milestone in milestones
         }
+        on_goal = {
+            milestone.identifier: tuple(
+                awaited
+                for awaited in milestone.after
+                if awaited not in reach[milestone.identifier][0]
+            )
+            for milestone in milestones
+        }
+        done = {
+            milestone.identifier: all(
+                step.is_finished for step in self.steps_of(milestone)
+            )
+            for milestone in milestones
+        }
         wave: dict[str, int] = {}
         for identifier in TopologicalSorter(
-            {name: awaited for name, (awaited, _) in reach.items()}
+            {name: awaited + on_goal[name] for name, (awaited, _) in reach.items()}
         ).static_order():
             wave[identifier] = 1 + max(
-                (wave[awaited] for awaited in reach[identifier][0]), default=0
+                (
+                    wave[awaited]
+                    for awaited in reach[identifier][0] + on_goal[identifier]
+                ),
+                default=0,
             )
         claimed: set[DependencyReference] = set()
         progress = []
@@ -1125,6 +1161,10 @@ class MilestoneMap:
                         for reference in supporting
                     ),
                     awaited=awaited,
+                    awaited_on_goal=on_goal[milestone.identifier],
+                    goal_waits_done=all(
+                        done[name] for name in on_goal[milestone.identifier]
+                    ),
                     wave=wave[milestone.identifier],
                 )
             )

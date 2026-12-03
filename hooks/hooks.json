@@ -12,7 +12,7 @@
       {
         "hooks": [
           {
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh --hook personal_notes.feature_hints",
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh --hook setup.feature_tips",
             "type": "command"
           }
         ]

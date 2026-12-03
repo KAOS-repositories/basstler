@@ -318,13 +318,15 @@ gate's skills append. Anything else chained, piped, redirected or substituted (`
 backticks), any other program, and a script path that is not this plugin's own root, gets no answer, so Claude Code asks as before. As with the attach hook,
 Claude Code's own permission classifier may still have the last word.
 
-## New features, once
+## New features among Claude Code's tips
 
-A second `SessionStart` hook ([`basstler.personal_notes.feature_hints`](../../packages/notes/src/basstler/personal_notes/feature_hints.py))
-shows you one line per feature your new release gave you, such as `New in basstler 4.13.0: ...`, in the first
-session after you upgrade, and never again. It remembers which hints you saw in `.claude/personal/seen-feature-hints`
-on your personal-notes branch, so a cloud session does not show them twice either. Your first session records the
-release's hints without showing them, and without a notes branch it shows nothing.
+A second `SessionStart` hook ([`basstler.setup.feature_tips`](../../packages/notes/src/basstler/setup/feature_tips.py))
+writes a tip for each feature your release declares a hint for, such as `New in basstler 4.13.0: ...`, to
+`~/.local/share/basstler/feature-tips.json`. Once your Claude Code user settings name that file in
+`spinnerTipsOverride.tipsFile` (`/setup-personal-notes` offers it; the `feature_tips` row of `check-setup.sh` says
+whether they do), Claude Code shows the hints among its own spinner tips while it works, each at most once every
+1000 sessions. Nothing is printed at session start. A cloud session's user settings start fresh, so the tips show
+only on your own computer.
 
 ## When a turn ends
 

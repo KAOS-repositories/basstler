@@ -61,7 +61,7 @@ EXIT_CODE=0
 
 # Every check this script reports, in the order it reports them; equal to
 # basstler.setup.report.SetupCheck.
-KNOWN_CHECKS=" tooling_files session_start_hook claude_local_md_ignored notes_remote notes_remote_url notes_branch_name notes_path notes_repository_access notes_branch notes_file stack_upstream upstream_reviews_action plan_site plan_site_access git_identity package_dependencies basstler_version plugin_updates claude_local_md "
+KNOWN_CHECKS=" tooling_files session_start_hook claude_local_md_ignored notes_remote notes_remote_url notes_branch_name notes_path notes_repository_access notes_branch notes_file stack_upstream upstream_reviews_action plan_site plan_site_access git_identity package_dependencies basstler_version plugin_updates feature_tips claude_local_md "
 
 REQUIRE_UPSTREAM=false
 REQUESTED_CHECKS=""
@@ -437,6 +437,18 @@ if requested plugin_updates; then
   else
     report plugin_updates unverified \
       "not verified - whether the plugin updates itself could not be read ($(printf '%s\n' "${plugin_updates_row}" | tail -n 1))"
+  fi
+fi
+
+# Whether Claude Code shows new features' hints among its spinner tips: optional,
+# so never more than info until it does.
+if requested feature_tips; then
+  if feature_tips_row="$("${BASSTLER_PYTHON}" -m "${FEATURE_TIPS_MODULE}" status 2>&1)"; then
+    IFS=$'\t' read -r feature_tips_status feature_tips_detail <<< "${feature_tips_row}"
+    report feature_tips "${feature_tips_status}" "${feature_tips_detail}"
+  else
+    report feature_tips info \
+      "whether Claude Code shows new features' hints could not be read ($(printf '%s\n' "${feature_tips_row}" | tail -n 1))"
   fi
 fi
 

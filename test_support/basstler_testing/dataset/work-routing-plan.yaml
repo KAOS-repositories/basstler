@@ -1,0 +1,51 @@
+schema_version: 1
+id: routed-plan
+title: A plan with an item in every state routing tells apart
+description: One item per situation a plan item can be routed in.
+default_repository: owner/repo
+waves:
+- id: wave-1
+  name: Wave One
+tracks:
+- id: track-1
+  name: Track One
+  wave: wave-1
+items:
+- id: untouched
+  title: An item nothing has started
+  track: track-1
+  status: not_started
+- id: branched
+  title: An item with a branch and no pull request yet
+  branch: branched
+  track: track-1
+  status: in_progress
+- id: held-before-start
+  title: An item blocked before it ever had a branch
+  track: track-1
+  status: blocked
+- id: open-pull-request
+  title: An item whose pull request is open
+  branch: open-pull-request
+  pull_request_number: 21
+  track: track-1
+  status: in_progress
+- id: merged-pull-request
+  title: An item whose pull request merged before the manifest caught up
+  branch: merged-pull-request
+  pull_request_number: 22
+  track: track-1
+  status: in_progress
+- id: done
+  title: An item recorded as done
+  branch: done
+  pull_request_number: 23
+  track: track-1
+  status: done
+- id: unreadable-pull-request
+  title: An item whose pull request is on a repository the token cannot read
+  branch: unreadable-pull-request
+  pull_request_number: 24
+  repository: other/unreadable
+  track: track-1
+  status: in_progress

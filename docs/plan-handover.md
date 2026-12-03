@@ -80,8 +80,8 @@ one with `--pull-request <number>`, or take them all over, oldest first, with `-
 Running it again after a failure reuses the branches and pull
 requests it already continued. Given a directory instead, `basstler plan-handover import
 <directory>` reads it from there. It refuses a plan their notes branch already holds,
-before saving anything. Items then start with `/plan-item-kickoff` and continue with
-`/plan-item-resolve`, and the plans appear on their plan site.
+before saving anything. Items are then worked with `/work-on <plan-id> <item-id>`, which
+starts or resumes each as its state calls for, and the plans appear on their plan site.
 
 **Without basstler:** point a coding agent at `HANDOVER.md` and an item. It is written
 for the agent: the rules to read first and the steps that work the item from its branch,

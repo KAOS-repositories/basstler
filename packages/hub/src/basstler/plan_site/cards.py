@@ -5,7 +5,7 @@ action button and model dropdown, and the track and wave sections it sits in.
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from abc import ABC
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
@@ -15,6 +15,7 @@ from basstler.class_property import classproperty
 from basstler.github.repository import Repository
 from basstler.plan.dependencies import UnresolvedDependency
 from basstler.plan.model_alias import ModelAlias
+from basstler.plan.work_routing import WorkOnInvocation
 from basstler.stack.promotability import PromotionBlocker
 
 if TYPE_CHECKING:
@@ -254,9 +255,9 @@ class ItemAction(ABC):
     but every non-``done`` status gets one: there's always something
     actionable to do next besides waiting.
 
-    Not a plain enum: each action carries the plan/item it targets, so its
-    members can't be fixed singletons - one subclass per ``/plan-item-...``
-    skill instead. Not instantiated directly - see :class:`StartNowAction`/
+    Every button copies the same routing command, which reads the item's live
+    state when it runs; the subclasses say what the page judged the item to
+    need. Not instantiated directly - see :class:`StartNowAction`/
     :class:`ResolveAction`."""
 
     label: str
@@ -271,42 +272,23 @@ class ItemAction(ABC):
     recommended_model: ModelAlias | None = None
     """The model the button's picker preselects, or ``None`` to preselect none."""
 
-    @classproperty
-    @abstractmethod
-    def skill_command_name(cls) -> str:
-        """The ``/plan-item-...`` skill this action invokes - fixed per
-        subclass, since which skill an action routes to never varies per
-        instance (only :attr:`label` does, e.g. ``"Resolve"`` vs. ``"Resume"``
-        for the same :class:`ResolveAction`)."""
-
     @property
     def command(self) -> str:
         """The full command copied to the clipboard when the button is
         clicked."""
-        return f"{self.skill_command_name} {self.plan_id} {self.item_identifier}"
+        return WorkOnInvocation(self.plan_id, self.item_identifier).command_line
 
 
 @dataclass(frozen=True)
 class StartNowAction(ItemAction):
-    """Routes a not-started item, once every dependency is ready, to
-    ``plan-item-kickoff``."""
-
-    @classproperty
-    def skill_command_name(cls) -> str:
-        """:return: The ``plan-item-kickoff`` skill."""
-        return "/plan-item-kickoff"
+    """The button of a not-started item whose every dependency is ready."""
 
 
 @dataclass(frozen=True)
 class ResolveAction(ItemAction):
-    """Routes a blocked, in-progress, or deferred item to
-    ``plan-item-resolve`` - :attr:`ItemAction.label` is worded to match
-    which of those three it actually is."""
-
-    @classproperty
-    def skill_command_name(cls) -> str:
-        """:return: The ``plan-item-resolve`` skill."""
-        return "/plan-item-resolve"
+    """The button of a blocked, in-progress, or deferred item -
+    :attr:`ItemAction.label` is worded to match which of those three it
+    actually is."""
 
 
 # %% promotion button

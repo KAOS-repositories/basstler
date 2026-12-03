@@ -147,13 +147,42 @@ class PlanItemKickoffSkill(PullRequestKickoffSkill):
         return (
             "Start one tracked plan item: gather its context, open its branch and"
             " draft PR, record it, then plan or implement per the execution mode."
-            ' Invoke as "/plan-item-kickoff {plan-id} {item-id}". Use from a plan'
-            ' page\'s "Start now" link or when asked to start or kick off an item.'
+            ' Invoke as "/plan-item-kickoff {plan-id} {item-id}". Use when /work-on'
+            " routes to it or when asked to start or kick off an item."
         )
 
     @classproperty
     def allowed_tools(cls) -> tuple[SessionTool, ...]:
         return (*PullRequestKickoffSkill.allowed_tools, GitHubTool.READ_ISSUE)
+
+
+@dataclass(frozen=True)
+class WorkOnSkill(Skill):
+    """
+    The ``/work-on`` skill, which runs the kickoff or resolve skill its target's state
+    calls for.
+    """
+
+    @classproperty
+    def description(cls) -> str:
+        return (
+            "Work on a plan item, a pull request or described work: basstler decides"
+            " from the notes and GitHub whether to start or resolve it, then runs that"
+            ' skill. Invoke as "/work-on {plan-id} {item-id}", "/work-on'
+            ' {pull-request-number-or-url}" or "/work-on {description}", optionally'
+            " followed by plan, auto or ask and --worktree. Use from a plan page's"
+            " buttons or whenever asked to work on something."
+        )
+
+    @classproperty
+    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+        return (
+            BuiltInTool.RUN_SHELL_COMMAND,
+            BuiltInTool.READ_FILE,
+            BuiltInTool.RUN_SKILL,
+            BuiltInTool.ENTER_WORKTREE,
+            BuiltInTool.ASK_USER,
+        )
 
 
 @dataclass(frozen=True)
@@ -208,9 +237,8 @@ class PlanItemResolveSkill(PullRequestResolveSkill):
             "Resolve what stalls an underway plan item - conflicts, CI, review "
             "threads, tracking-issue discussion - on its existing branch, per the"
             ' execution mode. Invoke as "/plan-item-resolve {plan-id} {item-id}" '
-            'or "/plan-item-resolve {pull-request-number}". Use from a plan '
-            "page's Resolve/Resume/Reconsider link or when asked to resolve, "
-            "unblock or resume an item."
+            'or "/plan-item-resolve {pull-request-number}". Use when /work-on '
+            "routes to it or when asked to resolve, unblock or resume an item."
         )
 
     @classproperty
@@ -262,6 +290,7 @@ class PlanContribution(PackageContribution):
             PlanItemModeSkill(),
             PullRequestResolveSkill(),
             PullRequestKickoffSkill(),
+            WorkOnSkill(),
             PlanItemResolveSkill(),
             PlanRecommendModelsSkill(),
             KickoffReviewStep(),

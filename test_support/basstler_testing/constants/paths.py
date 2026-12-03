@@ -568,6 +568,16 @@ class DatasetLocation(PathEnumeration):
     another plan.
     """
 
+    WORK_ROUTING_PLAN = DIRECTORY / "work-routing-plan.yaml"
+    """
+    A plan with one item in each situation a plan item is routed by.
+    """
+
+    WORK_ROUTING_ROADMAP = DIRECTORY / "work-routing-roadmap.md"
+    """
+    The roadmap of :attr:`WORK_ROUTING_PLAN`, which holds no standing rules.
+    """
+
     BRIEF_ROADMAP = DIRECTORY / "brief-roadmap.md"
     """
     The standing rules of :attr:`BRIEF_PLAN`, one of them wrapped across two lines.

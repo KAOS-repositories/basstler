@@ -13,7 +13,9 @@ from basstler.plan.dependencies import (
     PlanDirectory,
     UnresolvedDependency,
 )
-from basstler.plan.model import ManifestKey
+from basstler.github.repository import PullRequestReference, Repository
+from basstler.plan.model import ManifestKey, PlanDocument, PlanManifest
+from basstler.text_file import TextFile
 
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.fixture_plans import (
@@ -125,6 +127,39 @@ def test_plan_directory_does_not_resolve_an_unknown_reference(text: str):
     assert resolved == UnresolvedDependency(
         reference=DependencyReference.from_text(text)
     )
+
+
+def test_plan_directory_finds_the_item_recording_each_pull_request(tmp_path):
+    """
+    Each item's pull request is keyed on the repository the item is opened on.
+    """
+    manifest = PlanManifest.from_file(DatasetLocation.WORK_ROUTING_PLAN)
+    copy = tmp_path / manifest.identifier / PlanDocument.MANIFEST
+    copy.parent.mkdir()
+    TextFile(copy).write(TextFile(DatasetLocation.WORK_ROUTING_PLAN).read())
+    plan_repository = Repository.parse(
+        manifest.content[ManifestKey.DEFAULT_REPOSITORY.key]
+    )
+    item_repository = Repository.parse(
+        manifest.item_named("unreadable-pull-request").content[
+            ManifestKey.REPOSITORY.key
+        ]
+    )
+
+    assert PlanDirectory(tmp_path).references_by_pull_request == {
+        PullRequestReference(plan_repository, 21): DependencyReference(
+            "open-pull-request", manifest.identifier
+        ),
+        PullRequestReference(plan_repository, 22): DependencyReference(
+            "merged-pull-request", manifest.identifier
+        ),
+        PullRequestReference(plan_repository, 23): DependencyReference(
+            "done", manifest.identifier
+        ),
+        PullRequestReference(item_repository, 24): DependencyReference(
+            "unreadable-pull-request", manifest.identifier
+        ),
+    }
 
 
 # %% the pull requests a plan's items name

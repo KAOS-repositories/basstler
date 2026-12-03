@@ -87,7 +87,7 @@ This module's logger, which is also what its command prints through.
 
 class ExecutionMode(StrEnum):
     """
-    How a plan-item skill proceeds once it has gathered the item's context.
+    How a kickoff or resolve skill proceeds once it has gathered its context.
     """
 
     ASK = "ask"
@@ -127,7 +127,7 @@ class ModeSource(StrEnum):
     """
 
 
-class PlanItemSkill(StrEnum):
+class ModeSkill(StrEnum):
     """
     The skills that resolve a mode, each owning the key its setting is stored under.
     """
@@ -382,9 +382,7 @@ def committed_defaults() -> dict[str, ExecutionMode]:
         origin=PlanPackageLocation.PLAN_ITEM_MODE_DEFAULTS,
     )
     raw = shipped.read()
-    missing = [
-        skill.setting_key for skill in PlanItemSkill if skill.setting_key not in raw
-    ]
+    missing = [skill.setting_key for skill in ModeSkill if skill.setting_key not in raw]
     if missing:
         raise MalformedModeSettingsError(
             file=shipped, detail=f"no default for {', '.join(missing)}"
@@ -393,7 +391,7 @@ def committed_defaults() -> dict[str, ExecutionMode]:
         skill.setting_key: ModeSetting(
             key=skill.setting_key, value=raw[skill.setting_key]
         ).parse()
-        for skill in PlanItemSkill
+        for skill in ModeSkill
     }
 
 
@@ -553,7 +551,7 @@ class ModeResolution(Report):
     Which mode a skill runs in, and what decided it.
     """
 
-    skill: PlanItemSkill
+    skill: ModeSkill
     """
     The skill the mode was resolved for.
     """
@@ -591,7 +589,7 @@ class ModeResolution(Report):
 
 
 def resolve_mode(
-    skill: PlanItemSkill, requested: str | None, project_root: Path
+    skill: ModeSkill, requested: str | None, project_root: Path
 ) -> ModeResolution:
     """
     Work out which mode *skill* runs in, in precedence order.
@@ -636,7 +634,7 @@ class SettingsWriteReport(Report):
     What ``set`` pinned, and where.
     """
 
-    skills: tuple[PlanItemSkill, ...]
+    skills: tuple[ModeSkill, ...]
     """
     The skills whose mode was pinned, in the order they were named.
     """
@@ -679,14 +677,13 @@ def render_settings(modes: dict[str, ExecutionMode]) -> str:
         "# set command, so anything other than the keys below is not preserved.\n"
     )
     body = "".join(
-        f'{skill.setting_key} = "{modes[skill.setting_key]}"\n'
-        for skill in PlanItemSkill
+        f'{skill.setting_key} = "{modes[skill.setting_key]}"\n' for skill in ModeSkill
     )
     return header + body
 
 
 def write_mode(
-    skills: Sequence[PlanItemSkill], mode: ExecutionMode, project_root: Path
+    skills: Sequence[ModeSkill], mode: ExecutionMode, project_root: Path
 ) -> SettingsWriteReport:
     """
     Pin one or more skills' mode in the personal settings file on the notes branch.
@@ -712,7 +709,7 @@ def write_mode(
             if other.setting_key in overrides
             else committed_defaults()[other.setting_key]
         )
-        for other in PlanItemSkill
+        for other in ModeSkill
     }
     # Naming a skill twice pins it once, so the report never claims more than happened.
     requested = tuple(dict.fromkeys(skills))
@@ -767,7 +764,7 @@ class Subcommand(StrEnum):
 
 item_mode_app = App(
     name="basstler.plan.item_mode",
-    help="Resolve or pin how a plan-item skill starts an item.",
+    help="Resolve or pin how a kickoff or resolve skill starts its work.",
 )
 """
 This module's command line: one command per :class:`Subcommand`.
@@ -785,7 +782,7 @@ def project_root() -> Path:
 @item_mode_app.command(name=Subcommand.RESOLVE)
 def resolve(
     *,
-    skill: Annotated[PlanItemSkill, Parameter(name=CommandLineOption.SKILL)],
+    skill: Annotated[ModeSkill, Parameter(name=CommandLineOption.SKILL)],
     requested: Annotated[
         str | None, Parameter(name=CommandLineOption.REQUESTED)
     ] = None,
@@ -802,7 +799,7 @@ def resolve(
 @item_mode_app.command(name=Subcommand.SET)
 def pin(
     *,
-    skills: Annotated[list[PlanItemSkill], Parameter(name=CommandLineOption.SKILL)],
+    skills: Annotated[list[ModeSkill], Parameter(name=CommandLineOption.SKILL)],
     mode: Annotated[str, Parameter(name=CommandLineOption.MODE)],
 ) -> Report:
     """

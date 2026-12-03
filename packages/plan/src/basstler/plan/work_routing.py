@@ -750,11 +750,13 @@ def route(
 
 def main() -> int:
     """
-    Print the routing decision as JSON.
+    Print the routing decision as JSON, or the help the command line asked for.
 
     :return: The process exit code, per :class:`WorkRoutingExitCode`.
     """
     decision = work_routing_app(sys.argv[1:], result_action="return_value")
+    if decision is None:
+        return WorkRoutingExitCode.SUCCESS
     logger.info(json.dumps(decision.to_json()))
     return int(decision.situation.exit_code)
 

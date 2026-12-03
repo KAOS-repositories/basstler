@@ -9,6 +9,7 @@ feature/rename-symbol-action	code-rule-fixes
 ccr-a67cc403-e7bqv8	experiments
 review-triage-inference-experiments	experiments
 experiment/goal-paths	goal-paths
+goal-milestones	goal-paths
 claude/awesome-faraday-fgukrz	issue-work
 claude/awesome-faraday-fgukrz-kickoff-split	issue-work
 claude/awesome-faraday-fgukrz-work-on	issue-work

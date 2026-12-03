@@ -34,6 +34,14 @@ class GitHubTemplate(PathEnumeration):
     The Markdown of every post basstler writes on GitHub: its marker, then its sections.
     """
 
+    ISSUE_FORM_REFUSAL = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "issue_form_refusal.md.jinja"
+    )
+    """
+    Why an issue about to be opened through GitHub's command line is refused, and the
+    issue forms its body has to follow.
+    """
+
 
 class GitHubPackageLocation(PackageFile):
     """
@@ -54,6 +62,16 @@ class GitHubProjectLocation(ProjectFile):
     ACTIONS_BUDGET = Path(".github") / "actions_budget.py"
     """
     The repository's Actions budget: the limits basstler holds every workflow to.
+    """
+
+    ISSUE_FORMS = Path(".github") / "ISSUE_TEMPLATE"
+    """
+    The directory of the repository's issue forms and issue templates.
+    """
+
+    ISSUE_TEMPLATE_CHOOSER = ISSUE_FORMS / "config.yml"
+    """
+    The configuration of the page GitHub offers the forms on, which is no form itself.
     """
 
 

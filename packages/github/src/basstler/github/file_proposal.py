@@ -50,9 +50,9 @@ class FileRead(RepositoryRead[RepositoryFile]):
     The file's path from the repository's root.
     """
 
-    revision: str
+    revision: str | None = None
     """
-    The branch or commit to read it at.
+    The branch or commit to read it at, ``None`` for the default branch.
     """
 
     @property

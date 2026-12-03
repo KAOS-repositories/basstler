@@ -28,9 +28,13 @@ from basstler.bash import (
 from basstler.class_property import classproperty
 from basstler.exit_codes import StackExitCode
 from basstler.session_tool import BuiltInTool
-from basstler.json_model import ValidatedJSONModel
 from basstler.locations import BasstlerVariable, ClaudeCodeVariable, PluginLocation
-from basstler.plan_site.attach_approval import AllowedAttach, AttachAnswer
+from basstler.playbook.pre_tool_use import (
+    PermissionDecision,
+    ShellCall,
+    ToolCallAnswer,
+    ToolCallDecision,
+)
 from basstler.plugin_root import PluginRoot
 from basstler.regular_expression import (
     CharacterRange,
@@ -39,36 +43,6 @@ from basstler.regular_expression import (
     RegularExpression,
     Separator,
 )
-
-# %% what Claude Code sends
-
-
-class ShellArguments(ValidatedJSONModel):
-    """
-    The command a call of :attr:`BuiltInTool.RUN_SHELL_COMMAND` runs.
-    """
-
-    command: str
-    """
-    The command line as the session wrote it.
-    """
-
-
-class ShellCall(ValidatedJSONModel):
-    """
-    The input Claude Code gives a ``PreToolUse`` hook for a shell command.
-    """
-
-    tool_name: str
-    """
-    The tool about to run.
-    """
-
-    tool_input: ShellArguments
-    """
-    The tool's arguments, read as those of :attr:`BuiltInTool.RUN_SHELL_COMMAND`.
-    """
-
 
 # %% the command
 
@@ -269,7 +243,7 @@ class EntryPointInvocation:
             return True
         return Path(expanded_root).resolve() == self.plugin_root.directory.resolve()
 
-    def permit(self, call: ShellCall) -> AttachAnswer | None:
+    def permit(self, call: ShellCall) -> ToolCallAnswer | None:
         """
         :param call: The tool call about to run.
         :return: The answer allowing it when it is this invocation, ``None`` to leave
@@ -279,7 +253,11 @@ class EntryPointInvocation:
             return None
         if not self.matches(call.tool_input.command):
             return None
-        return AttachAnswer(AllowedAttach("this runs the plugin's own entry point"))
+        return ToolCallAnswer(
+            ToolCallDecision(
+                PermissionDecision.ALLOW, "this runs the plugin's own entry point"
+            )
+        )
 
 
 # %% the command line

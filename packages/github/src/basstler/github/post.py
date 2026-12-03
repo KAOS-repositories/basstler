@@ -6,6 +6,7 @@ class whose titled sections render its Markdown and read it back.
 from __future__ import annotations
 
 from abc import ABC
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any, Self
 
@@ -42,6 +43,20 @@ class PostSection:
         The line the section's text follows, as GitHub writes an issue form's answers.
         """
         return f"### {self.label}"
+
+    def text_under_heading(self, lines: list[str], headings: Collection[str]) -> str:
+        """
+        :param lines: The lines of a body holding :attr:`heading`.
+        :param headings: The headings of every section the body may hold.
+        :return: The text from the line after :attr:`heading` to the next of
+            *headings*, stripped.
+        """
+        start = lines.index(self.heading) + 1
+        end = next(
+            (index for index in range(start, len(lines)) if lines[index] in headings),
+            len(lines),
+        )
+        return "\n".join(lines[start:end]).strip()
 
 
 @dataclass(frozen=True)
@@ -135,20 +150,11 @@ class GitHubPost(ValidatedJSONModel, TemplatePage, ABC):
         if not lines or lines[0] != cls.marker:
             raise PostKindMismatch(kind=cls.kind)
         headings = {section.heading for section in cls.sections.values()}
-        texts = {}
-        for name, section in cls.sections.items():
-            if section.heading not in lines:
-                continue
-            start = lines.index(section.heading) + 1
-            end = next(
-                (
-                    index
-                    for index in range(start, len(lines))
-                    if lines[index] in headings
-                ),
-                len(lines),
-            )
-            texts[name] = "\n".join(lines[start:end]).strip()
+        texts = {
+            name: section.text_under_heading(lines, headings)
+            for name, section in cls.sections.items()
+            if section.heading in lines
+        }
         return cls.from_json(texts)
 
 

@@ -318,6 +318,19 @@ gate's skills append. Anything else chained, piped, redirected or substituted (`
 backticks), any other program, and a script path that is not this plugin's own root, gets no answer, so Claude Code asks as before. As with the attach hook,
 Claude Code's own permission classifier may still have the last word.
 
+## Opening an issue by one of the repository's forms
+
+GitHub's command line never applies a repository's issue forms, so a third `PreToolUse` hook, on `Bash` commands
+holding `gh issue create` or `gh issue new`
+([`basstler.github.issue_form_check`](../../packages/github/src/basstler/github/issue_form_check.py)), reads the
+forms in `.github/ISSUE_TEMPLATE/` on the default branch of the repository the issue is opened in (`--repo`, else the
+checkout's `origin`) and denies the command when its body follows none of them: each form's field labels as
+`### <label>` headings, in the form's order. It also denies a body that leaves a required field without an answer
+or reads `_No response_` there, an issue type other than the form's, and a body given on standard input or not at
+all, saying in each case which forms there are and how to lay the body out. `--body "$(cat <<'EOF' ... EOF)"` is
+read as the here-document's text and `--body-file` relative to the command's directory. A repository without
+forms, `--web` and a command naming no repository outside a checkout get no answer.
+
 ## When a turn ends
 
 The one `Stop` hook ([`basstler.playbook.turn_end`](../../packages/core/src/basstler/playbook/turn_end.py))

@@ -24,6 +24,26 @@
       {
         "hooks": [
           {
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh --hook github.issue_form_check",
+            "if": "Bash(*gh issue create*)",
+            "type": "command"
+          }
+        ],
+        "matcher": "Bash"
+      },
+      {
+        "hooks": [
+          {
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh --hook github.issue_form_check",
+            "if": "Bash(*gh issue new*)",
+            "type": "command"
+          }
+        ],
+        "matcher": "Bash"
+      },
+      {
+        "hooks": [
+          {
             "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh --hook plan_site.attach_approval",
             "type": "command"
           }

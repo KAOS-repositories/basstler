@@ -22,8 +22,9 @@ items:
 - id: skill-inheritance
   title: Skills extend a base skill; plan-item-resolve extends a new pull-request-resolve
   branch: claude/awesome-faraday-fgukrz
-  pull_request_number: null
+  pull_request_number: 369
   track: skills
+  session: https://claude.ai/code/session_018wfiv6ja39FBTABYRj1BKo
   depends_on: []
   status: in progress
   recommended_model: opus

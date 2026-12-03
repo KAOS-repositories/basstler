@@ -112,3 +112,12 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
+
+- id: goal-lanes
+  title: "A goal splits its steps into lanes across plans, each with an owner"
+  branch: null
+  track: sandbox
+  depends_on: []
+  status: not started
+  recommended_model: opus
+  kind: feature

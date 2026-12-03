@@ -9,4 +9,4 @@
 - A speed claim names the function or flow measured, the measurement model and a confidence interval; no interval, no claim.
 - Selection for evidence is coverage-based and safe; a learned or sampled selection never backs an unchanged claim.
 - Thresholds, repeat counts and budgets come from measurements on business_consulting, never from guesses.
-- Declared invariants (golden outputs of queries and rules, ratchets, speed bounds, quality measurements) build on this plan's runs and records in the invariants plan: https://claude.ai/artifact/SXJhhpkiSASKcTDcgx6ksU (summary and recommendations) and https://claude.ai/artifact/YbbrzQi78oMLW7PxMfqjzn (its sources, kept verbatim).
+- Declared invariants (golden outputs of queries and rules, ratchets, speed bounds, quality measurements) build on this plan's runs and records in the invariants plan: https://claude.ai/artifact/SXJhhpkiSASKcTDcgx6ksU (summary and recommendations) and https://github.com/KAOS-repositories/basstler/tree/claude/personal-notes/.claude/personal/research/design-review (its sources, kept verbatim).

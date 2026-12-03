@@ -8,6 +8,14 @@
             "type": "command"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh --hook setup.feature_tips",
+            "type": "command"
+          }
+        ]
       }
     ],
     "Stop": [

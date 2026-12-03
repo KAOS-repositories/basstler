@@ -322,12 +322,14 @@ settings or plugin records for them. Tell them the steps the row names - in
 An `info` row is context: a cloud session, the account's synced copy or a
 checkout, which that setting does not reach.
 
-## 10. Optional: marking mechanical files viewed
+## 10. Optional: marking mechanical files viewed, and feature tips
 
 Ask once, with `AskUserQuestion` ("Not now (Recommended)", "Set it up"), whether
 `basstler review-triage` should mark the mechanical files of pull requests they review
 *Viewed*. On "Set it up", follow
 [`setup-review-triage`](../setup-review-triage/SKILL.md) from its step 1.
+
+Offer the `feature_tips` row's settings as [`feature-tips.md`](feature-tips.md) says.
 
 ## 11. Confirm, by re-running the check
 
@@ -336,9 +338,7 @@ Ask once, with `AskUserQuestion` ("Not now (Recommended)", "Set it up"), whether
 ```
 
 Report what the second run says, not what you expect it to say. If a row is
-still `needs-setup` or `unverified`, say which and why — a setup that
-half-worked and was reported as finished is worse than one that reported the
-truth. Call the clone set up only when the run exits 0 and `plan_site` is `ok`;
+still `needs-setup` or `unverified`, say which and why. Call the clone set up only when the run exits 0 and `plan_site` is `ok`;
 with `plan_site` `unverified`, say the plan site is *not verified*.
 
 Then tell them what they can now do, briefly: ask for notes edits in any

@@ -4,7 +4,16 @@ The files and directories the personal-notes setup names.
 
 from __future__ import annotations
 
-from basstler.locations import PluginFile, PluginLocation, PluginSkillLocation
+from collections.abc import Mapping
+from pathlib import Path
+
+from basstler.environment import UserDirectoryVariable
+from basstler.locations import (
+    PathEnumeration,
+    PluginFile,
+    PluginLocation,
+    PluginSkillLocation,
+)
 
 
 class SetupPluginLocation(PluginFile):
@@ -34,3 +43,21 @@ class SetupPluginSkillLocation(PluginFile):
     """
     The conventions a new personal-notes file can be seeded with.
     """
+
+
+class SetupUserDataLocation(PathEnumeration):
+    """
+    The files the setup keeps in the user's data directory, relative to it.
+    """
+
+    FEATURE_TIPS = Path("basstler") / "feature-tips.json"
+    """
+    The new features' hints, in the form Claude Code reads extra spinner tips from.
+    """
+
+    def under_data_directory(self, environment: Mapping[str, str]) -> Path:
+        """
+        :param environment: The environment that may name the user's data directory.
+        :return: The file's path in that directory.
+        """
+        return UserDirectoryVariable.DATA_HOME.directory(environment) / self

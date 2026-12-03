@@ -14,15 +14,17 @@ from pathlib import Path
 
 import pytest
 
-from basstler.environment import EnvironmentFlag
+from basstler.environment import EnvironmentFlag, UserDirectoryVariable
 from basstler.exit_codes import SetupCheckExitCode
 from basstler.locations import (
+    ClaudeCodeStateLocation,
     ClaudeCodeVariable,
     PackageLocation,
     PluginLocation,
     ProjectLocation,
 )
-from basstler.setup.locations import SetupPluginLocation
+from basstler.setup.feature_tips import FeatureTipsSetup
+from basstler.setup.locations import SetupPluginLocation, SetupUserDataLocation
 from basstler.plan_site.locations import SiteWorkflowLocation, SiteProjectLocation
 from basstler.personal_notes import access
 from basstler.plan_site import build_start, dispatch_check, publication
@@ -600,6 +602,37 @@ def test_a_plugin_run_from_a_checkout_is_said_to_update_from_nowhere(
     result = report.results[SetupCheck.PLUGIN_UPDATES]
     assert result.status == CheckStatus.INFORMATIONAL
     assert f"runs from {check_setup_repository.plugin_root}," in result.detail
+
+
+# %% whether Claude Code shows new features' hints
+
+
+def test_reports_whether_claude_code_shows_the_feature_tips(
+    check_setup_repository: ScratchRepository, tmp_path: Path
+):
+    """
+    The row is the module's own answer for the settings and data directories the
+    script runs with.
+    """
+    settings_directory = tmp_path / "claude-settings"
+    data_directory = tmp_path / "data"
+    report = run_check_setup(
+        check_setup_repository,
+        requested_checks=frozenset({SetupCheck.FEATURE_TIPS}),
+        **{
+            ClaudeCodeVariable.CONFIGURATION_DIRECTORY: str(settings_directory),
+            UserDirectoryVariable.DATA_HOME.variable: str(data_directory),
+            ClaudeCodeVariable.REMOTE: "",
+        },
+    )
+
+    expected = FeatureTipsSetup(
+        settings_directory / ClaudeCodeStateLocation.USER_SETTINGS,
+        SetupUserDataLocation.FEATURE_TIPS.under_data_directory(
+            {UserDirectoryVariable.DATA_HOME.variable: str(data_directory)}
+        ),
+    ).status()
+    assert report.results[SetupCheck.FEATURE_TIPS] == expected
 
 
 # %% who commits here would be authored as

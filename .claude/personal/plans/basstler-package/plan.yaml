@@ -39,14 +39,14 @@ items:
 - id: basstler-krrood-dependency
   title: Depend on krrood-core and use its patterns
   branch: claude/magical-albattani-9fbkd5
-  status: blocked
+  status: not started
   recommended_model: sonnet
   kind: feature
   track: carried-across
   depends_on: []
   pull_request_number: 12
   notes: >
-    Once krrood-core is on PyPI: basstler-core depends on krrood-core>=X,<next-major (a range, never
+    krrood-core 26.11.0 is on PyPI: basstler-core depends on krrood-core>=X,<next-major (a range, never
     ==) instead of copying its code; the copied class_property, exceptions and PathEnumeration are
     deleted, and AGENTS.md's copy-never-import rule changes in the same PR. basstler-rules keeps the
     rule engine and imports patterns from krrood-core. SiteRepository becomes a Role[Repository]
@@ -54,8 +54,6 @@ items:
     this and is reworked on v3's code.
 
     Move review_triage.python_source into krrood source analysis (#213 review).
-  blockers:
-  - Waits on krrood-light-core/krrood-distributions being released on PyPI (CRAM notes).
 
 - id: global-command
   title: basstler runs from any terminal on Ubuntu and Windows, at the project's plugin release

@@ -42,6 +42,8 @@ Each answers whether something is worth building before weeks go into it. Build 
 
 Everything later proves things on these, so their mistakes spread. Each goes through the review loop before the next starts.
 
+- [ ] **basstler depends on krrood-core instead of copying it, and EQL loses verbalization's libraries**. Unblocked now that krrood-core 26.11 is on PyPI. The second part keeps EQL light for the tools that only query.
+  [basstler-package/basstler-krrood-dependency](https://abdelrhmanbassiouny.github.io/stack-board/KAOS-repositories/basstler/basstler-package/#item-basstler-krrood-dependency) · [krrood-light-core/eql-verbalization-extra](https://abdelrhmanbassiouny.github.io/stack-board/AbdelrhmanBassiouny/cognitive_robot_abstract_machine/krrood-light-core/#item-eql-verbalization-extra)
 - [ ] **One catalogue of a commit's definitions, with the import soundness edges closed**
   [review-model/shared-definition-catalogue](https://abdelrhmanbassiouny.github.io/stack-board/KAOS-repositories/basstler/review-model/#item-shared-definition-catalogue) · [review-model/soundness-edges](https://abdelrhmanbassiouny.github.io/stack-board/KAOS-repositories/basstler/review-model/#item-soundness-edges)
 - [ ] **Match functions and classes across a change, give each its verdict, and publish the false-mechanical rate**

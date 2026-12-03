@@ -32,7 +32,7 @@ Follow [`pull-request-gathering.md`](../pull-request-gathering.md) for the pull
 request's head branch, with this setup gate:
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh" setup.gate --skill pull-request-resolve; echo "setup gate exit status: $?"
+"${BASSTLER_PLUGIN_ROOT}/hooks/basstler.sh" setup.gate --skill pull-request-resolve; echo "setup gate exit status: $?"
 ```
 
 The branch's PR-progress note on the personal-notes branch, if it has one, is the
@@ -45,7 +45,7 @@ stall almost always is:
   computed lazily and reads `unknown` until it has been:
 
   ```bash
-  "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh" stack merge-probe --remote <the remote of the pull request's repository> --base <base branch> --head <head branch>
+  "${BASSTLER_PLUGIN_ROOT}/hooks/basstler.sh" stack merge-probe --remote <the remote of the pull request's repository> --base <base branch> --head <head branch>
   ```
 
   It fetches both branches - an upstream base from the upstream itself - and prints one
@@ -168,7 +168,7 @@ work is already underway rather than being started:
   - **Draft** — keep it a draft.
 
 Push the branch, from its checkout, only with
-`"${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh" maintenance push`: it checks the move
+`"${BASSTLER_PLUGIN_ROOT}/hooks/basstler.sh" maintenance push`: it checks the move
 against a board it exports now and pushes only when that is clear. Any status
 but 0 means nothing was pushed - never follow it with a `git push` of your own.
 

@@ -27,8 +27,8 @@ items:
   kind: feature
   notes: 'A priorities.yaml beside _hub.yaml, parsed into pydantic dataclasses: kind order
     (bug, cleanup, feature); daily queue shape (10 slots: 3 external reviews, 4 PR stages,
-    1 reading, 1 writing, 1 decide) and a daily point budget; a work-in-progress limit of
-    3 items, reviews not counted; weekly targets (PhD at least 50% of points); size buckets
+    1 reading, 1 writing, 1 decide) and a daily point budget; a limit on the owner''s own open
+    pull requests waiting for review (no new item starts while more of them wait than the limit); weekly targets (PhD at least 50% of points); size buckets
     by changed lines (S=1, M=2, L=4, XL=8); topics mapping repositories, paths, labels and
     keywords to thesis chapters; the thesis repository, its 150-page target and the .bib sources.'
 - id: ranked-work-list
@@ -203,7 +203,9 @@ items:
   title: "Keep opus items in the owner's queue and offer sonnet and haiku items to teammates"
   branch: null
   track: recommender
-  depends_on: []
+  depends_on:
+  - ranked-work-list
+  notes: 'Splits the ranked list by each item''s recommended_model: opus items stay in the owner''s queue; sonnet and haiku items go to a hand-out list teammates take into their own sessions on their own accounts. basstler decides the split; BasstlerHub''s teams/task-handout presents and hands them out.'
   status: not started
   recommended_model: opus
   kind: feature

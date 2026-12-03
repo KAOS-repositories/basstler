@@ -121,3 +121,12 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
+
+- id: goal-description
+  title: "A goal carries a description, links and a note on each milestone"
+  branch: null
+  track: sandbox
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: feature

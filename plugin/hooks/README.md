@@ -318,6 +318,14 @@ gate's skills append. Anything else chained, piped, redirected or substituted (`
 backticks), any other program, and a script path that is not this plugin's own root, gets no answer, so Claude Code asks as before. As with the attach hook,
 Claude Code's own permission classifier may still have the last word.
 
+## New features, once
+
+A second `SessionStart` hook ([`basstler.personal_notes.feature_hints`](../../packages/notes/src/basstler/personal_notes/feature_hints.py))
+shows you one line per feature your new release gave you, such as `New in basstler 4.13.0: ...`, in the first
+session after you upgrade, and never again. It remembers which hints you saw in `.claude/personal/seen-feature-hints`
+on your personal-notes branch, so a cloud session does not show them twice either. Your first session records the
+release's hints without showing them, and without a notes branch it shows nothing.
+
 ## When a turn ends
 
 The one `Stop` hook ([`basstler.playbook.turn_end`](../../packages/core/src/basstler/playbook/turn_end.py))

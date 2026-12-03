@@ -25,3 +25,7 @@ contributor licence agreement; see [STEWARDSHIP.md](STEWARDSHIP.md) for why.
 - Label the pull request `release:minor` for a new feature or capability, `release:major`
   for a breaking change, or leave it unlabelled for a patch (see
   [Releasing](README.md#releasing)), and say which and why in the description.
+- To tell users about a new feature, add a `FeatureHint`
+  (`basstler.playbook.feature_hint`) to your distribution's contribution: a stable key and
+  one sentence on what the feature does and how to use it. Each user sees it once, in their
+  first session on the release. Remove a hint a release or two after it shipped.

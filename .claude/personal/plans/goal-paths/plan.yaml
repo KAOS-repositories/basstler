@@ -151,11 +151,17 @@ items:
 
 - id: goal-description
   title: "A goal carries a description, links and a note on each milestone"
-  branch: null
+  branch: goal-description
   track: sandbox
+  pull_request_number: 379
+  session: https://claude.ai/code/session_018wfiv5BCMCFqvijusSC2oH
   depends_on:
   - goal-milestones
-  notes: "From the parallel 'Finishing the plans' checklist of 2026-12-03, which a goal should be able to replace."
-  status: not started
+  notes: >
+    From the parallel 'Finishing the plans' checklist of 2026-12-03, which a goal should be able to
+    replace.
+
+    Draft #379 on #376: description, links and milestone notes; lane notes are in #378.
+  status: in progress
   recommended_model: sonnet
   kind: feature

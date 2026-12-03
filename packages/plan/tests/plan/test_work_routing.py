@@ -461,9 +461,7 @@ def test_a_routed_listing_is_passed_by_its_filters(
 def test_a_listing_asked_for_in_worktrees_asks_it_of_each_prompt_not_of_itself(
     records: WorkRecords,
 ):
-    route = IssueListingTarget(RecentIssues(5), True).route(
-        records, RunOptions()
-    )
+    route = IssueListingTarget(RecentIssues(5), True).route(records, RunOptions())
 
     assert route.invocation.arguments[-1] == WorkRoutingOption.WORKTREE
     assert route.invocation.options.in_worktree is False

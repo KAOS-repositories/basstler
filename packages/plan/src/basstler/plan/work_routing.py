@@ -1002,9 +1002,9 @@ def route(
     )
     records = WorkRecords(project_root(), source, source.client)
     if lists_issues:
-        return IssueListingTarget(
-            RecentIssues(recent, author), in_worktree
-        ).route(records, RunOptions())
+        return IssueListingTarget(RecentIssues(recent, author), in_worktree).route(
+            records, RunOptions()
+        )
     request = WorkRequest.from_words(words, in_worktree, records.repository)
     return request.target.route(records, request.options)
 

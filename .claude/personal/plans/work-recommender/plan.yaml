@@ -16,45 +16,21 @@ tracks:
   name: Classify, rank and show
   wave: recommender
 items:
-- id: item-kind-and-focus
-  title: Record what kind of work each item is and which areas of work it serves
-  branch: ccr-cbb1615c-uqfog1
-  pull_request_number: 353
-  track: recommender
-  session: https://claude.ai/code/session_01JxHGiQGLEggA5FaC8mbCRv
-  blockers:
-    - >-
-      Owner re-review of #353 at 4d180e9b, which answers all 6 comments of the fifth review at
-      8327dbe1.
-  depends_on: []
-  status: in progress
-  recommended_model: sonnet
-  kind: feature
-  notes: >
-    Items gain kind (bug, maintenance, feature), defaulting from the bug label on the PR, required
-    on new items. Plans gain focus, a list of areas; an item may override it with one area, and an
-    item serving several is split. basstler-plan ships only the FocusArea base, each area named
-    after its class; the areas themselves (the owner's phd, tooling, startup, side) are declared by
-    a playbook, and focus must name a declared one. Validated on save.
-
-    Leverage moved to the recommender's ItemAttribute work; inferring focus from the repositories an
-    item changes is a later item.
 - id: priority-policy
   title: Keep the owner's priorities in one policy file on the registry's notes
   branch: null
   pull_request_number: null
   track: recommender
-  depends_on:
-  - item-kind-and-focus
+  depends_on: []
   status: not started
   recommended_model: sonnet
   kind: feature
   notes: 'A priorities.yaml beside _hub.yaml, parsed into pydantic dataclasses: kind order
     (bug, cleanup, feature); daily queue shape (10 slots: 3 external reviews, 4 PR stages,
-    1 reading, 1 writing, 1 decide) and a daily point budget; a work-in-progress limit of 3
-    items, reviews not counted; weekly targets (PhD at least 50% of points); size buckets by
-    changed lines (S=1, M=2, L=4, XL=8); topics mapping repositories, paths, labels and keywords
-    to thesis chapters; the thesis repository, its 150-page target and the .bib sources.'
+    1 reading, 1 writing, 1 decide) and a daily point budget; a work-in-progress limit of
+    3 items, reviews not counted; weekly targets (PhD at least 50% of points); size buckets
+    by changed lines (S=1, M=2, L=4, XL=8); topics mapping repositories, paths, labels and
+    keywords to thesis chapters; the thesis repository, its 150-page target and the .bib sources.'
 - id: ranked-work-list
   title: Rank every actionable item across all hub repositories
   branch: null
@@ -65,16 +41,17 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-  notes: >
-    Ranks deterministically by the policy what is actionable now across hub repositories: startable
-    items, each open PR's next stage that needs the owner (self-review, review threads, CI,
-    conflicts), and each external issue's next stage that needs the owner, ranked as a bug, with
-    placing it first. Each stage is its own task, sized by what it acts on; waiting on someone else
-    is shown, never queued. Each entry gives its reason, size and a kickoff or resolve link;
-    untracked open PRs join as 'track this'.
+  notes: 'Ranks deterministically by the policy what is actionable now across hub repositories:
+    startable items, each open PR''s next stage that needs the owner (self-review, review
+    threads, CI, conflicts), and each external issue''s next stage that needs the owner, ranked
+    as a bug, with placing it first. Each stage is its own task, sized by what it acts on;
+    waiting on someone else is shown, never queued. Each entry gives its reason, size and
+    a kickoff or resolve link; untracked open PRs join as ''track this''.
 
     Also ranks by leverage, moved here from #353: define its criteria and how conflicts settle
     first.
+
+    '
 - id: hub-recommendation-panel
   title: Show the ranked list on the hub page as a sidebar and a full tab
   branch: null
@@ -85,12 +62,13 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: 'The hub page leads with Today: one ''Do this now'' card, then the daily queue; a Recommended
-    tab holds the whole ranked list by kind. Each card shows reason chips and at most three
-    actions: Do (kickoff or resolve link), Decide (finish, close, postpone), Why. A strip shows
-    work in progress against the limit and added against closed this week; at the limit Start
-    now reads ''finish or park one first''. Usable at phone width. Reads recommendations.json
-    without cache and shows when it was built; Refresh waits for a newer one.'
+  notes: 'The hub page leads with Today: one ''Do this now'' card, then the daily queue; a
+    Recommended tab holds the whole ranked list by kind. Each card shows reason chips and
+    at most three actions: Do (kickoff or resolve link), Decide (finish, close, postpone),
+    Why. A strip shows work in progress against the limit and added against closed this week;
+    at the limit Start now reads ''finish or park one first''. Usable at phone width. Reads
+    recommendations.json without cache and shows when it was built; Refresh waits for a newer
+    one.'
 - id: external-review-candidates
   title: Recommend other people's open PRs to review, related and small first
   branch: null
@@ -116,11 +94,12 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: 'Ranking runs once, in the plan site build; the page never ranks. Every trigger starts that one
-    build: a plan save (build_start), a merge, an issue or PR opened, closed or labelled in a hub repository
-    (the merge dispatch workflow extended to those events), and one morning cron for the new day''s queue,
-    the approved exception to no-schedule. No interval polling. A concurrency group folds a burst into
-    one run, and ETag requests keep refetching cheap. A failed fetch is shown, never dropped.'
+  notes: 'Ranking runs once, in the plan site build; the page never ranks. Every trigger starts
+    that one build: a plan save (build_start), a merge, an issue or PR opened, closed or labelled
+    in a hub repository (the merge dispatch workflow extended to those events), and one morning
+    cron for the new day''s queue, the approved exception to no-schedule. No interval polling.
+    A concurrency group folds a burst into one run, and ETag requests keep refetching cheap.
+    A failed fetch is shown, never dropped.'
 - id: progress-meters
   title: Show weekly meters and a thesis meter toward 150 pages
   branch: null
@@ -135,25 +114,23 @@ items:
   notes: 'Weekly meters in points: PhD share, review share, writing sessions, points finished
     against recent weeks. Done stages and reviews come from GitHub, reading and writing progress
     from reading-writing/progress-from-git. Thesis meter: compiled pages against 150, words
-    / 250, trend and projected finish. A weekly ''closed N, backlog down M'' line rewards finishing;
-    no daily streaks. The reading slot picks related .bib entries; the writing slot names the
-    thesis chapter of finished PRs.'
-
+    / 250, trend and projected finish. A weekly ''closed N, backlog down M'' line rewards
+    finishing; no daily streaks. The reading slot picks related .bib entries; the writing
+    slot names the thesis chapter of finished PRs.'
 - id: item-end-states
   title: Every item ends done, not needed, merged into another or postponed with a wake condition
   branch: null
   pull_request_number: null
   track: recommender
-  depends_on:
-  - item-kind-and-focus
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: feature
-  notes: 'Closing an item records why: done, not needed, merged into <item>, or postponed until
-    a date, an item or a problem; a postponed item returns to the ranking by itself once its
-    condition holds. New ideas go to an inbox that is not counted as debt; an idea becomes an
-    item, and debt, only once committed, and one addressing no proven problem stays in the inbox.'
-
+  notes: 'Closing an item records why: done, not needed, merged into <item>, or postponed
+    until a date, an item or a problem; a postponed item returns to the ranking by itself
+    once its condition holds. New ideas go to an inbox that is not counted as debt; an idea
+    becomes an item, and debt, only once committed, and one addressing no proven problem stays
+    in the inbox.'
 - id: backlog-reduction
   title: The ranking reduces the backlog - finish before starting, decide on stalled items
   branch: null
@@ -170,7 +147,6 @@ items:
     or postpone. A debt meter compares items added with items finished or closed each week,
     aiming at no growth. A 15-minute weekly review lists what has stalled longest. Leverage
     comes from the problems items address (problems/item-addresses) where they name any.'
-
 - id: local-site-actions
   title: The locally served site carries out decisions and feedback with one click
   branch: null
@@ -184,10 +160,9 @@ items:
   kind: feature
   notes: 'On the local site (local_server.py), run as the user with their gh: Decide (finish,
     close as not needed, postpone with its condition), move a problem''s stage, ''not now''
-    and ''wrong rank'' on a recommendation (recorded for habit-statistics), and accepting a
-    proposed priority change. The Pages site keeps links and copied commands; hosted editing
+    and ''wrong rank'' on a recommendation (recorded for habit-statistics), and accepting
+    a proposed priority change. The Pages site keeps links and copied commands; hosted editing
     from any device is BasstlerHub''s.'
-
 - id: habit-statistics
   title: Learn the owner's working habits and propose priority changes from them
   branch: null
@@ -200,26 +175,27 @@ items:
   recommended_model: opus
   kind: feature
   notes: 'Per item: size estimated against actual, start to finish time, times of day worked,
-    postponed or abandoned, and recommendation feedback. One or two findings a week on the hub
-    page (''writing items finish twice as fast started before noon''), each with accept, which
-    proposes the priorities.yaml change, or dismiss. Ranking changes only through accepted changes.'
-
+    postponed or abandoned, and recommendation feedback. One or two findings a week on the
+    hub page (''writing items finish twice as fast started before noon''), each with accept,
+    which proposes the priorities.yaml change, or dismiss. Ranking changes only through accepted
+    changes.'
 - id: focus-inference
   title: Infer an item's focus from the repositories and packages it changes
   branch: null
   pull_request_number: null
   track: recommender
-  depends_on:
-  - item-kind-and-focus
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: feature
-  notes: >
-    Each FocusArea declares the repositories and packages its work lives in (cram, krrood and eql
-    for the PhD area), as rules the code checks. An item's focus is inferred from what it changes
-    and a declared focus that disagrees is reported. Needs plans to record which repositories and
-    paths an item targets first. From the owner's review of #353.
+  notes: 'Each FocusArea declares the repositories and packages its work lives in (cram, krrood
+    and eql for the PhD area), as rules the code checks. An item''s focus is inferred from
+    what it changes and a declared focus that disagrees is reported. Needs plans to record
+    which repositories and paths an item targets first. From the owner''s review of #353.
 
-    Once the owner's playbook declares its areas, re-tag every plan with its focus: all 35 plans had
-    focus: [tooling], removed in the review of #353 because focus must name a declared area and none
-    is declared yet.
+    Once the owner''s playbook declares its areas, re-tag every plan with its focus: all 35
+    plans had focus: [tooling], removed in the review of #353 because focus must name a declared
+    area and none is declared yet.
+
+    '
+landed_item_count: 1

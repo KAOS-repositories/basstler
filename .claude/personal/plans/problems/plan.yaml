@@ -1,11 +1,11 @@
 schema_version: 1
 id: problems
 title: 'Problems: proven problems, gaps and questions as the roots of planned work'
-description: 'A problem - a bug, an implementation unknown, a research or literature gap, a result
-  not written up - is a GitHub issue rendered from a template, moved through stages from
-  suspected to solved, and carrying a leverage. Items name the problems they address and take
-  their leverage from them, so the recommender ranks work by the problems it solves. Sessions
-  register what they find instead of being drawn away from their own task.'
+description: A problem - a bug, an implementation unknown, a research or literature gap, a
+  result not written up - is a GitHub issue rendered from a template, moved through stages
+  from suspected to solved, and carrying a leverage. Items name the problems they address
+  and take their leverage from them, so the recommender ranks work by the problems it solves.
+  Sessions register what they find instead of being drawn away from their own task.
 default_repository: KAOS-repositories/basstler
 tracking_issue: 355
 waves:
@@ -25,8 +25,7 @@ items:
   branch: null
   pull_request_number: null
   track: record
-  depends_on:
-  - work-recommender/item-kind-and-focus
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: feature
@@ -35,8 +34,8 @@ items:
     (tooling bug, implementation unknown, research gap, literature disagreement, result not
     written up), leverage (the Leverage enum). Stage labels: suspected, proven, planned, in
     progress, solved, won''t fix. A register command adds to a matching open problem instead
-    of opening a second; tooling problems go on the code repository, research ones on the thesis
-    repository.'
+    of opening a second; tooling problems go on the code repository, research ones on the
+    thesis repository.'
 - id: problem-stages
   title: Move a problem between stages, proposing proven only with evidence attached
   branch: null
@@ -47,10 +46,10 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: 'A stage command relabels the issue and comments a templated stage change. Suspected
+  notes: A stage command relabels the issue and comments a templated stage change. Suspected
     to proven requires at least one evidence link; the session proposes it and the user confirms.
-    A problem becomes solved when every item addressing it is done, or won''t fix with a reason.
-    Main test failures (MainTestsRunPost issues) register as proven tooling problems.'
+    A problem becomes solved when every item addressing it is done, or won't fix with a reason.
+    Main test failures (MainTestsRunPost issues) register as proven tooling problems.
 - id: item-addresses
   title: Items name the problems they address, and take their leverage from them
   branch: null
@@ -61,10 +60,10 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: 'New manifest key addresses: a sequence of <owner>/<repo>#<number>, validated as issue
-    references on save. An item''s effective leverage is the highest leverage of its open problems,
-    derived and never stored beside them; an explicit item leverage remains only for items addressing
-    none. The item card shows the problems as chips.'
+  notes: 'New manifest key addresses: a sequence of <owner>/<repo>#<number>, validated as
+    issue references on save. An item''s effective leverage is the highest leverage of its
+    open problems, derived and never stored beside them; an explicit item leverage remains
+    only for items addressing none. The item card shows the problems as chips.'
 - id: session-registers-findings
   title: A session registers problems it finds outside its task instead of working on them
   branch: null

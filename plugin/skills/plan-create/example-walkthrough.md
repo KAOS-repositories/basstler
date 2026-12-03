@@ -156,16 +156,16 @@ shown on the button as "Copied - run /model sonnet first": run that in the sessi
 paste.
 
 - **Kick off a not-started item** — `retry-metrics`'s "Start now"
-  button copies `/plan-item-kickoff notification-retry-overhaul
-  retry-metrics`. The [`plan-item-kickoff`](../plan-item-kickoff/SKILL.md)
-  skill gathers the item's context (manifest entry, roadmap history, its
+  button copies `/work-on notification-retry-overhaul retry-metrics`, which
+  reads the item's state and runs
+  [`plan-item-kickoff`](../plan-item-kickoff/SKILL.md). That skill gathers the item's context (manifest entry, roadmap history, its
   dependency's live state, patterns from the merged pull requests that last
   changed the files it will touch) and
   proposes a concrete implementation plan via plan mode — it never writes
   code itself.
 - **Resolve a stalled item** — `retry-load-testing`'s "Resolve" button copies
-  `/plan-item-resolve notification-retry-overhaul retry-load-testing`. The
-  [`plan-item-resolve`](../plan-item-resolve/SKILL.md) skill is
+  `/work-on notification-retry-overhaul retry-load-testing`, which runs
+  [`plan-item-resolve`](../plan-item-resolve/SKILL.md). That skill is
   `plan-item-kickoff`'s counterpart for an item that already has real state:
   it gathers PR mergeable status, CI, review comments, and recorded
   blockers, then proposes a plan to resolve whatever's actually stalling it

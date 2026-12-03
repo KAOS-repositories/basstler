@@ -335,16 +335,28 @@ class PlanDirectory:
         return plan
 
     @cached_property
+    def manifests(self) -> list[PlanManifest]:
+        """
+        Every plan in the directory whose manifest is a mapping, in order of plan id.
+        """
+        manifests = [
+            PlanManifest.from_file(manifest_path)
+            for manifest_path in sorted(
+                self.directory.glob(f"*/{PlanDocument.MANIFEST}")
+            )
+        ]
+        return [
+            manifest for manifest in manifests if isinstance(manifest.content, dict)
+        ]
+
+    @cached_property
     def references_by_branch(self) -> dict[str, list[DependencyReference]]:
         """
         Every item of every plan in the directory that names a branch, keyed by that
-        branch; a manifest that is no mapping names none.
+        branch.
         """
         references: dict[str, list[DependencyReference]] = {}
-        for manifest_path in sorted(self.directory.glob(f"*/{PlanDocument.MANIFEST}")):
-            manifest = PlanManifest.from_file(manifest_path)
-            if not isinstance(manifest.content, dict):
-                continue
+        for manifest in self.manifests:
             for item in manifest.items:
                 if item.branch:
                     references.setdefault(item.branch, []).append(
@@ -355,6 +367,25 @@ class PlanDirectory:
                     )
         return references
 
+    @cached_property
+    def references_by_pull_request(
+        self,
+    ) -> dict[PullRequestReference, DependencyReference]:
+        """
+        Every item of every plan in the directory that records a pull request, keyed by
+        that pull request.
+        """
+        return {
+            PullRequestReference(
+                manifest.repository_of(item), item.pull_request_number
+            ): DependencyReference(
+                item_identifier=item.identifier, plan_id=manifest.identifier
+            )
+            for manifest in self.manifests
+            for item in manifest.items
+            if item.pull_request_number is not None
+        }
+
     def items_naming(self, reference_text: str) -> list[str]:
         """
         :param reference_text: An item, as ``<plan-id>/<item-id>``.
@@ -362,10 +393,7 @@ class PlanDirectory:
             ``<plan-id>/<item-id>``.
         """
         naming = []
-        for manifest_path in sorted(self.directory.glob(f"*/{PlanDocument.MANIFEST}")):
-            manifest = PlanManifest.from_file(manifest_path)
-            if not isinstance(manifest.content, dict):
-                continue
+        for manifest in self.manifests:
             naming.extend(
                 DependencyReference(item.identifier, manifest.identifier).text
                 for item in manifest.items

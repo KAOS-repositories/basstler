@@ -74,6 +74,11 @@ class BuiltInTool(SessionTool):
     Presents the plan for the user's approval.
     """
 
+    ENTER_WORKTREE = "EnterWorktree"
+    """
+    Moves the session into a git worktree of its own.
+    """
+
 
 class GitHubTool(SessionTool):
     """

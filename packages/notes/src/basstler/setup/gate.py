@@ -235,6 +235,17 @@ class PullRequestResolve(PullRequestWork):
     """
 
 
+class WorkOn(BasstlerSkill):
+    """
+    Routes work to the kickoff or resolve skill its state calls for, reading the notes
+    branch.
+    """
+
+    @classproperty
+    def additional_checks(cls) -> frozenset[SetupCheck]:
+        return frozenset()
+
+
 class UpstreamReviews(BasstlerSkill):
     """
     Reports a fork branch's upstream pull request.

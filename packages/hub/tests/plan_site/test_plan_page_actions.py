@@ -15,6 +15,7 @@ from basstler.github.pull_request_state import (
 from basstler.plan.model import ItemStatus
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.structure import Plan, Track, Wave
+from basstler.plan.work_routing import WorkOnInvocation
 from basstler.plan_site.plan_page import PlanPage
 
 from basstler_testing.fixture_plans import (
@@ -29,15 +30,24 @@ from .plan_page_builders import (
 # %% the action each item gets
 
 
+def action_attribute(item_identifier: str) -> str:
+    """
+    :param item_identifier: An item of the plan under test.
+    :return: The attribute a rendered button carries its command in.
+    """
+    command = WorkOnInvocation(PLAN_UNDER_TEST_ID, item_identifier).command_line
+    return f'data-action-command="{command}"'
+
+
 def test_action_is_start_now_for_a_not_started_item():
     """
-    A not-started item with nothing to wait on gets the kickoff command.
+    A not-started item with nothing to wait on gets the work-on command.
     """
     renderer = make_renderer([item("a", ItemStatus.NOT_STARTED)])
     page = renderer.render()
     action = page.cards_by_identifier["a"].action
     assert action.label == "Start now"
-    assert action.command == "/plan-item-kickoff test-plan a"
+    assert action.command == WorkOnInvocation(PLAN_UNDER_TEST_ID, "a").command_line
 
 
 def test_action_none_for_a_not_started_item_while_a_dependency_is_not_ready():
@@ -55,7 +65,7 @@ def test_action_none_for_a_not_started_item_while_a_dependency_is_not_ready():
 
 def test_action_set_once_every_dependency_is_ready():
     """
-    A not-started item gets the kickoff command once every dependency is done.
+    A not-started item gets the work-on command once every dependency is done.
     """
     items = [
         item("a", ItemStatus.DONE),
@@ -64,7 +74,8 @@ def test_action_set_once_every_dependency_is_ready():
     renderer = make_renderer(items)
     page = renderer.render()
     assert (
-        page.cards_by_identifier["b"].action.command == "/plan-item-kickoff test-plan b"
+        page.cards_by_identifier["b"].action.command
+        == WorkOnInvocation(PLAN_UNDER_TEST_ID, "b").command_line
     )
 
 
@@ -118,7 +129,8 @@ def test_action_ready_check_is_order_independent():
     renderer = make_renderer(items)
     page = renderer.render()
     assert (
-        page.cards_by_identifier["b"].action.command == "/plan-item-kickoff test-plan b"
+        page.cards_by_identifier["b"].action.command
+        == WorkOnInvocation(PLAN_UNDER_TEST_ID, "b").command_line
     )
 
 
@@ -133,35 +145,35 @@ def test_action_none_for_a_done_item():
 
 def test_action_is_resolve_for_a_blocked_item():
     """
-    A blocked item gets the resolve command, labelled Resolve.
+    A blocked item gets the work-on command, labelled Resolve.
     """
     renderer = make_renderer([item("a", ItemStatus.BLOCKED)])
     page = renderer.render()
     action = page.cards_by_identifier["a"].action
     assert action.label == "Resolve"
-    assert action.command == "/plan-item-resolve test-plan a"
+    assert action.command == WorkOnInvocation(PLAN_UNDER_TEST_ID, "a").command_line
 
 
 def test_action_is_resume_for_an_in_progress_item():
     """
-    An in-progress item gets the resolve command, labelled Resume.
+    An in-progress item gets the work-on command, labelled Resume.
     """
     renderer = make_renderer([item("a", ItemStatus.IN_PROGRESS)])
     page = renderer.render()
     action = page.cards_by_identifier["a"].action
     assert action.label == "Resume"
-    assert action.command == "/plan-item-resolve test-plan a"
+    assert action.command == WorkOnInvocation(PLAN_UNDER_TEST_ID, "a").command_line
 
 
 def test_action_is_reconsider_for_a_deferred_item():
     """
-    A deferred item gets the resolve command, labelled Reconsider.
+    A deferred item gets the work-on command, labelled Reconsider.
     """
     renderer = make_renderer([item("a", ItemStatus.DEFERRED)])
     page = renderer.render()
     action = page.cards_by_identifier["a"].action
     assert action.label == "Reconsider"
-    assert action.command == "/plan-item-resolve test-plan a"
+    assert action.command == WorkOnInvocation(PLAN_UNDER_TEST_ID, "a").command_line
 
 
 # %% rendered action buttons
@@ -184,7 +196,7 @@ def test_render_shows_start_now_button_for_a_not_started_item():
         live_pull_requests=LivePullRequests(),
     )
     output = renderer.render().html
-    assert 'data-action-command="/plan-item-kickoff test-plan a"' in output
+    assert action_attribute("a") in output
     assert "Start now" in output
 
 
@@ -209,9 +221,9 @@ def test_render_shows_resolve_resume_reconsider_buttons_for_underway_items():
         live_pull_requests=LivePullRequests(),
     )
     output = renderer.render().html
-    assert 'data-action-command="/plan-item-resolve test-plan a"' in output
-    assert 'data-action-command="/plan-item-resolve test-plan b"' in output
-    assert 'data-action-command="/plan-item-resolve test-plan c"' in output
+    assert action_attribute("a") in output
+    assert action_attribute("b") in output
+    assert action_attribute("c") in output
     assert "Resume" in output
     assert "Resolve" in output
     assert "Reconsider" in output

@@ -99,6 +99,22 @@ class MalformedRepositoryError(ValueError):
         return f"expected a repository as 'owner/name', got {self.text!r}"
 
 
+class NumberedPage(StrEnum):
+    """
+    The pages of a repository that show one issue or pull request, by number.
+    """
+
+    PULL_REQUEST = "pull"
+    """
+    A pull request's page.
+    """
+
+    ISSUE = "issues"
+    """
+    An issue's page.
+    """
+
+
 @dataclass(frozen=True)
 class Repository(GitRepository):
     """
@@ -251,14 +267,14 @@ class Repository(GitRepository):
         :param number: The pull request's number.
         :return: The pull request's page on GitHub.
         """
-        return f"{self.url}/pull/{number}"
+        return f"{self.url}/{NumberedPage.PULL_REQUEST}/{number}"
 
     def issue_url(self, number: int) -> str:
         """
         :param number: The issue's number.
         :return: The issue's page on GitHub.
         """
-        return f"{self.url}/issues/{number}"
+        return f"{self.url}/{NumberedPage.ISSUE}/{number}"
 
     def workflow_run_url(self, run: int) -> str:
         """

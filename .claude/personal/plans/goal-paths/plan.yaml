@@ -115,12 +115,19 @@ items:
 
 - id: goal-waits
   title: "A goal declares waits of its own between its steps"
-  branch: null
+  branch: goal-waits
   track: sandbox
+  pull_request_number: 377
+  session: https://claude.ai/code/session_018wfiv5BCMCFqvijusSC2oH
   depends_on:
   - verdict
-  notes: "From the parallel 'Finishing the plans' checklist of 2026-12-03, which a goal should be able to replace."
-  status: not started
+  notes: >
+    From the parallel 'Finishing the plans' checklist of 2026-12-03, which a goal should be able to
+    replace.
+
+    Draft #377 on #376: a milestone's after: list, waits reported apart from the plans', readiness
+    held back by them.
+  status: in progress
   recommended_model: opus
   kind: feature
 

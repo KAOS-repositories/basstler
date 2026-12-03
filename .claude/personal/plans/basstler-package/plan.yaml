@@ -53,8 +53,6 @@ items:
     (https://github.com/KAOS-repositories/basstler/pull/105#discussion_r4436512955). #12 predates
     this and is reworked on v3's code.
 
-    Move review_triage.python_source into krrood source analysis (#213 review).
-
 - id: global-command
   title: basstler runs from any terminal on Ubuntu and Windows, at the project's plugin release
   track: setup

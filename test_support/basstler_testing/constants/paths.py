@@ -750,6 +750,11 @@ class SkillDirectory(PathEnumeration):
 
     PLAN_ITEM_RESOLVE = DIRECTORY / "plan-item-resolve"
     """
+    The instructions a plan item's resolve run adds to :attr:`PULL_REQUEST_RESOLVE`.
+    """
+
+    PULL_REQUEST_RESOLVE = DIRECTORY / "pull-request-resolve"
+    """
     The instructions a resolve run follows.
     """
 
@@ -1237,6 +1242,13 @@ class PlaybookSnippet(PathEnumeration):
     """
     A plugin whose declared skill's instructions hold only the body of :attr:`PLUGIN`'s,
     as a new skill's do before its first build.
+    """
+
+    EXTENDING_PLUGIN = DIRECTORY / "extending-plugin"
+    """
+    A plugin shipping a skill divided into two steps and the skills extending it: one
+    that adds to step 1 and replaces step 2, one naming a step 3, one lacking a tool of
+    its base, and one extending that first extension.
     """
 
 

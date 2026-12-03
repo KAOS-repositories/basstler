@@ -26,7 +26,15 @@ from basstler.playbook.skill import SkillInstructions
 from basstler.plugin_root import PluginRoot
 from basstler.text_file import TextFile
 
-from .components import UnshippedSkill, DeclaredSkill
+from .components import (
+    DeclaredSkill,
+    ExtensionOfExtensionSkill,
+    ExtensionSkill,
+    MisplacedExtensionSkill,
+    ProcedureSkill,
+    ToolDroppingExtensionSkill,
+    UnshippedSkill,
+)
 
 DATASET_PLUGIN = PluginRoot(PlaybookSnippet.PLUGIN)
 """
@@ -174,3 +182,43 @@ def test_the_plugin_files_follow_the_playbooks_skills_and_hooks():
     assert PluginFiles.from_playbook(DATASET_PLUGIN, playbook) == PluginFiles(
         DATASET_PLUGIN, (DeclaredSkill(),), (SESSION_START_HOOK,)
     )
+
+
+# %% skills extending one another
+
+EXTENDING_PLUGIN_FILES = PluginFiles(
+    PluginRoot(PlaybookSnippet.EXTENDING_PLUGIN),
+    (
+        ProcedureSkill(),
+        ExtensionSkill(),
+        MisplacedExtensionSkill(),
+        ToolDroppingExtensionSkill(),
+        ExtensionOfExtensionSkill(),
+    ),
+    (),
+)
+"""
+The files of the dataset plugin of :class:`ProcedureSkill` and the skills extending it.
+"""
+
+
+def test_a_skill_extending_an_extension_is_reported():
+    assert EXTENDING_PLUGIN_FILES.skills_extending_an_extension == (
+        ExtensionOfExtensionSkill(),
+    )
+
+
+def test_an_extension_lacking_a_tool_of_its_base_is_reported():
+    assert EXTENDING_PLUGIN_FILES.skills_lacking_base_tools == (
+        ToolDroppingExtensionSkill(),
+    )
+
+
+def test_an_extension_naming_a_step_its_base_lacks_is_reported_with_that_step():
+    """
+    :class:`MisplacedExtensionSkill` adds to step 3, and :class:`ProcedureSkill` has
+    steps 1 and 2.
+    """
+    assert EXTENDING_PLUGIN_FILES.unknown_extended_steps == {
+        MisplacedExtensionSkill(): frozenset({3})
+    }

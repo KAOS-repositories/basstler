@@ -395,3 +395,54 @@ class PluginFiles:
             for skill in self.skills
             if not skill.instructions_path(self.plugin_root).is_file()
         )
+
+    @property
+    def extending_skills(self) -> tuple[Skill, ...]:
+        """
+        The declared skills that extend another skill.
+        """
+        return tuple(skill for skill in self.skills if skill.base_skill is not None)
+
+    @property
+    def skills_extending_an_extension(self) -> tuple[Skill, ...]:
+        """
+        The extending skills whose base extends a skill too: an extension is one level
+        deep.
+        """
+        return tuple(
+            skill
+            for skill in self.extending_skills
+            if skill.base_skill.base_skill is not None
+        )
+
+    @property
+    def skills_lacking_base_tools(self) -> tuple[Skill, ...]:
+        """
+        The extending skills that do not allow every tool their base's steps use.
+        """
+        return tuple(
+            skill
+            for skill in self.extending_skills
+            if not set(skill.base_skill.allowed_tools) <= set(skill.allowed_tools)
+        )
+
+    @property
+    def unknown_extended_steps(self) -> dict[Skill, frozenset[int]]:
+        """
+        For each extending skill whose sections name a step its base's body lacks, the
+        numbers of those steps; a skill extending an extension is left to
+        :attr:`skills_extending_an_extension`.
+        """
+        skipped = {*self.missing_skills, *self.skills_extending_an_extension}
+        unknown = {}
+        for skill in self.extending_skills:
+            base = skill.base_skill()
+            if skill in skipped or base in skipped:
+                continue
+            steps = (
+                SkillInstructions(self.plugin_root, skill).extended_step_numbers
+                - SkillInstructions(self.plugin_root, base).step_numbers
+            )
+            if steps:
+                unknown[skill] = steps
+        return unknown

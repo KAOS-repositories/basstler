@@ -150,20 +150,18 @@ class PlanItemModeSkill(Skill):
 
 
 @dataclass(frozen=True)
-class PlanItemResolveSkill(Skill):
+class PullRequestResolveSkill(Skill):
     """
-    The ``/plan-item-resolve`` skill.
+    The ``/pull-request-resolve`` skill.
     """
 
     @classproperty
     def description(cls) -> str:
         return (
-            "Resolve what stalls an underway plan item - conflicts, CI, review "
-            "threads, tracking-issue discussion - on its existing branch, per the"
-            ' execution mode. Invoke as "/plan-item-resolve {plan-id} {item-id}" '
-            'or "/plan-item-resolve {pull-request-number}". Use from a plan '
-            "page's Resolve/Resume/Reconsider link or when asked to resolve, "
-            "unblock or resume an item."
+            "Resolve what stalls a pull request - conflicts, CI, review threads, "
+            "upstream reviews - on its existing branch, per the execution mode. "
+            'Invoke as "/pull-request-resolve {pull-request-number}". Use when asked '
+            "to resolve, unblock or resume a pull request no plan tracks."
         )
 
     @classproperty
@@ -181,11 +179,33 @@ class PlanItemResolveSkill(Skill):
             BuiltInTool.EXIT_PLAN_MODE,
             GitHubTool.LIST_PULL_REQUESTS,
             GitHubTool.READ_PULL_REQUEST,
-            GitHubTool.READ_ISSUE,
             GitHubTool.READ_REPOSITORY_FILE,
             GitHubTool.UPDATE_PULL_REQUEST,
             CloudSessionTool.SUBSCRIBE_PULL_REQUEST_ACTIVITY,
         )
+
+
+@dataclass(frozen=True)
+class PlanItemResolveSkill(PullRequestResolveSkill):
+    """
+    The ``/plan-item-resolve`` skill, which resolves a pull request with its plan item's
+    context.
+    """
+
+    @classproperty
+    def description(cls) -> str:
+        return (
+            "Resolve what stalls an underway plan item - conflicts, CI, review "
+            "threads, tracking-issue discussion - on its existing branch, per the"
+            ' execution mode. Invoke as "/plan-item-resolve {plan-id} {item-id}" '
+            'or "/plan-item-resolve {pull-request-number}". Use from a plan '
+            "page's Resolve/Resume/Reconsider link or when asked to resolve, "
+            "unblock or resume an item."
+        )
+
+    @classproperty
+    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+        return (*PullRequestResolveSkill.allowed_tools, GitHubTool.READ_ISSUE)
 
 
 @dataclass(frozen=True)
@@ -230,6 +250,7 @@ class PlanContribution(PackageContribution):
             PlanCreateSkill(),
             PlanItemKickoffSkill(),
             PlanItemModeSkill(),
+            PullRequestResolveSkill(),
             PlanItemResolveSkill(),
             PlanRecommendModelsSkill(),
             KickoffReviewStep(),

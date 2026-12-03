@@ -52,7 +52,8 @@ The ``skills`` command group.
 def build(*, check: bool = False) -> SkillsExitCode:
     """
     Write the current directory's plugin hook registrations and skill instructions
-    from its playbook, and report every skill the plugin and the playbook disagree on.
+    from its playbook, and report every skill the plugin and the playbook disagree on,
+    and every skill that extends another in a way the playbook refuses.
 
     :param check: Only report which generated files are out of date, writing nothing.
     """
@@ -74,6 +75,31 @@ def build(*, check: bool = False) -> SkillsExitCode:
             "The playbook declares the skill %s, but %s does not exist.",
             skill.skill_name,
             skill.instructions_path(plugin.plugin_root),
+        )
+        exit_code = SkillsExitCode.CHANGES_NEEDED
+    for skill in plugin.skills_extending_an_extension:
+        logger.error(
+            "The skill %s extends %s, which extends a skill itself; extend %s's base "
+            "instead, since an extension is one level deep.",
+            skill.skill_name,
+            skill.base_skill.skill_name,
+            skill.base_skill.skill_name,
+        )
+        exit_code = SkillsExitCode.CHANGES_NEEDED
+    for skill in plugin.skills_lacking_base_tools:
+        logger.error(
+            "The skill %s does not allow every tool of %s, whose steps it follows; "
+            "add them to its allowed tools.",
+            skill.skill_name,
+            skill.base_skill.skill_name,
+        )
+        exit_code = SkillsExitCode.CHANGES_NEEDED
+    for skill, steps in plugin.unknown_extended_steps.items():
+        logger.error(
+            "The skill %s names step %s of %s, which has no such step.",
+            skill.skill_name,
+            ", ".join(str(step) for step in sorted(steps)),
+            skill.base_skill.skill_name,
         )
         exit_code = SkillsExitCode.CHANGES_NEEDED
     for stale in plugin.stale_files:

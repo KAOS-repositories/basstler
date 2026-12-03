@@ -10,11 +10,22 @@ import pytest
 from basstler_testing.constants.paths import PlaybookSnippet
 
 from basstler.locations import PluginSkillLocation, SkillLocation
-from basstler.playbook.skill import SkillInstructions
+from basstler.playbook.skill import (
+    MarkdownMarkup,
+    Skill,
+    SkillInstructions,
+    StepHeadingGroup,
+)
 from basstler.plugin_root import PluginRoot
 from basstler.text_file import TextFile
 
-from .components import CheckCIStatusSkill, DeclaredSkill
+from .components import (
+    CheckCIStatusSkill,
+    DeclaredSkill,
+    ExtensionOfExtensionSkill,
+    ExtensionSkill,
+    ProcedureSkill,
+)
 
 DATASET_PLUGIN = PluginRoot(PlaybookSnippet.PLUGIN)
 """
@@ -73,3 +84,95 @@ def test_the_instructions_keep_the_body_and_replace_what_is_generated(
     instructions = SkillInstructions(PluginRoot(plugin_directory), DeclaredSkill())
 
     assert instructions.text == SkillInstructions(DATASET_PLUGIN, DeclaredSkill()).text
+
+
+# %% skills extending one another
+
+EXTENDING_PLUGIN = PluginRoot(PlaybookSnippet.EXTENDING_PLUGIN)
+"""
+The dataset plugin of :class:`ProcedureSkill` and the skills extending it.
+"""
+
+
+@pytest.mark.parametrize(
+    ("skill", "base_skill"),
+    [
+        (DeclaredSkill, None),
+        (ProcedureSkill, None),
+        (ExtensionSkill, ProcedureSkill),
+        (ExtensionOfExtensionSkill, ExtensionSkill),
+    ],
+)
+def test_a_skill_extends_the_nearest_concrete_skill_it_subclasses(
+    skill: type[Skill], base_skill: type[Skill] | None
+):
+    assert skill.base_skill is base_skill
+
+
+def test_the_instructions_of_an_extension_link_its_base_below_the_title():
+    """
+    The generated ``SKILL.md`` of :class:`ExtensionSkill` is the dataset's, which names
+    and links :class:`ProcedureSkill` between its title and its body.
+    """
+    instructions = SkillInstructions(EXTENDING_PLUGIN, ExtensionSkill())
+
+    assert (
+        instructions.text
+        == TextFile(
+            ExtensionSkill().directory(EXTENDING_PLUGIN) / SkillLocation.INSTRUCTIONS
+        ).read()
+    )
+
+
+def test_the_body_of_an_extension_leaves_out_the_line_linking_its_base():
+    """
+    Read back, the body starts at the extension's first section, so a build does not
+    repeat the generated line.
+    """
+    body = SkillInstructions(EXTENDING_PLUGIN, ExtensionSkill()).body
+
+    assert body.startswith(MarkdownMarkup.SECTION_MARKER)
+
+
+@pytest.mark.parametrize(
+    ("heading", "step_number"),
+    [
+        ("## 1. Gather", 1),
+        ("## 12. Report", 12),
+        ("## At step 1: the item", None),
+        ("## Gather", None),
+        ("### 1. Gather", None),
+    ],
+)
+def test_a_numbered_heading_names_a_step(heading: str, step_number: int | None):
+    match = SkillInstructions.step_number_pattern.search(heading)
+
+    assert (int(match[StepHeadingGroup.STEP_NUMBER]) if match else None) == step_number
+
+
+@pytest.mark.parametrize(
+    ("heading", "step_number"),
+    [
+        ("## At step 1: the item", 1),
+        ("## Instead of step 4: a plan", 4),
+        ("## 1. Gather", None),
+        ("## At step one: the item", None),
+        ("## At step 1 the item", None),
+    ],
+)
+def test_an_extension_heading_names_the_base_step_it_extends(
+    heading: str, step_number: int | None
+):
+    match = SkillInstructions.extended_step_number_pattern.search(heading)
+
+    assert (int(match[StepHeadingGroup.STEP_NUMBER]) if match else None) == step_number
+
+
+def test_the_steps_of_a_skill_are_its_numbered_headings():
+    assert SkillInstructions(EXTENDING_PLUGIN, ProcedureSkill()).step_numbers == {1, 2}
+
+
+def test_the_steps_an_extension_extends_are_named_by_its_headings():
+    assert SkillInstructions(
+        EXTENDING_PLUGIN, ExtensionSkill()
+    ).extended_step_numbers == {1, 2}

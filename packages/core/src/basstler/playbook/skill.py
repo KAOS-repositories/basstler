@@ -5,10 +5,12 @@ built from each.
 
 from __future__ import annotations
 
+import inspect
+import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import StrEnum
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from basstler.class_name import ClassNameWords
 from basstler.class_property import classproperty
@@ -16,6 +18,12 @@ from basstler.generated_file import GeneratedFile
 from basstler.locations import InstructionsTemplate, PluginSkillLocation, SkillLocation
 from basstler.playbook.component import PlaybookComponent
 from basstler.plugin_root import PluginRoot
+from basstler.regular_expression import (
+    Anchor,
+    CharacterRange,
+    CharacterSet,
+    RegularExpression,
+)
 from basstler.render_common import create_template_environment
 from basstler.session_tool import SessionTool
 from basstler.text_file import TextFile
@@ -34,6 +42,44 @@ class MarkdownMarkup(StrEnum):
     TITLE_MARKER = "# "
     """
     What starts the file's title line.
+    """
+
+    EXTENSION_MARKER = "Extends [`/"
+    """
+    What starts the line that names the skill a skill extends.
+    """
+
+    SECTION_MARKER = "## "
+    """
+    What starts the heading of one of the body's steps.
+    """
+
+
+class StepHeading(StrEnum):
+    """
+    How a section heading of a skill's body ties the section to a step of its base: the
+    text between the heading's marker and the step's number.
+    """
+
+    ADDITION = "At step "
+    """
+    The section adds to the base's step.
+    """
+
+    REPLACEMENT = "Instead of step "
+    """
+    The section replaces the base's step.
+    """
+
+
+class StepHeadingGroup(StrEnum):
+    """
+    The parts of a step heading read back from its match.
+    """
+
+    STEP_NUMBER = "step_number"
+    """
+    The number of the step the heading names.
     """
 
 
@@ -96,6 +142,21 @@ class Skill(SessionSkill, PlaybookComponent, ABC):
         """
         The tools Claude may use without asking while it follows the skill.
         """
+
+    @classproperty
+    def base_skill(cls) -> type[Skill] | None:
+        """
+        The skill this one extends: the nearest concrete skill among its superclasses,
+        or ``None`` when it extends none.
+        """
+        return next(
+            (
+                ancestor
+                for ancestor in cls.__mro__[1:]
+                if issubclass(ancestor, Skill) and not inspect.isabstract(ancestor)
+            ),
+            None,
+        )
 
     def directory(self, plugin_root: PluginRoot) -> Path:
         """
@@ -178,7 +239,82 @@ class SkillInstructions(GeneratedFile):
         template = create_template_environment().get_template(
             InstructionsTemplate.SKILL.name
         )
-        return template.render(skill=self.skill, markup=MarkdownMarkup, body=self.body)
+        return template.render(
+            skill=self.skill,
+            markup=MarkdownMarkup,
+            base_instructions_link=self.base_instructions_link,
+            body=self.body,
+        )
+
+    @property
+    def base_instructions_link(self) -> str | None:
+        """
+        The ``SKILL.md`` of the skill this one extends, relative to this one's, or
+        ``None`` when it extends none.
+        """
+        base_skill = self.skill.base_skill
+        if base_skill is None:
+            return None
+        return (
+            PurePosixPath("..") / base_skill.skill_name / SkillLocation.INSTRUCTIONS
+        ).as_posix()
+
+    @classproperty
+    def step_number_pattern(cls) -> re.Pattern[str]:
+        """
+        A heading of one of a base skill's numbered steps, such as ``## 2. Resolve``.
+        """
+        return RegularExpression.sequence(
+            Anchor.LINE_START,
+            MarkdownMarkup.SECTION_MARKER,
+            cls.number().captured_as(StepHeadingGroup.STEP_NUMBER),
+            ". ",
+        ).compiled()
+
+    @classproperty
+    def extended_step_number_pattern(cls) -> re.Pattern[str]:
+        """
+        A heading of a section that adds to or replaces a step of the base skill, such
+        as ``## At step 1: the plan``.
+        """
+        return RegularExpression.sequence(
+            Anchor.LINE_START,
+            MarkdownMarkup.SECTION_MARKER,
+            RegularExpression.either(*StepHeading),
+            cls.number().captured_as(StepHeadingGroup.STEP_NUMBER),
+            ":",
+        ).compiled()
+
+    @staticmethod
+    def number() -> RegularExpression:
+        """
+        :return: The digits of a step's number.
+        """
+        return CharacterSet.any_of(CharacterRange.ASCII_DIGIT).one_or_more()
+
+    @property
+    def step_numbers(self) -> frozenset[int]:
+        """
+        The numbers of the steps this skill's body is divided into.
+        """
+        return self.numbers_matching(self.step_number_pattern)
+
+    @property
+    def extended_step_numbers(self) -> frozenset[int]:
+        """
+        The numbers of the base skill's steps this skill's body adds to or replaces.
+        """
+        return self.numbers_matching(self.extended_step_number_pattern)
+
+    def numbers_matching(self, pattern: re.Pattern[str]) -> frozenset[int]:
+        """
+        :param pattern: A step heading pattern capturing the step's number.
+        :return: The number of every heading of the body that *pattern* matches.
+        """
+        return frozenset(
+            int(match[StepHeadingGroup.STEP_NUMBER])
+            for match in pattern.finditer(self.body)
+        )
 
     @property
     def body(self) -> str:
@@ -191,5 +327,7 @@ class SkillInstructions(GeneratedFile):
             text = text.split(MarkdownMarkup.FRONTMATTER_DELIMITER, 2)[2]
         text = text.lstrip("\n")
         if text.startswith(MarkdownMarkup.TITLE_MARKER):
+            text = text.partition("\n")[2].lstrip("\n")
+        if text.startswith(MarkdownMarkup.EXTENSION_MARKER):
             text = text.partition("\n")[2]
         return text.lstrip("\n")

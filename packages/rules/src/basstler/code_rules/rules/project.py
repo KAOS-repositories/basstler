@@ -28,7 +28,7 @@ from basstler.playbook.contribution import (
     PackageContribution,
 )
 from basstler.playbook.commands import SkillsCommand
-from basstler.playbook.skill import Skill
+from basstler.playbook.skill import MarkdownMarkup, Skill, StepHeading
 from basstler.text_file import TextFile
 
 
@@ -69,6 +69,18 @@ class PackageAndPluginRules(Section):
         f"class in its contribution and run `{SkillsCommand.BUILD.invocation}`, never "
         "edit the generated parts; a skill's instructions below its title are written by "
         "hand"
+    )
+
+    EXTEND_A_SKILL_BY_SUBCLASSING_IT = (
+        "A skill that follows another skill's steps, adding to them, is declared as a "
+        f"subclass of that skill's {CodeReference(Skill).path} class, and its generated "
+        f"part links the base. Its `{SkillLocation.INSTRUCTIONS.as_posix()}` holds only "
+        "what it adds, "
+        f"under `{MarkdownMarkup.SECTION_MARKER}{StepHeading.ADDITION}<n>:` or "
+        f"`{MarkdownMarkup.SECTION_MARKER}{StepHeading.REPLACEMENT}<n>:` headings naming "
+        f"a `{MarkdownMarkup.SECTION_MARKER}<n>. ` step of its base, and allows every "
+        "tool its base does. An extension is one level deep (checked by "
+        f"`{SkillsCommand.BUILD.invocation}`)"
     )
 
     NAME_FILES_AND_VARIABLES_ONCE = (

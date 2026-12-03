@@ -4,4 +4,6 @@ allowed-tools: {{ skill.allowed_tools | join(", ") }}
 {{ markup.FRONTMATTER_DELIMITER }}
 {{ markup.TITLE_MARKER }}{{ skill.title }}
 
-{{ body }}
+{% if base_instructions_link %}{{ markup.EXTENSION_MARKER }}{{ skill.base_skill.skill_name }}`]({{ base_instructions_link }}): follow it, doing what the sections below add at the steps they name.
+
+{% endif %}{{ body }}

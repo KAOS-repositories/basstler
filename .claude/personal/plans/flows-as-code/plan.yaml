@@ -196,4 +196,32 @@ items:
     case, flow, step, condition and function holds, how short it is, and when to update it.
     The YAML-specific parts are dropped once generated-reviewer-files lands.
 
+- id: golden-flows-experiment
+  title: "Trace the verbalization refactor's golden queries at every phase commit, taking existing tests as flows"
+  track: experiment
+  depends_on: []
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    The kept alternative of tagging existing tests as flows, tried on cram2#346: trace each
+    golden test and doctest of krrood's verbalization at e721ee5f5 (Phase 0) and at every
+    phase commit up to the merge aa650c209, limited to the package. Per query: its call tree,
+    the phases it passes and the measures of cross-flow-consistency. Feeds verdict and
+    design-review/design-review-verdict.
+
+- id: cross-flow-consistency
+  title: "Measure how uniformly different use cases run through the code, base against head"
+  track: flow-diff
+  depends_on:
+  - flow-diff
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    Across a flow's examples and between flows: phase conformance (traced calls mapped to
+    declared phases), structural consistency (call-tree distance against input distance),
+    variant count against distinct input features, dispatch visibility and comprehension units
+    (Hamou-Lhadj), each with its hidden-call count. Recorded as measurements
+    (invariants/quality-measurements), never as a size score.
 tracking_issue: 360

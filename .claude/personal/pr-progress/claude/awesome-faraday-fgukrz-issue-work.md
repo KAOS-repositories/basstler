@@ -4,7 +4,7 @@
 
 ### Done
 - Implemented with GitHub mocked; read-only smoke runs, no `claim`. Full suites pass (hub's known base failure aside).
-- Draft PR #374 on #372, `release:minor`, recorded on `issue-skills`.
+- Draft PR #374 on #372, `release:minor`, recorded on `issue-skills`. CI green and merge probe clean at 009d3aea.
 
 ### Next
-- Answer review. A maintenance pass brings `main`'s #368 into the stack.
+- Answer review. A maintenance pass brings `main`'s 8 new commits (#367, #368) into the stack; the probe shows no conflict.

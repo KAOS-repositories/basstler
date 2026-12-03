@@ -118,6 +118,11 @@ class SetupCheck(StrEnum):
     Claude Code updating the plugin by itself, and whether a newer release is out.
     """
 
+    FEATURE_TIPS = "feature_tips"
+    """
+    Claude Code showing new features' hints among its spinner tips, which is optional.
+    """
+
     CLAUDE_LOCAL_MD = "claude_local_md"
     """
     ``CLAUDE.local.md`` written by the SessionStart hook.

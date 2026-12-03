@@ -12,18 +12,18 @@ from basstler.playbook.component import PlaybookComponent
 @dataclass(frozen=True)
 class FeatureHint(PlaybookComponent):
     """
-    One line telling a user a feature is now theirs to use, shown once, in their first
-    session on a release that declares it.
+    One line telling a user a feature is now theirs to use, shown among Claude Code's
+    spinner tips.
 
     .. note:: Remove a hint once a release or two have shipped after its feature's.
     """
 
     feature: str
     """
-    The feature's stable key, which the user's notes remember once the hint is shown.
+    The feature's stable key, which Claude Code remembers the hint's showings by.
     """
 
     usage: str
     """
-    The line shown: what the feature lets the user do, and how, in one sentence.
+    What the feature lets the user do, and how, in one sentence.
     """

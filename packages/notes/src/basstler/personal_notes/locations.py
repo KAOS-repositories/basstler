@@ -9,7 +9,7 @@ from basstler.locations import ProjectFile, ProjectLocation
 
 class PersonalNotesProjectLocation(ProjectFile):
     """
-    The files the personal-notes branch keeps for its own tools.
+    The git identities of contributors the personal-notes branch keeps.
     """
 
     CONTRIBUTOR_GIT_IDENTITIES = ProjectLocation.PERSONAL_NOTES / "git-identities"
@@ -19,10 +19,4 @@ class PersonalNotesProjectLocation(ProjectFile):
 
     Mirrors ``CONTRIBUTOR_GIT_IDENTITIES_DIRECTORY`` in ``resolve-personal-notes-
     config.sh``.
-    """
-
-    SEEN_FEATURE_HINTS = ProjectLocation.PERSONAL_NOTES / "seen-feature-hints"
-    """
-    The features whose hint the user has been shown, one
-    :attr:`basstler.playbook.feature_hint.FeatureHint.feature` per line.
     """

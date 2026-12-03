@@ -6,3 +6,4 @@
 - Analysis never imports the code it analyses: checkers, fixes and the triage parse source with libcst or ast; class hierarchies and signatures come from static readers such as DefinitionIndex, never from live modules.
 - A commit records the code modification plan it applied in a Code-Modification-Plan trailer naming a plan the triage owns and rebuilds on the base; only commits that predate it are named on the command line.
 - A refactoring refuses and lists every place it cannot resolve; it never guesses.
+- Code modifications and rule fixes are terminological knowledge actions, and each is a recipe the agent uses wherever it applies (the knowledge-actions plan): https://claude.ai/artifact/SXJhhpkiSASKcTDcgx6ksU (summary and recommendations) and https://claude.ai/artifact/YbbrzQi78oMLW7PxMfqjzn (its sources, kept verbatim).

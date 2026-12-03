@@ -196,3 +196,5 @@ items:
     Agents disclose special-casing when asked for a report and almost never otherwise
     (Truthgate, 2026). The stop hook requires the report as a validated file, the review graph
     shows it as declared testimony, and test-weakening checks it against the diff.
+
+tracking_issue: 361

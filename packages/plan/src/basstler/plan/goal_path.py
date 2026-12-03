@@ -1084,6 +1084,20 @@ class MilestoneProgress:
             return MilestoneState.READY
         return MilestoneState.WAITING
 
+    @property
+    def repositories(self) -> tuple[str, ...]:
+        """
+        The repositories its items' pull requests live in, as ``owner/name``, sorted.
+        """
+        return tuple(
+            sorted(
+                {
+                    step.resolved.repository
+                    for step in self.steps + self.supporting_steps
+                }
+            )
+        )
+
     def report(self) -> MilestoneReport:
         """
         :return: The milestone as a command prints it.
@@ -1100,12 +1114,7 @@ class MilestoneProgress:
             supporting_items=[step.reference.text for step in self.supporting_steps],
             awaits=list(self.awaited),
             lane=self.milestone.lane,
-            repositories=sorted(
-                {
-                    step.resolved.repository
-                    for step in self.steps + self.supporting_steps
-                }
-            ),
+            repositories=list(self.repositories),
         )
 
 

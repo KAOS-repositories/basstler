@@ -144,6 +144,7 @@ class GoalPage(TemplatePage):
             anchor_of=self.anchor_of,
             built_at=self.built_at,
             script_template=SiteTemplate.PLAN_SCRIPT.name,
+            goal_filters_script_template=SiteTemplate.GOAL_FILTERS_SCRIPT.name,
             live_state_script_template=SiteTemplate.LIVE_STATE_SCRIPT.name,
             recheck_script_template=SiteTemplate.PLAN_PULL_REQUEST_RECHECK_SCRIPT.name,
             vocabulary=PlanPageVocabulary(),

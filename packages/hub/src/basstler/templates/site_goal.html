@@ -50,9 +50,19 @@
       </article>
 {% endmacro %}
 
+{% macro filter_row(kind, label, values) %}
+      <div class="filter-row" role="group" aria-label="{{ label }}">
+        <span class="filter-label">{{ label }}</span>
+        <button type="button" data-filter-kind="{{ kind }}" data-filter-value="" aria-pressed="true">Any</button>
+        {% for value in values %}
+        <button type="button" data-filter-kind="{{ kind }}" data-filter-value="{{ value }}" aria-pressed="false">{{ value }}</button>
+        {% endfor %}
+      </div>
+{% endmacro %}
+
 {% macro milestone_card(progress) %}
 {% set milestone = progress.milestone %}
-      <article id="milestone-{{ milestone.identifier }}" class="milestone" data-milestone-state="{{ progress.state.value }}" data-milestone-wave="{{ progress.wave }}">
+      <article id="milestone-{{ milestone.identifier }}" class="milestone" data-milestone-state="{{ progress.state.value }}" data-milestone-wave="{{ progress.wave }}" data-milestone-lane="{{ milestone.lane or '' }}" data-milestone-repositories="{{ progress.repositories | join(' ') }}">
         <h3>{{ milestone.title }}</h3>
         <div class="chips">
           <span class="chip {{ vocabulary.chip_tone.of_milestone_state(progress.state) }}">{{ progress.state.value | capitalize }}</span>
@@ -137,6 +147,18 @@
   {% if path.milestones %}
   <section class="goal-milestones" id="goal-milestones">
     <h2>Milestones</h2>
+    <dl class="goal-counts">
+    {% for state in milestone_state %}
+      <div class="goal-count" data-count-state="{{ state.value }}"><dt>{{ state.value | capitalize }}</dt><dd>{{ path.milestones | selectattr("state", "equalto", state) | list | length }}</dd></div>
+    {% endfor %}
+    </dl>
+    <div class="goal-filters" data-goal-filters>
+      {{ filter_row("state", "Status", milestone_state | map(attribute="value") | list) }}
+      {% if path.lanes %}{{ filter_row("lane", "Lane", path.lanes | map(attribute="lane.identifier") | list) }}{% endif %}
+      {{ filter_row("repository", "Repository", path.milestones | map(attribute="repositories") | map("list") | sum(start=[]) | unique | sort | list) }}
+      {{ filter_row("wave", "Wave", path.milestones | map(attribute="wave") | unique | sort | map("string") | list) }}
+      <p class="goal-filters-empty" hidden data-goal-filters-empty>No milestone matches these filters.</p>
+    </div>
     {% for wave, milestones in path.milestones | groupby("wave") %}
     <section class="goal-wave" id="wave-{{ wave }}">
       <h3 class="goal-wave-heading">Wave {{ wave }}</h3>
@@ -174,6 +196,7 @@
 {% block scripts %}
 <script>
 {% include script_template %}
+{% include goal_filters_script_template %}
 {% include live_state_script_template %}
 {% include recheck_script_template %}
 planPageStartRechecks();

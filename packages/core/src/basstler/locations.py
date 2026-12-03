@@ -348,6 +348,13 @@ class SiteTemplate(PathEnumeration):
     One goal's page: the ordered steps that reach it, grouped by what they wait for.
     """
 
+    GOAL_FILTERS_SCRIPT = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "site_goal_filters.js"
+    )
+    """
+    A goal page's milestone filters: by lane, state, repository and wave.
+    """
+
     PLAN_SCRIPT = INSTALLED_PACKAGE.shipped(ShippedPath.TEMPLATES / "site_plan.js")
     """
     A plan page's behaviour: copying commands, choosing a model, revealing an item.

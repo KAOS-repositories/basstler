@@ -64,6 +64,7 @@ items:
   depends_on:
   - design-measures-experiment
   - flows-as-code/golden-flows-experiment
+  - explicitness-determinism-study
   status: not started
   recommended_model: opus
   kind: feature
@@ -200,3 +201,18 @@ items:
     conceptual cohesion) against distance in the inheritance and association graph. Pairs
     close in meaning and far in structure are reported for a reviewer to relate or rename.
     Language-model embeddings appear only as a labelled opinion.
+
+- id: explicitness-determinism-study
+  title: "Test whether code whose knowledge is explicit is more deterministic to read, review and modify"
+  track: corpus
+  depends_on:
+  - design-measures-experiment
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    The thesis behind the research direction: knowledge made explicit (types, enums, declared
+    relations, owned methods) is queryable, so tools read, prove and change it without
+    guessing. Per corpus commit and per module, relate knowledge accessibility to the share of
+    entities proven mechanical, receivers resolved, recipes applicable and change facts a
+    recipe explains. A positive result makes accessibility the headline design measure.

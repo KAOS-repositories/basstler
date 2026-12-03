@@ -1,0 +1,10 @@
+{
+  "number": 13,
+  "html_url": "https://github.com/owner/repo/pull/13",
+  "title": "Retry a failed notification once",
+  "body": "Closes #12",
+  "user": {"login": "maintainer"},
+  "assignees": [],
+  "state": "open",
+  "pull_request": {"url": "https://api.github.com/repos/owner/repo/pulls/13"}
+}

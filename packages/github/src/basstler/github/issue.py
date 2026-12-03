@@ -11,12 +11,14 @@ from enum import StrEnum
 from typing import Annotated, Any, Literal
 from urllib.parse import urlencode
 
-from pydantic import Field
+from pydantic import AliasPath, Field
 
 from basstler.class_property import classproperty
 from basstler.github.client import HttpMethod, RepositoryWrite
+from basstler.github.issue_reference import IssueReference
 from basstler.github.post import GitHubPost, PostMarkdown
-from basstler.json_model import JSONModel
+from basstler.github.review_models import Author
+from basstler.json_model import JSONModel, ValidatedJSONModel
 
 # %% the values an issue's state is written in
 
@@ -28,6 +30,28 @@ class IssueState(StrEnum):
 
     OPEN = "open"
     CLOSED = "closed"
+
+
+class IssueSort(StrEnum):
+    """
+    What a listing of issues is ordered by.
+    """
+
+    CREATED = "created"
+    """
+    When each issue was opened.
+    """
+
+
+class SortDirection(StrEnum):
+    """
+    Which way a listing is ordered.
+    """
+
+    DESCENDING = "desc"
+    """
+    Newest or largest first.
+    """
 
 
 class ClosingReason(StrEnum):
@@ -44,8 +68,7 @@ class ClosingReason(StrEnum):
 # %% an issue as GitHub returns it
 
 
-@dataclass(frozen=True)
-class Issue(JSONModel):
+class Issue(ValidatedJSONModel):
     """
     One issue of a repository.
     """
@@ -55,14 +78,95 @@ class Issue(JSONModel):
     Its number in the repository.
     """
 
-    url: str
+    url: Annotated[str, Field(alias="html_url")]
     """
     Its page on GitHub.
     """
 
+
+class IssueRecord(Issue):
+    """
+    An issue or pull request as the issues API describes it, for working on it.
+    """
+
+    title: str
+    """
+    Its title.
+    """
+
+    body: str | None
+    """
+    Its description's Markdown, ``None`` when it has none.
+    """
+
+    author: Annotated[Author, Field(alias="user")]
+    """
+    Whoever opened it.
+    """
+
+    assignees: list[Author]
+    """
+    Everyone it is assigned to.
+    """
+
+    state: IssueState
+    """
+    Whether it is open or closed.
+    """
+
+    pull_request_links: Annotated[
+        dict[str, Any] | None, Field(alias="pull_request")
+    ] = None
+    """
+    The addresses of the pull request it is, ``None`` for an issue.
+    """
+
+    @property
+    def is_pull_request(self) -> bool:
+        """
+        Whether the number is a pull request's rather than an issue's.
+        """
+        return self.pull_request_links is not None
+
+    @property
+    def assignee_logins(self) -> set[str]:
+        """
+        The logins of everyone it is assigned to.
+        """
+        return {assignee.login for assignee in self.assignees}
+
+
+class TimelineCrossReference(ValidatedJSONModel):
+    """
+    An event of an issue's timeline recording that another issue or pull request
+    mentioned it.
+    """
+
+    source: Annotated[IssueRecord, Field(validation_alias=AliasPath("source", "issue"))]
+    """
+    The issue or pull request that mentioned it.
+    """
+
     @classmethod
-    def from_json(cls, data: dict[str, Any]) -> Issue:
-        return cls(data["number"], data["html_url"])
+    def open_pull_requests_in(
+        cls, events: list[dict[str, Any]]
+    ) -> list[IssueReference]:
+        """
+        :param events: An issue's timeline, as the timeline API lists it.
+        :return: Every open pull request that mentioned the issue, oldest mention
+            first, once each.
+        """
+        mentions = [
+            cls.from_json(event).source
+            for event in events
+            if event["event"] == "cross-referenced"
+        ]
+        references = [
+            IssueReference.from_page_url(mention.url)
+            for mention in mentions
+            if mention.is_pull_request and mention.state is IssueState.OPEN
+        ]
+        return list(dict.fromkeys(references))
 
 
 # %% what is sent to GitHub
@@ -106,6 +210,25 @@ class IssueWrite(RepositoryWrite, ABC):
     """
     The issue's or pull request's number in the repository.
     """
+
+
+class IssueAssignment(IssueWrite):
+    """
+    Adding people to an issue's assignees.
+    """
+
+    assignees: list[str]
+    """
+    The logins to add.
+    """
+
+    @classproperty
+    def method(cls) -> HttpMethod:
+        return HttpMethod.POST
+
+    @property
+    def path(self) -> str:
+        return self.repository.issue_assignees_path(self.number)
 
 
 class IssueComment(IssueWrite):
@@ -196,27 +319,75 @@ class IssueClosing(IssueWrite):
 @dataclass(frozen=True)
 class IssueListing:
     """
-    The query narrowing a listing of a repository's issues.
+    The query narrowing a listing of a repository's issues, which also lists its pull
+    requests.
     """
 
-    labels: str
+    labels: str | None = None
     """
-    The label every listed issue carries.
+    The label every listed issue carries, ``None`` for any.
     """
 
-    state: IssueState
+    state: IssueState = IssueState.OPEN
     """
     The state every listed issue is in.
     """
 
-    per_page: int
+    per_page: int | None = None
     """
-    How many issues the listing holds.
+    How many issues the listing holds, ``None`` for GitHub's default.
+    """
+
+    creator: str | None = None
+    """
+    The login of whoever opened every listed issue, ``None`` for anyone.
+    """
+
+    sort: IssueSort | None = None
+    """
+    What the listing is ordered by, ``None`` for GitHub's default.
+    """
+
+    direction: SortDirection | None = None
+    """
+    Which way it is ordered, ``None`` for GitHub's default.
     """
 
     @property
     def query(self) -> str:
         """
-        The listing's query string.
+        The listing's query string, naming only the filters that are set.
         """
-        return urlencode(asdict(self))
+        return urlencode(
+            {key: value for key, value in asdict(self).items() if value is not None}
+        )
+
+
+@dataclass(frozen=True)
+class RecentIssues:
+    """
+    A repository's most recently opened open issues, pull requests left out.
+    """
+
+    count: int
+    """
+    How many issues.
+    """
+
+    author: str | None = None
+    """
+    The login of whoever opened every one, ``None`` for anyone.
+    """
+
+    def listing(self, page_size: int) -> IssueListing:
+        """
+        :param page_size: How many entries the listing's page holds.
+        :return: The listing whose first :attr:`count` issues they are, once its pull
+            requests are left out.
+        """
+        return IssueListing(
+            per_page=page_size,
+            creator=self.author,
+            sort=IssueSort.CREATED,
+            direction=SortDirection.DESCENDING,
+        )

@@ -19,6 +19,8 @@ nothing else of the plan: other items are other sessions' work.
   `plan_id_for_branch <branch>` after `fetch_personal_notes_branch`, and pass
   `--branch`. No plan means the pull request is *untracked*: say so and skip the brief.
 - An unknown plan or item fails; list what exists rather than guessing.
+- An item's `issue_number` names the issue briefing it: read it with
+  `basstler.sh plan.issue_work brief <issue_number>`.
 - Each standing rule binds the item as much as its own `notes`. `blockers` is often the
   plainest statement of what is wrong; `session` links earlier work, as context only.
 - A dependency with `is_ready: false` decides what a branch can be based on: flag it

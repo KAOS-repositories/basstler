@@ -367,6 +367,20 @@ class Repository(GitRepository):
         """
         return f"{self.issue_path(number)}/labels"
 
+    def issue_assignees_path(self, number: int) -> str:
+        """
+        :param number: The issue's or pull request's number.
+        :return: The REST path that adds people to its assignees.
+        """
+        return f"{self.issue_path(number)}/assignees"
+
+    def issue_timeline_path(self, number: int) -> str:
+        """
+        :param number: The issue's or pull request's number.
+        :return: The REST path that lists its timeline's events.
+        """
+        return f"{self.issue_path(number)}/timeline"
+
     def issue_comments_path(self, number: int) -> str:
         """
         :param number: The issue's number.

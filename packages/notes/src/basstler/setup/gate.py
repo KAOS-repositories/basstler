@@ -235,6 +235,28 @@ class PullRequestResolve(PullRequestWork):
     """
 
 
+class IssueKickoff(PullRequestWork):
+    """
+    Starts work on a GitHub issue.
+    """
+
+
+class IssueResolve(PullRequestWork):
+    """
+    Resumes work on a GitHub issue whose pull request is open.
+    """
+
+
+class IssuePrompts(BasstlerSkill):
+    """
+    Writes a prompt per listed issue, starting nothing.
+    """
+
+    @classproperty
+    def additional_checks(cls) -> frozenset[SetupCheck]:
+        return frozenset()
+
+
 class WorkOn(BasstlerSkill):
     """
     Routes work to the kickoff or resolve skill its state calls for, reading the notes

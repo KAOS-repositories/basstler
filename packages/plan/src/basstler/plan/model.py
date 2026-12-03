@@ -363,6 +363,11 @@ class ManifestKey(KeySpecification, Enum):
     The real pull request number, once one exists.
     """
 
+    ISSUE_NUMBER = ("issue_number",)
+    """
+    The number of the issue in the item's repository that briefs the item, if one does.
+    """
+
     TRACK = ("track",)
     """
     The parallel line of work the item belongs to.
@@ -742,6 +747,13 @@ class PlanItem:
         :return: The number of the item's pull request, or ``None`` when it has none yet.
         """
         return self.content.get(ManifestKey.PULL_REQUEST_NUMBER.key)
+
+    @property
+    def issue_number(self) -> int | None:
+        """
+        :return: The number of the issue briefing the item, or ``None`` when none does.
+        """
+        return self.content.get(ManifestKey.ISSUE_NUMBER.key)
 
     @property
     def notes(self) -> str:

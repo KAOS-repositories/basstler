@@ -161,6 +161,9 @@ class UpdateCommand(BootstrapCommand):
         parser.add_argument("--status", type=ItemStatus)
         parser.add_argument("--branch")
         parser.add_argument("--pull-request-number", type=int)
+        parser.add_argument(
+            "--issue-number", type=int, help="The issue that briefs the item"
+        )
         parser.add_argument("--session")
         parser.add_argument("--recommended-model", type=ModelAlias)
         parser.add_argument("--kind", type=ItemKind)
@@ -187,6 +190,7 @@ class UpdateCommand(BootstrapCommand):
                 (ManifestKey.STATUS, arguments.status),
                 (ManifestKey.BRANCH, arguments.branch),
                 (ManifestKey.PULL_REQUEST_NUMBER, arguments.pull_request_number),
+                (ManifestKey.ISSUE_NUMBER, arguments.issue_number),
                 (ManifestKey.SESSION, arguments.session),
                 (ManifestKey.RECOMMENDED_MODEL, arguments.recommended_model),
                 (ManifestKey.KIND, arguments.kind),

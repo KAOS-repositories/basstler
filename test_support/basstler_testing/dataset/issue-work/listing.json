@@ -1,0 +1,30 @@
+[
+  {
+    "number": 12,
+    "html_url": "https://github.com/owner/repo/issues/12",
+    "title": "Retry a failed notification once",
+    "body": "A notification that fails to send should be retried once before it is dropped.",
+    "user": {"login": "reporter"},
+    "assignees": [{"login": "maintainer"}],
+    "state": "open"
+  },
+  {
+    "number": 13,
+    "html_url": "https://github.com/owner/repo/pull/13",
+    "title": "Retry a failed notification once",
+    "body": "Closes #12",
+    "user": {"login": "reporter"},
+    "assignees": [],
+    "state": "open",
+    "pull_request": {"url": "https://api.github.com/repos/owner/repo/pulls/13"}
+  },
+  {
+    "number": 11,
+    "html_url": "https://github.com/owner/repo/issues/11",
+    "title": "Document the retry setting",
+    "body": null,
+    "user": {"login": "reporter"},
+    "assignees": [],
+    "state": "open"
+  }
+]

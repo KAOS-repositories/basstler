@@ -49,3 +49,8 @@ items:
   repository: other/unreadable
   track: track-1
   status: in_progress
+- id: issue-briefed
+  title: An item an issue briefs, not started yet
+  issue_number: 51
+  track: track-1
+  status: not_started

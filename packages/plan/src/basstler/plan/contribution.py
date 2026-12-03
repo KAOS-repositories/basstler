@@ -157,6 +157,26 @@ class PlanItemKickoffSkill(PullRequestKickoffSkill):
 
 
 @dataclass(frozen=True)
+class IssueKickoffSkill(PullRequestKickoffSkill):
+    """
+    The ``/issue-kickoff`` skill, which starts work with a GitHub issue as its brief.
+    """
+
+    @classproperty
+    def description(cls) -> str:
+        return (
+            "Start work on a GitHub issue: read it as the brief, fold it into a plan"
+            " item when one covers it, else assign it, open a draft PR that closes it,"
+            ' then plan or implement per the execution mode. Invoke as "/issue-kickoff'
+            ' {#number|number|url}". Use when /work-on routes to it.'
+        )
+
+    @classproperty
+    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+        return (*PullRequestKickoffSkill.allowed_tools, GitHubTool.READ_ISSUE)
+
+
+@dataclass(frozen=True)
 class WorkOnSkill(Skill):
     """
     The ``/work-on`` skill, which runs the kickoff or resolve skill its target's state
@@ -166,12 +186,13 @@ class WorkOnSkill(Skill):
     @classproperty
     def description(cls) -> str:
         return (
-            "Work on a plan item, a pull request or described work: basstler decides"
-            " from the notes and GitHub whether to start or resolve it, then runs that"
-            ' skill. Invoke as "/work-on {plan-id} {item-id}", "/work-on'
-            ' {pull-request-number-or-url}" or "/work-on {description}", optionally'
-            " followed by plan, auto or ask and --worktree. Use from a plan page's"
-            " buttons or whenever asked to work on something."
+            "Work on a plan item, an issue, a pull request or described work: basstler"
+            " decides from the notes and GitHub whether to start or resolve it, then"
+            ' runs that skill. Invoke as "/work-on {plan-id} {item-id}", "/work-on'
+            ' {#number-or-url}" or "/work-on {description}", optionally followed by'
+            ' plan, auto or ask and --worktree, or "/work-on --issues [--author'
+            " {login}] [--recent {n}]\". Use from a plan page's buttons or whenever"
+            " asked to work on something."
         )
 
     @classproperty
@@ -247,6 +268,51 @@ class PlanItemResolveSkill(PullRequestResolveSkill):
 
 
 @dataclass(frozen=True)
+class IssueResolveSkill(PullRequestResolveSkill):
+    """
+    The ``/issue-resolve`` skill, which resumes an issue's pull request with the issue's
+    discussion since the last session.
+    """
+
+    @classproperty
+    def description(cls) -> str:
+        return (
+            "Resume work on a GitHub issue whose draft PR is open: read the issue's"
+            " comments since the last session, then resolve its PR per the execution"
+            ' mode. Invoke as "/issue-resolve {#number|number|url}". Use when /work-on'
+            " routes to it."
+        )
+
+    @classproperty
+    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+        return (*PullRequestResolveSkill.allowed_tools, GitHubTool.READ_ISSUE)
+
+
+@dataclass(frozen=True)
+class IssuePromptsSkill(Skill):
+    """
+    The ``/issue-prompts`` skill, which writes one ``/work-on`` prompt per listed issue.
+    """
+
+    @classproperty
+    def description(cls) -> str:
+        return (
+            "List an author's recent open issues and print one copyable /work-on prompt"
+            " for each, judging whether it is a small fix (auto) or needs a plan first"
+            ' (plan); starts nothing. Invoke as "/issue-prompts [--author {login}]'
+            ' [--recent {n}]". Use when /work-on --issues routes to it.'
+        )
+
+    @classproperty
+    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+        return (
+            BuiltInTool.RUN_SHELL_COMMAND,
+            BuiltInTool.READ_FILE,
+            GitHubTool.READ_ISSUE,
+        )
+
+
+@dataclass(frozen=True)
 class PlanRecommendModelsSkill(Skill):
     """
     The ``/plan-recommend-models`` skill.
@@ -292,6 +358,9 @@ class PlanContribution(PackageContribution):
             PullRequestKickoffSkill(),
             WorkOnSkill(),
             PlanItemResolveSkill(),
+            IssueKickoffSkill(),
+            IssueResolveSkill(),
+            IssuePromptsSkill(),
             PlanRecommendModelsSkill(),
             KickoffReviewStep(),
             *NewItemRequirement.defaults,

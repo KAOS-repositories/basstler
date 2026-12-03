@@ -24,22 +24,22 @@ items:
   branch: claude/awesome-faraday-fgukrz
   pull_request_number: 369
   track: skills
-  session: https://claude.ai/code/session_018wfiv6ja39FBTABYRj1BKo
+  session: https://claude.ai/code/session_018wfiv8xBsWn831kNpaTY32
   blockers:
     - >-
-      PR 369 review (9 threads, read at cd1103e6) redesigns extension: add-only steps, optional
-      parts as mixins, chains allowed, inherited tools plus added_tools, no propagate-a-fix step.
-      Decided with the user; plan awaiting approval.
+      Review at 47b090bc: two threads await the user - whether basstler skills build should raise
+      instead of reporting, and whether /pull-request-resolve should itself route plan items (item
+      work-on-router routes /work-on).
   depends_on: []
   status: in progress
   recommended_model: opus
   kind: feature
-  notes: 'A Skill subclasses the skill it extends (chains allowed); its SKILL.md only adds,
-    under "## At step N:" headings naming a step of its root skill. Tools are inherited:
-    each skill declares added_tools. Optional parts are SkillPart mixins (a document under
-    plugin/skills, the ProcedureStep stages it adds to, its tools) linked from the generated
-    header. pull-request-resolve is the base; plan-item-resolve mixes in the plan-item
-    gathering and record parts. No propagate-a-fix step. release:minor.'
+  notes: >
+    A Skill subclasses the skill it extends (chains allowed); its SKILL.md only adds, under "## At
+    step N:" headings naming a step of its root skill. Tools are inherited: each skill declares
+    added_tools. Optional parts are SkillPart mixins linked at a ProcedureStep stage.
+    plan-item-resolve = pull-request-resolve + gathering and record parts; no propagate-a-fix step.
+    A base skill's commands name ${BASSTLER_PLUGIN_ROOT}, as a linked document does. release:minor.
 - id: kickoff-split
   title: plan-item-kickoff extends a new pull-request-kickoff; running commands checks worktrees
   branch: claude/awesome-faraday-fgukrz-kickoff-split

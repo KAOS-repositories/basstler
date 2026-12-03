@@ -745,7 +745,7 @@ class SkillDirectory(PathEnumeration):
 
     PLAN_ITEM_KICKOFF = DIRECTORY / "plan-item-kickoff"
     """
-    The instructions a kickoff run follows.
+    The instructions a plan item's kickoff run adds to the pull-request kickoff's.
     """
 
     PLAN_ITEM_RESOLVE = DIRECTORY / "plan-item-resolve"

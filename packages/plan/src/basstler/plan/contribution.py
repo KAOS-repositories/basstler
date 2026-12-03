@@ -4,6 +4,7 @@ What basstler-plan adds to the default playbook.
 
 from __future__ import annotations
 
+from abc import ABC
 from dataclasses import dataclass
 
 from basstler.class_property import classproperty
@@ -89,19 +90,10 @@ class PlanCreateSkill(Skill):
 
 
 @dataclass(frozen=True)
-class PlanItemKickoffSkill(Skill):
+class PullRequestWorkSkill(Skill, ABC):
     """
-    The ``/plan-item-kickoff`` skill.
+    A skill that works on a pull request's branch, with the tools every such skill uses.
     """
-
-    @classproperty
-    def description(cls) -> str:
-        return (
-            "Start one tracked plan item: gather its context, open its branch and"
-            " draft PR, record it, then plan or implement per the execution mode."
-            ' Invoke as "/plan-item-kickoff {plan-id} {item-id}". Use from a plan'
-            ' page\'s "Start now" link or when asked to start or kick off an item.'
-        )
 
     @classproperty
     def allowed_tools(cls) -> tuple[SessionTool, ...]:
@@ -119,11 +111,49 @@ class PlanItemKickoffSkill(Skill):
             GitHubTool.LIST_PULL_REQUESTS,
             GitHubTool.READ_PULL_REQUEST,
             GitHubTool.READ_REPOSITORY_FILE,
-            GitHubTool.CREATE_PULL_REQUEST,
             GitHubTool.UPDATE_PULL_REQUEST,
             CloudSessionTool.SUBSCRIBE_PULL_REQUEST_ACTIVITY,
-            GitHubTool.READ_ISSUE,
         )
+
+
+@dataclass(frozen=True)
+class PullRequestKickoffSkill(PullRequestWorkSkill):
+    """
+    The ``/pull-request-kickoff`` skill.
+    """
+
+    @classproperty
+    def description(cls) -> str:
+        return (
+            "Start new work from a description: gather its context, open its branch"
+            " and draft PR, then plan or implement per the execution mode. Invoke as"
+            ' "/pull-request-kickoff {description}". Use when asked to start work no'
+            " plan tracks."
+        )
+
+    @classproperty
+    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+        return (*PullRequestWorkSkill.allowed_tools, GitHubTool.CREATE_PULL_REQUEST)
+
+
+@dataclass(frozen=True)
+class PlanItemKickoffSkill(PullRequestKickoffSkill):
+    """
+    The ``/plan-item-kickoff`` skill, which starts work with its plan item's context.
+    """
+
+    @classproperty
+    def description(cls) -> str:
+        return (
+            "Start one tracked plan item: gather its context, open its branch and"
+            " draft PR, record it, then plan or implement per the execution mode."
+            ' Invoke as "/plan-item-kickoff {plan-id} {item-id}". Use from a plan'
+            ' page\'s "Start now" link or when asked to start or kick off an item.'
+        )
+
+    @classproperty
+    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+        return (*PullRequestKickoffSkill.allowed_tools, GitHubTool.READ_ISSUE)
 
 
 @dataclass(frozen=True)
@@ -150,7 +180,7 @@ class PlanItemModeSkill(Skill):
 
 
 @dataclass(frozen=True)
-class PullRequestResolveSkill(Skill):
+class PullRequestResolveSkill(PullRequestWorkSkill):
     """
     The ``/pull-request-resolve`` skill.
     """
@@ -162,26 +192,6 @@ class PullRequestResolveSkill(Skill):
             "upstream reviews - on its existing branch, per the execution mode. "
             'Invoke as "/pull-request-resolve {pull-request-number}". Use when asked '
             "to resolve, unblock or resume a pull request no plan tracks."
-        )
-
-    @classproperty
-    def allowed_tools(cls) -> tuple[SessionTool, ...]:
-        return (
-            BuiltInTool.RUN_SHELL_COMMAND,
-            BuiltInTool.READ_FILE,
-            BuiltInTool.SEARCH_FILE_CONTENTS,
-            BuiltInTool.FIND_FILES,
-            BuiltInTool.EDIT_FILE,
-            BuiltInTool.WRITE_FILE,
-            BuiltInTool.ASK_USER,
-            BuiltInTool.RUN_SKILL,
-            BuiltInTool.ENTER_PLAN_MODE,
-            BuiltInTool.EXIT_PLAN_MODE,
-            GitHubTool.LIST_PULL_REQUESTS,
-            GitHubTool.READ_PULL_REQUEST,
-            GitHubTool.READ_REPOSITORY_FILE,
-            GitHubTool.UPDATE_PULL_REQUEST,
-            CloudSessionTool.SUBSCRIBE_PULL_REQUEST_ACTIVITY,
         )
 
 
@@ -251,6 +261,7 @@ class PlanContribution(PackageContribution):
             PlanItemKickoffSkill(),
             PlanItemModeSkill(),
             PullRequestResolveSkill(),
+            PullRequestKickoffSkill(),
             PlanItemResolveSkill(),
             PlanRecommendModelsSkill(),
             KickoffReviewStep(),

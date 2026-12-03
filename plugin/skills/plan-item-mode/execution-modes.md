@@ -1,24 +1,21 @@
-# Deciding how an item gets worked: auto mode, plan mode, or asking
+# Deciding how work gets done: auto mode, plan mode, or asking
 
-Shared by `plan-item-kickoff` and `plan-item-resolve`: hand the user a plan to
-approve, or go ahead and do the work.
+Shared by the kickoff and resolve skills: hand the user a plan to approve, or go ahead
+and do the work.
 
 ## The three modes
 
-- **`plan`** — present the plan via `ExitPlanMode` and stop until the user
-  approves it. Nothing is created before then.
-- **`auto`** — draft the same plan, record it, and implement it without
-  asking. The planning phase still happens and is still written down; what it
-  stops doing is blocking. The user reviews the finished draft pull request.
-  **The default.**
-- **`ask`** — put the choice between the other two to the user. Pin this to
-  be asked every time.
+- **`plan`** — present the plan via `ExitPlanMode` and stop until the user approves it.
+  Nothing is created before then.
+- **`auto`** — draft the same plan, record it, and implement it without asking. The
+  planning still happens and is written down; it just stops blocking. The user reviews
+  the finished draft pull request. **The default.**
+- **`ask`** — put the choice between the other two to the user.
 
 ## Resolving which one is in force
 
-Run this after gathering the item's context, not before — in `ask` mode the
-question is only worth putting once you can say something useful about the
-item:
+Run this after gathering the context, so that in `ask` mode the question comes with
+something useful to say:
 
 ```bash
 "${BASSTLER_PLUGIN_ROOT}/hooks/basstler.sh" plan.item_mode resolve --skill <kickoff|resolve>
@@ -26,72 +23,48 @@ item:
 
 It prints one JSON object: `mode` (`ask` | `auto` | `plan`), `source`
 (`invocation_argument` | `personal_setting` | `committed_default`), and the
-`setting_key` and `personal_setting_path` behind it. Precedence is invocation
-argument > personal setting > committed default, so pass `--requested <mode>`
-when the user named a mode in the invocation itself.
+`setting_key` and `personal_setting_path` behind it. An invocation argument beats a
+personal setting, which beats the committed default, so pass `--requested <mode>` when
+the invocation named one. Never infer the mode from anything else, such as how
+well-specified the work looks or how the request was phrased.
 
-Never infer the mode from anything else, such as how well-specified the item
-looks or how the request was phrased.
-
-To pin a mode, `/plan-item-mode <mode> [kickoff|resolve|both]` — or the script
-it calls, which takes `--skill` once per skill so pinning both is one push:
+To pin a mode, `/plan-item-mode <mode> [kickoff|resolve|both]`, or the script it calls:
 
 ```bash
 "${BASSTLER_PLUGIN_ROOT}/hooks/basstler.sh" plan.item_mode set --skill kickoff --skill resolve --mode <mode>
 ```
 
-This writes the personal-notes branch, so don't run it unprompted. Do run it
-when the user's answer carries a standing preference rather than a one-off
-choice — "always", "from now on", "stop asking me" — since asking them again
-next time is exactly what they just said not to do.
+It writes the personal-notes branch: run it only when the user's answer carries a
+standing preference ("always", "from now on", "stop asking me").
 
 ## When the mode is `ask`
 
 Put it with `AskUserQuestion`, one question, two options in this order:
 
-- **Implement now** — "I have what I need; go straight to the implementation
-  and leave you a draft PR to review."
-- **Plan first** — "Draft a plan and stop for your approval before touching
-  anything."
+- **Implement now** — "I have what I need; go straight to the implementation and leave
+  you a draft PR to review."
+- **Plan first** — "Draft a plan and stop for your approval before touching anything."
 
-State a recommendation and *why*, drawn from the material already gathered —
-whether the item's `notes` and `roadmap.md` section settle the design calls,
-whether every dependency came back ready, whether a sibling PR established the
-pattern to follow, whether anything is genuinely still open. A recommendation
-with no reason attached is worth less than no recommendation, because the user
-cannot check it.
-
-Apply the same discipline the skills already apply to open questions: if the
-gathered material answers something, it is not an open question, and it is not
-a reason to recommend planning first.
+Recommend one and say *why*, from what was gathered: whether the brief and the standing
+rules settle the design calls, whether every dependency is ready, whether a merged pull
+request set the pattern, whether anything is genuinely still open. What the gathered
+material answers is not an open question, and not a reason to plan first.
 
 ## What `auto` mode still obliges
 
 Autonomy is about not waiting for approval, not about skipping the record.
 
-- **Write the plan down before implementing it** — the roadmap section and the
-  PR-progress note, exactly as an approved plan would have been. A plan that
-  exists only in the session that ran is what makes the work unreviewable.
-- **Keep the pull request a draft**, and keep its description matching what the
-  work actually does as it changes.
-- **Record decisions as you make them**, in the PR-progress note and the
-  description, so the review reads the reasoning rather than reconstructing it.
-- **Run the multi-PR-scope judgement anyway.** A personal-notes rule that turns an
-  approved plan-mode plan into persistent plan items fires on plan-mode approval, which `auto`
-  never reaches — so make the same call at the moment the plan is settled:
-  does this span more than one pull request or session, and does it therefore
-  need plan items of its own?
+- **Write the plan down before implementing it**, in the PR-progress note and the pull
+  request description, as an approved plan would have been.
+- **Keep the pull request a draft**, its description matching what the work does.
+- **Record decisions as you make them**, so the review reads the reasoning.
+- **Judge the multi-PR scope anyway**: the rule that turns an approved plan into
+  persistent plan items fires on plan-mode approval, which `auto` never reaches, so ask
+  when the plan settles whether it spans more than one pull request or session.
 
 ## When `auto` mode still stops and asks
 
-Stop and ask via `AskUserQuestion` when a decision:
-
-- changes the item's scope or contract as recorded in `plan.yaml` or
-  `roadmap.md`;
-- is not easily revertible; or
-- departs from the settled plan in a way the item's own description would not
-  lead a reviewer to expect.
-
-Anything below that bar is yours to decide: decide it, record it, and carry
-on. Asking about a minor, revertible call defeats the mode the user chose —
-but so does silently making a structural one because the mode said not to ask.
+Stop and ask via `AskUserQuestion` when a decision changes the recorded scope or
+contract (`plan.yaml`, `roadmap.md`, the brief), is not easily revertible, or departs
+from the settled plan in a way a reviewer would not expect. Anything below that bar is
+yours: decide it, record it, and carry on.

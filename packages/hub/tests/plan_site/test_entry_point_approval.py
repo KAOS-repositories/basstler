@@ -17,14 +17,18 @@ from basstler.session_tool import BuiltInTool
 from basstler.playbook.plugin import PackageModuleCommand
 from basstler.locations import BasstlerVariable, PluginLocation
 from basstler.maintenance.commands import FastForwardCommand, RestackCommand
-from basstler.plan_site.attach_approval import AttachAnswer, PermissionDecision
 from basstler.plugin_root import PluginRoot
 from basstler.plan_site.entry_point_approval import (
     EntryPointGroup,
     EntryPointInvocation,
+)
+from basstler.playbook.pre_tool_use import (
+    PermissionDecision,
     ShellArguments,
     ShellCall,
+    ToolCallAnswer,
 )
+from basstler.text_file import TextFile
 
 # %% the commands
 
@@ -49,7 +53,7 @@ def shell(command: str, tool: str = BuiltInTool.RUN_SHELL_COMMAND) -> ShellCall:
     :param tool: The tool called.
     :return: The hook input for that call.
     """
-    return ShellCall(tool, ShellArguments(command))
+    return ShellCall(tool, ShellArguments(command), Path.cwd())
 
 
 # %% allowing the entry point
@@ -77,7 +81,7 @@ def test_the_entry_point_is_allowed(invocation: EntryPointInvocation, command: s
     """
     answer = invocation.permit(shell(command))
 
-    assert answer.allowed.decision is PermissionDecision.ALLOW
+    assert answer.decision.permission is PermissionDecision.ALLOW
 
 
 def test_an_answer_reads_back_as_written(invocation: EntryPointInvocation):
@@ -86,7 +90,7 @@ def test_an_answer_reads_back_as_written(invocation: EntryPointInvocation):
     """
     answer = invocation.permit(shell(f'"{ENTRY_POINT}" maintenance'))
 
-    assert AttachAnswer.from_json(answer.to_json()) == answer
+    assert ToolCallAnswer.from_json(answer.to_json()) == answer
 
 
 def test_an_expanded_path_to_this_plugin_is_allowed(
@@ -99,7 +103,7 @@ def test_an_expanded_path_to_this_plugin_is_allowed(
 
     answer = invocation.permit(shell(f'"{script.as_posix()}" maintenance'))
 
-    assert answer.allowed.decision is PermissionDecision.ALLOW
+    assert answer.decision.permission is PermissionDecision.ALLOW
 
 
 # %% a directory change before it and a reported exit status after it
@@ -139,7 +143,7 @@ def test_the_entry_point_between_a_directory_change_and_a_status_report_is_allow
     """
     answer = invocation.permit(shell(command))
 
-    assert answer.allowed.decision is PermissionDecision.ALLOW
+    assert answer.decision.permission is PermissionDecision.ALLOW
 
 
 @pytest.mark.parametrize(
@@ -266,16 +270,18 @@ def test_the_plugin_runs_the_hook_before_the_shell_tool():
     """
     plugin_root = Path(os.environ[BasstlerVariable.PLUGIN_ROOT])
     manifest = json.loads(
-        (plugin_root / PluginLocation.HOOKS / "hooks.json").read_text(encoding="utf-8")
+        TextFile(plugin_root / PluginLocation.HOOKS / "hooks.json").read()
     )
 
-    (registration,) = [
-        entry
-        for entry in manifest["hooks"][HOOK_EVENT]
-        if entry["matcher"] == BuiltInTool.RUN_SHELL_COMMAND
-    ]
-    (hook,) = registration["hooks"]
-    assert hook["command"].endswith(
+    command = (
         f"{PluginLocation.ENTRY_POINT_SCRIPT.as_posix()} {PackageModuleCommand.hook_flag} "
         f"{basstler.plan_site.entry_point_approval.__spec__.name.removeprefix('basstler.')}"
     )
+
+    matchers = [
+        entry["matcher"]
+        for entry in manifest["hooks"][HOOK_EVENT]
+        for hook in entry["hooks"]
+        if hook["command"].endswith(command)
+    ]
+    assert matchers == [BuiltInTool.RUN_SHELL_COMMAND]

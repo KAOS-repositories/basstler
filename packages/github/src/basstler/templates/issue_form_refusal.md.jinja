@@ -1,0 +1,12 @@
+{{ problem }}
+
+GitHub's command line does not apply {{ repository }}'s issue forms, so write the body as GitHub lays out an issue opened with one of them: each of the form's headings below, in order, on a line of its own, then a blank line, the answer and a blank line, with `{{ no_response }}` for a field left empty. Pass a body of several lines with `{{ body_option }} "$(cat <<'EOF' ... EOF)"` or `{{ body_file_option }} <file>`, and the form's issue type with `{{ issue_type_option }}`.
+
+{% for form in forms %}
+{{ form.name }}{% if form.issue_type %} (`{{ issue_type_option }} {{ form.issue_type }}`){% endif %}: {{ form.description }}
+{% for form_field in form.form_fields %}
+- `{{ form_field.section.heading }}`{% if form_field.validations.required %} (required){% endif %}
+
+{% endfor %}
+
+{% endfor %}

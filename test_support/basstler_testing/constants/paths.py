@@ -1421,3 +1421,109 @@ class ThirdPartyImportSnippet(PathEnumeration):
     The higher distribution importing ``pydantic``, which the lower one it lists
     requires.
     """
+
+
+class IssueFormSnippet(PathEnumeration):
+    """
+    A repository's issue forms, and command lines opening an issue in it, which the
+    check of an issue's body against the forms reads.
+    """
+
+    DIRECTORY = DatasetLocation.DIRECTORY / "issue-forms"
+    """
+    The directory holding them.
+    """
+
+    FORMS = DIRECTORY / "ISSUE_TEMPLATE"
+    """
+    The repository's directory of forms: a bug report setting the issue type ``Bug``, a
+    feature request setting none, the configuration of the page offering them and a
+    Markdown issue template.
+    """
+
+    COMMANDS = DIRECTORY / "commands"
+    """
+    The command lines, each in a file named after what it does, and the files they read.
+    """
+
+    BUG_REPORT_IN_HERE_DOCUMENT = COMMANDS / "bug-report-in-here-document.sh"
+    """
+    The bug report :attr:`BUG_REPORT_BODY` holds, written in a here-document.
+    """
+
+    BUG_REPORT_WITHOUT_TYPE = COMMANDS / "bug-report-without-type.sh"
+    """
+    The same bug report, opened without an issue type.
+    """
+
+    BUG_REPORT_OF_ANOTHER_TYPE = COMMANDS / "bug-report-of-another-type.sh"
+    """
+    The same bug report, opened as a feature.
+    """
+
+    BUG_REPORT_WITHOUT_PLATFORM = COMMANDS / "bug-report-without-platform.sh"
+    """
+    A bug report leaving the required platform without an answer.
+    """
+
+    HEADINGS_OUT_OF_ORDER = COMMANDS / "headings-out-of-order.sh"
+    """
+    A bug report's headings, the platform's moved first.
+    """
+
+    FREE_FORM_BODY = COMMANDS / "free-form-body.sh"
+    """
+    A body of one sentence, following no form.
+    """
+
+    IN_THE_BROWSER = COMMANDS / "in-the-browser.sh"
+    """
+    An issue written in the browser.
+    """
+
+    BODY_FILE = COMMANDS / "body-file.sh"
+    """
+    A bug report read from :attr:`BUG_REPORT_BODY`, named relative to the command's
+    directory, with the options' short spellings.
+    """
+
+    BUG_REPORT_BODY = COMMANDS / "bug-report-body.md"
+    """
+    The body of a bug report answering every required field.
+    """
+
+    BODY_ON_STANDARD_INPUT = COMMANDS / "body-on-standard-input.sh"
+    """
+    A bug report read from standard input.
+    """
+
+    NO_BODY = COMMANDS / "no-body.sh"
+    """
+    An issue opened with a title alone, then a pull request with a body chained after
+    it.
+    """
+
+    ISSUE_LIST = COMMANDS / "issue-list.sh"
+    """
+    A listing of issues, which opens none.
+    """
+
+    FEATURE_REQUEST_BY_ALIAS = COMMANDS / "feature-request-by-alias.sh"
+    """
+    A feature request in a double-quoted body, opened through the subcommand's alias in
+    a repository named by its URL.
+    """
+
+    FEATURE_REQUEST_FROM_THE_CHECKOUT = (
+        COMMANDS / "feature-request-from-the-checkout.sh"
+    )
+    """
+    A feature request in a here-document whose tabs bash strips, opened in the
+    repository of the checkout the command runs in.
+    """
+
+    FREE_FORM_BODY_FROM_THE_CHECKOUT = COMMANDS / "free-form-body-from-the-checkout.sh"
+    """
+    A body of one sentence, opened in the repository of the checkout the command runs
+    in.
+    """

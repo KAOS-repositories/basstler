@@ -17,12 +17,11 @@ import basstler.plan_site.attach_approval
 from basstler.playbook.plugin import PackageModuleCommand
 from basstler.locations import BasstlerVariable, PluginLocation
 from basstler.plan_site.attach_approval import (
-    AttachAnswer,
     AttachArguments,
-    PermissionDecision,
+    AttachCall,
     PlanRepositories,
-    ToolCall,
 )
+from basstler.playbook.pre_tool_use import PermissionDecision, ToolCallAnswer
 
 # %% the repositories
 
@@ -44,13 +43,13 @@ A user whose plan site and notes live in separate repositories.
 
 def attach(
     repository: Repository, tool: str = CloudSessionTool.ATTACH_REPOSITORY
-) -> ToolCall:
+) -> AttachCall:
     """
     :param repository: The repository the call asks to attach.
     :param tool: The tool called.
     :return: The hook input for that call.
     """
-    return ToolCall(tool, AttachArguments(repository.owner, repository.name))
+    return AttachCall(tool, AttachArguments(repository.owner, repository.name))
 
 
 # %% allowing an attach
@@ -63,7 +62,7 @@ def test_attaching_a_plan_repository_is_allowed(repository: Repository):
     """
     answer = PLANS.permit(attach(repository))
 
-    assert answer.allowed.decision is PermissionDecision.ALLOW
+    assert answer.decision.permission is PermissionDecision.ALLOW
 
 
 def test_the_answer_is_written_under_the_keys_claude_code_reads():
@@ -74,8 +73,8 @@ def test_the_answer_is_written_under_the_keys_claude_code_reads():
     answer = PLANS.permit(attach(SITE))
 
     written = answer.to_json()["hookSpecificOutput"]
-    assert written["hookEventName"] == answer.allowed.event
-    assert written["permissionDecision"] == answer.allowed.decision
+    assert written["hookEventName"] == answer.decision.event
+    assert written["permissionDecision"] == answer.decision.permission
     assert SITE.full_name in written["permissionDecisionReason"]
 
 
@@ -85,7 +84,7 @@ def test_an_answer_reads_back_as_written():
     """
     answer = PLANS.permit(attach(NOTES))
 
-    assert AttachAnswer.from_json(answer.to_json()) == answer
+    assert ToolCallAnswer.from_json(answer.to_json()) == answer
 
 
 def test_the_owner_s_letter_case_does_not_matter():

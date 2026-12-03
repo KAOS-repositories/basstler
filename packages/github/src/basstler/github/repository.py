@@ -210,6 +210,22 @@ class Repository(GitRepository):
             raise MalformedRepositoryError(url)
         return cls.parse("/".join(segments[-2:]))
 
+    @classmethod
+    def from_command_line_reference(cls, reference: str) -> Repository:
+        """
+        Read the repository GitHub's command line is pointed at with ``--repo``.
+
+        >>> Repository.from_command_line_reference("github.com/an-owner/a-project")
+        Repository(owner='an-owner', name='a-project')
+
+        :param reference: ``owner/name``, ``host/owner/name`` or the repository's URL.
+        :return: The repository it names.
+        :raises MalformedRepositoryError: If *reference* names no ``owner/name`` pair.
+        """
+        if cls.names_a_repository(reference):
+            return cls.from_remote_url(reference)
+        return cls.parse("/".join(reference.split("/")[-2:]))
+
     @property
     def full_name(self) -> str:
         """
@@ -441,7 +457,8 @@ class Repository(GitRepository):
     def contents_path(self, file_path: str, revision: str | None = None) -> str:
         """
         :param file_path: The file's path from the repository's root.
-        :param revision: The branch or commit to read it at, ``None`` to write it.
+        :param revision: The branch or commit to read it at, ``None`` to read it on the
+            default branch or to write it.
         :return: The REST path of the file's contents.
         """
         path = f"{self.api_path}/contents/{file_path}"

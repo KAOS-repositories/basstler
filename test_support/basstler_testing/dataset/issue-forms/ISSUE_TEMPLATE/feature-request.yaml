@@ -1,0 +1,13 @@
+name: Feature request
+description: Something the project does not do yet.
+body:
+  - type: textarea
+    id: wish
+    attributes:
+      label: What should it do?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

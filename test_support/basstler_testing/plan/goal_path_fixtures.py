@@ -17,6 +17,7 @@ from basstler.plan.goal_path import (
     PathStep,
 )
 from basstler.plan.structure import Item, Plan
+from basstler.text_file import TextFile
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
 
@@ -92,9 +93,7 @@ The goal every path is computed for.
 """
 
 
-MILESTONE_GOAL = Goal.from_yaml(
-    DatasetLocation.MILESTONE_GOAL.read_text(encoding="utf-8")
-)
+MILESTONE_GOAL = Goal.from_yaml(TextFile(DatasetLocation.MILESTONE_GOAL).read())
 """
 The goal over the same plans that groups its items into milestones.
 """

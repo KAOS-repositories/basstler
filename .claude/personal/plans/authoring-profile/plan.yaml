@@ -1,0 +1,104 @@
+schema_version: 1
+id: authoring-profile
+title: "Authoring profile: agents write the code forms our analyses assume"
+description: >
+  When a problem is too hard to solve in general, control the problem. Every proof,
+  detector, recipe, extractor and query declares the code forms it assumes, and those
+  assumptions become the authoring profile agents write in: rules with checkers and fixes,
+  given on the lines just edited, with scaffolds that make the explicit form the shortest to
+  write and waivers that keep exceptions visible. The profile constrains the result, never
+  the agent's reasoning, and a rule stays only if measurement shows it pays.
+default_repository: KAOS-repositories/basstler
+tracking_issue: 365
+waves:
+- id: profile
+  name: "Wave 1: Assumptions declared, the profile derived from them"
+- id: agent
+  name: "Wave 2: The profile as the agent meets it, and its cost"
+tracks:
+- id: profile
+  name: Assumptions, rules and waivers
+  wave: profile
+- id: agent
+  name: Feedback, scaffolds and the cost experiment
+  wave: agent
+items:
+- id: analysis-assumptions
+  title: "Every proof, detector, recipe and extractor declares the code forms it assumes"
+  track: profile
+  depends_on: []
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    A CodeAssumption StrEnum (no-dynamic-attribute-access, typed-fields, enum-for-fixed-values,
+    owned-methods, declared-generic-bindings and so on) that each analysis class declares it
+    relies on. A violation then reports which analyses it blinds, for example "this getattr
+    keeps the rename proof from applying here". Start from review-triage's judgments and the
+    code-rule checkers that exist.
+- id: profile-rules
+  title: "Derive the authoring profile from the declared assumptions, as rules with checkers and fixes"
+  track: profile
+  depends_on:
+  - analysis-assumptions
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    Each assumption maps to a code rule (Section/AgentRule) with its CodeRuleChecker and, where
+    one fix is right, a FixableChecker. The rule text names the analyses it enables, so no rule
+    exists without a reason; an assumption no analysis needs any more drops its rule. Applies
+    to new and changed code; old code is held by invariants/ratchet-invariants.
+- id: declared-waivers
+  title: "A declared waiver with its reason, instead of a workaround, visible in review and counted"
+  track: profile
+  depends_on:
+  - profile-rules
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    Where a profile rule conflicts with what the code must do, the agent asks or writes a
+    waiver naming the rule and the reason, which the checker accepts and the review lists.
+    Waiver counts per rule feed profile-cost-experiment: a rule waived often is rethought.
+- id: just-in-time-feedback
+  title: "Give each profile rule on the lines just edited, with mechanical fixes applied"
+  track: agent
+  depends_on:
+  - profile-rules
+  - operator-workspaces/every-hook-event
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    After an edit, only the rules the edited lines break, each with the analyses it blinds;
+    mechanical fixes are applied and reported, judgement ones returned to the agent. A rule
+    that contradicts the task becomes a question to the user, never an order (models follow
+    contradicting analyzers and break programs). CI re-runs the same rules as the verdict.
+- id: scaffold-recipes
+  title: "Scaffolds that make the explicit form the shortest one to write"
+  track: agent
+  depends_on:
+  - knowledge-actions/recipe-registry
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    Generating recipes for the forms the profile asks for: a kw_only dataclass with field
+    docstrings, a StrEnum from a set of literals, a Has<Field> mixin, a generic family binding
+    the most specific type with derived parameters, a custom exception. The agent asks for the
+    scaffold and fills in meaning, writing less than the implicit form would take.
+- id: profile-cost-experiment
+  title: "Measure what the profile costs agents and what it gives the analyses, rule by rule"
+  track: agent
+  depends_on:
+  - profile-rules
+  - design-review/explicitness-determinism-study
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    The same agent tasks on cram and basstler with and without the profile (or one rule): task
+    success, time, tokens and waivers against the share of entities proven mechanical,
+    receivers resolved and recipes applicable. A rule that lowers success more than it raises
+    determinism leaves the profile. Thresholds come from these numbers.

@@ -215,3 +215,5 @@ items:
     nearest line, file, else orphaned, and reports which, never dropping a comment. Mapping
     to GitHub: a range thread over the symbol, else its header line, else a file comment
     naming it, with a hidden marker so a synced thread maps back.
+
+tracking_issue: 359

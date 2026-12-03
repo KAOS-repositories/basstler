@@ -215,7 +215,9 @@ items:
   title: "Mark viewed on every open pull request of the owner's in one run"
   branch: null
   track: triage
-  depends_on: []
+  depends_on:
+  - review-triage-stack/reviewer-workflow
+  notes: 'mark-viewed takes one pull request. Lists the open pull requests the logged-in account authored in the repositories given (the fork and basstler by default), marks each one''s mechanical files viewed, and reports per pull request how many were marked and how many are left to read.'
   status: not started
   recommended_model: sonnet
   kind: feature

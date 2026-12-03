@@ -9,3 +9,4 @@
 - One catalogue of a commit's definitions, shared with the triage and plan-graph; no second reader of the same facts.
 - The document is reproducible byte for byte from its key: base, head, basstler release and rule-set hash.
 - The research behind this plan is the_reviewer's reports/Deterministic semantic code review.md; the team's twelve goals are its goal-by-goal section.
+- Behaviour-preserving design changes (interfaces, mixins, derived generics, removed duplication) are reviewed from class change facts in design-review and explained as terminological knowledge actions in knowledge-actions: https://claude.ai/artifact/SXJhhpkiSASKcTDcgx6ksU and its sources, https://claude.ai/artifact/YbbrzQi78oMLW7PxMfqjzn.

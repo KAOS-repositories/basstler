@@ -36,12 +36,13 @@ items:
     keeps working. release:minor.'
 - id: kickoff-split
   title: plan-item-kickoff extends a new pull-request-kickoff; running commands checks worktrees
-  branch: null
-  pull_request_number: null
+  branch: claude/awesome-faraday-fgukrz-kickoff-split
+  pull_request_number: 371
   track: skills
+  session: https://claude.ai/code/session_018wfiv6ja39FBTABYRj1BKo
   depends_on:
   - skill-inheritance
-  status: not started
+  status: in progress
   recommended_model: sonnet
   kind: feature
   notes: 'pull-request-kickoff {description}: gate, stack pass, project rules, mode, plan,

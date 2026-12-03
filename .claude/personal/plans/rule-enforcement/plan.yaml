@@ -167,12 +167,11 @@ items:
   kind: feature
   notes: 'Wraps krrood''s EQL-RDR (single-class over an Action, concluding a verdict) behind
     RuleEngine. The declared rules seed the tree, and logged decisions are its cornerstone cases.
-    Backward inference answers why and when an action is blocked. Adds krrood as a dependency once
-    its light core ships with EQLSingleClassRDR; the owner approved this on 2026-11-09 instead of
+    Backward inference answers why and when an action is blocked. Adds krrood-rdr as a dependency once
+    it ships EQLSingleClassRDR (the light core is released); the owner approved this on 2026-11-09 instead of
     copying the code.'
   blockers:
-  - krrood's light core is not released, and EQLSingleClassRDR and rdr.interface are not on
-    krrood main yet.
+  - EQLSingleClassRDR and rdr.interface are in neither krrood-rdr 26.11.0 nor krrood main yet (read 2026-12-03).
 - id: session-expert
   title: 'The session is the RDR''s expert: its LLM proposes conditions and the user confirms them'
   track: authoring

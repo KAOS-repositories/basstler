@@ -114,9 +114,8 @@ git worktree add -b __save-pr-progress-tmp "${SCRATCH_DIR}" "${PERSONAL_NOTES_RE
 mkdir -p "${SCRATCH_DIR}/$(dirname "${PROGRESS_PATH}")"
 cp "${CONTENT_FILE}" "${SCRATCH_DIR}/${PROGRESS_PATH}"
 
-# Progress notes no session will read again - a branch gone from the remote,
-# or one whose pull requests have all merged or closed - are deleted in the
-# same commit. Never fatal: the save goes ahead unpruned if this fails.
+# Progress notes no session will read again - those of a branch whose pull
+# requests have all merged or closed - are deleted in the same commit. Never fatal: the save goes ahead unpruned if this fails.
 "${BASSTLER_PYTHON}" -m "${PROGRESS_NOTES_MODULE}" prune \
   --directory "${SCRATCH_DIR}/${PR_PROGRESS_DIRECTORY}" \
   --remote "$(git config "branch.${BRANCH}.remote" || echo origin)" \

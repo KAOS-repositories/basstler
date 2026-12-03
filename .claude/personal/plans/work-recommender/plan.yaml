@@ -198,4 +198,13 @@ items:
     area and none is declared yet.
 
     '
+
+- id: model-routed-queues
+  title: "Keep opus items in the owner's queue and offer sonnet and haiku items to teammates"
+  branch: null
+  track: recommender
+  depends_on: []
+  status: not started
+  recommended_model: opus
+  kind: feature
 landed_item_count: 1

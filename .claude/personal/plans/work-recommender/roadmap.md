@@ -11,3 +11,4 @@
 - The pages reward finishing and never punish a missed day: weekly summaries, no daily streaks.
 - Hosted, multi-device and team versions of these pages are BasstlerHub's; every action is reachable in basstler first.
 - Ships as the opt-in basstler-recommender distribution (basstler-packages), never in DefaultPlaybook: its ranker and policy model are general, so team-repository/malloche ranks with it too; the PhD focus, thesis meter and reading and writing slots are the owner's configuration and own playbook. Item kind lives in basstler-plan; focus and leverage are ItemAttribute and panels SitePanel components.
+- The ranked list splits by each item's recommended_model: opus items stay in the owner's queue; sonnet and haiku items go to a hand-out list teammates can take into their own sessions on their own accounts. basstler decides the split; BasstlerHub's teams/task-handout presents and hands them out.

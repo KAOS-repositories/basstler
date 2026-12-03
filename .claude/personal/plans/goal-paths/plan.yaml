@@ -94,3 +94,12 @@ items:
     read) on a 403, and reports not reported when those are refused too; business_consulting-notes'' Goal
     page now shows #163''s CI. Next: when a notes repository cannot be fetched, name it instead of reporting
     ''no item of any plan''.'
+
+- id: goal-milestones
+  title: "A goal groups its path into named milestones of several items"
+  branch: null
+  track: sandbox
+  depends_on: []
+  status: not started
+  recommended_model: opus
+  kind: feature

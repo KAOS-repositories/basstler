@@ -99,7 +99,9 @@ items:
   title: "A goal groups its path into named milestones of several items"
   branch: null
   track: sandbox
-  depends_on: []
+  depends_on:
+  - verdict
+  notes: "From the parallel 'Finishing the plans' checklist of 2026-12-03, which a goal should be able to replace."
   status: not started
   recommended_model: opus
   kind: feature
@@ -108,7 +110,9 @@ items:
   title: "A goal declares waits of its own between its steps"
   branch: null
   track: sandbox
-  depends_on: []
+  depends_on:
+  - verdict
+  notes: "From the parallel 'Finishing the plans' checklist of 2026-12-03, which a goal should be able to replace."
   status: not started
   recommended_model: opus
   kind: feature
@@ -117,7 +121,9 @@ items:
   title: "A goal splits its steps into lanes across plans, each with an owner"
   branch: null
   track: sandbox
-  depends_on: []
+  depends_on:
+  - goal-milestones
+  notes: "From the parallel 'Finishing the plans' checklist of 2026-12-03, which a goal should be able to replace."
   status: not started
   recommended_model: opus
   kind: feature
@@ -126,7 +132,9 @@ items:
   title: "A goal carries a description, links and a note on each milestone"
   branch: null
   track: sandbox
-  depends_on: []
+  depends_on:
+  - goal-milestones
+  notes: "From the parallel 'Finishing the plans' checklist of 2026-12-03, which a goal should be able to replace."
   status: not started
   recommended_model: sonnet
   kind: feature

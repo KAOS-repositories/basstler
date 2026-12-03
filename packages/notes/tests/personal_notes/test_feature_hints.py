@@ -155,8 +155,11 @@ def test_without_a_notes_branch_nothing_is_shown(scratch_repository):
 @pytest.mark.parametrize(
     ("release", "expected"),
     [
-        (ReleaseVersion(4, 13, 0), "New in basstler 4.13.0: Read upstream CI."),
-        (None, "New in basstler: Read upstream CI."),
+        (
+            ReleaseVersion(4, 13, 0),
+            f"New in {Distribution.META_PACKAGE} 4.13.0: {UPSTREAM_REVIEWS_HINT.usage}",
+        ),
+        (None, f"New in {Distribution.META_PACKAGE}: {UPSTREAM_REVIEWS_HINT.usage}"),
     ],
 )
 def test_the_message_names_the_release_when_there_is_one(release, expected):

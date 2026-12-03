@@ -121,7 +121,11 @@ class FeatureHintNotice:
         :param release: The release the session runs, ``None`` when it runs none.
         :return: One line per hint, naming the release.
         """
-        name = "basstler" if release is None else f"basstler {release}"
+        name = (
+            Distribution.META_PACKAGE
+            if release is None
+            else f"{Distribution.META_PACKAGE} {release}"
+        )
         return "\n".join(f"New in {name}: {hint.usage}" for hint in hints)
 
 

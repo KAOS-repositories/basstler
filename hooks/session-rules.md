@@ -45,11 +45,13 @@ When the notes live in another repository than the checkout's, a cloud session r
 - Run `"${BASSTLER_PLUGIN_ROOT}/hooks/save-pr-progress.sh"` whenever it changes.
 - Never write it into a file tracked on the pull request's branch: it lives on the personal-notes branch and is never merged.
 
-## An approved plan that spans several pull requests becomes a persistent plan
+## An approved plan that spans several pull requests becomes a persistent plan, and the session stops there
 
 The moment a plan-mode plan is approved, before implementing, judge whether the work spans several pull requests, branches or sessions. If one pull request in this session contains it, implement it and go no further.
 
 - If no plan covers it, run `/plan-create <plan-id>` with the approved plan as its source: the skill accepts a freeform plan that lives only in this conversation.
 - If a plan covers or extends it, ask what the change should be rather than deciding alone, then edit `plan.yaml` and run `"${BASSTLER_PLUGIN_ROOT}/hooks/save-plan.sh"` - see `skills/plan-create/plan-schema.md`, "Proposing structural changes".
+- Approving the plan is not approval to implement its items. Once it is saved, report each item with its `/plan-item-kickoff <plan-id> <item-id>` command and ask with `AskUserQuestion` whether to start one in this session, with "Leave them for me (Recommended)" first.
+- Work only the item the user chose, and stop again once its pull request is open: every further item is asked for anew.
 
 This moment decides whether the plan is kept or lost when the session ends.

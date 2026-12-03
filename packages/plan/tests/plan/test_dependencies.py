@@ -13,6 +13,7 @@ from basstler.plan.dependencies import (
     PlanDirectory,
     UnresolvedDependency,
 )
+from basstler.github.issue_reference import IssueReference
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.plan.model import ManifestKey, PlanDocument, PlanManifest
 from basstler.text_file import TextFile
@@ -129,14 +130,25 @@ def test_plan_directory_does_not_resolve_an_unknown_reference(text: str):
     )
 
 
-def test_plan_directory_finds_the_item_recording_each_pull_request(tmp_path):
+@pytest.fixture
+def routing_plan_directory(tmp_path) -> PlanDirectory:
     """
-    Each item's pull request is keyed on the repository the item is opened on.
+    :return: A plan directory holding only the routing plan.
     """
     manifest = PlanManifest.from_file(DatasetLocation.WORK_ROUTING_PLAN)
     copy = tmp_path / manifest.identifier / PlanDocument.MANIFEST
     copy.parent.mkdir()
     TextFile(copy).write(TextFile(DatasetLocation.WORK_ROUTING_PLAN).read())
+    return PlanDirectory(tmp_path)
+
+
+def test_plan_directory_finds_the_item_recording_each_pull_request(
+    routing_plan_directory,
+):
+    """
+    Each item's pull request is keyed on the repository the item is opened on.
+    """
+    manifest = PlanManifest.from_file(DatasetLocation.WORK_ROUTING_PLAN)
     plan_repository = Repository.parse(
         manifest.content[ManifestKey.DEFAULT_REPOSITORY.key]
     )
@@ -146,7 +158,7 @@ def test_plan_directory_finds_the_item_recording_each_pull_request(tmp_path):
         ]
     )
 
-    assert PlanDirectory(tmp_path).references_by_pull_request == {
+    assert routing_plan_directory.references_by_pull_request == {
         PullRequestReference(plan_repository, 21): DependencyReference(
             "open-pull-request", manifest.identifier
         ),
@@ -159,6 +171,17 @@ def test_plan_directory_finds_the_item_recording_each_pull_request(tmp_path):
         PullRequestReference(item_repository, 24): DependencyReference(
             "unreadable-pull-request", manifest.identifier
         ),
+    }
+
+
+def test_plan_directory_finds_the_item_each_issue_briefs(routing_plan_directory):
+    manifest = PlanManifest.from_file(DatasetLocation.WORK_ROUTING_PLAN)
+    briefed = manifest.item_named("issue-briefed")
+
+    assert routing_plan_directory.references_by_issue == {
+        IssueReference(manifest.repository_of(briefed), briefed.issue_number): (
+            DependencyReference(briefed.identifier, manifest.identifier)
+        )
     }
 
 

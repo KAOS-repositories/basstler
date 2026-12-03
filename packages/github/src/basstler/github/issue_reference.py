@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from basstler.class_property import classproperty
+from basstler.github.exceptions import MalformedIssueReferenceError
 from basstler.github.repository import (
     GitHubAddress,
     HasRepository,
@@ -91,10 +92,32 @@ class IssueReference(HasRepository):
         if match is None:
             return None
         if match[IssueReferenceGroup.OWNER] is not None:
-            repository = Repository(
-                match[IssueReferenceGroup.OWNER], match[IssueReferenceGroup.NAME]
-            )
+            return cls.from_page_url(text)
         return cls(repository, int(match[IssueReferenceGroup.NUMBER]))
+
+    @classmethod
+    def from_page_url(cls, url: str) -> IssueReference:
+        """
+        :param url: An issue's or pull request's page.
+        :raises MalformedIssueReferenceError: If *url* is no such page.
+        :return: The issue or pull request it shows.
+        """
+        match = cls.pattern.fullmatch(url)
+        if match is None or match[IssueReferenceGroup.OWNER] is None:
+            raise MalformedIssueReferenceError(url)
+        return cls(
+            Repository(
+                match[IssueReferenceGroup.OWNER], match[IssueReferenceGroup.NAME]
+            ),
+            int(match[IssueReferenceGroup.NUMBER]),
+        )
+
+    @property
+    def url(self) -> str:
+        """
+        The issue's page, which GitHub forwards to the pull request's when it is one.
+        """
+        return self.repository.issue_url(self.number)
 
     @property
     def pull_request(self) -> PullRequestReference:

@@ -582,3 +582,24 @@ class SectionlessPostField(DataclassException):
         return (
             "annotate it as Annotated[str, PostSection(...)], or move it off the post"
         )
+
+
+@dataclass
+class MalformedIssueReferenceError(DataclassException, ValueError):
+    """
+    Raised when a text that should name an issue or pull request by its page names none.
+    """
+
+    text: str
+    """
+    The text that names no issue or pull request.
+    """
+
+    def error_message(self) -> str:
+        return f"{self.text!r} is not the page of an issue or pull request on GitHub"
+
+    def suggest_correction(self) -> str:
+        return (
+            "Give the page's URL as GitHub shows it, such as "
+            "https://github.com/owner/repo/issues/12."
+        )

@@ -77,6 +77,8 @@ items:                         # the actual trackable units of work - flat,
                                  # item, in this plan or another, names it
     repository: null            # optional, overrides default_repository
     pull_request_number: <int or null>  # the real GitHub PR number, once one exists
+    issue_number: <int>          # optional: the issue in the item's repository that
+                                 # briefs it, read live by `issue_work brief`
     track: <track-id>
     depends_on: [<item-id>, ...]  # structural/stacking dependency - a bare id for
                                    # an item of this plan, <plan-id>/<item-id> for

@@ -1,6 +1,7 @@
 """
-Decide which skill works on a target - a plan item, a pull request or a description -
-from what the personal-notes branch and GitHub record about it.
+Decide which skill works on a target - a plan item, an issue or pull request, a
+description or a listing of issues - from what the personal-notes branch and GitHub
+record about it.
 """
 
 from __future__ import annotations
@@ -19,6 +20,8 @@ from cyclopts import App, Parameter
 from basstler.class_property import classproperty
 from basstler.exit_codes import ExitCode
 from basstler.git.commands import GitCommandRunner
+from basstler.github.client import GitHubFullClient
+from basstler.github.issue import IssueRecord, IssueState, RecentIssues
 from basstler.github.issue_reference import IssueReference
 from basstler.github.pull_request_source import (
     GitHubPullRequestSource,
@@ -26,7 +29,11 @@ from basstler.github.pull_request_source import (
 )
 from basstler.github.pull_request_state import PullRequestRecord, PullRequestState
 from basstler.github.repository import PullRequestReference, Repository
+from basstler.github.repository_access import GitHubRepository
 from basstler.plan.contribution import (
+    IssueKickoffSkill,
+    IssuePromptsSkill,
+    IssueResolveSkill,
     PlanItemKickoffSkill,
     PlanItemResolveSkill,
     PullRequestKickoffSkill,
@@ -35,6 +42,7 @@ from basstler.plan.contribution import (
 )
 from basstler.plan.item_bootstrap.documents import PlanDocuments, ProjectCheckout
 from basstler.plan.item_brief import ItemByIdentifier
+from basstler.plan.exceptions import TargetBesideIssueListingError
 from basstler.plan.item_mode import ExecutionMode, project_root
 from basstler.plan.model import ItemStatus, PlanManifest
 from basstler.playbook.skill import SessionSkill, SkillInvocation
@@ -104,9 +112,29 @@ class WorkSituation(StrEnum):
     A merged or closed pull request no plan item tracks.
     """
 
-    NO_SUCH_PULL_REQUEST = "no-such-pull-request"
+    ISSUE_NOT_STARTED = "issue-not-started"
     """
-    A number the repository has no pull request of.
+    An open issue no plan item records and no open pull request mentions.
+    """
+
+    ISSUE_UNDERWAY = "issue-underway"
+    """
+    An open issue no plan item records that an open pull request mentions.
+    """
+
+    ISSUE_CLOSED = "issue-closed"
+    """
+    A closed issue no plan item records.
+    """
+
+    NO_SUCH_NUMBER = "no-such-number"
+    """
+    A number the repository has neither an issue nor a pull request of.
+    """
+
+    ISSUE_LISTING = "issue-listing"
+    """
+    A listing of issues to write a prompt for each of.
     """
 
     NEW_WORK = "new-work"
@@ -129,7 +157,8 @@ class WorkSituation(StrEnum):
         if self in {
             WorkSituation.ITEM_LANDED,
             WorkSituation.PULL_REQUEST_CLOSED,
-            WorkSituation.NO_SUCH_PULL_REQUEST,
+            WorkSituation.ISSUE_CLOSED,
+            WorkSituation.NO_SUCH_NUMBER,
         }:
             return WorkRoutingExitCode.NOTHING_TO_RUN
         return WorkRoutingExitCode.SUCCESS
@@ -263,6 +292,100 @@ class PullRequestKickoffInvocation(RoutedInvocation):
 
 
 @dataclass(frozen=True)
+class IssueInvocation(RoutedInvocation, ABC):
+    """
+    A run of a skill that works on one issue no plan item records.
+    """
+
+    issue: IssueReference
+    """
+    The issue.
+    """
+
+    @property
+    def target_arguments(self) -> tuple[str, ...]:
+        return (self.issue.url,)
+
+
+@dataclass(frozen=True)
+class IssueKickoffInvocation(IssueInvocation):
+    """
+    Starting an issue no open pull request mentions.
+    """
+
+    @classproperty
+    def skill(cls) -> type[SessionSkill]:
+        return IssueKickoffSkill
+
+
+@dataclass(frozen=True)
+class IssueResolveInvocation(IssueInvocation):
+    """
+    Resuming an issue an open pull request mentions.
+    """
+
+    @classproperty
+    def skill(cls) -> type[SessionSkill]:
+        return IssueResolveSkill
+
+
+class IssuePromptsOption(StrEnum):
+    """
+    The options the issue-prompts skill takes, naming its listing's filters.
+    """
+
+    AUTHOR = "--author"
+    """
+    Whoever opened every listed issue.
+    """
+
+    RECENT = "--recent"
+    """
+    How many of the newest issues to list.
+    """
+
+
+@dataclass(frozen=True)
+class IssuePromptsInvocation(RoutedInvocation):
+    """
+    Writing one prompt per listed issue.
+    """
+
+    recent: RecentIssues
+    """
+    The issues to write prompts for.
+    """
+
+    prompts_in_worktree: bool = False
+    """
+    Whether each prompt asks for a git worktree of its own.
+    """
+
+    @classproperty
+    def skill(cls) -> type[SessionSkill]:
+        return IssuePromptsSkill
+
+    @property
+    def target_arguments(self) -> tuple[str, ...]:
+        filters = (
+            (IssuePromptsOption.AUTHOR, self.recent.author),
+            (IssuePromptsOption.RECENT, self.recent.count),
+        )
+        worktree = (
+            (WorkRoutingOption.WORKTREE.value,) if self.prompts_in_worktree else ()
+        )
+        return (
+            *(
+                word
+                for option, value in filters
+                if value is not None
+                for word in (option.value, str(value))
+            ),
+            *worktree,
+        )
+
+
+@dataclass(frozen=True)
 class WorkOnInvocation(SkillInvocation):
     """
     Working on a plan item through the skill that routes it.
@@ -393,6 +516,41 @@ class PullRequestFacts:
 
 
 @dataclass(frozen=True)
+class IssueFacts:
+    """
+    An issue's live state, as far as routing reads it.
+    """
+
+    reference: IssueReference
+    """
+    The issue.
+    """
+
+    state: IssueState | None
+    """
+    Whether it is open or closed, ``None`` when the repository has no such issue.
+    """
+
+    mentioning_pull_requests: tuple[IssueReference, ...] = ()
+    """
+    The open pull requests that mention it, read only while it is open.
+    """
+
+    def to_json(self) -> dict[str, Any]:
+        """
+        :return: The facts as the routing report shows them.
+        """
+        return {
+            "repository": self.reference.repository.full_name,
+            "number": self.reference.number,
+            "state": self.state.value if self.state else None,
+            "mentioning_pull_requests": [
+                mention.pull_request.url for mention in self.mentioning_pull_requests
+            ],
+        }
+
+
+@dataclass(frozen=True)
 class WorkRecords:
     """
     Where routing reads what is recorded about work: the checkout's personal-notes branch
@@ -407,6 +565,11 @@ class WorkRecords:
     pull_request_source: PullRequestSource
     """
     Where pull requests' live state is read from.
+    """
+
+    client: GitHubFullClient
+    """
+    Where issues' live state is read from.
     """
 
     @property
@@ -442,16 +605,19 @@ class WorkRecords:
             ),
         )
 
-    def item_tracking(self, reference: PullRequestReference) -> PlanItemRecord | None:
+    def item_recording(self, reference: IssueReference) -> PlanItemRecord | None:
         """
-        :param reference: A pull request.
-        :return: The plan item that records it, ``None`` when no plan does.
+        :param reference: A number of a repository's issues and pull requests.
+        :return: The plan item that records it as its pull request or as the issue
+            briefing it, ``None`` when no plan does.
         """
         checkout = ProjectCheckout(self.project_root)
         checkout.fetch_notes_branch()
         with tempfile.TemporaryDirectory() as scratch:
             plans = checkout.check_out_manifests(Path(scratch))
-            tracking = plans.references_by_pull_request.get(reference)
+            tracking = plans.references_by_pull_request.get(
+                reference.pull_request
+            ) or plans.references_by_issue.get(reference)
         if tracking is None:
             return None
         return self.plan_item(tracking.plan_id, tracking.item_identifier)
@@ -466,6 +632,26 @@ class WorkRecords:
         return PullRequestFacts.from_record(
             reference, self.pull_request_source.pull_request(reference)
         )
+
+    def issue(self, reference: IssueReference) -> IssueFacts:
+        """
+        :param reference: A number its repository has no pull request of.
+        :raises GitHubRequestFailed: If GitHub refuses the read for a reason other than
+            there being no such issue.
+        :return: The issue's live state.
+        """
+        answer = self.client.attempt_get(
+            f"/{reference.repository.issue_path(reference.number)}"
+        )
+        if answer.is_not_found:
+            return IssueFacts(reference, None)
+        issue = IssueRecord.from_json(answer.raise_if_failed())
+        if issue.state is IssueState.CLOSED:
+            return IssueFacts(reference, issue.state)
+        mentions = GitHubRepository(
+            reference.repository, self.client
+        ).pull_requests_mentioning(reference.number)
+        return IssueFacts(reference, issue.state, tuple(mentions))
 
 
 # %% the decision
@@ -497,6 +683,11 @@ class WorkRoute:
     The pull request the decision read, if any.
     """
 
+    issue: IssueFacts | None = None
+    """
+    The issue the decision read, if any.
+    """
+
     unreadable_repository: Repository | None = None
     """
     The repository GitHub refused to read, when that left the decision not checked.
@@ -515,6 +706,7 @@ class WorkRoute:
             "in_worktree": invocation.options.in_worktree if invocation else False,
             "item": self.item.to_json() if self.item else None,
             "pull_request": self.pull_request.to_json() if self.pull_request else None,
+            "issue": self.issue.to_json() if self.issue else None,
             "unreadable_repository": (
                 self.unreadable_repository.full_name
                 if self.unreadable_repository
@@ -544,14 +736,14 @@ class WorkTarget(ABC):
         """
         :param words: The target as the user wrote it, a description as one word.
         :param repository: The repository a bare number belongs to.
-        :return: A plan item for two words, a pull request for one naming a number,
-            else a description.
+        :return: A plan item for two words, an issue or pull request for one naming a
+            number, else a description.
         """
         if len(words) == 2:
             return PlanItemTarget(*words)
         reference = IssueReference.from_text(words[0], repository) if words else None
         if len(words) == 1 and reference is not None:
-            return PullRequestTarget(reference.pull_request)
+            return NumberedTarget(reference)
         return DescriptionTarget(" ".join(words))
 
 
@@ -607,32 +799,31 @@ class PlanItemTarget(WorkTarget):
 
 
 @dataclass(frozen=True)
-class PullRequestTarget(WorkTarget):
+class NumberedTarget(WorkTarget):
     """
-    A pull request, routed as its plan item when a plan tracks it.
+    A number of a repository's issues and pull requests, routed as the plan item that
+    records it, else as its pull request, else as its issue.
     """
 
-    reference: PullRequestReference
+    reference: IssueReference
     """
-    The pull request.
+    The issue or pull request.
     """
 
     def route(self, records: WorkRecords, options: RunOptions) -> WorkRoute:
-        item = records.item_tracking(self.reference)
+        item = records.item_recording(self.reference)
         if item is not None:
             return PlanItemTarget(item.plan_identifier, item.item_identifier).route(
                 records, options
             )
-        pull_request = records.pull_request(self.reference)
+        pull_request = records.pull_request(self.reference.pull_request)
         if pull_request is None:
             return WorkRoute(
                 WorkSituation.NOT_CHECKED,
                 unreadable_repository=self.reference.repository,
             )
         if pull_request.state is None:
-            return WorkRoute(
-                WorkSituation.NO_SUCH_PULL_REQUEST, pull_request=pull_request
-            )
+            return self.issue_route(records.issue(self.reference), options)
         if pull_request.merged or pull_request.state is PullRequestState.CLOSED:
             return WorkRoute(
                 WorkSituation.PULL_REQUEST_CLOSED, pull_request=pull_request
@@ -641,6 +832,29 @@ class PullRequestTarget(WorkTarget):
             WorkSituation.PULL_REQUEST_OPEN,
             PullRequestResolveInvocation(self.reference.number, options=options),
             pull_request=pull_request,
+        )
+
+    @staticmethod
+    def issue_route(issue: IssueFacts, options: RunOptions) -> WorkRoute:
+        """
+        :param issue: An issue no plan item records, of a number no pull request has.
+        :param options: How the user asked the chosen skill to run.
+        :return: The skill that works on it, from its state alone.
+        """
+        if issue.state is None:
+            return WorkRoute(WorkSituation.NO_SUCH_NUMBER, issue=issue)
+        if issue.state is IssueState.CLOSED:
+            return WorkRoute(WorkSituation.ISSUE_CLOSED, issue=issue)
+        if issue.mentioning_pull_requests:
+            return WorkRoute(
+                WorkSituation.ISSUE_UNDERWAY,
+                IssueResolveInvocation(issue.reference, options=options),
+                issue=issue,
+            )
+        return WorkRoute(
+            WorkSituation.ISSUE_NOT_STARTED,
+            IssueKickoffInvocation(issue.reference, options=options),
+            issue=issue,
         )
 
 
@@ -659,6 +873,31 @@ class DescriptionTarget(WorkTarget):
         return WorkRoute(
             WorkSituation.NEW_WORK,
             PullRequestKickoffInvocation(self.description, options=options),
+        )
+
+
+@dataclass(frozen=True)
+class IssueListingTarget(WorkTarget):
+    """
+    A listing of issues, each to be worked on by a prompt of its own.
+    """
+
+    recent: RecentIssues
+    """
+    The issues listed.
+    """
+
+    prompts_in_worktree: bool = False
+    """
+    Whether each issue's prompt asks for a git worktree of its own.
+    """
+
+    def route(self, records: WorkRecords, options: RunOptions) -> WorkRoute:
+        return WorkRoute(
+            WorkSituation.ISSUE_LISTING,
+            IssuePromptsInvocation(
+                self.recent, self.prompts_in_worktree, options=options
+            ),
         )
 
 
@@ -714,10 +953,18 @@ class WorkRoutingOption(StrEnum):
     Run the routed skill in a git worktree of its own.
     """
 
+    ISSUES = "--issues"
+    """
+    List issues to write a prompt for each, instead of naming a target.
+    """
+
 
 work_routing_app = App(
     name="basstler.plan.work_routing",
-    help="Decide which skill works on a plan item, a pull request or a description.",
+    help=(
+        "Decide which skill works on a plan item, an issue or pull request, a"
+        " description or a listing of issues."
+    ),
 )
 """
 This module's command line.
@@ -730,20 +977,34 @@ def route(
     in_worktree: Annotated[
         bool, Parameter(name=WorkRoutingOption.WORKTREE, negative=())
     ] = False,
+    lists_issues: Annotated[
+        bool, Parameter(name=WorkRoutingOption.ISSUES, negative=())
+    ] = False,
+    author: Annotated[str | None, Parameter(name=IssuePromptsOption.AUTHOR)] = None,
+    recent: Annotated[int, Parameter(name=IssuePromptsOption.RECENT)] = 10,
 ) -> WorkRoute:
     """
     Decide the skill that works on a target.
 
-    :param words: A plan id and an item id, a pull request's number or URL, or a
-        description as one argument; then optionally ``plan``, ``auto`` or ``ask``.
+    :param words: A plan id and an item id, an issue's or pull request's number or
+        URL, or a description as one argument; then optionally ``plan``, ``auto`` or
+        ``ask``. None with ``--issues``.
     :param in_worktree: Whether the routed skill runs in a worktree of its own.
+    :param lists_issues: Whether to list issues instead of naming a target.
+    :param author: Whoever opened every listed issue, ``None`` for anyone.
+    :param recent: How many of the newest open issues to list.
+    :raises TargetBesideIssueListingError: If words name a target beside ``--issues``.
     """
-    records = WorkRecords(
-        project_root(),
-        GitHubPullRequestSource.from_environment(
-            reads_check_states=False, reads_upstream_pull_requests=False
-        ),
+    if lists_issues and words:
+        raise TargetBesideIssueListingError(words)
+    source = GitHubPullRequestSource.from_environment(
+        reads_check_states=False, reads_upstream_pull_requests=False
     )
+    records = WorkRecords(project_root(), source, source.client)
+    if lists_issues:
+        return IssueListingTarget(RecentIssues(recent, author), in_worktree).route(
+            records, RunOptions()
+        )
     request = WorkRequest.from_words(words, in_worktree, records.repository)
     return request.target.route(records, request.options)
 

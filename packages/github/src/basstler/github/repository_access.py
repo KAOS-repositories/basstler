@@ -14,11 +14,22 @@ import urllib.parse
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from enum import Enum, StrEnum
 from typing import Any
 
 from basstler.github.client import GitHubClient, GitHubRestClient
-from basstler.github.issue import ClosingReason, IssueClosing, IssueComment
+from basstler.github.issue import (
+    ClosingReason,
+    IssueAssignment,
+    IssueClosing,
+    IssueComment,
+    IssueRecord,
+    PostedIssueComment,
+    RecentIssues,
+    TimelineCrossReference,
+)
+from basstler.github.issue_reference import IssueReference
 from basstler.github.post import GitHubPost
 from basstler.github.label import LabelReplacement, NewLabel, RepositoryLabel
 from basstler.github.pull_request import PullRequestDescription
@@ -208,6 +219,11 @@ class ListingParameter(StrEnum):
     The branch the pull requests merge into.
     """
 
+    SINCE = "since"
+    """
+    The time, as ISO 8601, before which nothing is listed.
+    """
+
 
 @dataclass(frozen=True)
 class PullRequestListingSpecification:
@@ -303,7 +319,7 @@ class GitHubRepository(
     HasRepository, ForkPullRequests, CommitChecks, RepositoryLabels, CredentialHolder
 ):
     """
-    Every pull-request and label call this tooling makes, against one repository.
+    Every pull-request, issue and label call this tooling makes, against one repository.
     """
 
     client: GitHubClient
@@ -334,10 +350,63 @@ class GitHubRepository(
         """:return: Every pull request on the repository, open or closed."""
         return self._pull_requests_in_state(PullRequestListState.ALL)
 
-    def issue(self, number: int) -> Mapping[str, Any]:
+    def issue(self, number: int) -> IssueRecord:
         """:param number: The issue or pull request to read.
         :return: It, as the issues API describes it."""
-        return self.client.get(self._path(f"/issues/{number}"))
+        return IssueRecord.from_json(
+            self.client.get(f"/{self.repository.issue_path(number)}")
+        )
+
+    def issue_comments_since(
+        self, number: int, since: datetime | None
+    ) -> list[PostedIssueComment]:
+        """
+        :param number: The issue or pull request whose comments to read.
+        :param since: The time before which none is read, ``None`` to read every one.
+        :return: Its comments, oldest first.
+        """
+        filters = {ListingParameter.PAGE_SIZE: self.page_size}
+        if since is not None:
+            filters[ListingParameter.SINCE] = since.isoformat()
+        path = self.repository.issue_comments_path(number)
+        return [
+            PostedIssueComment.from_json(comment)
+            for comment in self.client.get_entries(
+                f"/{path}?{urllib.parse.urlencode(filters)}"
+            )
+        ]
+
+    def pull_requests_mentioning(self, number: int) -> list[IssueReference]:
+        """
+        :param number: An issue.
+        :return: Every open pull request that mentions it, oldest mention first.
+        """
+        query = urllib.parse.urlencode({ListingParameter.PAGE_SIZE: self.page_size})
+        return TimelineCrossReference.open_pull_requests_in(
+            self.client.get_entries(
+                f"/{self.repository.issue_timeline_path(number)}?{query}"
+            )
+        )
+
+    def recent_issues(self, recent: RecentIssues) -> list[IssueRecord]:
+        """
+        :param recent: Which issues to read.
+        :return: Them, newest first; fewer when a page of the listing holds fewer.
+        """
+        listed = [
+            IssueRecord.from_json(entry)
+            for entry in self.client.get(
+                f"/{self.repository.issues_path}?{recent.listing(self.page_size).query}"
+            )
+        ]
+        return [issue for issue in listed if not issue.is_pull_request][: recent.count]
+
+    def assign_issue(self, number: int, login: str) -> None:
+        """
+        :param number: The issue to assign.
+        :param login: The account to add to its assignees.
+        """
+        self.client.send(IssueAssignment(self.repository, number, [login]))
 
     def _pull_requests_in_state(
         self, state: PullRequestListState

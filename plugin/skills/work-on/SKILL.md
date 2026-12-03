@@ -1,6 +1,6 @@
 ---
 name: work-on
-description: Work on a plan item, a pull request or described work: basstler decides from the notes and GitHub whether to start or resolve it, then runs that skill. Invoke as "/work-on {plan-id} {item-id}", "/work-on {pull-request-number-or-url}" or "/work-on {description}", optionally followed by plan, auto or ask and --worktree. Use from a plan page's buttons or whenever asked to work on something.
+description: Work on a plan item, an issue, a pull request or described work: basstler decides from the notes and GitHub whether to start or resolve it, then runs that skill. Invoke as "/work-on {plan-id} {item-id}", "/work-on {#number-or-url}" or "/work-on {description}", optionally followed by plan, auto or ask and --worktree, or "/work-on --issues [--author {login}] [--recent {n}]". Use from a plan page's buttons or whenever asked to work on something.
 allowed-tools: Bash, Read, Skill, EnterWorktree, AskUserQuestion
 ---
 
@@ -30,12 +30,12 @@ Pass the invocation's arguments unchanged, quoting a description as one argument
 ```
 
 It prints one JSON object: the `situation`, the `skill` and `arguments` to run, whether
-to run it `in_worktree`, and the `item` and `pull_request` it read. The exit status says
-what to do:
+to run it `in_worktree`, and the `item`, `pull_request` and `issue` it read. The exit
+status says what to do:
 
 - **0**: a skill was chosen. Go on to step 3.
-- **3**: there is nothing to run, as `situation` says (landed, closed, no such pull
-  request). Report that, with what it read, and stop.
+- **3**: there is nothing to run, as `situation` says (landed, closed, no such issue or
+  pull request). Report that, with what it read, and stop.
 - **4**: GitHub refused a read the decision rests on. Report the situation as not
   checked, naming its `unreadable_repository`, and stop.
 - **Any other status**: the routing could not decide (an unknown plan or item, an

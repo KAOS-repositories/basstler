@@ -1,0 +1,11 @@
+{
+  "number": 12,
+  "html_url": "https://github.com/owner/repo/issues/12",
+  "title": "Retry a failed notification once",
+  "body": "A notification that fails to send should be retried once before it is dropped.",
+  "user": {"login": "reporter"},
+  "assignees": [{"login": "maintainer"}],
+  "state": "open",
+  "comments": 2,
+  "labels": []
+}

@@ -9,6 +9,7 @@ import os
 import subprocess
 import tempfile
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -112,6 +113,22 @@ class ProjectCheckout:
             directory.as_posix(),
         )
         return [PurePosixPath(path) for path in listing.splitlines()]
+
+    def notes_branch_change_time(self, path: PurePosixPath) -> datetime | None:
+        """
+        :param path: A file of the notes branch, relative to its root.
+        :return: When the last commit of the fetched notes branch that changed *path*
+            was made, ``None`` when none did.
+        """
+        committed = self.run_git(
+            "log",
+            "-1",
+            "--format=%cI",
+            FetchedBranchReference.PERSONAL_NOTES,
+            "--",
+            path.as_posix(),
+        )
+        return datetime.fromisoformat(committed) if committed else None
 
     def check_out_manifests(self, destination: Path) -> PlanDirectory:
         """

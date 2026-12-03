@@ -38,7 +38,8 @@ Every run prints a summary of what it found and wrote, so a session never has to
 
 It is safe to re-run: on a clone that's already set up it reports what it found and asks nothing.
 You don't have to run it first either — `/plan-create`, `/plan-item-kickoff`,
-`/plan-item-resolve`, `/pull-request-kickoff`, `/pull-request-resolve`, `/work-on` and `/add-plan-item` each run it for you if something is missing, without
+`/plan-item-resolve`, `/pull-request-kickoff`, `/pull-request-resolve`, `/issue-kickoff`,
+`/issue-resolve`, `/issue-prompts`, `/work-on` and `/add-plan-item` each run it for you if something is missing, without
 stopping to ask.
 
 To do the same without a session, one command performs every step the skill would:
@@ -254,11 +255,18 @@ the narrative that doesn't belong in structured data.
 - Keep one current → each plan's page cross-checks every item against live GitHub PR/CI/review
   state, so a manifest can't silently go stale the way a hand-maintained roadmap doc could, and
   shows an item whose PR merged as `done`.
-- Work on anything → `/work-on <plan-id> <item-id>`, `/work-on <pull-request-number-or-url>`
-  or `/work-on "<description>"`, optionally followed by `plan`, `auto` or `ask` and
-  `--worktree`. basstler reads the item's or pull request's state from the notes branch and
-  GitHub and runs the kickoff or resolve skill below it calls for; the plan site's buttons
-  copy this command.
+- Work on anything → `/work-on <plan-id> <item-id>`, `/work-on <#number-or-url>` of an
+  issue or pull request, or `/work-on "<description>"`, optionally followed by `plan`,
+  `auto` or `ask` and `--worktree`. basstler reads the target's state from the notes branch
+  and GitHub and runs the kickoff or resolve skill below it calls for; the plan site's
+  buttons copy this command.
+- Work on GitHub issues → `/work-on #<number>` starts an open issue with `/issue-kickoff`,
+  which assigns it to you (stopping if someone else has it) and opens a draft PR that
+  closes it, or resumes one an open PR mentions with `/issue-resolve`, which reads the
+  comments posted since the last session. The issue stays the brief; an item that records
+  it as `issue_number` is worked on as that item. `/work-on --issues [--author <login>]
+  [--recent <n>]` prints one `/work-on` prompt per recent issue, judged `auto` or `plan`,
+  and starts nothing.
 - Start or unblock one item → `/plan-item-kickoff <plan-id> <item-id>`,
   `/plan-item-resolve <plan-id> <item-id>`. Kickoff opens the item's branch and draft PR and
   marks it `in progress` as soon as its plan is approved — via

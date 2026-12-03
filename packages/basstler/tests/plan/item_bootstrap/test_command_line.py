@@ -191,6 +191,27 @@ def test_the_update_subcommand_writes_a_note_from_a_file(
     assert item[ManifestKey.STATUS.key] == ItemStatus.BLOCKED
 
 
+def test_the_update_subcommand_records_the_issue_briefing_the_item(
+    bootstrap_repository: ScratchRepository,
+):
+    issue_number = 12
+
+    result = run_bootstrap(
+        bootstrap_repository,
+        "update",
+        "--plan",
+        PLAN_IDENTIFIER,
+        "--item",
+        EXISTING_ITEM,
+        "--issue-number",
+        str(issue_number),
+    )
+
+    assert result.returncode == PlanItemBootstrapExitCode.SUCCESS, result.stderr
+    item = published_items(bootstrap_repository)[EXISTING_ITEM]
+    assert item[ManifestKey.ISSUE_NUMBER.key] == issue_number
+
+
 def test_replacing_a_note_and_extending_it_cannot_be_asked_for_at_once(
     bootstrap_repository: ScratchRepository,
 ):

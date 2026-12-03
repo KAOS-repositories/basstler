@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 from basstler.class_property import classproperty
 from basstler.exceptions import DataclassException
 from basstler.exit_codes import CommandFailure, ManifestToolsExitCode
+from basstler.github.issue_reference import IssueReference
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.plan.handover_options import PlanHandoverOption
 from basstler.plan.model import ManifestKey
@@ -143,6 +144,71 @@ class UnknownRepositoryRuleError(DataclassException, LookupError):
 
     def suggest_correction(self) -> str:
         return f"Use one of: {', '.join(self.known_identifiers) or 'none yet'}."
+
+
+# %% routing work
+
+
+@dataclass
+class TargetBesideIssueListingError(DataclassException, ValueError):
+    """
+    Raised when work is routed for a target and a listing of issues at once.
+    """
+
+    words: tuple[str, ...]
+    """
+    The words naming the target.
+    """
+
+    def error_message(self) -> str:
+        return f"a listing of issues takes no target, but was given {' '.join(self.words)!r}"
+
+    def suggest_correction(self) -> str:
+        return "Leave out the target to list issues, or leave out --issues."
+
+
+# %% claiming an issue
+
+
+@dataclass
+class IssueIsPullRequestError(DataclassException, ValueError):
+    """
+    Raised when an issue is to be claimed under a number that is a pull request's.
+    """
+
+    reference: IssueReference
+    """
+    The number given.
+    """
+
+    def error_message(self) -> str:
+        return f"{self.reference.url} is a pull request, not an issue"
+
+    def suggest_correction(self) -> str:
+        return "Work on it with /work-on, which resolves pull requests."
+
+
+@dataclass
+class IssueAssignedElsewhereError(DataclassException, PermissionError):
+    """
+    Raised when an issue to be claimed is assigned to someone else.
+    """
+
+    reference: IssueReference
+    """
+    The issue.
+    """
+
+    assignees: tuple[str, ...]
+    """
+    The logins it is assigned to other than the claimant's.
+    """
+
+    def error_message(self) -> str:
+        return f"{self.reference.url} is assigned to {', '.join(self.assignees)}"
+
+    def suggest_correction(self) -> str:
+        return "Ask them whether to take it over; never unassign them yourself."
 
 
 # %% plan validation

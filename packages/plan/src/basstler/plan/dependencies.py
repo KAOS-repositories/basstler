@@ -6,7 +6,7 @@ or, through a plans directory, in another - and that item's readiness.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
@@ -14,9 +14,10 @@ from pathlib import Path
 import yaml
 
 from basstler.class_property import classproperty
+from basstler.github.issue_reference import IssueReference
 from basstler.github.pull_request_state import LivePullRequests, LiveState
 from basstler.github.repository import PullRequestReference, Repository
-from basstler.plan.model import PlanDocument, PlanManifest
+from basstler.plan.model import PlanDocument, PlanItem, PlanManifest
 from basstler.plan.structure import Item, Plan
 from basstler.text_file import TextFile
 
@@ -367,6 +368,24 @@ class PlanDirectory:
                     )
         return references
 
+    def references_numbered_by(
+        self, number_of: Callable[[PlanItem], int | None]
+    ) -> dict[IssueReference, DependencyReference]:
+        """
+        :param number_of: The issue or pull request number an item records, ``None``
+            when it records none.
+        :return: Every item of every plan in the directory that records one, keyed by
+            that issue or pull request.
+        """
+        return {
+            IssueReference(manifest.repository_of(item), number): DependencyReference(
+                item_identifier=item.identifier, plan_id=manifest.identifier
+            )
+            for manifest in self.manifests
+            for item in manifest.items
+            if (number := number_of(item)) is not None
+        }
+
     @cached_property
     def references_by_pull_request(
         self,
@@ -376,15 +395,19 @@ class PlanDirectory:
         that pull request.
         """
         return {
-            PullRequestReference(
-                manifest.repository_of(item), item.pull_request_number
-            ): DependencyReference(
-                item_identifier=item.identifier, plan_id=manifest.identifier
-            )
-            for manifest in self.manifests
-            for item in manifest.items
-            if item.pull_request_number is not None
+            numbered.pull_request: reference
+            for numbered, reference in self.references_numbered_by(
+                lambda item: item.pull_request_number
+            ).items()
         }
+
+    @cached_property
+    def references_by_issue(self) -> dict[IssueReference, DependencyReference]:
+        """
+        Every item of every plan in the directory that an issue briefs, keyed by that
+        issue.
+        """
+        return self.references_numbered_by(lambda item: item.issue_number)
 
     def items_naming(self, reference_text: str) -> list[str]:
         """

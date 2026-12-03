@@ -1,0 +1,66 @@
+[
+  {"event": "labeled", "label": {"name": "bug"}},
+  {
+    "event": "cross-referenced",
+    "source": {
+      "type": "issue",
+      "issue": {
+        "number": 13,
+        "html_url": "https://github.com/owner/repo/pull/13",
+        "title": "Retry a failed notification once",
+        "body": "Closes #12",
+        "user": {"login": "maintainer"},
+        "assignees": [],
+        "state": "open",
+        "pull_request": {"url": "https://api.github.com/repos/owner/repo/pulls/13"}
+      }
+    }
+  },
+  {
+    "event": "cross-referenced",
+    "source": {
+      "type": "issue",
+      "issue": {
+        "number": 9,
+        "html_url": "https://github.com/owner/repo/pull/9",
+        "title": "An earlier attempt",
+        "body": "Refs #12",
+        "user": {"login": "maintainer"},
+        "assignees": [],
+        "state": "closed",
+        "pull_request": {"url": "https://api.github.com/repos/owner/repo/pulls/9"}
+      }
+    }
+  },
+  {
+    "event": "cross-referenced",
+    "source": {
+      "type": "issue",
+      "issue": {
+        "number": 14,
+        "html_url": "https://github.com/owner/repo/issues/14",
+        "title": "A related issue",
+        "body": "Like #12",
+        "user": {"login": "reporter"},
+        "assignees": [],
+        "state": "open"
+      }
+    }
+  },
+  {
+    "event": "cross-referenced",
+    "source": {
+      "type": "issue",
+      "issue": {
+        "number": 13,
+        "html_url": "https://github.com/owner/repo/pull/13",
+        "title": "Retry a failed notification once",
+        "body": "Closes #12",
+        "user": {"login": "maintainer"},
+        "assignees": [],
+        "state": "open",
+        "pull_request": {"url": "https://api.github.com/repos/owner/repo/pulls/13"}
+      }
+    }
+  }
+]

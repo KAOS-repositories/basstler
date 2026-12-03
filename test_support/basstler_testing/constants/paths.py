@@ -360,6 +360,32 @@ class DatasetLocation(PathEnumeration):
     The jobs of a failed run of the tests: one failed, one timed out, two passed.
     """
 
+    ISSUE_WORK_OPEN_ISSUE = DIRECTORY / "issue-work" / "open-issue.json"
+    """
+    Issue 12, open and assigned to ``maintainer``, as the issues API returns it.
+    """
+
+    ISSUE_WORK_PULL_REQUEST = DIRECTORY / "issue-work" / "pull-request-as-issue.json"
+    """
+    Pull request 13, as the issues API returns it under its number.
+    """
+
+    ISSUE_WORK_TIMELINE = DIRECTORY / "issue-work" / "timeline.json"
+    """
+    Issue 12's timeline: a label, then mentions by open pull request 13 (twice), closed
+    pull request 9 and issue 14.
+    """
+
+    ISSUE_WORK_COMMENTS = DIRECTORY / "issue-work" / "comments.json"
+    """
+    Two comments on issue 12, as the issue-comments API lists them.
+    """
+
+    ISSUE_WORK_LISTING = DIRECTORY / "issue-work" / "listing.json"
+    """
+    A listing of open issues: issues 12 and 11, and pull request 13 between them.
+    """
+
     SESSION_PULL_REQUEST = DIRECTORY / "session-pull-request.json"
     """
     The REST response for an open pull request opened from the branch a session works on.

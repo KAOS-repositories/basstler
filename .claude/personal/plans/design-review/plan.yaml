@@ -149,6 +149,7 @@ items:
   track: findings
   depends_on:
   - design-review-verdict
+  - knowledge-actions/applicable-recipes
   status: not started
   recommended_model: opus
   kind: feature

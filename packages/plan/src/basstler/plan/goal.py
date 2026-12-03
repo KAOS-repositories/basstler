@@ -25,6 +25,7 @@ from basstler.personal_notes.branch import (
 from basstler.plan.dependencies import DependencyReference
 from basstler.plan.exceptions import UnknownGoalError
 from basstler.shell_configuration import FetchedBranchReference
+from basstler.text_file import TextFile
 
 # %% the goal
 
@@ -246,7 +247,8 @@ class Goal(ValidatedJSONModel):
         :return: The goals under its goals directory, in file-name order.
         """
         return [
-            cls.from_yaml(path.read_text()) for path in cls.files_in(plans_directory)
+            cls.from_yaml(TextFile(path).read())
+            for path in cls.files_in(plans_directory)
         ]
 
     @property

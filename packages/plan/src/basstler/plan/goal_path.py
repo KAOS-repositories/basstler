@@ -26,7 +26,7 @@ from basstler.plan.dependencies import (
     ResolvedDependency,
 )
 from basstler.plan.exceptions import UnresolvedGoalReferenceError
-from basstler.plan.goal import Goal, GoalMilestone
+from basstler.plan.goal import Goal, GoalLane, GoalMilestone
 from basstler.plan.item_action import ItemAction
 from basstler.plan.model import DependencyRelease, ItemStatus
 from basstler.plan.model_alias import ModelAlias
@@ -267,6 +267,52 @@ class MilestoneReport(ValidatedJSONModel):
     The milestones it waits for only because the goal says so, by id.
     """
 
+    lane: str | None = None
+    """
+    The id of the lane it belongs to, or ``None`` for none.
+    """
+
+
+class LaneReport(ValidatedJSONModel):
+    """
+    One lane of a goal, as a command prints it.
+    """
+
+    identifier: Annotated[str, pydantic.Field(alias="id")]
+    """
+    The lane's id.
+    """
+
+    title: str
+    """
+    What the lane's work is about.
+    """
+
+    owner: str | None
+    """
+    The GitHub login of the person carrying it, or ``None`` while nobody does.
+    """
+
+    note: str | None
+    """
+    What the person carrying it should know.
+    """
+
+    milestones: list[str]
+    """
+    The ids of its milestones, in goal order.
+    """
+
+    done_milestones: list[str]
+    """
+    The entries of :attr:`milestones` that are done.
+    """
+
+    ready_milestones: list[str]
+    """
+    The entries of :attr:`milestones` that can be started now.
+    """
+
 
 class GoalPathReport(ValidatedJSONModel):
     """
@@ -296,6 +342,11 @@ class GoalPathReport(ValidatedJSONModel):
     milestones: list[MilestoneReport] = pydantic.Field(default_factory=list)
     """
     The goal's milestones, in the order the goal lists them.
+    """
+
+    lanes: list[LaneReport] = pydantic.Field(default_factory=list)
+    """
+    The goal's lanes, in the order the goal lists them.
     """
 
 
@@ -813,6 +864,23 @@ class GoalPath:
         """
         return MilestoneMap.from_path(self).progress()
 
+    @cached_property
+    def lanes(self) -> tuple[LaneProgress, ...]:
+        """
+        How far each of the goal's lanes is, in the order the goal lists them.
+        """
+        return tuple(
+            LaneProgress(
+                lane=lane,
+                milestones=tuple(
+                    progress
+                    for progress in self.milestones
+                    if progress.milestone.lane == lane.identifier
+                ),
+            )
+            for lane in self.goal.lanes
+        )
+
     def local_form_of(self, reference: DependencyReference) -> DependencyReference:
         """
         :param reference: An item as a goal writes it.
@@ -833,6 +901,7 @@ class GoalPath:
             groups=[group.report(self) for group in self.groups],
             finished=[step.reference.text for step in self.finished_steps],
             milestones=[progress.report() for progress in self.milestones],
+            lanes=[lane.report() for lane in self.lanes],
         )
 
     def render(self) -> str:
@@ -853,7 +922,23 @@ class GoalPath:
         if report.milestones:
             lines += ["", "Milestones"]
             lines += [self.milestone_line(milestone) for milestone in report.milestones]
+        if report.lanes:
+            lines += ["", "Lanes"]
+            lines += [self.lane_line(lane) for lane in report.lanes]
         return "\n".join(lines)
+
+    @staticmethod
+    def lane_line(lane: LaneReport) -> str:
+        """
+        :param lane: One reported lane.
+        :return: Its line in a printed path: its progress, what is ready, and who
+            carries it.
+        """
+        carried = f" - @{lane.owner}" if lane.owner else " - nobody carries it yet"
+        return (
+            f"  {lane.identifier} ({len(lane.done_milestones)}/{len(lane.milestones)} "
+            f"done, {len(lane.ready_milestones)} ready): {lane.title}{carried}"
+        )
 
     @staticmethod
     def milestone_line(milestone: MilestoneReport) -> str:
@@ -1016,6 +1101,20 @@ class MilestoneProgress:
             return MilestoneState.READY
         return MilestoneState.WAITING
 
+    @property
+    def repositories(self) -> tuple[str, ...]:
+        """
+        The repositories its items' pull requests live in, as ``owner/name``, sorted.
+        """
+        return tuple(
+            sorted(
+                {
+                    step.resolved.repository
+                    for step in self.steps + self.supporting_steps
+                }
+            )
+        )
+
     def report(self) -> MilestoneReport:
         """
         :return: The milestone as a command prints it.
@@ -1032,12 +1131,54 @@ class MilestoneProgress:
             supporting_items=[step.reference.text for step in self.supporting_steps],
             awaits=list(self.awaited),
             awaits_on_goal=list(self.awaited_on_goal),
-            repositories=sorted(
-                {
-                    step.resolved.repository
-                    for step in self.steps + self.supporting_steps
-                }
-            ),
+            lane=self.milestone.lane,
+            repositories=list(self.repositories),
+        )
+
+
+@dataclass(frozen=True)
+class LaneProgress:
+    """
+    One lane of a goal, with the milestones it holds.
+    """
+
+    lane: GoalLane
+    """
+    The lane as the goal names it.
+    """
+
+    milestones: tuple[MilestoneProgress, ...]
+    """
+    The progress of its milestones, in goal order.
+    """
+
+    def milestones_in(self, state: MilestoneState) -> tuple[MilestoneProgress, ...]:
+        """
+        :param state: How far a milestone is.
+        :return: Its milestones in that state, in goal order.
+        """
+        return tuple(
+            progress for progress in self.milestones if progress.state is state
+        )
+
+    def report(self) -> LaneReport:
+        """
+        :return: The lane as a command prints it.
+        """
+        return LaneReport(
+            identifier=self.lane.identifier,
+            title=self.lane.title,
+            owner=self.lane.owner,
+            note=self.lane.note,
+            milestones=[progress.milestone.identifier for progress in self.milestones],
+            done_milestones=[
+                progress.milestone.identifier
+                for progress in self.milestones_in(MilestoneState.DONE)
+            ],
+            ready_milestones=[
+                progress.milestone.identifier
+                for progress in self.milestones_in(MilestoneState.READY)
+            ],
         )
 
 

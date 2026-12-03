@@ -1,0 +1,211 @@
+schema_version: 1
+id: knowledge-actions
+title: "Knowledge actions: code changes as terminological actions, and recipes the agent always uses"
+description: >
+  A structural change to the code - a class, field, base, member or generic binding added,
+  moved or removed - is a terminological knowledge action: parameters, a precondition over
+  the code's class model and effects on it, as krrood's assertive knowledge actions change
+  facts about instances. basstler's code modifications and rule fixes become such actions,
+  and each is a recipe: the agent finds where one applies and uses it instead of a hand
+  edit, a diff is explained as a sequence of them, and recurring hand edits become recipes.
+default_repository: KAOS-repositories/basstler
+tracking_issue: 363
+waves:
+- id: model
+  name: "Wave 1: Code changes as knowledge actions"
+- id: recipes
+  name: "Wave 2: Recipes the agent always uses"
+- id: library
+  name: "Wave 3: Recipes for the design moves"
+tracks:
+- id: model
+  name: The terminological action model
+  wave: model
+- id: recipes
+  name: Finding, using and mining recipes
+  wave: recipes
+- id: library
+  name: The recipe library
+  wave: library
+items:
+- id: terminological-action-model
+  title: "Model a code modification as a terminological knowledge action: parameters, precondition and effects"
+  track: model
+  depends_on:
+  - review-model/shared-definition-catalogue
+  - code-rule-fixes/symbol-rename-actions
+  - design-review/class-change-facts
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    A TerminologicalKnowledgeAction dataclass whose fields are its parameters (a class, a
+    field, a target class). precondition() is a query over the definition catalogue,
+    effects() are class-model change facts in design-review/class-change-facts' vocabulary,
+    and applying it is the existing reversible libcst edit. SymbolRename and ImportRelocation
+    become its first subclasses. Same shape as krrood's AssertiveKnowledgeAction.
+- id: action-replay-proof
+  title: "Prove a commit mechanical when replaying its terminological actions on the base reproduces the head"
+  track: model
+  depends_on:
+  - terminological-action-model
+  - code-rule-fixes/action-plan-triage
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    A recorded code modification plan becomes a sequence of terminological actions, and
+    action-plan-triage's replay is its proof. Each action's effects go into the review
+    document, so a reviewer reads "pull up field name into HasName" instead of its hunks.
+- id: krrood-alignment
+  title: "Share one knowledge-action shape with krrood's assertive and terminological actions"
+  track: model
+  depends_on:
+  - terminological-action-model
+  status: not started
+  recommended_model: opus
+  kind: maintenance
+  notes: >
+    basstler copies krrood, never imports it. Once krrood.planning has a KnowledgeAction base
+    with assertive (ABox) and terminological (TBox) subclasses, basstler's action mirrors that
+    shape, cites krrood and records the copy in NOTICE, so a recipe written for one reads the
+    same in the other.
+  blockers:
+  - Waits for the fork's terminological-knowledge-actions/knowledge-action-base in krrood; becomes a depends_on entry once plan-graph/cross-repository-dependencies lands.
+- id: recipe-registry
+  title: "Every terminological action is a recipe: listed, described and found by kind"
+  track: recipes
+  depends_on:
+  - terminological-action-model
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    Recipes are discovered as subclasses, each with before.py and after.py examples the suite
+    tests (the rule-fixes dataset convention) and whether it is proven mechanical or needs
+    invariants. basstler code-modification recipes list and show; a distribution contributes
+    its recipes through its PackageContribution, as it does rulesets.
+- id: applicable-recipes
+  title: "Find every place a recipe applies by evaluating its precondition over a commit's catalogue"
+  track: recipes
+  depends_on:
+  - recipe-registry
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    As AssertiveKnowledgeAction.applicable_actions binds parameters to instances satisfying
+    the precondition, this binds each recipe's parameters to definitions: basstler
+    code-modification applicable [--recipe] [--paths] lists ground actions. A design-review
+    detector with a recipe becomes that recipe's precondition, so a finding and its fix are
+    one object.
+- id: recipe-first-guard
+  title: "The agent uses a recipe wherever one applies, instead of editing by hand"
+  track: recipes
+  depends_on:
+  - applicable-recipes
+  - operator-workspaces/every-hook-event
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Advice before an edit names the recipes applicable to the definitions it touches. The stop
+    hook compares the session's structural change facts with each recipe's effects; a hand
+    edit a recipe would have made is a finding: undo it and run the recipe. CI re-runs the
+    comparison as the verdict.
+- id: diff-explanation
+  title: "Explain a pull request's class changes as a sequence of recipes, and name what no recipe explains"
+  track: recipes
+  depends_on:
+  - action-replay-proof
+  - design-review/class-change-facts
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Plan recognition over the change facts: find recipes whose effects cover them (queries
+    first, krrood.planning's search later) and prove the chosen sequence by replay. Facts no
+    recipe explains are the residue to read (review-model/entity-residue). Validated on
+    design-review/design-corpus.
+- id: recipe-mining
+  title: "Propose a new recipe when the same hand-made structural change recurs"
+  track: recipes
+  depends_on:
+  - recipe-first-guard
+  - diff-explanation
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Unexplained change facts are grouped by shape across a pull request's commits and across
+    sessions. A shape seen twice is proposed as a recipe, its parameters generalised from the
+    occurrences and the occurrences kept as before/after examples. The user accepts or
+    rejects; an accepted recipe's replay replaces the hand edits.
+- id: migration-runs
+  title: "Run a migration as a recorded plan of recipe applications, with the invariants checked after each step"
+  track: recipes
+  depends_on:
+  - applicable-recipes
+  - invariants/invariant-model
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    A migration (adopting SubClassSafeGeneric, constants to enums, a rename across packages)
+    is its recipes' applicable ground actions, applied one commit per recipe and site group,
+    each replayable for action-plan-triage. The declared invariants are checked after every
+    step; a broken one stops the run and names the step.
+- id: structure-recipes
+  title: "Recipes that change the hierarchy: extract a base or mixin, pull up a member, collapse a base"
+  track: library
+  depends_on:
+  - recipe-registry
+  - code-rule-fixes/field-to-mixin
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    From design-review's lattice and hierarchy findings: extract a base or Has<Field> mixin
+    from members several classes share, pull a field or method up, collapse a base with one
+    subclass. Proven by replay where references only rebind. field-to-mixin and method-move
+    become recipes of this family.
+- id: value-recipes
+  title: "Recipes that structure values: constants to enums and classproperties, strings to enum members, plain classes to dataclasses"
+  track: library
+  depends_on:
+  - recipe-registry
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    A module-level constant becomes an enum member or classproperty with every reader
+    rewritten; a string literal that names a fixed thing becomes a StrEnum member; a class
+    whose __init__ only assigns fields becomes a kw_only dataclass. Each with examples and
+    proven by replay where it only rebinds names.
+- id: generic-recipes
+  title: "Recipes for generics: a ClassVar type tag to a bound parameter, a redundant binding to a derived parameter"
+  track: library
+  depends_on:
+  - recipe-registry
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Bind the most specific type and declare the rest as DerivedGenericParameter (the fix of
+    design-review/redundant-generic-binding); replace a ClassVar holding a type with a bound
+    generic parameter read through get_type_of_generic_parameter; add SubClassSafeGeneric
+    where a Generic lacks it.
+- id: dispatch-recipe
+  title: "Replace a type switch with one class per case, as an agent-applied recipe the invariants check"
+  track: library
+  depends_on:
+  - recipe-registry
+  - invariants/invariant-loop
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Not provable mechanically: the recipe scaffolds the abstract method and one subclass or
+    SpecificityRule per branch, the agent moves each branch body, and the declared invariants
+    must hold at base and head. Recorded as an action, so the review shows the move and the
+    residue each branch body left.

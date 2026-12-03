@@ -60,6 +60,7 @@
           {% for awaited in progress.awaited %}{% if loop.first %}<span class="owner-releases">after</span>{% endif %} <a class="chip" href="#milestone-{{ awaited }}">{{ awaited }}</a>{% endfor %}
         </div>
         <span class="item-identifier">{{ milestone.identifier }}</span>
+        {% if milestone.note %}<p class="milestone-note">{{ milestone.note }}</p>{% endif %}
         <ul class="milestone-items">
         {% for step in progress.steps %}
           <li class="{{ 'milestone-item-finished' if step.is_finished else '' }}"><a href="{% if step.is_finished %}{{ locate_item_card(step.reference) }}{% else %}#{{ anchor_of(step.reference) }}{% endif %}">{{ step.item.title }}</a> <span class="item-identifier">{{ step.reference.text }}</span></li>
@@ -83,6 +84,8 @@
     <p class="crumbs"><a href="{{ hub_url }}">All repositories</a> › <a href="{{ index_url }}">{{ repository_name }}</a> › {{ goal.identifier }}</p>
     <p class="eyebrow">Goal</p>
     <h1>{{ goal.title }}</h1>
+    {% if goal.description %}<p class="goal-description">{{ goal.description }}</p>{% endif %}
+    {% if goal.links %}<p class="goal-links">{% for link in goal.links %}<a href="{{ link.url }}">{{ link.title }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
     <p class="meta-line mono">
       <span>{{ path.finished_steps | length }} / {{ path.steps | length }} steps finished</span>
       <span>Refreshed <time {{ vocabulary.plan_time_attribute.RELATIVE }} {{ vocabulary.plan_time_attribute.REFRESHED }} datetime="{{ built_at.isoformat() }}">{{ built_at.strftime("%Y-%m-%d %H:%M %Z") }}</time> <span {{ vocabulary.plan_time_attribute.REFRESH_SOURCE }}>{{ vocabulary.refresh_source.BUILD }}</span></span>

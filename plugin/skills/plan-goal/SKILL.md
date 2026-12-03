@@ -76,6 +76,10 @@ milestone names but one needs is folded into the first milestone that reaches it
 orders milestones into waves by the plans' `depends_on`, and gives each a state (done,
 blocked, in progress, ready or waiting).
 
+A goal file may also carry a `description` (why the goal matters and how its work is
+shared out), `links` to the pages behind it (each a `title` and a `url`), and a `note` on
+each milestone for whoever takes it up. `goal path` and the goal page show them.
+
 ## 4. Read the path and judge it
 
 ```bash

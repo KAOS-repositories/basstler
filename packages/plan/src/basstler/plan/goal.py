@@ -7,7 +7,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Annotated
+from typing import Annotated, Any
 
 import pydantic
 import yaml
@@ -49,6 +49,38 @@ def refuse_references_without_plan(references: list[str], named_as: str) -> None
         )
 
 
+def without_empty_fields(written: dict[str, Any]) -> dict[str, Any]:
+    """
+    :param written: A goal, or a part of one, as JSON.
+    :return: The same, leaving out at every depth the fields that are empty or null.
+    """
+    return {
+        key: (
+            [without_empty_fields(entry) for entry in value]
+            if isinstance(value, list) and value and isinstance(value[0], dict)
+            else value
+        )
+        for key, value in written.items()
+        if value not in (None, [], "")
+    }
+
+
+class GoalLink(ValidatedJSONModel):
+    """
+    A page that explains a goal, such as the research behind it.
+    """
+
+    title: str
+    """
+    What the page is, as its link reads.
+    """
+
+    url: pydantic.HttpUrl
+    """
+    Where the page is.
+    """
+
+
 class GoalMilestone(ValidatedJSONModel):
     """
     A named stage on the way to a goal, reached once every item it bundles is finished.
@@ -67,6 +99,11 @@ class GoalMilestone(ValidatedJSONModel):
     items: list[str]
     """
     The items the milestone bundles, each written as a goal's targets are.
+    """
+
+    note: str | None = None
+    """
+    What someone taking up the milestone should know, beyond its items' own notes.
     """
 
     @pydantic.field_validator("items")
@@ -105,6 +142,16 @@ class Goal(ValidatedJSONModel):
     title: str
     """
     The outcome, as a sentence that is true once the goal is reached.
+    """
+
+    description: str | None = None
+    """
+    Why the goal matters and how its work is shared out, in a few sentences.
+    """
+
+    links: list[GoalLink] = pydantic.Field(default_factory=list)
+    """
+    The pages that explain the goal, in the order shown.
     """
 
     targets: list[str] = pydantic.Field(default_factory=list)
@@ -193,8 +240,12 @@ class Goal(ValidatedJSONModel):
         """
         :return: The goal file's YAML, leaving out the fields left empty.
         """
-        written = {key: value for key, value in self.to_json().items() if value}
-        return yaml.safe_dump(written, sort_keys=False, allow_unicode=True, width=92)
+        return yaml.safe_dump(
+            without_empty_fields(self.to_json()),
+            sort_keys=False,
+            allow_unicode=True,
+            width=92,
+        )
 
 
 # %% goals on the notes branch

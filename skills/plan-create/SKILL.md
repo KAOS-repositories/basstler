@@ -253,3 +253,6 @@ tracking issue link if one was created, and — explicitly, not buried — every
 made or flagged along the way (structural assumptions, any live-vs-source
 disagreement found in step 4) so the user can sanity-check them before
 relying on the plan.
+
+End with each item's `/plan-item-kickoff <plan-id> <item-id>` command, ready to copy,
+and start none of them: which item is worked on, and when, is the user's call.

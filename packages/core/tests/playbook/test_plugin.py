@@ -29,10 +29,16 @@ from basstler.text_file import TextFile
 from .components import (
     DeclaredSkill,
     ExtensionOfExtensionSkill,
+    ExtensionOfReviewedExtensionSkill,
     ExtensionSkill,
+    FaultyPartsExtensionSkill,
+    MiscountedProcedureSkill,
     MisplacedExtensionSkill,
+    MissectionedPart,
+    PlanningReviewPart,
     ProcedureSkill,
-    ToolDroppingExtensionSkill,
+    ReplacingExtensionSkill,
+    ReviewedExtensionSkill,
     UnshippedSkill,
 )
 
@@ -190,35 +196,51 @@ EXTENDING_PLUGIN_FILES = PluginFiles(
     PluginRoot(PlaybookSnippet.EXTENDING_PLUGIN),
     (
         ProcedureSkill(),
+        MiscountedProcedureSkill(),
         ExtensionSkill(),
         MisplacedExtensionSkill(),
-        ToolDroppingExtensionSkill(),
+        ReplacingExtensionSkill(),
         ExtensionOfExtensionSkill(),
+        ReviewedExtensionSkill(),
+        ExtensionOfReviewedExtensionSkill(),
+        FaultyPartsExtensionSkill(),
     ),
     (),
 )
 """
-The files of the dataset plugin of :class:`ProcedureSkill` and the skills extending it.
+The files of the dataset plugin of :class:`ProcedureSkill`, the skills extending it and
+their parts.
 """
 
 
-def test_a_skill_extending_an_extension_is_reported():
-    assert EXTENDING_PLUGIN_FILES.skills_extending_an_extension == (
-        ExtensionOfExtensionSkill(),
-    )
-
-
-def test_an_extension_lacking_a_tool_of_its_base_is_reported():
-    assert EXTENDING_PLUGIN_FILES.skills_lacking_base_tools == (
-        ToolDroppingExtensionSkill(),
-    )
-
-
-def test_an_extension_naming_a_step_its_base_lacks_is_reported_with_that_step():
+def test_an_extension_naming_a_step_its_root_lacks_is_reported_with_that_step():
     """
     :class:`MisplacedExtensionSkill` adds to step 3, and :class:`ProcedureSkill` has
-    steps 1 and 2.
+    steps 1 and 2. :class:`ExtensionOfExtensionSkill` adds to step 1 of its root,
+    :class:`ProcedureSkill`, though its base has no numbered step.
     """
     assert EXTENDING_PLUGIN_FILES.unknown_extended_steps == {
         MisplacedExtensionSkill(): frozenset({3})
     }
+
+
+def test_an_extension_section_replacing_a_step_is_reported():
+    assert EXTENDING_PLUGIN_FILES.non_additive_headings == {
+        ReplacingExtensionSkill(): ("## Instead of step 2: a plan",)
+    }
+
+
+def test_a_skill_declaring_more_steps_than_its_body_numbers_is_reported():
+    assert EXTENDING_PLUGIN_FILES.skills_misnumbering_their_steps == (
+        MiscountedProcedureSkill(),
+    )
+
+
+def test_a_part_adding_to_a_stage_the_root_has_no_step_for_is_reported():
+    assert EXTENDING_PLUGIN_FILES.parts_at_missing_steps == {
+        FaultyPartsExtensionSkill(): (PlanningReviewPart,)
+    }
+
+
+def test_a_part_whose_document_is_not_divided_into_its_stages_is_reported():
+    assert EXTENDING_PLUGIN_FILES.missectioned_parts == (MissectionedPart,)

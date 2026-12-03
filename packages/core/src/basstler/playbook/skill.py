@@ -15,7 +15,12 @@ from pathlib import Path, PurePosixPath
 from basstler.class_name import ClassNameWords
 from basstler.class_property import classproperty
 from basstler.generated_file import GeneratedFile
-from basstler.locations import InstructionsTemplate, PluginSkillLocation, SkillLocation
+from basstler.locations import (
+    DocumentSuffix,
+    InstructionsTemplate,
+    PluginSkillLocation,
+    SkillLocation,
+)
 from basstler.playbook.component import PlaybookComponent
 from basstler.plugin_root import PluginRoot
 from basstler.regular_expression import (
@@ -49,6 +54,11 @@ class MarkdownMarkup(StrEnum):
     What starts the line that names the skill a skill extends.
     """
 
+    PART_MARKER = "Also follow [`"
+    """
+    What starts a line that names a part a skill mixes in.
+    """
+
     SECTION_MARKER = "## "
     """
     What starts the heading of one of the body's steps.
@@ -57,18 +67,40 @@ class MarkdownMarkup(StrEnum):
 
 class StepHeading(StrEnum):
     """
-    How a section heading of a skill's body ties the section to a step of its base: the
-    text between the heading's marker and the step's number.
+    How a section heading of an extension's body ties the section to a step of its root
+    skill: the text between the heading's marker and the step's number.
     """
 
     ADDITION = "At step "
     """
-    The section adds to the base's step.
+    The section adds to the step.
     """
 
-    REPLACEMENT = "Instead of step "
+
+class ProcedureStep(StrEnum):
     """
-    The section replaces the base's step.
+    A stage of a skill divided into numbered steps, which a part names to add to it: the
+    heading of the part's section for that stage.
+    """
+
+    GATHERING = "Gathering"
+    """
+    Reading what the work needs before deciding anything.
+    """
+
+    MODE = "Choosing the mode"
+    """
+    Deciding whether the work is planned first or carried out directly.
+    """
+
+    PLANNING = "Planning"
+    """
+    Drafting what the work will change.
+    """
+
+    CARRYING_OUT = "Carrying it out"
+    """
+    Changing, recording and publishing the work.
     """
 
 
@@ -138,10 +170,58 @@ class Skill(SessionSkill, PlaybookComponent, ABC):
 
     @classproperty
     @abstractmethod
+    def added_tools(cls) -> tuple[SessionTool, ...]:
+        """
+        The tools the skill allows beyond those of the skill it extends and its parts.
+        """
+
+    @classproperty
+    def steps(cls) -> tuple[ProcedureStep, ...]:
+        """
+        The stage each numbered step of a root skill's body carries out, in order;
+        empty for a skill its parts and extensions name no step of.
+        """
+        return ()
+
+    @classproperty
     def allowed_tools(cls) -> tuple[SessionTool, ...]:
         """
-        The tools Claude may use without asking while it follows the skill.
+        The tools Claude may use without asking while it follows the skill: those of the
+        skill it extends, its own and those of its parts.
         """
+        inherited = () if cls.base_skill is None else cls.base_skill.allowed_tools
+        return tuple(
+            dict.fromkeys(
+                (
+                    *inherited,
+                    *cls.added_tools,
+                    *(tool for part in cls.parts for tool in part.required_tools),
+                )
+            )
+        )
+
+    @classproperty
+    def parts(cls) -> tuple[type[SkillPart], ...]:
+        """
+        The parts the skill mixes in beyond those of the skill it extends.
+        """
+        inherited = () if cls.base_skill is None else cls.base_skill.__mro__
+        return tuple(
+            ancestor
+            for ancestor in cls.__mro__
+            if issubclass(ancestor, SkillPart)
+            and not issubclass(ancestor, Skill)
+            and not inspect.isabstract(ancestor)
+            and ancestor not in inherited
+        )
+
+    @classproperty
+    def root_skill(cls) -> type[Skill]:
+        """
+        The skill at the end of the chain of skills this one extends, whose numbered
+        steps its extensions and parts name; the skill itself when it extends none.
+        """
+        return cls if cls.base_skill is None else cls.base_skill.root_skill
 
     @classproperty
     def base_skill(cls) -> type[Skill] | None:
@@ -171,6 +251,95 @@ class Skill(SessionSkill, PlaybookComponent, ABC):
         :return: The skill's ``SKILL.md`` in it.
         """
         return self.directory(plugin_root) / SkillLocation.INSTRUCTIONS
+
+
+# %% parts a skill mixes in
+
+
+class SkillPart(ABC):
+    """
+    Instructions any skill can mix in, adding to stages of the skill's root procedure,
+    named after its class: its topic followed by ``Part``.
+    """
+
+    @classproperty
+    def part_name(cls) -> str:
+        """
+        The name of the part's document: the words of its topic in lower case, joined
+        by hyphens.
+        """
+        words = ClassNameWords.split(cls.__name__.removesuffix("Part"))
+        return "-".join(word.lower() for word in words)
+
+    @classproperty
+    def document_name(cls) -> str:
+        """
+        The file name of the part's document: :attr:`part_name` as a Markdown file.
+        """
+        return cls.part_name + DocumentSuffix.MARKDOWN
+
+    @classproperty
+    @abstractmethod
+    def required_tools(cls) -> tuple[SessionTool, ...]:
+        """
+        The tools a session needs to follow the part.
+        """
+
+    @classproperty
+    @abstractmethod
+    def extended_steps(cls) -> tuple[ProcedureStep, ...]:
+        """
+        The stages the part adds to, each one a section of its document.
+        """
+
+    @classmethod
+    def document_path(cls, plugin_root: PluginRoot) -> Path:
+        """
+        :param plugin_root: The plugin.
+        :return: The part's document, beside the plugin's skill directories.
+        """
+        return plugin_root.path_of(PluginSkillLocation.SKILLS) / cls.document_name
+
+    @classmethod
+    def document_sections(cls, plugin_root: PluginRoot) -> tuple[str, ...]:
+        """
+        :param plugin_root: The plugin.
+        :return: The heading text of every section of the part's document, in order.
+        """
+        return tuple(
+            line.removeprefix(MarkdownMarkup.SECTION_MARKER)
+            for line in TextFile(cls.document_path(plugin_root)).read().splitlines()
+            if line.startswith(MarkdownMarkup.SECTION_MARKER)
+        )
+
+
+@dataclass(frozen=True)
+class PartStep:
+    """
+    One stage a skill's part adds to, at the number the skill's root gives that stage.
+    """
+
+    part: type[SkillPart]
+    """
+    The part.
+    """
+
+    stage: ProcedureStep
+    """
+    The stage, which names the part's section to follow.
+    """
+
+    step_number: int
+    """
+    The number of the root skill's step that carries out the stage.
+    """
+
+    @property
+    def document_link(self) -> str:
+        """
+        The part's document, relative to the ``SKILL.md`` of a skill mixing it in.
+        """
+        return (PurePosixPath("..") / self.part.document_name).as_posix()
 
 
 # %% invoking a skill
@@ -243,6 +412,7 @@ class SkillInstructions(GeneratedFile):
             skill=self.skill,
             markup=MarkdownMarkup,
             base_instructions_link=self.base_instructions_link,
+            part_steps=self.part_steps,
             body=self.body,
         )
 
@@ -259,6 +429,20 @@ class SkillInstructions(GeneratedFile):
             PurePosixPath("..") / base_skill.skill_name / SkillLocation.INSTRUCTIONS
         ).as_posix()
 
+    @property
+    def part_steps(self) -> tuple[PartStep, ...]:
+        """
+        Every stage the skill's parts add to that its root skill has a step for, in the
+        order of the parts and their stages.
+        """
+        steps = self.skill.root_skill.steps
+        return tuple(
+            PartStep(part, stage, steps.index(stage) + 1)
+            for part in self.skill.parts
+            for stage in part.extended_steps
+            if stage in steps
+        )
+
     @classproperty
     def step_number_pattern(cls) -> re.Pattern[str]:
         """
@@ -274,8 +458,8 @@ class SkillInstructions(GeneratedFile):
     @classproperty
     def extended_step_number_pattern(cls) -> re.Pattern[str]:
         """
-        A heading of a section that adds to or replaces a step of the base skill, such
-        as ``## At step 1: the plan``.
+        A heading of a section that adds to a step of the root skill, such as ``## At
+        step 1: the plan``.
         """
         return RegularExpression.sequence(
             Anchor.LINE_START,
@@ -302,9 +486,21 @@ class SkillInstructions(GeneratedFile):
     @property
     def extended_step_numbers(self) -> frozenset[int]:
         """
-        The numbers of the base skill's steps this skill's body adds to or replaces.
+        The numbers of the root skill's steps this skill's body adds to.
         """
         return self.numbers_matching(self.extended_step_number_pattern)
+
+    @property
+    def non_additive_headings(self) -> tuple[str, ...]:
+        """
+        Every section heading of the body that does not add to a step of the root skill.
+        """
+        return tuple(
+            line
+            for line in self.body.splitlines()
+            if line.startswith(MarkdownMarkup.SECTION_MARKER)
+            and not self.extended_step_number_pattern.match(line)
+        )
 
     def numbers_matching(self, pattern: re.Pattern[str]) -> frozenset[int]:
         """
@@ -328,6 +524,8 @@ class SkillInstructions(GeneratedFile):
         text = text.lstrip("\n")
         if text.startswith(MarkdownMarkup.TITLE_MARKER):
             text = text.partition("\n")[2].lstrip("\n")
-        if text.startswith(MarkdownMarkup.EXTENSION_MARKER):
-            text = text.partition("\n")[2]
+        while text.startswith(
+            (MarkdownMarkup.EXTENSION_MARKER, MarkdownMarkup.PART_MARKER)
+        ):
+            text = text.partition("\n")[2].lstrip("\n")
         return text.lstrip("\n")

@@ -10,7 +10,7 @@ from basstler.class_property import classproperty
 from basstler.playbook.component import PlaybookComponent
 from basstler.playbook.contribution import PackageContribution
 from basstler.playbook.setup_steps import RepositoryCheckout, SetupStep, SetupSteps
-from basstler.playbook.skill import Skill
+from basstler.playbook.skill import ProcedureStep, Skill, SkillPart
 from basstler.session_tool import BuiltInTool, SessionTool
 
 # %% components of two kinds
@@ -120,7 +120,7 @@ class DeclaredSkill(Skill):
         return "Use when a test needs a skill the plugin ships."
 
     @classproperty
-    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+    def added_tools(cls) -> tuple[SessionTool, ...]:
         return (BuiltInTool.RUN_SHELL_COMMAND, BuiltInTool.READ_FILE)
 
 
@@ -135,7 +135,7 @@ class UnshippedSkill(Skill):
         return "Use when a test needs a skill the plugin lacks."
 
     @classproperty
-    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+    def added_tools(cls) -> tuple[SessionTool, ...]:
         return ()
 
 
@@ -150,7 +150,7 @@ class CheckCIStatusSkill(Skill):
         return "Use when a test needs a name with an acronym in it."
 
     @classproperty
-    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+    def added_tools(cls) -> tuple[SessionTool, ...]:
         return ()
 
 
@@ -168,14 +168,41 @@ class ProcedureSkill(Skill):
         return "Use when a test needs a skill other skills extend."
 
     @classproperty
-    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+    def added_tools(cls) -> tuple[SessionTool, ...]:
         return (BuiltInTool.RUN_SHELL_COMMAND, BuiltInTool.READ_FILE)
+
+    @classproperty
+    def steps(cls) -> tuple[ProcedureStep, ...]:
+        return (ProcedureStep.GATHERING, ProcedureStep.CARRYING_OUT)
+
+
+@dataclass(frozen=True)
+class MiscountedProcedureSkill(Skill):
+    """
+    A skill declaring more stages than its body has numbered steps.
+    """
+
+    @classproperty
+    def description(cls) -> str:
+        return "Use when a test needs a skill miscounting its steps."
+
+    @classproperty
+    def added_tools(cls) -> tuple[SessionTool, ...]:
+        return ()
+
+    @classproperty
+    def steps(cls) -> tuple[ProcedureStep, ...]:
+        return (
+            ProcedureStep.GATHERING,
+            ProcedureStep.PLANNING,
+            ProcedureStep.CARRYING_OUT,
+        )
 
 
 @dataclass(frozen=True)
 class ExtensionSkill(ProcedureSkill):
     """
-    A skill adding to one step of :class:`ProcedureSkill` and replacing another.
+    A skill adding to the first step of :class:`ProcedureSkill`.
     """
 
     @classproperty
@@ -183,8 +210,8 @@ class ExtensionSkill(ProcedureSkill):
         return "Use when a test needs a skill extending another."
 
     @classproperty
-    def allowed_tools(cls) -> tuple[SessionTool, ...]:
-        return (*ProcedureSkill.allowed_tools, BuiltInTool.EDIT_FILE)
+    def added_tools(cls) -> tuple[SessionTool, ...]:
+        return (BuiltInTool.EDIT_FILE,)
 
 
 @dataclass(frozen=True)
@@ -199,18 +226,15 @@ class MisplacedExtensionSkill(ProcedureSkill):
 
 
 @dataclass(frozen=True)
-class ToolDroppingExtensionSkill(ProcedureSkill):
+class ReplacingExtensionSkill(ProcedureSkill):
     """
-    A skill extending :class:`ProcedureSkill` without a tool its steps use.
+    A skill with a section replacing a step of :class:`ProcedureSkill` instead of adding
+    to it.
     """
 
     @classproperty
     def description(cls) -> str:
-        return "Use when a test needs an extension lacking its base's tools."
-
-    @classproperty
-    def allowed_tools(cls) -> tuple[SessionTool, ...]:
-        return (BuiltInTool.READ_FILE,)
+        return "Use when a test needs an extension replacing a step of its base."
 
 
 @dataclass(frozen=True)
@@ -222,3 +246,82 @@ class ExtensionOfExtensionSkill(ExtensionSkill):
     @classproperty
     def description(cls) -> str:
         return "Use when a test needs an extension of an extension."
+
+
+# %% parts skills mix in
+
+
+class ReviewPart(SkillPart):
+    """
+    A part adding a review to the step that carries the work out.
+    """
+
+    @classproperty
+    def required_tools(cls) -> tuple[SessionTool, ...]:
+        return (BuiltInTool.WRITE_FILE,)
+
+    @classproperty
+    def extended_steps(cls) -> tuple[ProcedureStep, ...]:
+        return (ProcedureStep.CARRYING_OUT,)
+
+
+class PlanningReviewPart(SkillPart):
+    """
+    A part adding to a stage :class:`ProcedureSkill` has no step for.
+    """
+
+    @classproperty
+    def required_tools(cls) -> tuple[SessionTool, ...]:
+        return ()
+
+    @classproperty
+    def extended_steps(cls) -> tuple[ProcedureStep, ...]:
+        return (ProcedureStep.PLANNING,)
+
+
+class MissectionedPart(SkillPart):
+    """
+    A part whose document heads its one section with another stage than it adds to.
+    """
+
+    @classproperty
+    def required_tools(cls) -> tuple[SessionTool, ...]:
+        return ()
+
+    @classproperty
+    def extended_steps(cls) -> tuple[ProcedureStep, ...]:
+        return (ProcedureStep.CARRYING_OUT,)
+
+
+@dataclass(frozen=True)
+class ReviewedExtensionSkill(ProcedureSkill, ReviewPart):
+    """
+    A skill extending :class:`ProcedureSkill` and mixing in :class:`ReviewPart`.
+    """
+
+    @classproperty
+    def description(cls) -> str:
+        return "Use when a test needs an extension mixing in a part."
+
+
+@dataclass(frozen=True)
+class ExtensionOfReviewedExtensionSkill(ReviewedExtensionSkill):
+    """
+    A skill extending :class:`ReviewedExtensionSkill`, mixing in no part of its own.
+    """
+
+    @classproperty
+    def description(cls) -> str:
+        return "Use when a test needs an extension of a skill mixing in a part."
+
+
+@dataclass(frozen=True)
+class FaultyPartsExtensionSkill(ProcedureSkill, PlanningReviewPart, MissectionedPart):
+    """
+    A skill mixing in a part at a stage its root lacks and a part whose document is
+    divided wrongly.
+    """
+
+    @classproperty
+    def description(cls) -> str:
+        return "Use when a test needs an extension mixing in faulty parts."

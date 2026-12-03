@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from enum import ReprEnum
+from enum import ReprEnum, StrEnum
 from pathlib import Path
 
 import basstler
@@ -399,6 +399,17 @@ class PluginSkillLocation(PluginFile):
     SKILLS = Path("skills")
     """
     The directory holding one directory per skill.
+    """
+
+
+class DocumentSuffix(StrEnum):
+    """
+    The suffix of a document a skill's instructions link to.
+    """
+
+    MARKDOWN = ".md"
+    """
+    A Markdown document.
     """
 
 

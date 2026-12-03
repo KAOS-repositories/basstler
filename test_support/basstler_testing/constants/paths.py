@@ -1246,9 +1246,8 @@ class PlaybookSnippet(PathEnumeration):
 
     EXTENDING_PLUGIN = DIRECTORY / "extending-plugin"
     """
-    A plugin shipping a skill divided into two steps and the skills extending it: one
-    that adds to step 1 and replaces step 2, one naming a step 3, one lacking a tool of
-    its base, and one extending that first extension.
+    A plugin shipping a skill divided into two steps, the skills extending it and the
+    documents of the parts they mix in.
     """
 
 

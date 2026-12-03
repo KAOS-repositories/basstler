@@ -11,7 +11,3 @@ Extends [`/procedure`](../procedure/SKILL.md): follow it, doing what the section
 ## At step 1: the item
 
 Read the item too.
-
-## Instead of step 2: a plan
-
-Present a plan instead of changing anything.

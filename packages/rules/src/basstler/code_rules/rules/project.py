@@ -28,7 +28,13 @@ from basstler.playbook.contribution import (
     PackageContribution,
 )
 from basstler.playbook.commands import SkillsCommand
-from basstler.playbook.skill import MarkdownMarkup, Skill, StepHeading
+from basstler.playbook.skill import (
+    MarkdownMarkup,
+    ProcedureStep,
+    Skill,
+    SkillPart,
+    StepHeading,
+)
 from basstler.text_file import TextFile
 
 
@@ -73,14 +79,22 @@ class PackageAndPluginRules(Section):
 
     EXTEND_A_SKILL_BY_SUBCLASSING_IT = (
         "A skill that follows another skill's steps, adding to them, is declared as a "
-        f"subclass of that skill's {CodeReference(Skill).path} class, and its generated "
-        f"part links the base. Its `{SkillLocation.INSTRUCTIONS.as_posix()}` holds only "
-        "what it adds, "
-        f"under `{MarkdownMarkup.SECTION_MARKER}{StepHeading.ADDITION}<n>:` or "
-        f"`{MarkdownMarkup.SECTION_MARKER}{StepHeading.REPLACEMENT}<n>:` headings naming "
-        f"a `{MarkdownMarkup.SECTION_MARKER}<n>. ` step of its base, and allows every "
-        "tool its base does. An extension is one level deep (checked by "
+        f"subclass of that skill's {CodeReference(Skill).path} class, whose generated "
+        "part links the base, and declares only the tools it adds; extensions may "
+        f"chain. Its `{SkillLocation.INSTRUCTIONS.as_posix()}` only adds, never "
+        "replacing a step: every section is headed "
+        f"`{MarkdownMarkup.SECTION_MARKER}{StepHeading.ADDITION}<n>:`, naming a "
+        f"`{MarkdownMarkup.SECTION_MARKER}<n>. ` step of its root skill (checked by "
         f"`{SkillsCommand.BUILD.invocation}`)"
+    )
+
+    MIX_IN_A_SKILL_PART = (
+        "Instructions only some skills need are a "
+        f"{CodeReference(SkillPart).path} mixin: a document beside the skills' "
+        "directories with one section per "
+        f"{CodeReference(ProcedureStep).path} it adds to, which the generated part of "
+        "each skill mixing it in links at the step its root skill carries that stage "
+        f"out in (checked by `{SkillsCommand.BUILD.invocation}`)"
     )
 
     NAME_FILES_AND_VARIABLES_ONCE = (

@@ -109,10 +109,12 @@ Apply [`pull-request-gathering.md`](../pull-request-gathering.md)'s last section
 anything you are about to raise as an open question is very often already answered by
 the material step 1 gathered — here including the pull request's own review threads.
 
-Also ask whether the work belongs in a plan: run
-[`scope-decision.md`](../add-plan-item/scope-decision.md) against the existing plans.
-If one fits, say which and why, and offer `/add-plan-item` rather than adding it
-unasked.
+Also ask where the work belongs, by
+[`scope-decision.md`](../add-plan-item/scope-decision.md). For a pull request no plan
+tracks: whether a plan fits it - say which and why, and offer `/add-plan-item` rather
+than adding it unasked. For a plan item: whether it should still exist separately -
+folding it is often the resolution when nothing substantial remains once the
+overlapping edits are removed, or when two items built the same thing.
 
 Draft a concrete plan to resolve it: what's actually wrong (cite the specific failing
 check, review comment, unresolved upstream review thread, or recorded blocker that's
@@ -169,10 +171,6 @@ Push the branch, from its checkout, only with
 `"${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh" maintenance push`: it checks the move
 against a board it exports now and pushes only when that is clear. Any status
 but 0 means nothing was pushed - never follow it with a `git push` of your own.
-
-Once the fix is pushed, carry it into the pull requests stacked on this branch,
-which a resolve otherwise leaves holding the state it replaced — follow
-[`propagating-a-fix.md`](propagating-a-fix.md).
 
 Finish by reporting what was wrong, what was changed, and what was decided —
 in `auto` mode this report is the user's first look at the resolution.

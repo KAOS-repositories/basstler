@@ -14,7 +14,7 @@ from basstler.plan.work_classification import NewItemRequirement
 from basstler.playbook.command_group import CommandGroup
 from basstler.playbook.component import PlaybookComponent
 from basstler.playbook.contribution import PackageContribution
-from basstler.playbook.skill import Skill
+from basstler.playbook.skill import ProcedureStep, Skill, SkillPart
 from basstler.session_tool import BuiltInTool, CloudSessionTool, GitHubTool, SessionTool
 
 # %% skills
@@ -37,7 +37,7 @@ class AddPlanItemSkill(Skill):
         )
 
     @classproperty
-    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+    def added_tools(cls) -> tuple[SessionTool, ...]:
         return (
             BuiltInTool.RUN_SHELL_COMMAND,
             BuiltInTool.READ_FILE,
@@ -71,7 +71,7 @@ class PlanCreateSkill(Skill):
         )
 
     @classproperty
-    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+    def added_tools(cls) -> tuple[SessionTool, ...]:
         return (
             BuiltInTool.RUN_SHELL_COMMAND,
             BuiltInTool.READ_FILE,
@@ -104,7 +104,7 @@ class PlanItemKickoffSkill(Skill):
         )
 
     @classproperty
-    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+    def added_tools(cls) -> tuple[SessionTool, ...]:
         return (
             BuiltInTool.RUN_SHELL_COMMAND,
             BuiltInTool.READ_FILE,
@@ -142,7 +142,7 @@ class PlanItemModeSkill(Skill):
         )
 
     @classproperty
-    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+    def added_tools(cls) -> tuple[SessionTool, ...]:
         return (
             BuiltInTool.RUN_SHELL_COMMAND,
             BuiltInTool.READ_FILE,
@@ -165,7 +165,7 @@ class PullRequestResolveSkill(Skill):
         )
 
     @classproperty
-    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+    def added_tools(cls) -> tuple[SessionTool, ...]:
         return (
             BuiltInTool.RUN_SHELL_COMMAND,
             BuiltInTool.READ_FILE,
@@ -184,9 +184,48 @@ class PullRequestResolveSkill(Skill):
             CloudSessionTool.SUBSCRIBE_PULL_REQUEST_ACTIVITY,
         )
 
+    @classproperty
+    def steps(cls) -> tuple[ProcedureStep, ...]:
+        return (
+            ProcedureStep.GATHERING,
+            ProcedureStep.MODE,
+            ProcedureStep.PLANNING,
+            ProcedureStep.CARRYING_OUT,
+        )
+
+
+class PlanItemGatheringPart(SkillPart):
+    """
+    Reading a plan item's brief and its plan's tracking issue.
+    """
+
+    @classproperty
+    def required_tools(cls) -> tuple[SessionTool, ...]:
+        return (GitHubTool.READ_ISSUE,)
+
+    @classproperty
+    def extended_steps(cls) -> tuple[ProcedureStep, ...]:
+        return (ProcedureStep.GATHERING,)
+
+
+class PlanItemRecordPart(SkillPart):
+    """
+    Keeping a plan item's entry in its plan to what is true now.
+    """
+
+    @classproperty
+    def required_tools(cls) -> tuple[SessionTool, ...]:
+        return ()
+
+    @classproperty
+    def extended_steps(cls) -> tuple[ProcedureStep, ...]:
+        return (ProcedureStep.PLANNING, ProcedureStep.CARRYING_OUT)
+
 
 @dataclass(frozen=True)
-class PlanItemResolveSkill(PullRequestResolveSkill):
+class PlanItemResolveSkill(
+    PullRequestResolveSkill, PlanItemGatheringPart, PlanItemRecordPart
+):
     """
     The ``/plan-item-resolve`` skill, which resolves a pull request with its plan item's
     context.
@@ -204,8 +243,8 @@ class PlanItemResolveSkill(PullRequestResolveSkill):
         )
 
     @classproperty
-    def allowed_tools(cls) -> tuple[SessionTool, ...]:
-        return (*PullRequestResolveSkill.allowed_tools, GitHubTool.READ_ISSUE)
+    def added_tools(cls) -> tuple[SessionTool, ...]:
+        return ()
 
 
 @dataclass(frozen=True)
@@ -225,7 +264,7 @@ class PlanRecommendModelsSkill(Skill):
         )
 
     @classproperty
-    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+    def added_tools(cls) -> tuple[SessionTool, ...]:
         return (
             BuiltInTool.RUN_SHELL_COMMAND,
             BuiltInTool.READ_FILE,

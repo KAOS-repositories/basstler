@@ -1,9 +1,10 @@
-# Gathering a tracked plan item's context
+# A tracked plan item's context
 
-Follow [`pull-request-gathering.md`](../pull-request-gathering.md), adding these
-after its stack pass; the item's record is the standing rules, `notes` and `blockers`.
+After the stack pass. The item's record is the standing rules, `notes` and `blockers`.
 
-## The brief
+## Gathering
+
+### The brief
 
 ```bash
 "${BASSTLER_PLUGIN_ROOT}/hooks/basstler.sh" plan.item_brief --plan <plan-id> (--item <item-id> | --branch <branch>)
@@ -24,7 +25,7 @@ nothing else of the plan: other items are other sessions' work.
 - A dependency with `is_ready: false` decides what a branch can be based on: flag it
   in whatever you propose, never proceed as if it were ready.
 
-## The tracking issue
+### The tracking issue
 
 If there is a `tracking_issue`, read its comments with `mcp__github__issue_read`
 (`method: "get_comments"`) now and before each push: structural changes to the plan

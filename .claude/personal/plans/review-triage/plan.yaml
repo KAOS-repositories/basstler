@@ -210,4 +210,13 @@ items:
   kind: feature
   notes: 'Draft #266 at 24a109f8 on #265: one git cat-file --batch, one grep for all rename candidates;
     CRAM 1019 in 33 s instead of 345 s.'
+
+- id: mark-viewed-own-pull-requests
+  title: "Mark viewed on every open pull request of the owner's in one run"
+  branch: null
+  track: triage
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: feature
 landed_item_count: 6

@@ -70,9 +70,9 @@ items:
     krrood-core 26.11 is on PyPI, so basstler imports krrood's KnowledgeAction instead of copying
     it, once basstler-package/basstler-krrood-dependency lands. krrood owns the concept (the action,
     its assertive and terminological kinds, the class model as a State); basstler keeps the
-    source-file side (static catalogue, libcst edits, replay proofs, recipes, the guard). Decide
-    the distribution: KnowledgeAction sits in krrood-planning, which pulls krrood-eql; basstler-rules
-    depends on it, or the EQL-free base moves into krrood-core.
+    source-file side (static catalogue, libcst edits, replay proofs, recipes, the guard). basstler
+    imports the EQL-free KnowledgeAction base from krrood-core, so it stays light; EQL-backed
+    applicable_actions stays in krrood-planning, and basstler finds sites over its own catalogue.
   blockers:
   - Waits for the fork's terminological-knowledge-actions/knowledge-action-base in krrood; becomes a depends_on entry once plan-graph/cross-repository-dependencies lands.
 - id: recipe-registry

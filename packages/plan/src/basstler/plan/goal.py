@@ -91,6 +91,22 @@ class GoalLane(ValidatedJSONModel):
     """
 
 
+class GoalLink(ValidatedJSONModel):
+    """
+    A page that explains a goal, such as the research behind it.
+    """
+
+    title: str
+    """
+    What the page is, as its link reads.
+    """
+
+    url: pydantic.HttpUrl
+    """
+    Where the page is.
+    """
+
+
 class GoalMilestone(ValidatedJSONModel):
     """
     A named stage on the way to a goal, reached once every item it bundles is finished.
@@ -120,6 +136,11 @@ class GoalMilestone(ValidatedJSONModel):
     lane: str | None = None
     """
     The id of the lane the milestone belongs to, or ``None`` for none.
+    """
+
+    note: str | None = None
+    """
+    What someone taking up the milestone should know, beyond its items' own notes.
     """
 
     @pydantic.field_validator("items")
@@ -158,6 +179,16 @@ class Goal(ValidatedJSONModel):
     title: str
     """
     The outcome, as a sentence that is true once the goal is reached.
+    """
+
+    description: str | None = None
+    """
+    Why the goal matters and how its work is shared out, in a few sentences.
+    """
+
+    links: list[GoalLink] = pydantic.Field(default_factory=list)
+    """
+    The pages that explain the goal, in the order shown.
     """
 
     targets: list[str] = pydantic.Field(default_factory=list)

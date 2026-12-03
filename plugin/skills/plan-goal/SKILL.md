@@ -81,10 +81,15 @@ record as a dependency, such as every engine item waiting for the review loop - 
 milestone under its `after:`. The path layers by both, marks which waits are the goal's,
 and keeps the milestone from being ready until the milestones it waits for are done. Add a
 real dependency between items to their plans instead.
+
 When several people carry the goal side by side, list its **lanes** - lines of work, each
 with the GitHub login of the person carrying it (`owner`) and an optional `note` - and
 put each milestone in one with `lane: <lane-id>`. The path reports each lane's done and
 ready milestones, and the goal page shows them as a progress strip.
+
+A goal file may also carry a `description` (why the goal matters and how its work is
+shared out), `links` to the pages behind it (each a `title` and a `url`), and a `note` on
+each milestone for whoever takes it up. `goal path` and the goal page show them.
 
 ## 4. Read the path and judge it
 

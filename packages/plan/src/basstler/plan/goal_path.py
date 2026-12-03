@@ -272,6 +272,11 @@ class MilestoneReport(ValidatedJSONModel):
     The id of the lane it belongs to, or ``None`` for none.
     """
 
+    note: str | None = None
+    """
+    What someone taking up the milestone should know.
+    """
+
 
 class LaneReport(ValidatedJSONModel):
     """
@@ -909,10 +914,11 @@ class GoalPath:
         :return: The path as text: the goal, the next command, then each group's steps.
         """
         report = self.report()
-        lines = [
-            f"Goal {self.goal.identifier}: {self.goal.title}",
-            f"Next: {report.next_move or 'nothing can be acted on now'}",
-        ]
+        lines = [f"Goal {self.goal.identifier}: {self.goal.title}"]
+        if self.goal.description:
+            lines.append(self.goal.description)
+        lines += [f"See: {link.title} - {link.url}" for link in self.goal.links]
+        lines.append(f"Next: {report.next_move or 'nothing can be acted on now'}")
         for group, group_report in zip(self.groups, report.groups, strict=True):
             lines += ["", group.heading]
             for step in group_report.steps:
@@ -956,6 +962,8 @@ class GoalPath:
             line += f"  - after {', '.join(milestone.awaits)}"
         if milestone.awaits_on_goal:
             line += f"  - by the goal after {', '.join(milestone.awaits_on_goal)}"
+        if milestone.note:
+            line += f"\n      {milestone.note}"
         return line
 
     @staticmethod
@@ -1132,6 +1140,7 @@ class MilestoneProgress:
             awaits=list(self.awaited),
             awaits_on_goal=list(self.awaited_on_goal),
             lane=self.milestone.lane,
+            note=self.milestone.note,
             repositories=list(self.repositories),
         )
 

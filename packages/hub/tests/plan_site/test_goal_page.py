@@ -47,7 +47,11 @@ from basstler_testing.github.pull_request_api import api_pull_request
 from basstler_testing.plan.goal_path_fixtures import (
     GOAL,
     LANE_OWNER,
+    GOAL_DESCRIPTION,
+    GOAL_LINK,
     MILESTONE_GOAL,
+    MILESTONE_NOTE,
+    described_milestone_goal,
     milestone_goal_waiting,
     LaneId,
     MilestoneId,
@@ -312,6 +316,7 @@ class TestTheMilestonesOnTheGoalPage:
             f'class="chip chip-goal-wait" href="#milestone-'
             f'{MilestoneId.RULE_FIXES_LANDED}"' in page_at(tmp_path, MILESTONE_GOAL_URL)
         )
+
     def test_every_lane_shows_its_progress_and_owner(self, tmp_path: Path):
         """
         Each lane's card counts its done milestones and names who carries it.
@@ -341,6 +346,28 @@ class TestTheMilestonesOnTheGoalPage:
             f'data-lane-milestones="{len(triage.milestones)}"' in page,
             f"@{LANE_OWNER}" in page,
         ) == (True, True)
+
+    def test_the_description_links_and_notes_are_shown(self, tmp_path: Path):
+        """
+        The page shows the goal's description, links its pages, and shows each
+        milestone's note.
+        """
+        goal = described_milestone_goal()
+        build_site(
+            tmp_path,
+            goal_plan_files()
+            | {
+                Path(ProjectLocation.PLAN_GOALS.name)
+                / f"{goal.identifier}.yaml": goal.render()
+            },
+        )
+        page = page_at(tmp_path, MILESTONE_GOAL_URL)
+
+        assert (
+            html.escape(GOAL_DESCRIPTION) in page,
+            link_to(GOAL_LINK["url"]) in page,
+            html.escape(MILESTONE_NOTE) in page,
+        ) == (True, True, True)
 
     def test_a_goal_without_milestones_shows_none(self, tmp_path: Path):
         """
@@ -757,9 +784,7 @@ def choose(page: Page, kind: str, value: str) -> None:
     :param kind: The filter's kind: state, lane, repository or wave.
     :param value: The value to choose.
     """
-    page.locator(
-        f'[data-filter-kind="{kind}"][data-filter-value="{value}"]'
-    ).click()
+    page.locator(f'[data-filter-kind="{kind}"][data-filter-value="{value}"]').click()
 
 
 class TestTheMilestoneFilters:

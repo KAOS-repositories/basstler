@@ -459,7 +459,7 @@ def test_a_private_own_repository_is_pointed_at_the_local_site_instead():
     ).result()
 
     assert result.status is CheckStatus.INFORMATIONAL
-    assert LocalSiteRecommendation.install_command in result.detail
+    assert LocalSiteRecommendation.text in result.detail
 
 
 def test_an_own_repository_of_unknown_visibility_is_judged_by_its_dispatch():

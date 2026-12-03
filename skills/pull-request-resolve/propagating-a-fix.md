@@ -7,7 +7,7 @@ stale, and the next person to touch one of them re-hits what was just fixed.
 
 ## When this applies
 
-Always, once the item's branch has been pushed - never before, since there is nothing to carry
+Always, once the branch has been pushed - never before, since there is nothing to carry
 yet. Do not decide from the change itself (a docstring, a rename) or from an earlier pass's report
 whether anything is stacked on the branch: the command below answers that, and prints
 `no open pull request is stacked on <branch>; nothing to carry` when there is nothing.
@@ -15,7 +15,7 @@ whether anything is stacked on the branch: the command below answers that, and p
 ## Carrying it
 
 ```bash
-"${BASSTLER_PLUGIN_ROOT}/hooks/basstler.sh" maintenance restack --stacked-on <this item's branch>
+"${BASSTLER_PLUGIN_ROOT}/hooks/basstler.sh" maintenance restack --stacked-on <this branch>
 ```
 
 It exports the board it plans from itself, so no `board --write` comes first.

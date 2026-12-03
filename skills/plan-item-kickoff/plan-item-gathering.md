@@ -1,26 +1,9 @@
 # Gathering a tracked plan item's context
 
-Shared by `plan-item-kickoff` and `plan-item-resolve`: what is already known and
-decided about the item, before either acts.
+Follow [`pull-request-gathering.md`](../pull-request-gathering.md), adding these
+after its stack pass; the item's record is the standing rules, `notes` and `blockers`.
 
-## 1. Setup
-
-Run [`prerequisite-check.md`](../setup-personal-notes/prerequisite-check.md)'s check
-first, with the setup gate the running skill's `SKILL.md` gives.
-
-## 2. The stack
-
-Run `/stacked-pr-maintenance stacked-on=<branch>` before reading anything below,
-naming the item's branch, or for an item not started yet the branch it will be cut
-from. Then fix any conflict on the item's branch or a branch it is stacked on (on that
-branch's own pull request) and run the pass again. A project that names no upstream
-is caught up with its own remote, and nothing is promoted. When that branch is the
-base itself, there is no stack to pass over: run only
-`"${BASSTLER_PLUGIN_ROOT}/hooks/basstler.sh" maintenance fast-forward`. If the pass
-stops, say so, with what it printed, wherever you report on the stack or the item's
-conflicts, and never call the stack checked.
-
-## 3. The brief
+## The brief
 
 ```bash
 "${BASSTLER_PLUGIN_ROOT}/hooks/basstler.sh" plan.item_brief --plan <plan-id> (--item <item-id> | --branch <branch>)
@@ -41,19 +24,8 @@ nothing else of the plan: other items are other sessions' work.
 - A dependency with `is_ready: false` decides what a branch can be based on: flag it
   in whatever you propose, never proceed as if it were ready.
 
-## 4. The tracking issue
+## The tracking issue
 
 If there is a `tracking_issue`, read its comments with `mcp__github__issue_read`
 (`method: "get_comments"`) now and before each push: structural changes to the plan
 are posted there. A failed read is mentioned, not fatal.
-
-## 5. The project's rules
-
-Read `AGENTS.md` (else `CLAUDE.md`). Whatever you propose honors both it and the
-standing rules.
-
-## Before raising an open question
-
-Re-read the standing rules, the item's `notes` and `blockers`, and any pull request or
-thread they cite: most questions are already answered there. Ask only what is still
-open, and say what you checked.

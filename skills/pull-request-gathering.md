@@ -19,7 +19,8 @@ conflicts, and never call the stack checked.
 
 ## The project's rules
 
-Read `AGENTS.md` (else `CLAUDE.md`). Whatever you propose honors it.
+Read `AGENTS.md` (else `CLAUDE.md`) and `CLAUDE.local.md`, if present; what you
+propose honors them.
 
 ## Before raising an open question
 

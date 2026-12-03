@@ -562,6 +562,9 @@ SETUP_STEPS_MODULE="basstler.setup.steps"
 # basstler.setup.plugin_updates: prints whether Claude Code updates the running
 # plugin by itself, and a newer release when one is out, as a status and a detail.
 PLUGIN_UPDATES_MODULE="basstler.setup.plugin_updates"
+# basstler.setup.feature_tips: prints whether Claude Code shows new features' hints
+# among its spinner tips, as a status and a detail.
+FEATURE_TIPS_MODULE="basstler.setup.feature_tips"
 # basstler.setup.personal_notes: the whole personal-notes setup as one command
 # that needs no session; /setup-personal-notes asks the questions and runs it.
 SETUP_PERSONAL_NOTES_MODULE="basstler.setup.personal_notes"

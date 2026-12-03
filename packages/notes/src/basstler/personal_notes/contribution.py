@@ -6,11 +6,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import basstler.setup.feature_tips
+
 from basstler.class_property import classproperty
 from basstler.locations import PluginLocation
 from basstler.playbook.component import PlaybookComponent
 from basstler.playbook.contribution import PackageContribution
 from basstler.playbook.plugin import (
+    PackageModuleCommand,
     PluginScriptCommand,
     SessionStartHook,
 )
@@ -62,8 +65,8 @@ class SetupPersonalNotesSkill(Skill):
 
 class NotesContribution(PackageContribution):
     """
-    The session-start hook that loads the personal notes, their setup skill and the
-    setup steps left to the user.
+    The session-start hooks that load the personal notes and write the new features'
+    tips, the notes' setup skill and the setup steps left to the user.
     """
 
     @classproperty
@@ -71,5 +74,6 @@ class NotesContribution(PackageContribution):
         return (
             SetupPersonalNotesSkill(),
             SessionStartHook(PluginScriptCommand(PluginLocation.SESSION_START_SCRIPT)),
+            SessionStartHook(PackageModuleCommand(basstler.setup.feature_tips)),
             ForkSetupSteps(),
         )

@@ -1220,6 +1220,11 @@ class PlaybookSnippet(PathEnumeration):
     A project whose playbook module declares a playbook with no components.
     """
 
+    FEATURE_HINTS = DIRECTORY / "feature-hints"
+    """
+    A project whose playbook module declares two feature hints and nothing else.
+    """
+
     UNDECLARED = DIRECTORY / "undeclared"
     """
     A project whose playbook module assigns something other than a playbook.

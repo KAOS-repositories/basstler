@@ -7,4 +7,6 @@ The documents behind the design-review, knowledge-actions and invariants plans o
 - [review-threads-cram2-346.md](review-threads-cram2-346.md): all 103 review threads of cram2#346 (EQL verbalization), read on 2026-12-03.
 - [review-threads-cram2-1019.md](review-threads-cram2-1019.md): all 58 review threads of cram2#1019 (spatial interfaces), read on 2026-12-03.
 
+- [controlled-authoring.md](controlled-authoring.md): controlling the problem: agents write the code forms our analyses assume, without hindering the agent.
+
 Rendered pages: the summary with recommendations, the labelled thread chart and the thesis that explicit knowledge makes code deterministic, https://claude.ai/artifact/SXJhhpkiSASKcTDcgx6ksU; the same documents as a reader, https://claude.ai/artifact/YbbrzQi78oMLW7PxMfqjzn.

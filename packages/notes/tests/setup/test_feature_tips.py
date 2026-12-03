@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pydantic
 import pytest
+from annotated_types import MaxLen
 
 from basstler.environment import UserDirectoryVariable
 from basstler.github.release_version import ReleaseVersion
@@ -18,7 +19,6 @@ from basstler.package_map import Distribution
 from basstler.playbook.feature_hint import FeatureHint
 from basstler.playbook.playbook import PlaybookFile
 from basstler.setup.feature_tips import (
-    LONGEST_TIP_IDENTIFIER,
     FeatureTips,
     FeatureTipsSetup,
     SpinnerTip,
@@ -85,8 +85,13 @@ def test_a_release_without_hints_writes_no_tips():
 
 
 def test_a_tip_identifier_longer_than_claude_code_accepts_is_refused():
+    (longest,) = (
+        constraint.max_length
+        for constraint in SpinnerTip.__pydantic_fields__["identifier"].metadata
+        if isinstance(constraint, MaxLen)
+    )
     with pytest.raises(pydantic.ValidationError):
-        SpinnerTip("x" * (LONGEST_TIP_IDENTIFIER + 1), "A tip.")
+        SpinnerTip("x" * (longest + 1), "A tip.")
 
 
 # %% the user's settings

@@ -18,6 +18,7 @@ from typing import Annotated
 from cyclopts import App
 from pydantic import Field
 
+from basstler.class_property import classproperty
 from basstler.exit_codes import StackExitCode
 from basstler.github.release_version import ReleaseVersion
 from basstler.json_model import ValidatedJSONModel
@@ -35,31 +36,6 @@ logger = StandardStreamHandler.logger_for(__name__)
 This module's logger, which is also what its command prints through.
 """
 
-LONGEST_TIP_IDENTIFIER = 64
-"""
-The most characters Claude Code accepts in a tip's identifier.
-"""
-
-LONGEST_TIP_TEXT = 500
-"""
-The most characters Claude Code accepts in a tip's line.
-"""
-
-MOST_COOLDOWN_SESSIONS = 1000
-"""
-The most sessions Claude Code lets a tip wait before it is shown again.
-"""
-
-HIGHEST_TIP_PRIORITY = 10
-"""
-The priority Claude Code prefers a tip by most.
-"""
-
-HOME_DIRECTORY_SHORTHAND = "~"
-"""
-The first part of a settings path that stands for the user's home directory.
-"""
-
 # %% the tips file
 
 
@@ -68,26 +44,26 @@ class SpinnerTip(ValidatedJSONModel):
     One tip in Claude Code's spinner rotation.
     """
 
-    identifier: Annotated[str, Field(alias="id", max_length=LONGEST_TIP_IDENTIFIER)]
+    identifier: Annotated[str, Field(alias="id", max_length=64)]
     """
-    The key Claude Code remembers the tip's showings by.
-    """
-
-    text: Annotated[str, Field(max_length=LONGEST_TIP_TEXT)]
-    """
-    The line shown.
+    The key Claude Code remembers the tip's showings by, as long as Claude Code accepts
+    at most.
     """
 
-    cooldown_sessions: Annotated[int, Field(alias="cooldownSessions")] = (
-        MOST_COOLDOWN_SESSIONS
-    )
+    text: Annotated[str, Field(max_length=500)]
     """
-    How many sessions pass before Claude Code shows the tip again.
+    The line shown, as long as Claude Code accepts at most.
     """
 
-    priority: int = HIGHEST_TIP_PRIORITY
+    cooldown_sessions: Annotated[int, Field(alias="cooldownSessions")] = 1000
     """
-    How strongly Claude Code prefers the tip, from -10 to :data:`HIGHEST_TIP_PRIORITY`.
+    How many sessions pass before Claude Code shows the tip again; by default the most
+    Claude Code allows.
+    """
+
+    priority: int = 10
+    """
+    How strongly Claude Code prefers the tip, from -10 to 10; by default the most.
     """
 
 
@@ -161,6 +137,13 @@ class SpinnerTipsSettings(ValidatedJSONModel):
     The tips the file adds, ``None`` when it adds none.
     """
 
+    @classproperty
+    def home_directory_shorthand(cls) -> str:
+        """
+        The first part of a settings path that stands for the user's home directory.
+        """
+        return "~"
+
     @property
     def named_tips_file(self) -> Path | None:
         """
@@ -169,7 +152,7 @@ class SpinnerTipsSettings(ValidatedJSONModel):
         if self.tips_override is None or self.tips_override.tips_file is None:
             return None
         named = Path(self.tips_override.tips_file)
-        if named.parts[:1] != (HOME_DIRECTORY_SHORTHAND,):
+        if named.parts[:1] != (self.home_directory_shorthand,):
             return named
         return Path.home().joinpath(*named.parts[1:])
 

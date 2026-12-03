@@ -25,6 +25,11 @@ items:
   pull_request_number: 369
   track: skills
   session: https://claude.ai/code/session_018wfiv6ja39FBTABYRj1BKo
+  blockers:
+    - >-
+      PR 369 review (9 threads, read at cd1103e6) redesigns extension: add-only steps, optional
+      parts as mixins, chains allowed, inherited tools plus added_tools, no propagate-a-fix step.
+      Decided with the user; plan awaiting approval.
   depends_on: []
   status: in progress
   recommended_model: opus

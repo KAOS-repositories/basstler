@@ -5,7 +5,6 @@ branch.
 
 from __future__ import annotations
 
-import shutil
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -28,7 +27,6 @@ from basstler.personal_notes.branch import (
 from basstler.shell_configuration import PersonalNotesSetting
 
 from basstler_testing.constants.notes import ScratchBranch
-from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.scratch_repository import (
     ScratchRepository,
     initialize_bare_repository,
@@ -141,8 +139,7 @@ def test_writing_ignores_the_projects_commit_hooks(notes_repository):
     """
     A pre-commit hook of the project that rejects every commit does not stop the write.
     """
-    hook = notes_repository.project_root / ".git" / "hooks" / "pre-commit"
-    shutil.copy(DatasetLocation.REJECTING_PRE_COMMIT_HOOK, hook)
+    notes_repository.reject_every_commit()
     path = PurePosixPath(".claude/personal/pr-progress/work.md")
     writer = NotesBranchWriter(notes_branch(notes_repository))
     outcome = writer.write(

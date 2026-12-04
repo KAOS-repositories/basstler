@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from basstler.locations import PluginLocation, ProjectLocation
+from basstler.text_file import TextFile
 
 from basstler_testing.constants.paths import PersonalNotesPath
 from basstler_testing.scratch_repository import SCRATCH_IDENTITY, ScratchRepository
@@ -79,3 +80,33 @@ def test_first_notes_are_saved_without_the_sections_the_session_start_generated(
         encoding="utf-8"
     )
     assert saved_notes == first_notes
+
+
+# %% the project's commit hooks
+
+
+def test_the_projects_commit_hooks_do_not_stop_the_save(
+    notes_saving_repository: ScratchRepository, tmp_path: Path
+):
+    """
+    The project's pre-commit checks do not run on the notes branch, which carries none
+    of the files they check.
+    """
+    session_start = notes_saving_repository.run_hook_script(
+        PluginLocation.SESSION_START_SCRIPT.name
+    )
+    assert session_start.returncode == 0, session_start.stderr
+    local_instructions = TextFile(
+        notes_saving_repository.project_root / PersonalNotesPath.LOCAL_INSTRUCTIONS
+    )
+    notes = "- Open every pull request as a draft.\n"
+    local_instructions.write(notes + local_instructions.read())
+    notes_saving_repository.reject_every_commit()
+
+    saving = notes_saving_repository.run_hook_script(
+        PluginLocation.PERSONAL_NOTES_SAVING_SCRIPT.name
+    )
+
+    assert saving.returncode == 0, saving.stderr
+    checkout = notes_saving_repository.clone_notes_branch(tmp_path / "notes")
+    assert TextFile(checkout / ProjectLocation.PERSONAL_NOTES_DOCUMENT).read() == notes

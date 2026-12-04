@@ -195,6 +195,48 @@ def path_with(
     return GoalPath.compute(GOAL, plan_directory, pull_requests)
 
 
+class LaneId(StrEnum):
+    """
+    The lanes :func:`milestone_goal_in_lanes` shares the milestones into.
+    """
+
+    TRIAGE = "triage"
+    """
+    Holds the moves and the reduced review diff, carried by :data:`LANE_OWNER`.
+    """
+
+    FIXES = "fixes"
+    """
+    Holds the rule fixes, carried by nobody yet.
+    """
+
+
+LANE_OWNER = "triage-carrier"
+"""
+The GitHub login carrying :attr:`LaneId.TRIAGE`.
+"""
+
+
+def milestone_goal_in_lanes() -> Goal:
+    """
+    :return: :data:`MILESTONE_GOAL` with its milestones shared into the lanes of
+        :class:`LaneId`; the action marking is left in none.
+    """
+    written = MILESTONE_GOAL.to_json()
+    written["lanes"] = [
+        {"id": LaneId.TRIAGE, "title": "Triage", "owner": LANE_OWNER},
+        {"id": LaneId.FIXES, "title": "Rule fixes"},
+    ]
+    lane_of = {
+        MilestoneId.MOVES_TRIAGED: LaneId.TRIAGE,
+        MilestoneId.REVIEW_DIFF_REDUCED: LaneId.TRIAGE,
+        MilestoneId.RULE_FIXES_LANDED: LaneId.FIXES,
+    }
+    for milestone in written["milestones"]:
+        milestone["lane"] = lane_of.get(milestone["id"])
+    return Goal.from_json(written)
+
+
 def goal_with_milestones(milestones: dict[str, list[str]]) -> Goal:
     """
     :param milestones: The items of each milestone, by milestone id.

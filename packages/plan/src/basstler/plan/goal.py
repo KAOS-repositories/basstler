@@ -7,7 +7,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Annotated
+from typing import Annotated, Any
 
 import pydantic
 import yaml
@@ -61,6 +61,48 @@ def refuse_references_without_plan(references: list[str], named_as: str) -> None
         )
 
 
+def without_empty_fields(written: dict[str, Any]) -> dict[str, Any]:
+    """
+    :param written: A goal, or a part of one, as JSON.
+    :return: The same, leaving out at every depth the fields that are empty or null.
+    """
+    return {
+        key: (
+            [without_empty_fields(entry) for entry in value]
+            if isinstance(value, list) and value and isinstance(value[0], dict)
+            else value
+        )
+        for key, value in written.items()
+        if value not in (None, [], "")
+    }
+
+
+class GoalLane(ValidatedJSONModel):
+    """
+    A line of work within a goal that one person carries, side by side with the others.
+    """
+
+    identifier: Annotated[str, pydantic.Field(alias="id")]
+    """
+    The lane's short name, unique within its goal.
+    """
+
+    title: str
+    """
+    What the lane's work is about.
+    """
+
+    owner: str | None = None
+    """
+    The GitHub login of the person carrying the lane, or ``None`` while nobody does.
+    """
+
+    note: str | None = None
+    """
+    What the person carrying the lane should know about it.
+    """
+
+
 class GoalMilestone(ValidatedJSONModel):
     """
     A named stage on the way to a goal, reached once every item it bundles is finished.
@@ -79,6 +121,11 @@ class GoalMilestone(ValidatedJSONModel):
     items: list[str]
     """
     The items the milestone bundles, each written as a goal's targets are.
+    """
+
+    lane: str | None = None
+    """
+    The id of the lane the milestone belongs to, or ``None`` for none.
     """
 
     @pydantic.field_validator("items")
@@ -131,6 +178,11 @@ class Goal(ValidatedJSONModel):
     The stages the path is grouped into, in the order the goal lists them.
     """
 
+    lanes: list[GoalLane] = pydantic.Field(default_factory=list)
+    """
+    The lines of work the milestones are shared out into, in the order shown.
+    """
+
     @pydantic.field_validator("targets")
     @classmethod
     def refuse_target_without_plan(cls, targets: list[str]) -> list[str]:
@@ -161,6 +213,33 @@ class Goal(ValidatedJSONModel):
         refuse_repeated(
             [milestone.identifier for milestone in self.milestones], "milestone ids"
         )
+        return self
+
+    @pydantic.model_validator(mode="after")
+    def refuse_repeated_lane(self) -> Goal:
+        """
+        :raises ValueError: If two lanes share an id.
+        :return: The same goal.
+        """
+        refuse_repeated([lane.identifier for lane in self.lanes], "lane ids")
+        return self
+
+    @pydantic.model_validator(mode="after")
+    def refuse_unknown_lane(self) -> Goal:
+        """
+        :raises ValueError: If a milestone names a lane the goal does not list.
+        :return: The same goal.
+        """
+        lanes = {lane.identifier for lane in self.lanes}
+        unknown = sorted(
+            {
+                milestone.lane
+                for milestone in self.milestones
+                if milestone.lane is not None and milestone.lane not in lanes
+            }
+        )
+        if unknown:
+            raise ValueError(f"milestones name unknown lanes: {', '.join(unknown)}")
         return self
 
     @pydantic.model_validator(mode="after")
@@ -220,8 +299,12 @@ class Goal(ValidatedJSONModel):
         """
         :return: The goal file's YAML, leaving out the fields left empty.
         """
-        written = {key: value for key, value in self.to_json().items() if value}
-        return yaml.safe_dump(written, sort_keys=False, allow_unicode=True, width=92)
+        return yaml.safe_dump(
+            without_empty_fields(self.to_json()),
+            sort_keys=False,
+            allow_unicode=True,
+            width=92,
+        )
 
 
 # %% goals on the notes branch

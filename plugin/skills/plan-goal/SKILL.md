@@ -78,6 +78,11 @@ blocked, in progress, ready or waiting). `goal save` refuses milestones that wai
 other in a circle, naming the circle: regroup the items so each milestone waits only for
 milestones before it.
 
+When several people carry the goal side by side, list its **lanes** - lines of work, each
+with the GitHub login of the person carrying it (`owner`) and an optional `note` - and
+put each milestone in one with `lane: <lane-id>`. The path reports each lane's done and
+ready milestones, and the goal page shows them as a progress strip.
+
 ## 4. Read the path and judge it
 
 ```bash

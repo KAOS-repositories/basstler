@@ -1,0 +1,142 @@
+schema_version: 1
+id: goal-paths-split
+title: 'Goal paths split: the accepted experiment as reviewable pull requests on main'
+description: 'The owner accepted the goal-paths experiment (#235) on 2026-12-04. Its branch
+  is ported onto main once, then carved into seven stacked parts and three stray fixes, each
+  a pull request that passes its tests alone. The goal feature stack (#376 to #381) moves onto
+  the parts afterwards.'
+default_repository: KAOS-repositories/basstler
+tracking_issue: 231
+waves:
+- id: prepare
+  name: Prepare
+  description: Port the experiment onto main, and land the fixes that are not about goals.
+- id: split
+  name: Split
+  description: The seven parts, stacked in order, carved from the ported experiment.
+tracks:
+- id: port
+  name: Port
+  wave: prepare
+- id: strays
+  name: Stray fixes
+  wave: prepare
+- id: parts
+  name: Parts
+  wave: split
+items:
+- id: port-to-main
+  title: Bring experiment/goal-paths onto current main and its playbook wiring
+  track: port
+  depends_on: []
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'Branch from experiment/goal-paths (#235, 181 commits behind main) and merge main; register
+    the goal and session-close commands as CommandGroups in the plan contribution; /plan-goal
+    and /plan-experiment-verdict become Skill classes; the session-close Stop check becomes
+    a TurnEndStep; add a PostToolUse hook event and definition for session-close decision
+    recording (overlaps operator-workspaces/every-hook-event); site templates move to
+    basstler.plan_site.locations; regenerate hooks.json and skills with basstler skills build.
+    Done when the experiment''s tests pass on the merged tree.'
+- id: plan-page-conflicts
+  title: The plan page reads a pull request's conflicts instead of trusting the label
+  track: strays
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: bug
+  notes: 'From experiment commit f4a572ab. Its own branch and pull request off main, with no
+    goal code; carve it from the experiment''s diff, since the commit predates main''s
+    packages/<part>/src layout.'
+- id: ci-from-workflow-runs
+  title: Read a commit's CI from its workflow runs when check runs are refused
+  track: strays
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: bug
+  notes: 'From experiment commit 8a5765da (already on the packages layout). Its own branch
+    and pull request off main, with no goal code.'
+- id: refuse-removing-named-items
+  title: Refuse removing an item another plan or a goal still names
+  track: strays
+  depends_on:
+  - goal-path
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'From experiment commit cc8067a0. It reads goals, so it stacks on goal-path; no other
+    goal code.'
+- id: goal-path
+  title: Compute the ordered path of plan items that reaches a goal
+  track: parts
+  depends_on:
+  - port-to-main
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'Carved from the ported experiment: the next-action extraction (9291590e), the path
+    and goal commands (29bd414a), numbering and whose move each step is (bce15b82), and
+    turn by status and checks (3a961264). Base: main.'
+- id: goal-page
+  title: Publish each goal's path as a page of the plan site
+  track: parts
+  depends_on:
+  - goal-path
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'From 52f9bc90 and 527ca5db: the goal page, the repository index''s goals, the
+    sequence, whose move and refresh time. Stacked on goal-path.'
+- id: owner-steps
+  title: Steps the owner performs, and what each pull request waits on the owner for
+  track: parts
+  depends_on:
+  - goal-page
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'From 419b25cc, c02831ef, 0d3a2c49 and the verdict buttons of 37d3eba2 (decision.py,
+    /plan-experiment-verdict). Stacked on goal-page.'
+- id: merged-dependencies
+  title: Dependencies that require a merge, or a pull request's pushes done
+  track: parts
+  depends_on:
+  - owner-steps
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'From d46c3565 (depends_on_merged) and 897580d2 (pushes_done_at,
+    depends_on_pushes_done, goal pushes-done). Stacked on owner-steps.'
+- id: done-checks
+  title: Record a step as done by a check command or on its owner's word
+  track: parts
+  depends_on:
+  - merged-dependencies
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'From 10cca2c2: done_when, goal check, goal mark-done. Stacked on
+    merged-dependencies.'
+- id: plan-goal-skill
+  title: The /plan-goal skill, and each goal's next step at session start
+  track: parts
+  depends_on:
+  - done-checks
+  status: not started
+  recommended_model: haiku
+  kind: feature
+  notes: 'From f356a0c0, 8d85a0e6 and f3b9f9a0. Stacked on done-checks.'
+- id: session-close-check
+  title: Refuse a session's stop while the plans do not say what it did
+  track: parts
+  depends_on:
+  - plan-goal-skill
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'From 5648e595 and 8ae48f64, as the turn-end step and PostToolUse hook the port
+    made. Last part: once it is open, its tree must equal the ported experiment''s. Then
+    close #235, point stack-board''s plan-site.yml at this branch until the stack merges and
+    at main after, and post the experiment-mode feedback on #192.'

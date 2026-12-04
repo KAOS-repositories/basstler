@@ -355,6 +355,17 @@ class DatasetLocation(PathEnumeration):
     The issue reporting main's failing tests, as GitHub answers its opening.
     """
 
+    PLAN_TRACKING_OPENED_ISSUE = DIRECTORY / "plan-tracking" / "opened-issue.json"
+    """
+    A plan's tracking issue, as GitHub answers its opening.
+    """
+
+    PLAN_TRACKING_OPEN_ISSUES = DIRECTORY / "plan-tracking" / "open-issues.json"
+    """
+    The open tracking issues of two plans, as the issues API lists them: one of
+    ``another-plan`` and one of ``test-plan``.
+    """
+
     MAIN_FAILURE_RUN_JOBS = DIRECTORY / "main-failure" / "failed-run-jobs.json"
     """
     The jobs of a failed run of the tests: one failed, one timed out, two passed.

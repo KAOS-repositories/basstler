@@ -18,6 +18,11 @@ from basstler.github.client import HttpMethod, RepositoryWrite
 from basstler.github.post import GitHubPost, PostMarkdown
 from basstler.json_model import JSONModel
 
+MAXIMUM_ISSUES_PER_PAGE = 100
+"""
+The most issues GitHub lists on one page.
+"""
+
 # %% the values an issue's state is written in
 
 
@@ -60,9 +65,14 @@ class Issue(JSONModel):
     Its page on GitHub.
     """
 
+    title: str
+    """
+    Its title.
+    """
+
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Issue:
-        return cls(data["number"], data["html_url"])
+        return cls(data["number"], data["html_url"], data["title"])
 
 
 # %% what is sent to GitHub

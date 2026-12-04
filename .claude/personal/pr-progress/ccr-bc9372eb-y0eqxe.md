@@ -8,5 +8,5 @@
 - recurring-concerns tracking issue #385 recorded (from the earlier version of the command)
 
 ## Next
-- Read CI at a3694cdb; user's review of draft #384
-- Open for the user: [plan-tracking] prefix as a StrEnum member? missing `following` key error
+- Read CI at the latest commit; user's review of draft #384
+- Nothing open: both decisions (title from the label, named missing key) are in

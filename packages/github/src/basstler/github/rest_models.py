@@ -223,6 +223,12 @@ class RestReviewComment(RestResponse, WebPage):
     The comment text, exactly as written.
     """
 
+    diff_hunk: str
+    """
+    The code the comment quotes: the diff hunk it was written on, empty for a comment on
+    a whole file.
+    """
+
     created_at: str
     """
     When the comment was posted, as an ISO 8601 timestamp.
@@ -235,6 +241,7 @@ class RestReviewComment(RestResponse, WebPage):
             database_identifier=self.identifier,
             author=self.author,
             body=self.body,
+            diff_hunk=self.diff_hunk,
             created_at=self.created_at,
             page_url=self.page_url,
         )

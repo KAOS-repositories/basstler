@@ -80,6 +80,12 @@ class ThreadComment(ValidatedJSONModel):
     The comment text, exactly as written.
     """
 
+    diff_hunk: Annotated[str, Field(alias="diffHunk")]
+    """
+    The code the comment quotes: the diff hunk it was written on, empty for a comment on
+    a whole file.
+    """
+
     created_at: Annotated[str, Field(alias="createdAt")]
     """
     When the comment was posted, as an ISO 8601 timestamp.

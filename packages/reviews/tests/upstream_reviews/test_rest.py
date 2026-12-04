@@ -12,8 +12,10 @@ from __future__ import annotations
 
 import pytest
 
+from basstler.github.pull_request_models import UpstreamPullRequestSnapshot
 from basstler.github.rest_models import (
     RestPullRequestSummary,
+    RestReviewComment,
 )
 from basstler.github.states import CheckOutcome, CombinedCheckState, PullRequestState
 from basstler.locations import ClaudeCodeVariable
@@ -43,12 +45,11 @@ from basstler_testing.upstream_reviews.replay import (
 )
 
 
-def graphql_report(include_resolved: bool) -> str:
+def graphql_snapshot() -> UpstreamPullRequestSnapshot:
     """
-    :param include_resolved: Whether to list resolved threads too.
-    :return: The report the GraphQL reader renders for the recorded pull request.
+    :return: The recorded pull request, as the GraphQL reader reads it.
     """
-    snapshot = UpstreamPullRequestReader(
+    return UpstreamPullRequestReader(
         ReplayingClient(
             [
                 RecordedResponse.PULL_REQUEST_PAGE_ONE.load(),
@@ -58,8 +59,15 @@ def graphql_report(include_resolved: bool) -> str:
         UPSTREAM,
         Example.FORK_OWNER,
     ).read_current_state(NUMBER)
+
+
+def graphql_report(include_resolved: bool) -> str:
+    """
+    :param include_resolved: Whether to list resolved threads too.
+    :return: The report the GraphQL reader renders for the recorded pull request.
+    """
     return UpstreamPullRequestReport(
-        snapshot, include_resolved=include_resolved
+        graphql_snapshot(), include_resolved=include_resolved
     ).render()
 
 
@@ -101,6 +109,37 @@ def test_a_thread_carries_its_resolved_and_outdated_state():
         (True, False),
         (False, False),
         (False, True),
+    ]
+
+
+def quoted_code(snapshot: UpstreamPullRequestSnapshot) -> list[str]:
+    """
+    :param snapshot: A read of the recorded pull request.
+    :return: The diff hunk each comment quotes, thread by thread.
+    """
+    return [
+        comment.diff_hunk for thread in snapshot.threads for comment in thread.comments
+    ]
+
+
+@pytest.mark.parametrize(
+    "snapshot",
+    [
+        pytest.param(
+            lambda: make_reader(pull_request_responses()).read_current_state(NUMBER),
+            id="rest",
+        ),
+        pytest.param(graphql_snapshot, id="graphql"),
+    ],
+)
+def test_a_comment_quotes_the_code_it_was_written_on(snapshot):
+    """
+    The recorded comments are listed in the order their threads hold them.
+    """
+    assert quoted_code(snapshot()) == [
+        RestReviewComment.from_json(entry).diff_hunk
+        for page in RecordedRestResponse.REVIEW_COMMENTS.load()
+        for entry in page
     ]
 
 

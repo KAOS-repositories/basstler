@@ -214,4 +214,22 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
+
+- id: adopt-krrood-has-name
+  title: "Name the policy's size buckets and topics through krrood's HasName"
+  branch: null
+  track: recommender
+  depends_on:
+  - priority-policy
+  notes: 'From the owner''s review of #388: SizeBucket.name and Topic.name, and NamedPolicyEntry''s
+    distinguishing_name, become krrood.patterns.identifier_and_name.HasName[str]. krrood-core
+    26.11.0''s SubClassSafeGeneric makes every subclass a non-frozen dataclass, so a frozen
+    ValidatedJSONModel cannot inherit it (TypeError at import).'
+  blockers:
+  - 'Waits for #386 (basstler-core depends on krrood-core) to reach main.'
+  - 'Waits for a krrood-core release whose SubClassSafeGeneric keeps a frozen subclass frozen:
+    cognitive_robot_abstract_machine plan krrood-patterns, item frozen-subclass-safe-generic.'
+  status: blocked
+  recommended_model: sonnet
+  kind: maintenance
 landed_item_count: 1

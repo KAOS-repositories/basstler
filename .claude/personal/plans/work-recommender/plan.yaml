@@ -18,11 +18,12 @@ tracks:
 items:
 - id: priority-policy
   title: Keep the owner's priorities in one policy file on the registry's notes
-  branch: null
-  pull_request_number: null
+  branch: ccr-50994b16-dq5you
+  pull_request_number: 388
   track: recommender
+  session: https://claude.ai/code/session_018wfiv95GWjXyAAv6MBrxsr
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: sonnet
   kind: feature
   notes: 'A priorities.yaml beside _hub.yaml, parsed into pydantic dataclasses: kind order

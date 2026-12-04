@@ -17,9 +17,11 @@ from basstler.plan.model import (
     ManifestKey,
     PlanDocument,
     PlanItem,
+    ReferenceSource,
 )
 
 from basstler_testing.constants.paths import DatasetLocation
+from basstler_testing.manifest_builders import ITEM_SOURCE
 from basstler_testing.scratch_repository import ScratchRepository
 from basstler_testing.plan.concurrent_edits import (
     FIRST_ITEM,
@@ -176,6 +178,38 @@ def test_a_folded_entry_parses_back_as_the_text_it_was_given(
     assert published_items(bootstrap_repository)[EXISTING_ITEM][
         ManifestKey.BLOCKERS.key
     ] == [blocker]
+
+
+def test_written_sources_read_back_as_the_sources_given(
+    bootstrap_repository: ScratchRepository,
+):
+    untitled_relevance = ReferenceSource(title="A second page", url=ITEM_SOURCE.url)
+    sources = [ITEM_SOURCE, untitled_relevance]
+
+    update_request(
+        values_by_key={
+            ManifestKey.SOURCES: [source.manifest_entry for source in sources]
+        }
+    ).update(bootstrap_repository.project_root)
+
+    item = PlanItem(published_items(bootstrap_repository)[EXISTING_ITEM])
+    assert item.sources == sources
+
+
+def test_writing_sources_replaces_every_source_the_item_had(
+    bootstrap_repository: ScratchRepository,
+):
+    replacement = ReferenceSource(title="The replacement", url=ITEM_SOURCE.url)
+    update_request(
+        values_by_key={ManifestKey.SOURCES: [ITEM_SOURCE.manifest_entry]}
+    ).update(bootstrap_repository.project_root)
+
+    update_request(
+        values_by_key={ManifestKey.SOURCES: [replacement.manifest_entry]}
+    ).update(bootstrap_repository.project_root)
+
+    item = PlanItem(published_items(bootstrap_repository)[EXISTING_ITEM])
+    assert item.sources == [replacement]
 
 
 def test_an_emptied_sequence_is_written_as_a_list_rather_than_as_nothing(

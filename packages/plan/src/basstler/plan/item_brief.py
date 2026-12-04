@@ -29,7 +29,12 @@ from basstler.github.pull_request_source import (
 from basstler.plan.check_dependency_readiness import DependencyReadiness
 from basstler.plan.dependencies import DependencyResolver
 from basstler.plan.item_bootstrap.documents import PlanDocuments, ProjectCheckout
-from basstler.plan.model import ExternalDependency, PlanItem, PlanManifest
+from basstler.plan.model import (
+    ExternalDependency,
+    PlanItem,
+    PlanManifest,
+    ReferenceSource,
+)
 from basstler.plan.repository_rules import RepositoryRules
 from basstler.plan.repository_rules_store import RepositoryRulesStore
 from basstler.plan.size_limits import Roadmap
@@ -105,6 +110,11 @@ class ItemBriefKey(StrEnum):
     EXTERNAL_DEPENDENCIES_GUIDANCE = "external_dependencies_guidance"
     """
     What to do with the work an item stacked on that was not handed over.
+    """
+
+    SOURCES_GUIDANCE = "sources_guidance"
+    """
+    What to do with the pages an item's plan names to read while implementing it.
     """
 
     STANDING_RULES = "standing_rules"
@@ -215,6 +225,11 @@ class ItemBrief:
                         )
                     }
                     if self.item.external_dependencies
+                    else {}
+                ),
+                **(
+                    {ItemBriefKey.SOURCES_GUIDANCE.value: ReferenceSource.guidance}
+                    if self.item.sources
                     else {}
                 ),
                 ItemBriefKey.REPOSITORY_RULES.value: [

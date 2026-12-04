@@ -94,6 +94,10 @@ items:                         # the actual trackable units of work - flat,
     session: <url or omitted>
     notes: "short, freeform"
     blockers: ["freeform reasons", ...]   # optional, defaults to []
+    sources:                     # optional: pages to read while implementing the item
+      - title: "What the page is"
+        url: https://...         # http or https only
+        relevance: "optional: what to look for or compare with the implementation"
 ```
 
 Validation is not documentation-only: `plan/validation.py` enforces this
@@ -137,6 +141,20 @@ Every value is validated on save. A save refuses a new item without a `kind` whi
 playbook holds a `NewItemRequirement` for it, which the default playbook does; a project
 that leaves the component out of its own playbook makes `kind` optional. Items saved
 before the requirement may keep none.
+
+### Sources
+
+`sources` lists the pages discussed while planning an item that are worth reading while
+implementing it: a paper, a library's documentation, another project's implementation of the
+same idea. Each has a `title`, a `url` and, unless the title says it, a `relevance`: what to
+look for in it or compare with the implementation. Record a page only once it has been
+fetched and read, never from memory.
+
+The item's card on the plan site lists them under "Sources", and the item's brief tells the
+session implementing it to read them before planning and to compare its work with them before
+finishing. To set an item's sources, write them to a YAML file in the same shape and run
+`"${BASSTLER_PLUGIN_ROOT}/hooks/basstler.sh" plan.item_bootstrap update --plan <plan-id>
+--item <item-id> --sources <file>`, which replaces the item's list.
 
 ### Why `status` is deliberately thin
 

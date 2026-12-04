@@ -21,6 +21,7 @@ from basstler.plan.item_bootstrap.update import ItemUpdateRequest
 from basstler.plan.model import (
     ItemStatus,
     ManifestKey,
+    ReferenceSource,
 )
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.work_classification import ItemKind
@@ -179,6 +180,15 @@ class UpdateCommand(BootstrapCommand):
             action="append",
             help="A file whose text becomes one blocker; repeat for each",
         )
+        parser.add_argument(
+            "--sources",
+            type=Path,
+            help=(
+                "A YAML file listing the pages to read while implementing the item, "
+                "each with its title, url and optionally its relevance; replaces the "
+                "item's sources"
+            ),
+        )
 
     def run(self, arguments: argparse.Namespace, project_root: Path) -> BootstrapReport:
         values_by_key: dict[ManifestKey, Any] = {
@@ -198,6 +208,11 @@ class UpdateCommand(BootstrapCommand):
         if arguments.blockers:
             values_by_key[ManifestKey.BLOCKERS] = [
                 TextFile(blocker).read().strip() for blocker in arguments.blockers
+            ]
+        if arguments.sources:
+            values_by_key[ManifestKey.SOURCES] = [
+                source.manifest_entry
+                for source in ReferenceSource.read_list(arguments.sources)
             ]
         return ItemUpdateRequest(
             plan_identifier=arguments.plan,

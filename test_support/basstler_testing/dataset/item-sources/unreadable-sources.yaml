@@ -1,0 +1,14 @@
+# Entries of an item's sources that are no titled web page, each under what is wrong
+# with it.
+a bare address: https://example.org/reference-implementation
+a script address:
+  title: A page that runs a script
+  url: "javascript:alert(1)"
+no address:
+  title: A page with no address
+no title:
+  url: https://example.org/reference-implementation
+a misspelt key:
+  title: A page whose relevance is misspelt
+  url: https://example.org/reference-implementation
+  relevence: What to compare

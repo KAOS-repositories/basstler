@@ -18,10 +18,13 @@ from enum import Enum, StrEnum
 from pathlib import Path
 from typing import Any
 
+import pydantic
 import yaml
+from pydantic import TypeAdapter
 
 from basstler.class_property import classproperty
 from basstler.github.repository import Repository
+from basstler.json_model import ValidatedJSONModel
 from basstler.locations import ProjectLocation
 from basstler.regular_expression import Anchor, RegularExpression, Separator, Wildcard
 from basstler.text_file import TextFile
@@ -415,6 +418,11 @@ class ManifestKey(KeySpecification, Enum):
     Why the item is stuck, written as a sequence.
     """
 
+    SOURCES = ("sources", ValueStyle.SEQUENCE)
+    """
+    The pages to read while implementing the item - see :class:`ReferenceSource`.
+    """
+
     ITEMS = ("items",)
     """
     The manifest's top-level list of items.
@@ -473,8 +481,8 @@ class ManifestKey(KeySpecification, Enum):
         caller, so a style that spans the lines beneath the key returns those lines too.
         Every value reads back as exactly what it was given.
 
-        :param value: The value to write: a sequence of strings for a sequence-styled
-            key, otherwise a scalar in the type it is to be read back as.
+        :param value: The value to write: a sequence of strings or of mappings for a
+            sequence-styled key, otherwise a scalar in the type it is to be read back as.
         :param opening_the_item: Whether this is the item block's first line, which
             carries the list marker instead of the key indent.
         :param indentation: How the manifest being edited indents its items.
@@ -485,7 +493,10 @@ class ManifestKey(KeySpecification, Enum):
             if not value:
                 return f"{prefix}{self.key}: []\n"
             entries = "".join(
-                self.render_sequence_entry(str(entry), indentation) for entry in value
+                self.render_mapping_entry(entry, indentation)
+                if isinstance(entry, Mapping)
+                else self.render_sequence_entry(str(entry), indentation)
+                for entry in value
             )
             return f"{prefix}{self.key}:\n{entries}"
         if self.style is ValueStyle.BLOCK:
@@ -540,6 +551,25 @@ class ManifestKey(KeySpecification, Enum):
             return f"{quoted}\n"
         body = prose.folded(indentation.nested + ItemLayout.NESTING_STEP)
         return f"{indentation.nested}- >-\n{body}"
+
+    @staticmethod
+    def render_mapping_entry(
+        entry: Mapping[str, Any], indentation: ItemIndentation
+    ) -> str:
+        """
+        One entry of a sequence-styled value that is a mapping, newline-terminated.
+
+        :param entry: The entry's keys and values, in the order they are written.
+        :param indentation: How the manifest the entry is written into indents its
+            items.
+        :return: The entry's lines.
+        """
+        return textwrap.indent(
+            yaml.safe_dump(
+                [dict(entry)], sort_keys=False, allow_unicode=True, width=sys.maxsize
+            ),
+            indentation.nested,
+        )
 
     @property
     def pattern(self) -> re.Pattern[str]:
@@ -697,6 +727,69 @@ class ExternalDependency:
         return {**fields, ManifestKey.STATUS.key: self.status.value}
 
 
+class ReferenceSource(ValidatedJSONModel, config=pydantic.ConfigDict(extra="forbid")):
+    """
+    A page discussed while planning an item, to read while implementing it and compare
+    the implementation with.
+    """
+
+    title: str
+    """
+    What the page is, as its link reads.
+    """
+
+    url: pydantic.HttpUrl
+    """
+    Where the page is.
+    """
+
+    relevance: str | None = None
+    """
+    What to look for in the page or compare with the implementation, ``None`` when the
+    title says it.
+    """
+
+    @classproperty
+    def guidance(cls) -> str:
+        """
+        What whoever implements an item with sources is told to do with them.
+        """
+        return (
+            "Read each of the item's sources before planning the work, and compare the "
+            "implementation with them before finishing; say in the pull request "
+            "description where it differs and why."
+        )
+
+    @classmethod
+    def is_readable(cls, content: Any) -> bool:
+        """
+        :param content: One entry of an item's ``sources``, as parsed.
+        :return: Whether :meth:`from_json` can read it.
+        """
+        return TypeAdapter(cls).validator.isinstance_python(content)
+
+    @classmethod
+    def read_list(cls, path: Path) -> list[ReferenceSource]:
+        """
+        :param path: A YAML file listing sources as an item's ``sources`` lists them.
+        :raises pydantic.ValidationError: If the file lists anything but sources.
+        :return: The sources the file lists, in its order.
+        """
+        return TypeAdapter(list[cls]).validate_python(
+            yaml.safe_load(TextFile(path).read())
+        )
+
+    @property
+    def manifest_entry(self) -> dict[str, Any]:
+        """
+        The source as an item's ``sources`` writes it, without the fields that are
+        empty.
+        """
+        return {
+            key: value for key, value in self.to_json().items() if value is not None
+        }
+
+
 @dataclass(frozen=True)
 class PlanItem:
     """
@@ -758,6 +851,16 @@ class PlanItem:
         return [
             " ".join(str(blocker).split())
             for blocker in self.content.get(ManifestKey.BLOCKERS.key) or []
+        ]
+
+    @property
+    def sources(self) -> list[ReferenceSource]:
+        """
+        :return: The pages to read while implementing the item.
+        """
+        return [
+            ReferenceSource.from_json(entry)
+            for entry in self.content.get(ManifestKey.SOURCES.key) or []
         ]
 
     @property

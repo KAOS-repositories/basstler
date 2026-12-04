@@ -53,6 +53,16 @@
           <div class="notes">{{ item.notes }}</div>
         </details>
         {% endif %}
+        {% if item.sources %}
+        <details>
+          <summary>Sources ({{ item.sources | length }})</summary>
+          <ul class="sources">
+            {% for source in item.sources %}
+            <li><a href="{{ source.url }}" target="_blank" rel="noopener">{{ source.title }} ↗</a>{% if source.relevance %}<span class="source-relevance">{{ source.relevance }}</span>{% endif %}</li>
+            {% endfor %}
+          </ul>
+        </details>
+        {% endif %}
         {{ action_button(card.action) }}
         {{ action_button(card.pending_start_action, hidden=True) }}
         {{ promotion_button(card.promotion) }}

@@ -38,10 +38,12 @@ items:
   recommended_model: sonnet
   kind: feature
   notes: >
-    A validated record per comment - thread link, author (the user or another reviewer), pull request,
-    path, quoted code, text and date - keyed by thread id. Session start collects the pull requests
-    updated since the last run. Reuses basstler.github.review_models.ReviewThread and the upstream-reviews
-    readers. A private repository's comments go only to its own notes. Tests on recorded thread pages.
+    A validated record per comment - thread link, author (the user or another reviewer), pull
+    request, path, quoted code, text and date - keyed by thread id. Collected when
+    /plan-item-resolve reads the user's review threads, so the session labels them while fresh;
+    session start collects only pull requests updated since the last run that no resolve read.
+    Reuses basstler.github.review_models.ReviewThread and the upstream-reviews readers. A private
+    repository's comments go only to its own notes. Tests on recorded thread pages.
 - id: concern-labels
   title: Label each saved comment with its concern from a catalogue kept in the notes
   track: record

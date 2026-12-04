@@ -63,7 +63,7 @@ mkdir -p "${SCRATCH_DIR}/$(dirname "${NOTES_PATH}")"
 : > "${SCRATCH_DIR}/${NOTES_PATH}"
 
 git -C "${SCRATCH_DIR}" add "${NOTES_PATH}"
-git -C "${SCRATCH_DIR}" commit --quiet -m "Initialize personal notes branch"
+commit_personal_notes "${SCRATCH_DIR}" "Initialize personal notes branch"
 git -C "${SCRATCH_DIR}" push "${NOTES_REMOTE}" "${NOTES_BRANCH}"
 
 git worktree remove --force "${SCRATCH_DIR}"

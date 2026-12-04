@@ -71,12 +71,13 @@ items:
   status: in progress
   recommended_model: sonnet
   kind: maintenance
-  notes: 'A [tool.uv.sources] override points krrood-core at a krrood checkout beside basstler;
-    published wheels are unaffected. A CI job runs the suites with uv sync --no-sources --resolution
-    lowest-direct, so code needing unreleased krrood cannot ship. A scheduled job tests against
-    krrood main.
-
-    '
+  notes: >
+    A [tool.uv.sources] override points krrood-core at a krrood checkout beside basstler; the lock
+    is built with uv lock --no-sources, so it pins PyPI's krrood-core and frozen syncs need no
+    checkout. CI checks the lock without sources and runs the suites with uv sync --no-sources
+    --resolution lowest-direct, so code needing unreleased krrood, or a newer release than a lower
+    bound admits, cannot ship. No scheduled krrood-main job (owner's decision): the budget allows no
+    schedule, and the check belongs in krrood's CI.
 - id: basstler-owns-rule-modules
   title: Make basstler the home of the agent-rule modules
   track: basstler-workflow

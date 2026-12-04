@@ -1,11 +1,12 @@
 ## Plan
-- Merge origin/main into the experiment tree
-- Wire goal and session-close commands, /plan-goal and /plan-experiment-verdict, the session-close Stop check and PostToolUse recording through the plan contribution
-- Name the goal page template in basstler.plan_site.locations; run basstler skills build
+- Merge origin/main into the experiment tree and wire it through the playbook (commands, skills, turn-end step, PostToolUse hook, ItemChecks, locations)
 - Experiment tests pass on the merged tree
 
 ## Done
-- Branch and draft PR #382
+- Merge, wiring and skills build (1db679de); review fixes (e4418b16, 6af2a148)
+- Suites green: core, plan, github, hub, git, build, packaging, notes, review-triage, reviews, rules, stack, and the basstler plan/skills/session-start/save-plan tests
 
 ## Next
-- Merge main and resolve conflicts
+- CI on #382 for the rest of the basstler package's tests
+- Owner: decide whether owner steps are exempt from the new-item `kind` requirement
+- Later items carve this tree into the parts; #235 stays open

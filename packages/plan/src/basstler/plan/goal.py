@@ -30,6 +30,17 @@ from basstler.text_file import TextFile
 # %% the goal
 
 
+def refuse_repeated(names: list[str], named_as: str) -> None:
+    """
+    :param names: Names that must each appear once.
+    :param named_as: What the names are, for the error.
+    :raises ValueError: If one appears more than once.
+    """
+    repeated = sorted({name for name in names if names.count(name) > 1})
+    if repeated:
+        raise ValueError(f"{named_as} are repeated: {', '.join(repeated)}")
+
+
 def refuse_references_without_plan(references: list[str], named_as: str) -> None:
     """
     :param references: Item references as a goal file writes them.
@@ -181,20 +192,34 @@ class Goal(ValidatedJSONModel):
     @pydantic.model_validator(mode="after")
     def refuse_goal_without_items(self) -> Goal:
         """
-        :raises ValueError: If the goal names no item, two milestones share an id, or
-            one item is bundled by two milestones.
+        :raises ValueError: If the goal names neither a target nor a milestone.
         :return: The same goal.
         """
         if not self.targets and not self.milestones:
             raise ValueError("a goal needs at least one target or milestone")
-        identifiers = [milestone.identifier for milestone in self.milestones]
-        repeated = sorted({name for name in identifiers if identifiers.count(name) > 1})
-        if repeated:
-            raise ValueError(f"milestone ids are repeated: {', '.join(repeated)}")
-        bundled = [item for milestone in self.milestones for item in milestone.items]
-        shared = sorted({item for item in bundled if bundled.count(item) > 1})
-        if shared:
-            raise ValueError(f"items in more than one milestone: {', '.join(shared)}")
+        return self
+
+    @pydantic.model_validator(mode="after")
+    def refuse_repeated_milestone(self) -> Goal:
+        """
+        :raises ValueError: If two milestones share an id.
+        :return: The same goal.
+        """
+        refuse_repeated(
+            [milestone.identifier for milestone in self.milestones], "milestone ids"
+        )
+        return self
+
+    @pydantic.model_validator(mode="after")
+    def refuse_item_in_two_milestones(self) -> Goal:
+        """
+        :raises ValueError: If one item is bundled by two milestones.
+        :return: The same goal.
+        """
+        refuse_repeated(
+            [item for milestone in self.milestones for item in milestone.items],
+            "items bundled by more than one milestone",
+        )
         return self
 
     @classmethod

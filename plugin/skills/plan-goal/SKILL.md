@@ -74,7 +74,9 @@ Every milestone's items are targets; `targets` stays for items no milestone bund
 not list an item no milestone needs as its own milestone just to show it: an item that no
 milestone names but one needs is folded into the first milestone that reaches it. The path
 orders milestones into waves by the plans' `depends_on`, and gives each a state (done,
-blocked, in progress, ready or waiting).
+blocked, in progress, ready or waiting). `goal save` refuses milestones that wait for each
+other in a circle, naming the circle: regroup the items so each milestone waits only for
+milestones before it.
 
 A goal file may also carry a `description` (why the goal matters and how its work is
 shared out), `links` to the pages behind it (each a `title` and a `url`), and a `note` on

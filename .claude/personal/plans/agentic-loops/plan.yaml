@@ -131,7 +131,8 @@ items:
   kind: feature
   notes: From the step markers, for each pull request - rounds used, how the loop ended, blocking findings
     per round, findings the user dismissed by hand (the false-positive rate), and cost. Shown on the plan
-    site. Tests on sample comment streams.
+    site. Tests on sample comment streams. And the escape rate - blocking findings the user raised after
+    the loop ended done, per item kind, read from the user's own threads at the loop's last commit.
 - id: loop-contract
   title: Let the user set the loop's checkpoints - goal, checks, intent, budgets, autonomy and acceptance
   track: whole-plan
@@ -141,8 +142,8 @@ items:
   recommended_model: opus
   kind: feature
   notes: Deferred with whole-plan-loop. A LoopContract holds what only the user decides - before the run,
-    the goal, checks, intent, budgets and autonomy; after it, the merge policy, the review, the most loop
-    pull requests awaiting review (output cap) and how often to audit. None has a default, so a contract
+    the goal, checks, intent, budgets and autonomy; after it, the merge policy, the review, the
+    review-queue limit (review-queue-limit) and how often to audit. None has a default, so a contract
     without the user's answers cannot be built. It also lets the user change or add guardrails. One default
     per user, changeable per plan.
 - id: checkpoint-suggestions
@@ -218,9 +219,25 @@ items:
   track: whole-plan
   depends_on:
   - loop-end-to-end
+  - invariants/invariant-loop
+  - design-review/design-findings-loop
   status: deferred
   recommended_model: opus
   kind: feature
   notes: Deferred until the per-item loop has proven itself. One loop works through a plan's items in
     dependency order. A loop this large needs the user to set its goal, checks and limits, which is why
-    the checkpoint items wait for it. Design it on the tracking issue first.
+    the checkpoint items wait for it. Design it on the tracking issue first. It also waits for invariant
+    checks and design findings, so the user's declared criteria judge it, not CI alone.
+
+- id: review-queue-limit
+  title: Start no new loop while too many of the user's loop pull requests await review
+  track: loop-safety
+  depends_on:
+  - review-resolve-loop
+  - loud-handover
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: The user sets the limit in LoopSettings, beside the round limit. At the limit, a kickoff hands
+    over with one pull request comment listing the waiting pull requests, lowest in the stack first.
+    Tests on mocked GitHub.

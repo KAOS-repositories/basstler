@@ -227,10 +227,25 @@ items:
     26.11.0''s SubClassSafeGeneric makes every subclass a non-frozen dataclass, so a frozen
     ValidatedJSONModel cannot inherit it (TypeError at import).'
   blockers:
-  - 'Waits for #386 (basstler-core depends on krrood-core) to reach main.'
   - 'Waits for a krrood-core release whose SubClassSafeGeneric keeps a frozen subclass frozen:
     cognitive_robot_abstract_machine plan krrood-patterns, item frozen-subclass-safe-generic.'
   status: blocked
   recommended_model: sonnet
   kind: maintenance
+
+- id: personal-playbook
+  title: "Keep the owner's own playbook components on their notes branch, layered over the project's"
+  branch: null
+  track: recommender
+  depends_on:
+  - priority-policy
+  notes: 'From the owner, on #388: the owner''s focus areas, PhdArea first, are theirs alone and
+    must not reach other contributors through the project root''s basstler_playbook.py. A
+    playbook module on the personal-notes branch adds its components to the project''s playbook
+    wherever basstler reads one (CLI, hooks, plan validation, show-policy). Until it lands,
+    _priorities.yaml''s phd weekly target is refused as undeclared. Ask before running code read
+    from the notes branch.'
+  status: not started
+  recommended_model: opus
+  kind: feature
 landed_item_count: 1

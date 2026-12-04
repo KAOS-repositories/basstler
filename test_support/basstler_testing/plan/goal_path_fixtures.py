@@ -276,6 +276,36 @@ def described_milestone_goal() -> Goal:
     return Goal.from_json(written)
 
 
+def goal_with_milestones(milestones: dict[str, list[str]]) -> Goal:
+    """
+    :param milestones: The items of each milestone, by milestone id.
+    :return: A goal over the goal plans grouped into those milestones.
+    """
+    return Goal.from_json(
+        {
+            "id": "regrouped",
+            "title": "The goal's items, grouped another way",
+            "milestones": [
+                {"id": identifier, "title": identifier, "items": items}
+                for identifier, items in milestones.items()
+            ],
+        }
+    )
+
+
+CIRCULAR_MILESTONES = {
+    "moves-and-action-plans": [
+        reference_of(StepId.IN_PROGRESS).text,
+        reference_of(StepId.BEHIND_ANOTHER_PLAN).text,
+    ],
+    "rule-fix-triage": [reference_of(StepId.NOT_STARTED_BEHIND_DRAFTS).text],
+}
+"""
+Two milestones that wait for each other through the plans: action-plan triage in the
+first depends on rule-fix triage, the second, which depends on the moves in the first.
+"""
+
+
 def milestone_path_with(pull_requests: RecordedPullRequestSource) -> GoalPath:
     """
     :return: :data:`MILESTONE_GOAL`'s path over the goal plans, with those pull requests.

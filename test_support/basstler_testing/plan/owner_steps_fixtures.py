@@ -81,9 +81,12 @@ def owner_item(plan_directory: PlanDirectory) -> Item:
     return plan_directory.plan(PLAN_ID).items_by_identifier[StepId.OWNER]
 
 
-def path_with(plan_directory: PlanDirectory, draft: bool) -> GoalPath:
+def path_with(
+    plan_directory: PlanDirectory, draft: bool, goal: Goal = GOAL
+) -> GoalPath:
     """
     :param draft: Whether the pull request before the owner's step is a draft.
+    :param goal: The goal whose path to compute, by default :data:`GOAL`.
     :return: The goal's path.
     """
     plan = plan_directory.plan(PLAN_ID)
@@ -93,6 +96,5 @@ def path_with(plan_directory: PlanDirectory, draft: bool) -> GoalPath:
     )
     record = PullRequestRecord(state=PullRequestState.OPEN, draft=draft, merged_at=None)
     return GoalPath.compute(
-        GOAL, plan_directory, RecordedPullRequestSource(records={reference: record})
+        goal, plan_directory, RecordedPullRequestSource(records={reference: record})
     )
-

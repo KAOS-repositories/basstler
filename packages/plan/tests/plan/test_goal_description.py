@@ -57,7 +57,7 @@ class TestTheDescribedPath:
         """
         The first milestone's report carries its note.
         """
-        assert described_path().report().milestones[0].note == MILESTONE_NOTE
+        assert described_path().report().milestones[0].milestone.note == MILESTONE_NOTE
 
 
 # %% the goal file

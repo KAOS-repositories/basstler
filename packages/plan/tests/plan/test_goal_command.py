@@ -10,7 +10,11 @@ from pathlib import Path
 import pytest
 
 from basstler.locations import PluginLocation, ProjectLocation
-from basstler.plan.exceptions import UnknownGoalError, UnresolvedGoalReferenceError
+from basstler.plan.exceptions import (
+    MilestoneCycleError,
+    UnknownGoalError,
+    UnresolvedGoalReferenceError,
+)
 from basstler.plan.goal import Goal, GoalStore
 from basstler.plan.goal_command import (
     GoalExitCode,
@@ -24,7 +28,11 @@ from basstler.plan.dependencies import PlanDirectory
 
 from basstler.text_file import TextFile
 from basstler_testing.constants.paths import DatasetLocation
-from basstler_testing.plan.goal_path_fixtures import MILESTONE_GOAL
+from basstler_testing.plan.goal_path_fixtures import (
+    CIRCULAR_MILESTONES,
+    MILESTONE_GOAL,
+    goal_with_milestones,
+)
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
 from basstler_testing.scratch_repository import ScratchRepository
 
@@ -203,6 +211,28 @@ class TestSavingAGoalFile:
 
         assert (
             goal_repository.published_file(GoalStore.goal_path(unreachable.identifier))
+            is None
+        )
+
+
+class TestSavingMilestonesInACircle:
+    """
+    ``goal save`` refuses a goal whose milestones wait for each other in a circle.
+    """
+
+    def test_it_is_not_pushed(self, goal_repository: ScratchRepository, tmp_path: Path):
+        """
+        The circle is refused and the goal stays off the notes remote.
+        """
+        circular = goal_with_milestones(CIRCULAR_MILESTONES)
+        file = tmp_path / "goal.yaml"
+        TextFile(file).write(circular.render())
+
+        with pytest.raises(MilestoneCycleError):
+            save_goal(file)
+
+        assert (
+            goal_repository.published_file(GoalStore.goal_path(circular.identifier))
             is None
         )
 

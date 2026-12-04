@@ -25,7 +25,12 @@ from basstler.plan.done_check import (
     FinishedStep,
 )
 from basstler.plan.exceptions import StepReferenceWithoutPlanError
-from basstler.plan.goal_path import GoalCommandName, GoalPath, NeededItems
+from basstler.plan.goal_path import (
+    GoalCommandName,
+    GoalPath,
+    MilestoneMap,
+    NeededItems,
+)
 from basstler.github.repository import MalformedRepositoryError, Repository
 from basstler.plan.item_bootstrap.documents import ProjectCheckout
 from basstler.plan.other_repository_plans import OtherRepositoryPlans
@@ -239,12 +244,16 @@ def store_goal(goal: Goal, project_root: Path) -> None:
     :param project_root: The repository whose notes branch keeps the goal.
     :raises UnresolvedGoalReferenceError: If an item it names, or one they depend on,
         is no plan item; nothing is pushed then.
+    :raises MilestoneCycleError: If its milestones wait for each other in a circle;
+        nothing is pushed then.
     """
     store = GoalStore.from_project_root(project_root)
     store.branch.fetch()
     with tempfile.TemporaryDirectory() as scratch:
         plan_directory = plans_across_repositories(project_root, store, Path(scratch))
-        NeededItems.of_goal(goal, plan_directory).refuse_unresolved_references()
+        needed = NeededItems.of_goal(goal, plan_directory)
+        needed.refuse_unresolved_references()
+        MilestoneMap.from_needed_items(needed).refuse_circle()
     store.write(goal)
 
 

@@ -33,6 +33,7 @@ class WorkflowKey(StrEnum):
     SECRETS = "secrets"
     REQUIRED = "required"
     ENVIRONMENT = "env"
+    INPUTS = "with"
 
 
 class ExpressionDelimiter(StrEnum):
@@ -165,6 +166,11 @@ class WorkflowStep:
     The environment variables it sets, by variable.
     """
 
+    inputs: dict[str, str]
+    """
+    The inputs it passes its action, by input; none for a shell step.
+    """
+
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> WorkflowStep:
         """
@@ -178,6 +184,7 @@ class WorkflowStep:
             data.get(WorkflowKey.RUN),
             data.get(WorkflowKey.CONDITION),
             data.get(WorkflowKey.ENVIRONMENT, {}),
+            data.get(WorkflowKey.INPUTS, {}),
         )
 
 
@@ -207,6 +214,11 @@ class WorkflowJob:
     The condition it runs under, unset when it always runs.
     """
 
+    environment: dict[str, str]
+    """
+    The environment variables every step of it sees, by variable.
+    """
+
     @classmethod
     def from_json(cls, name: str, data: dict[str, Any]) -> WorkflowJob:
         """
@@ -222,6 +234,7 @@ class WorkflowJob:
                 for output_name, expression in data.get(WorkflowKey.OUTPUTS, {}).items()
             },
             data.get(WorkflowKey.CONDITION),
+            data.get(WorkflowKey.ENVIRONMENT, {}),
         )
 
     def step_using(self, action: str) -> WorkflowStep:

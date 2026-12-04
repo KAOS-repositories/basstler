@@ -14,6 +14,7 @@ from basstler.github.client import (
     GitHubFullClient,
     GitHubResponse,
     GitHubRestClient,
+    ResponseStore,
 )
 from basstler.github.comparison import Comparison
 from basstler.github.constants import MergeableState
@@ -181,6 +182,7 @@ class GitHubPullRequestSource(PullRequestSource):
         reads_check_states: bool = True,
         reads_mergeable_states: bool = False,
         reads_upstream_pull_requests: bool = True,
+        response_store: ResponseStore | None = None,
     ) -> GitHubPullRequestSource:
         """
         :param reads_check_states: Whether open pull requests' check states are read.
@@ -188,11 +190,14 @@ class GitHubPullRequestSource(PullRequestSource):
             read.
         :param reads_upstream_pull_requests: Whether a fork's upstream pull requests are
             read.
+        :param response_store: Where the answers of earlier reads are kept, so a read
+            of an unchanged resource costs no rate limit; ``None`` reads every resource
+            in full.
         :return: A source authenticating with whichever credential the environment
             carries.
         """
         return cls(
-            client=GitHubRestClient(),
+            client=GitHubRestClient(response_store=response_store),
             reads_check_states=reads_check_states,
             reads_mergeable_states=reads_mergeable_states,
             reads_upstream_pull_requests=reads_upstream_pull_requests,

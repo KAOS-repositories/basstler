@@ -16,6 +16,7 @@ from basstler.environment import GitHubCredentialVariable
 from basstler.github.client import (
     GitHubRestClient,
     HttpMethod,
+    ResponseStore,
     RetryPolicy,
     UnauthenticatedGitHubRestClient,
 )
@@ -130,6 +131,141 @@ def test_paging_a_path_with_no_query_adds_the_page_as_the_only_parameter(
     )
 
     assert client.get_pages("/repos/o/r/commits/abc/check-runs") == [page]
+
+
+# %% reads asked only if changed
+
+
+ENTITY_TAG = 'W/"example-entity-tag"'
+"""
+The ``ETag`` the stand-in tags a stored answer with.
+"""
+
+
+@pytest.fixture
+def storing_client(api_server):
+    """
+    :return: A client that keeps every tagged answer in a response store.
+    """
+    return GitHubRestClient(
+        TOKEN, api_root=api_server.root, response_store=ResponseStore()
+    )
+
+
+def test_a_read_resends_the_entity_tag_of_its_stored_answer(api_server, storing_client):
+    """
+    A second read of a path asks GitHub to answer only if it changed since the first.
+    """
+    api_server.responses[str(USER)] = CannedResponse(
+        {"login": "example-login"}, entity_tag=ENTITY_TAG
+    )
+
+    storing_client.get(USER.target)
+    storing_client.get(USER.target)
+
+    assert [request.if_none_match for request in api_server.requests] == [
+        None,
+        ENTITY_TAG,
+    ]
+
+
+def test_a_read_answered_not_modified_returns_the_stored_body(
+    api_server, storing_client
+):
+    """
+    A 304 is answered with the body stored from the earlier read.
+    """
+    body = {"login": "example-login"}
+    api_server.queued_responses[str(USER)] = [
+        CannedResponse(body, entity_tag=ENTITY_TAG)
+    ]
+    api_server.responses[str(USER)] = CannedResponse(None, HTTPStatus.NOT_MODIFIED)
+
+    storing_client.get(USER.target)
+
+    assert storing_client.get(USER.target) == body
+
+
+def test_a_page_answered_not_modified_still_links_its_next_page(
+    api_server, storing_client
+):
+    """
+    An unchanged page of a listing is still followed by the page after it.
+    """
+    first, second = [{"number": 1}], [{"number": 2}]
+    api_server.queued_responses[str(LISTING.page(1))] = [
+        CannedResponse(first, next_page_link=True, entity_tag=ENTITY_TAG)
+    ]
+    api_server.responses[str(LISTING.page(1))] = CannedResponse(
+        None, HTTPStatus.NOT_MODIFIED
+    )
+    api_server.responses[str(LISTING.page(2))] = CannedResponse(second)
+
+    storing_client.get_pages(LISTING.target)
+
+    assert storing_client.get_pages(LISTING.target) == [first, second]
+
+
+def test_the_store_counts_the_reads_answered_as_unchanged(api_server, storing_client):
+    """
+    Only the reads GitHub answered with 304 are counted.
+    """
+    api_server.queued_responses[str(USER)] = [
+        CannedResponse({"login": "example-login"}, entity_tag=ENTITY_TAG)
+    ]
+    api_server.responses[str(USER)] = CannedResponse(None, HTTPStatus.NOT_MODIFIED)
+
+    for _ in range(3):
+        storing_client.get(USER.target)
+
+    assert storing_client.response_store.unchanged_read_count == 2
+
+
+def test_a_client_without_a_response_store_never_reads_conditionally(
+    api_server, client
+):
+    """
+    Without a store, every read is unconditional, as before.
+    """
+    api_server.responses[str(USER)] = CannedResponse(
+        {"login": "example-login"}, entity_tag=ENTITY_TAG
+    )
+
+    client.get(USER.target)
+    client.get(USER.target)
+
+    assert [request.if_none_match for request in api_server.requests] == [None, None]
+
+
+def test_a_response_store_read_back_from_its_file_answers_an_unchanged_read(
+    api_server, storing_client, tmp_path
+):
+    """
+    A store written by one run answers the next run's unchanged read.
+    """
+    body = {"login": "example-login"}
+    api_server.queued_responses[str(USER)] = [
+        CannedResponse(body, entity_tag=ENTITY_TAG)
+    ]
+    api_server.responses[str(USER)] = CannedResponse(None, HTTPStatus.NOT_MODIFIED)
+    store_file = tmp_path / "responses.json"
+    storing_client.get(USER.target)
+    storing_client.response_store.write_to(store_file)
+
+    next_run_client = GitHubRestClient(
+        TOKEN,
+        api_root=api_server.root,
+        response_store=ResponseStore.from_file(store_file),
+    )
+
+    assert next_run_client.get(USER.target) == body
+
+
+def test_a_response_store_whose_file_is_missing_starts_empty(tmp_path):
+    """
+    The first build, with no stored answers, starts from an empty store.
+    """
+    assert ResponseStore.from_file(tmp_path / "missing.json") == ResponseStore()
 
 
 # %% writing

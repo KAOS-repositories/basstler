@@ -40,6 +40,11 @@ class CannedResponse:
     Whether the response carries a ``Link`` header naming a next page.
     """
 
+    entity_tag: str | None = None
+    """
+    The ``ETag`` header the response carries, ``None`` for none.
+    """
+
     @classmethod
     def bad_gateway(cls) -> CannedResponse:
         """
@@ -119,6 +124,11 @@ class ReceivedRequest:
     The decoded JSON body, ``None`` when there was none.
     """
 
+    if_none_match: str | None = None
+    """
+    The ``If-None-Match`` header, ``None`` when absent.
+    """
+
 
 @dataclass
 class RecordingApiServer:
@@ -184,6 +194,7 @@ class RecordingApiServer:
                 target,
                 environment.get("HTTP_AUTHORIZATION"),
                 json.loads(raw_body) if raw_body else None,
+                environment.get("HTTP_IF_NONE_MATCH"),
             )
         )
         request_line = f"{method} {target}"
@@ -200,6 +211,8 @@ class RecordingApiServer:
         headers = [("Content-Length", str(len(payload)))]
         if response.next_page_link:
             headers.append(("Link", '<https://example.invalid/2>; rel="next"'))
+        if response.entity_tag is not None:
+            headers.append(("ETag", response.entity_tag))
         start_response(f"{response.status.value} {response.status.phrase}", headers)
         return [payload]
 

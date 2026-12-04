@@ -22,6 +22,7 @@ from enum import StrEnum
 from functools import cached_property
 from http import HTTPStatus
 from http.client import HTTPResponse
+from pathlib import Path
 from typing import Any
 
 
@@ -38,6 +39,7 @@ from basstler.github.exceptions import (
 )
 from basstler.github.repository import GitHubAddress, HasRepository
 from basstler.json_model import ValidatedJSONModel
+from basstler.text_file import TextFile
 
 # %% the interface
 
@@ -189,6 +191,33 @@ class ResponseHeader(StrEnum):
     The links to the listing's other pages.
     """
 
+    ENTITY_TAG = "ETag"
+    """
+    The tag of the answered version of the resource.
+    """
+
+
+class RequestHeader(StrEnum):
+    """
+    The request headers the client sends besides its authorization.
+    """
+
+    ACCEPT = "Accept"
+    """
+    The media type the answer is asked in.
+    """
+
+    CONTENT_TYPE = "Content-Type"
+    """
+    The media type of the body sent.
+    """
+
+    IF_NONE_MATCH = "If-None-Match"
+    """
+    The entity tag of a stored answer, which GitHub answers with 304 while the resource
+    is unchanged.
+    """
+
 
 NEXT_PAGE_RELATION = 'rel="next"'
 """
@@ -273,6 +302,17 @@ class GitHubResponse:
     The wait before each time the call was asked again, first first.
     """
 
+    entity_tag: str | None = None
+    """
+    The tag of the answered version of the resource, ``None`` when GitHub sent none.
+    """
+
+    unchanged: bool = False
+    """
+    Whether GitHub answered 304: the resource is unchanged since the entity tag the read
+    sent, and the answer carries no body.
+    """
+
     @property
     def is_server_error(self) -> bool:
         """
@@ -304,6 +344,105 @@ class GitHubResponse:
         return self.body
 
 
+# %% answers kept between runs
+
+
+class StoredResponse(ValidatedJSONModel):
+    """
+    An answer to a read, kept with the entity tag GitHub tagged it with.
+    """
+
+    entity_tag: str
+    """
+    The tag of the version of the resource the answer holds.
+    """
+
+    body: Any
+    """
+    The parsed JSON body.
+    """
+
+    has_next_page: bool
+    """
+    Whether the answer is a page of a listing with a page after it.
+    """
+
+
+@dataclass
+class ResponseStore:
+    """
+    The tagged answers to earlier reads, by path, so a read of an unchanged resource is
+    answered by GitHub with 304, which does not count against the rate limit.
+    """
+
+    responses: dict[str, StoredResponse] = field(default_factory=dict)
+    """
+    The latest tagged answer to each path read.
+    """
+
+    unchanged_read_count: int = 0
+    """
+    How many reads GitHub answered as unchanged since this store was read in.
+    """
+
+    @classmethod
+    def from_file(cls, file: Path) -> ResponseStore:
+        """
+        :param file: Where :meth:`write_to` wrote a store.
+        :return: The store written there, an empty one when there is no such file.
+        """
+        if not file.exists():
+            return cls()
+        stored = json.loads(TextFile(file).read())
+        return cls(
+            {path: StoredResponse.from_json(answer) for path, answer in stored.items()}
+        )
+
+    def write_to(self, file: Path) -> None:
+        """
+        :param file: Where to write the store, replacing what is there.
+        """
+        TextFile(file).write(
+            json.dumps(
+                {path: answer.to_json() for path, answer in self.responses.items()}
+            )
+        )
+
+    def conditional_headers(self, path: str) -> dict[str, str]:
+        """
+        :param path: The path about to be read.
+        :return: The header asking GitHub to answer 304 while the stored answer is
+            current, none when no answer is stored.
+        """
+        stored = self.responses.get(path)
+        if stored is None:
+            return {}
+        return {RequestHeader.IF_NONE_MATCH: stored.entity_tag}
+
+    def answer(self, path: str, response: GitHubResponse) -> GitHubResponse:
+        """
+        Keep a tagged answer, and answer an unchanged read from the store.
+
+        :param path: The path read.
+        :param response: What GitHub answered.
+        :return: The stored answer when GitHub answered that it is unchanged, else
+            *response*.
+        """
+        stored = self.responses.get(path)
+        if response.unchanged and stored is not None:
+            self.unchanged_read_count += 1
+            return GitHubResponse(
+                stored.body, stored.has_next_page, waits=response.waits
+            )
+        if response.failure is None and response.entity_tag is not None:
+            self.responses[path] = StoredResponse(
+                entity_tag=response.entity_tag,
+                body=response.body,
+                has_next_page=response.has_next_page,
+            )
+        return response
+
+
 @dataclass(frozen=True, kw_only=True)
 class GitHubHttpClient(GitHubFullClient, ABC):
     """
@@ -324,6 +463,12 @@ class GitHubHttpClient(GitHubFullClient, ABC):
     When a read answered with a server error is asked again.
 
     A write is never sent again, since GitHub may have applied it.
+    """
+
+    response_store: ResponseStore | None = None
+    """
+    Where tagged answers are kept, so each read of a stored path is conditional;
+    ``None`` reads every resource in full.
     """
 
     @property
@@ -359,7 +504,7 @@ class GitHubHttpClient(GitHubFullClient, ABC):
         return pages
 
     def attempt_send(self, write: GitHubWrite) -> GitHubResponse:
-        return self._exchange(write.method, write.path, write.to_json())
+        return self._exchange(write.method, write.path, write.to_json(), {})
 
     @staticmethod
     def _page_path(path: str, page_number: int) -> str:
@@ -381,20 +526,33 @@ class GitHubHttpClient(GitHubFullClient, ABC):
         with a server error.
 
         :param path: The path below :attr:`api_root`.
-        :return: The last answer, with the waits made before it.
+        :return: The last answer, with the waits made before it; the stored answer
+            when GitHub answered that it is unchanged.
         """
-        response = self._exchange(HttpMethod.GET, path, None)
+        conditional_headers = (
+            {}
+            if self.response_store is None
+            else self.response_store.conditional_headers(path)
+        )
+        response = self._exchange(HttpMethod.GET, path, None, conditional_headers)
         waits: list[timedelta] = []
         for delay in self.retry_policy.delays():
             if not response.is_server_error:
                 break
             time.sleep(delay.total_seconds())
             waits.append(delay)
-            response = self._exchange(HttpMethod.GET, path, None)
-        return replace(response, waits=tuple(waits))
+            response = self._exchange(HttpMethod.GET, path, None, conditional_headers)
+        response = replace(response, waits=tuple(waits))
+        if self.response_store is None:
+            return response
+        return self.response_store.answer(path, response)
 
     def _exchange(
-        self, method: HttpMethod, path: str, payload: Mapping[str, Any] | None
+        self,
+        method: HttpMethod,
+        path: str,
+        payload: Mapping[str, Any] | None,
+        conditional_headers: Mapping[str, str],
     ) -> GitHubResponse:
         """
         Make one call, authenticated as :attr:`authorization_headers` says.
@@ -402,6 +560,8 @@ class GitHubHttpClient(GitHubFullClient, ABC):
         :param method: The HTTP method.
         :param path: The path below :attr:`api_root`.
         :param payload: The JSON body, ``None`` for a read.
+        :param conditional_headers: The headers making a read conditional, none for an
+            unconditional call.
         :return: The answer, carrying the failure when the API answers with an error
             status or does not answer.
         :raises GitHubCredentialUnavailableError: If the client needs a token and has
@@ -413,8 +573,9 @@ class GitHubHttpClient(GitHubFullClient, ABC):
             data=None if payload is None else json.dumps(payload).encode(),
             headers={
                 **self.authorization_headers,
-                "Accept": "application/vnd.github+json",
-                "Content-Type": "application/json",
+                **conditional_headers,
+                RequestHeader.ACCEPT: "application/vnd.github+json",
+                RequestHeader.CONTENT_TYPE: "application/json",
             },
         )
         opener = urllib.request.build_opener(ErrorResponsePassThrough)
@@ -423,10 +584,13 @@ class GitHubHttpClient(GitHubFullClient, ABC):
                 status = response.status
                 raw_body = response.read()
                 links = response.headers.get(ResponseHeader.LINK) or ""
+                entity_tag = response.headers.get(ResponseHeader.ENTITY_TAG)
         except OSError as error:
             return GitHubResponse(
                 None, failure=GitHubUnreachableError(method, path, str(error))
             )
+        if status == HTTPStatus.NOT_MODIFIED:
+            return GitHubResponse(None, unchanged=True)
         if status >= HTTPStatus.MULTIPLE_CHOICES:
             return GitHubResponse(
                 None,
@@ -439,7 +603,9 @@ class GitHubHttpClient(GitHubFullClient, ABC):
                 ),
             )
         return GitHubResponse(
-            json.loads(raw_body) if raw_body else None, NEXT_PAGE_RELATION in links
+            json.loads(raw_body) if raw_body else None,
+            NEXT_PAGE_RELATION in links,
+            entity_tag=entity_tag,
         )
 
 

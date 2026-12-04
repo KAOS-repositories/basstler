@@ -38,6 +38,11 @@ jobs:
     name: Build the plan site
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # GitHub answers a read of what is unchanged since the stored answer with 304, which
+    # costs no rate limit, so a build spends the site token only on what changed.
+    env:
+      RESPONSE_STORE: github-responses.json
+      RESPONSE_STORE_KEY: plan-site-github-responses-${{ github.run_id }}-${{ github.run_attempt }}
     outputs:
       site_changed: ${{ steps.compare.outputs.site_changed }}
     steps:
@@ -58,6 +63,13 @@ jobs:
             uv sync --frozen --package basstler --no-dev --no-editable \
             --project "${RUNNER_TEMP}/basstler"
 
+      - name: Restore the GitHub answers the previous build kept
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.RESPONSE_STORE }}
+          key: ${{ env.RESPONSE_STORE_KEY }}
+          restore-keys: plan-site-github-responses-
+
       - name: Configure Pages
         id: pages
         uses: actions/configure-pages@v5
@@ -72,7 +84,14 @@ jobs:
           python -m basstler.plan_site \
             --registry "${{ inputs.registry || github.repository }}" \
             --site-url "${{ steps.pages.outputs.base_url }}" \
-            --output _site
+            --output _site \
+            --response-store "${{ env.RESPONSE_STORE }}"
+
+      - name: Keep the GitHub answers for the next build
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.RESPONSE_STORE }}
+          key: ${{ env.RESPONSE_STORE_KEY }}
 
       # The run number in the query keeps Pages' cache from answering with an older digest.
       - name: Compare with the published site

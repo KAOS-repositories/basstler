@@ -43,10 +43,10 @@ from basstler.github.repository import GitHubAddress, Repository
 from basstler.locations import ProjectLocation
 from basstler.plan.dependencies import DependencyResolver, PlanDirectory
 from basstler.plan.goal import Goal
-from basstler.plan.goal_path import GoalPath, NeededItems
+from basstler.plan.goal_path import GoalPath, MilestoneMap, NeededItems
 from basstler.plan.other_repository_plans import OtherRepositoryPlans
 from basstler.plan_site.goal_page import GoalPage, GoalSummary
-from basstler.plan.exceptions import PlanValidationError
+from basstler.plan.exceptions import MilestoneCycleError, PlanValidationError
 from basstler.plan.model import PlanDocument
 from basstler.plan.repository_rules import RepositoryRules
 from basstler.plan.structure import Plan
@@ -345,7 +345,26 @@ class RepositorySite(SiteSection[RepositorySummary]):
         for goal in Goal.every_goal_in(self.plans_directory):
             needed = NeededItems.of_goal(goal, self.plan_directory)
             if needed.unresolved:
-                skipped_goals.append(self.skipped_goal_page_of(needed))
+                skipped_goals.append(
+                    self.skipped_goal_page_of(
+                        goal,
+                        "; ".join(
+                            problem.error_message() for problem in needed.unresolved
+                        ),
+                    )
+                )
+                continue
+            circle = MilestoneMap.from_needed_items(needed).circle()
+            if circle:
+                skipped_goals.append(
+                    self.skipped_goal_page_of(
+                        goal,
+                        MilestoneCycleError(
+                            goal_identifier=goal.identifier,
+                            milestone_identifiers=circle,
+                        ).error_message(),
+                    )
+                )
                 continue
             goals.append(self.publish_goal(needed, repository_directory))
         repository = RepositorySummary.over_plans(
@@ -360,15 +379,13 @@ class RepositorySite(SiteSection[RepositorySummary]):
         self.write_page(repository_directory, index.render())
         return repository
 
-    def skipped_goal_page_of(self, needed: NeededItems) -> SkippedPage:
+    def skipped_goal_page_of(self, goal: Goal, reason: str) -> SkippedPage:
         """
-        :param needed: A goal's items, some of whose references name no item.
+        :param goal: A goal its path cannot be drawn for.
+        :param reason: Why, as the problem's own message says it.
         :return: Why the goal is left out of the site, logging it.
         """
-        page = SkippedPage(
-            site_path=self.goal_site_path(needed.goal),
-            reason="; ".join(problem.error_message() for problem in needed.unresolved),
-        )
+        page = SkippedPage(site_path=self.goal_site_path(goal), reason=reason)
         logger.warning(f"{page.site_path} is not published: {page.reason}")
         return page
 

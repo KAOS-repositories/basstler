@@ -11,7 +11,6 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from functools import cached_property
 from graphlib import TopologicalSorter
-from typing import Annotated
 
 import pydantic
 
@@ -25,7 +24,7 @@ from basstler.plan.dependencies import (
     PlanDirectory,
     ResolvedDependency,
 )
-from basstler.plan.exceptions import UnresolvedGoalReferenceError
+from basstler.plan.exceptions import MilestoneCycleError, UnresolvedGoalReferenceError
 from basstler.plan.goal import Goal, GoalLane, GoalMilestone
 from basstler.plan.item_action import ItemAction
 from basstler.plan.model import DependencyRelease, ItemStatus
@@ -217,14 +216,9 @@ class MilestoneReport(ValidatedJSONModel):
     One milestone of a path, as a command prints it.
     """
 
-    identifier: Annotated[str, pydantic.Field(alias="id")]
+    milestone: GoalMilestone
     """
-    The milestone's id.
-    """
-
-    title: str
-    """
-    What is true once the milestone is reached.
+    The milestone as the goal writes it.
     """
 
     state: MilestoneState
@@ -237,19 +231,15 @@ class MilestoneReport(ValidatedJSONModel):
     How many milestones deep it waits, counted from one for those that wait for none.
     """
 
-    items: list[str]
-    """
-    The items it bundles, each as ``<plan-id>/<item-id>``.
-    """
-
     finished_items: list[str]
     """
-    The entries of :attr:`items` that are finished.
+    The entries of the milestone's items that are finished.
     """
 
     supporting_items: list[str]
     """
-    The items no milestone bundles that it is the first to need.
+    The items no milestone bundles that it is the first to need, as the path names
+    them.
     """
 
     awaits: list[str]
@@ -262,35 +252,15 @@ class MilestoneReport(ValidatedJSONModel):
     The repositories its items' pull requests live in, as ``owner/name``.
     """
 
-    lane: str | None = None
-    """
-    The id of the lane it belongs to, or ``None`` for none.
-    """
-
 
 class LaneReport(ValidatedJSONModel):
     """
     One lane of a goal, as a command prints it.
     """
 
-    identifier: Annotated[str, pydantic.Field(alias="id")]
+    lane: GoalLane
     """
-    The lane's id.
-    """
-
-    title: str
-    """
-    What the lane's work is about.
-    """
-
-    owner: str | None
-    """
-    The GitHub login of the person carrying it, or ``None`` while nobody does.
-    """
-
-    note: str | None
-    """
-    What the person carrying it should know.
+    The lane as the goal writes it.
     """
 
     milestones: list[str]
@@ -856,8 +826,28 @@ class GoalPath:
     def milestones(self) -> tuple[MilestoneProgress, ...]:
         """
         How far each of the goal's milestones is, in the order the goal lists them.
+
+        :raises MilestoneCycleError: If milestones wait for each other in a circle.
         """
-        return MilestoneMap.from_path(self).progress()
+        milestone_map = MilestoneMap.from_path(self)
+        waves = milestone_map.waves()
+        supporting = milestone_map.supporting_references()
+        return tuple(
+            MilestoneProgress(
+                milestone=milestone,
+                steps=tuple(
+                    self.steps_by_reference[reference]
+                    for reference in milestone_map.item_references_of(milestone)
+                ),
+                supporting_steps=tuple(
+                    self.steps_by_reference[reference]
+                    for reference in supporting[milestone.identifier]
+                ),
+                awaited=milestone_map.reach[milestone.identifier].awaited,
+                wave=waves[milestone.identifier],
+            )
+            for milestone in self.goal.milestones
+        )
 
     @cached_property
     def lanes(self) -> tuple[LaneProgress, ...]:
@@ -875,15 +865,6 @@ class GoalPath:
             )
             for lane in self.goal.lanes
         )
-
-    def local_form_of(self, reference: DependencyReference) -> DependencyReference:
-        """
-        :param reference: An item as a goal writes it.
-        :return: The reference the path's step for that item is named by.
-        """
-        if self.plan_directory is None:
-            return reference
-        return self.plan_directory.local_form_of(reference)
 
     def report(self) -> GoalPathReport:
         """
@@ -923,32 +904,35 @@ class GoalPath:
         return "\n".join(lines)
 
     @staticmethod
-    def lane_line(lane: LaneReport) -> str:
+    def lane_line(report: LaneReport) -> str:
         """
-        :param lane: One reported lane.
+        :param report: One reported lane.
         :return: Its line in a printed path: its progress, what is ready, and who
             carries it.
         """
+        lane = report.lane
         carried = f" - @{lane.owner}" if lane.owner else " - nobody carries it yet"
         return (
-            f"  {lane.identifier} ({len(lane.done_milestones)}/{len(lane.milestones)} "
-            f"done, {len(lane.ready_milestones)} ready): {lane.title}{carried}"
+            f"  {lane.identifier} "
+            f"({len(report.done_milestones)}/{len(report.milestones)} done, "
+            f"{len(report.ready_milestones)} ready): {lane.title}{carried}"
         )
 
     @staticmethod
-    def milestone_line(milestone: MilestoneReport) -> str:
+    def milestone_line(report: MilestoneReport) -> str:
         """
-        :param milestone: One reported milestone.
+        :param report: One reported milestone.
         :return: Its line in a printed path: its wave, state, progress and title, and
             the milestones it waits for.
         """
+        milestone = report.milestone
         line = (
-            f"  wave {milestone.wave}  [{milestone.state.value}]  {milestone.identifier}"
-            f" ({len(milestone.finished_items)}/{len(milestone.items)}): "
+            f"  wave {report.wave}  [{report.state.value}]  {milestone.identifier}"
+            f" ({len(report.finished_items)}/{len(milestone.items)}): "
             f"{milestone.title}"
         )
-        if milestone.awaits:
-            line += f"  - after {', '.join(milestone.awaits)}"
+        if report.awaits:
+            line += f"  - after {', '.join(report.awaits)}"
         return line
 
     @staticmethod
@@ -1084,28 +1068,36 @@ class MilestoneProgress:
             return MilestoneState.READY
         return MilestoneState.WAITING
 
+    @property
+    def repositories(self) -> tuple[str, ...]:
+        """
+        The repositories its items' pull requests live in, as ``owner/name``, sorted.
+        """
+        return tuple(
+            sorted(
+                {
+                    step.resolved.repository
+                    for step in self.steps + self.supporting_steps
+                }
+            )
+        )
+
     def report(self) -> MilestoneReport:
         """
         :return: The milestone as a command prints it.
         """
         return MilestoneReport(
-            identifier=self.milestone.identifier,
-            title=self.milestone.title,
+            milestone=self.milestone,
             state=self.state,
             wave=self.wave,
-            items=[step.reference.text for step in self.steps],
             finished_items=[
-                step.reference.text for step in self.steps if step.is_finished
+                text
+                for text, step in zip(self.milestone.items, self.steps, strict=True)
+                if step.is_finished
             ],
             supporting_items=[step.reference.text for step in self.supporting_steps],
             awaits=list(self.awaited),
-            lane=self.milestone.lane,
-            repositories=sorted(
-                {
-                    step.resolved.repository
-                    for step in self.steps + self.supporting_steps
-                }
-            ),
+            repositories=list(self.repositories),
         )
 
 
@@ -1139,10 +1131,7 @@ class LaneProgress:
         :return: The lane as a command prints it.
         """
         return LaneReport(
-            identifier=self.lane.identifier,
-            title=self.lane.title,
-            owner=self.lane.owner,
-            note=self.lane.note,
+            lane=self.lane,
             milestones=[progress.milestone.identifier for progress in self.milestones],
             done_milestones=[
                 progress.milestone.identifier
@@ -1156,61 +1145,120 @@ class LaneProgress:
 
 
 @dataclass(frozen=True)
+class MilestoneReach:
+    """
+    What a milestone's items depend on beyond the milestone itself.
+    """
+
+    awaited: tuple[str, ...]
+    """
+    The ids of the milestones whose items they depend on, in the order first met.
+    """
+
+    unbundled: tuple[DependencyReference, ...]
+    """
+    The items no milestone bundles that they depend on along the way, in the order
+    first met.
+    """
+
+
+@dataclass(frozen=True)
 class MilestoneMap:
     """
-    Which milestone each step of a path belongs to, and so which milestones wait for
-    which.
+    Which milestone bundles each of a goal's items, and so which milestones wait for
+    which; it needs the items' dependencies alone, not their live state.
     """
 
-    path: GoalPath
+    goal: Goal
     """
-    The path whose steps are mapped.
+    The goal whose milestones are mapped.
     """
 
-    milestone_by_reference: dict[DependencyReference, GoalMilestone]
+    dependencies: dict[DependencyReference, tuple[DependencyReference, ...]]
     """
-    The milestone bundling each step that one bundles.
+    What each item the goal needs depends on, every item named as its path names it.
+    """
+
+    plan_directory: PlanDirectory | None
+    """
+    The plans the items were read from, which name a reference to their own notes
+    without a repository; ``None`` where no reference names a repository.
     """
 
     @classmethod
     def from_path(cls, path: GoalPath) -> MilestoneMap:
         """
         :param path: A goal's path.
-        :return: Its steps mapped to the goal's milestones.
+        :return: The path's goal's milestones, mapped over its steps.
         """
         return cls(
-            path=path,
-            milestone_by_reference={
-                path.local_form_of(reference): milestone
-                for milestone in path.goal.milestones
-                for reference in milestone.item_references
-            },
+            goal=path.goal,
+            dependencies={step.reference: step.dependencies for step in path.steps},
+            plan_directory=path.plan_directory,
         )
 
-    def steps_of(self, milestone: GoalMilestone) -> tuple[PathStep, ...]:
+    @classmethod
+    def from_needed_items(cls, needed: NeededItems) -> MilestoneMap:
+        """
+        :param needed: A goal's items, every reference among them resolved.
+        :return: The goal's milestones, mapped over those items.
+        """
+        return cls(
+            goal=needed.goal,
+            dependencies={
+                reference: needed.dependencies_of(reference)
+                for reference in needed.resolved_by_reference
+            },
+            plan_directory=needed.plan_directory,
+        )
+
+    def item_references_of(
+        self, milestone: GoalMilestone
+    ) -> tuple[DependencyReference, ...]:
         """
         :param milestone: One of the goal's milestones.
-        :return: The steps of the items it bundles, in the order it lists them.
+        :return: Its items, named as the path names them, in the order it lists them.
         """
+        if self.plan_directory is None:
+            return tuple(milestone.item_references)
         return tuple(
-            self.path.steps_by_reference[self.path.local_form_of(reference)]
+            self.plan_directory.local_form_of(reference)
             for reference in milestone.item_references
         )
 
-    def reach_of(
-        self, milestone: GoalMilestone
-    ) -> tuple[tuple[str, ...], tuple[DependencyReference, ...]]:
+    @cached_property
+    def milestone_by_reference(self) -> dict[DependencyReference, GoalMilestone]:
+        """
+        The milestone bundling each item that one bundles.
+        """
+        return {
+            reference: milestone
+            for milestone in self.goal.milestones
+            for reference in self.item_references_of(milestone)
+        }
+
+    @cached_property
+    def reach(self) -> dict[str, MilestoneReach]:
+        """
+        Each milestone's reach, by milestone id.
+        """
+        return {
+            milestone.identifier: self.reach_of(milestone)
+            for milestone in self.goal.milestones
+        }
+
+    def reach_of(self, milestone: GoalMilestone) -> MilestoneReach:
         """
         :param milestone: One of the goal's milestones.
-        :return: The ids of the milestones its items depend on, through items no
-            milestone bundles, and those unbundled items, each in the order first met.
+        :return: What its items depend on, followed through items no milestone bundles
+            and stopping at the items of other milestones.
         """
         awaited: dict[str, None] = {}
         unbundled: dict[DependencyReference, None] = {}
-        pending = [step.reference for step in self.steps_of(milestone)]
+        pending = list(self.item_references_of(milestone))
         seen = set(pending)
         while pending:
-            for dependency in self.path.steps_by_reference[pending.pop()].dependencies:
+            for dependency in self.dependencies[pending.pop()]:
                 owner = self.milestone_by_reference.get(dependency)
                 if owner is not None and owner is not milestone:
                     awaited[owner.identifier] = None
@@ -1221,46 +1269,79 @@ class MilestoneMap:
                 pending.append(dependency)
                 if owner is None:
                     unbundled[dependency] = None
-        return tuple(awaited), tuple(unbundled)
+        return MilestoneReach(awaited=tuple(awaited), unbundled=tuple(unbundled))
 
-    def progress(self) -> tuple[MilestoneProgress, ...]:
+    @property
+    def waits(self) -> dict[str, tuple[str, ...]]:
         """
-        :raises graphlib.CycleError: If two milestones wait for each other.
-        :return: Each milestone's progress, in the order the goal lists them; an item no
-            milestone bundles supports the first milestone that reaches it.
+        The ids of the milestones each milestone waits for, by milestone id.
         """
-        milestones = self.path.goal.milestones
-        reach = {
-            milestone.identifier: self.reach_of(milestone) for milestone in milestones
-        }
+        return {name: reach.awaited for name, reach in self.reach.items()}
+
+    def circle(self) -> tuple[str, ...]:
+        """
+        :return: The first milestones found waiting for each other in a circle, each
+            waiting for the next and the last for the first; empty when there is none.
+        """
+        waits = self.waits
+        finished: set[str] = set()
+        for start in waits:
+            trail = [start]
+            pending = [iter(waits[start])]
+            while pending:
+                following = next(pending[-1], None)
+                if following is None:
+                    finished.add(trail.pop())
+                    pending.pop()
+                    continue
+                if following in trail:
+                    return tuple(trail[trail.index(following) :])
+                if following not in finished:
+                    trail.append(following)
+                    pending.append(iter(waits[following]))
+        return ()
+
+    def refuse_circle(self) -> None:
+        """
+        :raises MilestoneCycleError: If milestones wait for each other in a circle.
+        """
+        circle = self.circle()
+        if circle:
+            raise MilestoneCycleError(
+                goal_identifier=self.goal.identifier, milestone_identifiers=circle
+            )
+
+    def waves(self) -> dict[str, int]:
+        """
+        :raises MilestoneCycleError: If milestones wait for each other in a circle.
+        :return: Each milestone's wave by id: one for those that wait for none, else one
+            after the latest wave it waits for.
+        """
+        self.refuse_circle()
+        waits = self.waits
         wave: dict[str, int] = {}
-        for identifier in TopologicalSorter(
-            {name: awaited for name, (awaited, _) in reach.items()}
-        ).static_order():
+        for identifier in TopologicalSorter(waits).static_order():
             wave[identifier] = 1 + max(
-                (wave[awaited] for awaited in reach[identifier][0]), default=0
+                (wave[awaited] for awaited in waits[identifier]), default=0
             )
+        return wave
+
+    def supporting_references(self) -> dict[str, tuple[DependencyReference, ...]]:
+        """
+        :return: The unbundled items each milestone is the first in goal order to
+            reach, by milestone id.
+        """
         claimed: set[DependencyReference] = set()
-        progress = []
-        for milestone in milestones:
-            awaited, unbundled = reach[milestone.identifier]
-            supporting = [
-                reference for reference in unbundled if reference not in claimed
-            ]
-            claimed.update(supporting)
-            progress.append(
-                MilestoneProgress(
-                    milestone=milestone,
-                    steps=self.steps_of(milestone),
-                    supporting_steps=tuple(
-                        self.path.steps_by_reference[reference]
-                        for reference in supporting
-                    ),
-                    awaited=awaited,
-                    wave=wave[milestone.identifier],
-                )
+        supporting = {}
+        for milestone in self.goal.milestones:
+            first = tuple(
+                reference
+                for reference in self.reach[milestone.identifier].unbundled
+                if reference not in claimed
             )
-        return tuple(progress)
+            claimed.update(first)
+            supporting[milestone.identifier] = first
+        return supporting
 
 
 # %% the items a goal needs

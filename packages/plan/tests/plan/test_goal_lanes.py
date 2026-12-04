@@ -62,7 +62,8 @@ class TestWhatALaneHolds:
         The lane's report carries its owner's login.
         """
         assert (
-            lane_of(draft=True, identifier=LaneId.TRIAGE).report().owner == LANE_OWNER
+            lane_of(draft=True, identifier=LaneId.TRIAGE).report().lane.owner
+            == LANE_OWNER
         )
 
 

@@ -47,8 +47,16 @@ items:
 
 - id: plan-site-conditional-reads
   title: "Plan site builds read GitHub only for what changed since the last build"
-  branch: null
+  branch: claude/plan-site-conditional-reads-1796426675
   track: monitor
+  pull_request_number: 402
+  session: https://claude.ai/code/session_018wfiv89DcXKwCVXkhZUZ28
+  notes: >
+    Plan site builds read every pull request's checks, comparisons and tracking issues again (~480
+    requests), so a busy hour spent the site repository's Actions token and builds failed at
+    Configure Pages. Draft #402 keeps each tagged answer in a response store carried by the Actions
+    cache and reads conditionally (304 costs no rate limit). Next: after a release, a build log's
+    "answered as unchanged" count shows whether ETags hold across Actions tokens.
   depends_on: []
   status: in progress
   recommended_model: sonnet

@@ -5,6 +5,8 @@ requests.
 
 from __future__ import annotations
 
+from basstler.locations import FileSuffix
+
 import json
 from pathlib import Path
 
@@ -18,7 +20,6 @@ from basstler.personal_notes.progress_notes import (
     BranchPullRequests,
     NoGitHubCredentialError,
     ProgressNotesDirectory,
-    ProgressNotesFile,
     ProgressNotesPruning,
     UnreadableRemoteError,
 )
@@ -56,7 +57,7 @@ def progress_directory(tmp_path: Path, *branches: str) -> ProgressNotesDirectory
     :return: A directory holding one progress-notes file per branch.
     """
     for branch in branches:
-        file = tmp_path / f"{branch}{ProgressNotesFile.SUFFIX}"
+        file = tmp_path / f"{branch}{FileSuffix.MARKDOWN}"
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text("- Next: a step.\n", encoding="utf-8")
     return ProgressNotesDirectory(tmp_path)

@@ -5,6 +5,8 @@ repository standing in for the personal-notes remote.
 
 from __future__ import annotations
 
+from basstler.locations import FileSuffix
+
 import subprocess
 from enum import StrEnum
 
@@ -14,7 +16,6 @@ from basstler.environment import GitHubCredentialVariable
 from basstler.locations import PluginLocation, ProjectLocation
 from basstler.personal_notes.progress_notes import (
     NoGitHubCredentialError,
-    ProgressNotesFile,
 )
 from basstler.plan.size_limits import Measure
 
@@ -25,6 +26,7 @@ from basstler_testing.constants.notes import (
 )
 from basstler_testing.constants.paths import PersonalNotesPath
 from basstler_testing.scratch_repository import ScratchRepository
+from basstler.text_file import TextFile
 
 
 class HookFile(StrEnum):
@@ -90,11 +92,11 @@ def saved_progress(
     :return: That branch's progress notes as the notes branch now holds them.
     """
     checkout = repository.clone_notes_branch(repository.project_root.parent / "verify")
-    return (
+    return TextFile(
         checkout
         / PersonalNotesPath.PULL_REQUEST_PROGRESS
-        / f"{branch}{ProgressNotesFile.SUFFIX}"
-    ).read_text(encoding="utf-8")
+        / f"{branch}{FileSuffix.MARKDOWN}"
+    ).read()
 
 
 def test_progress_within_the_limit_is_saved(progress_repository: ScratchRepository):
@@ -130,7 +132,7 @@ def test_a_named_branch_s_progress_is_saved_under_that_branch(
     """
     progress = "- Next: resolve the review.\n"
     source = tmp_path / "item-progress.md"
-    source.write_text(progress, encoding="utf-8")
+    TextFile(source).write(progress)
 
     result = progress_repository.run_hook_script(
         HookFile.SAVE_PULL_REQUEST_PROGRESS,
@@ -164,8 +166,11 @@ def test_a_named_branch_takes_the_progress_section_without_a_source(
 def test_the_personal_notes_branch_is_refused_as_a_named_branch(
     progress_repository: ScratchRepository, tmp_path
 ):
+    """
+    Progress notes are never saved for the branch that keeps them.
+    """
     source = tmp_path / "item-progress.md"
-    source.write_text("- Next: nothing.\n", encoding="utf-8")
+    TextFile(source).write("- Next: nothing.\n")
 
     result = progress_repository.run_hook_script(
         HookFile.SAVE_PULL_REQUEST_PROGRESS,
@@ -184,9 +189,12 @@ def test_the_personal_notes_branch_is_refused_as_a_named_branch(
 def test_without_a_credential_the_save_goes_ahead_unpruned(
     progress_repository: ScratchRepository,
 ):
+    """
+    A save without a GitHub token keeps every other branch's notes and still pushes.
+    """
     other_notes = (
         PersonalNotesPath.PULL_REQUEST_PROGRESS
-        / f"{ProgressBranch.MERGED}{ProgressNotesFile.SUFFIX}"
+        / f"{ProgressBranch.MERGED}{FileSuffix.MARKDOWN}"
     )
     progress_repository.update_notes_branch_file(other_notes, "- Done.\n")
 

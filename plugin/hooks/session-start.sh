@@ -19,10 +19,39 @@ git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --is-inside-work-tree > /dev/null 2>
 source "${SCRIPT_DIR}/resolve-personal-notes-config.sh"
 source "${SCRIPT_DIR}/session-start-messages.sh"
 
-# Tell later commands where the plugin is (CLAUDE_ENV_FILE is SessionStart-only).
+# Tell later commands where the plugin is (CLAUDE_ENV_FILE is SessionStart-only). Claude
+# Code can replace the plugin's directory by a renamed sibling (basstler~g2) while the
+# session runs, so every later read of the file looks for the newest sibling if it is gone.
 if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
   printf 'export BASSTLER_PLUGIN_ROOT=%q\n' "${PLUGIN_ROOT}" >> "${CLAUDE_ENV_FILE}"
+  cat >> "${CLAUDE_ENV_FILE}" <<'RECOVER_PLUGIN_ROOT'
+if [ ! -d "${BASSTLER_PLUGIN_ROOT}" ]; then
+  _basstler_parent="$(dirname "${BASSTLER_PLUGIN_ROOT}")"
+  _basstler_stem="$(basename "${BASSTLER_PLUGIN_ROOT}")"
+  _basstler_stem="${_basstler_stem%%~*}"
+  _basstler_current="$(for _basstler_candidate in "${_basstler_parent}/${_basstler_stem}"~* "${_basstler_parent}/${_basstler_stem}"; do
+    [ -f "${_basstler_candidate}/hooks/session-start.sh" ] && printf '%s\n' "${_basstler_candidate}"
+  done | sort -V | tail -n 1)"
+  if [ -n "${_basstler_current}" ]; then
+    export BASSTLER_PLUGIN_ROOT="${_basstler_current}"
+  fi
+  unset _basstler_parent _basstler_stem _basstler_current _basstler_candidate
 fi
+RECOVER_PLUGIN_ROOT
+fi
+
+# Before anything reads the notes: origin's pointer may name where they live.
+follow_notes_repository_pointer
+case "${NOTES_REPOSITORY_POINTER_STATE}" in
+  followed)
+    SUMMARY_NOTES_REPOSITORY="$(notes_repository_line_followed "${NOTES_REPOSITORY_POINTED}")" ;;
+  names-origin)
+    SUMMARY_NOTES_REPOSITORY="$(notes_repository_line_names_origin "${NOTES_REPOSITORY_POINTED}")" ;;
+  unreadable)
+    SUMMARY_NOTES_REPOSITORY="$(notes_repository_line_unreadable "${NOTES_REPOSITORY_POINTER_PATH}")" ;;
+  *)
+    SUMMARY_NOTES_REPOSITORY="" ;;
+esac
 
 # In a cloud session, how to attach a notes repository it cannot reach; empty otherwise.
 NOTES_ACCESS="$("${BASSTLER_PYTHON}" -m "${NOTES_ACCESS_MODULE}" \
@@ -30,11 +59,22 @@ NOTES_ACCESS="$("${BASSTLER_PYTHON}" -m "${NOTES_ACCESS_MODULE}" \
 
 if ! fetch_personal_notes_branch; then
   # Said, so a session never starts without its notes and no word why.
-  if [ -n "${NOTES_ACCESS}" ]; then
-    printf 'session-start.sh summary:\n  personal notes:  %s\n    %s\n' \
-      "$(notes_line_not_reached)" "${NOTES_ACCESS}"
+  if [ -n "${NOTES_ACCESS}" ] || [ -n "${SUMMARY_NOTES_REPOSITORY}" ]; then
+    printf 'session-start.sh summary:\n'
+    if [ -n "${NOTES_ACCESS}" ]; then
+      printf '  personal notes:  %s\n    %s\n' "$(notes_line_not_reached)" "${NOTES_ACCESS}"
+    fi
+    if [ -n "${SUMMARY_NOTES_REPOSITORY}" ]; then
+      printf '  notes repository: %s\n' "${SUMMARY_NOTES_REPOSITORY}"
+    fi
   fi
   exit 0
+fi
+
+# One hop only: a notes repository pointing on again is reported, never followed.
+if [ "${NOTES_REPOSITORY_POINTER_STATE}" = followed ] \
+    && git cat-file -e "${PERSONAL_NOTES_REFERENCE}:${NOTES_REPOSITORY_POINTER_PATH}" 2>/dev/null; then
+  SUMMARY_NOTES_REPOSITORY="$(notes_repository_line_second_pointer "${NOTES_REPOSITORY_POINTED}")"
 fi
 
 # Reads below use PERSONAL_NOTES_REFERENCE, which later fetches leave alone.
@@ -116,6 +156,16 @@ case "${BASSTLER_RELEASE_STATE}" in
   *)
     SUMMARY_RELEASE="$(release_line_package_not_read)" ;;
 esac
+
+# Whether Claude Code updates the plugin by itself, and a newer release when one is
+# out: a plugin that does not update itself falls behind every release unnoticed.
+if PLUGIN_UPDATES_ROW="$("${BASSTLER_PYTHON}" -m "${PLUGIN_UPDATES_MODULE}" \
+    --plugin-root "${PLUGIN_ROOT}" --latest-release "$(latest_basstler_release || true)" 2>&1)"; then
+  SUMMARY_PLUGIN_UPDATES="$(printf '%s\n' "${PLUGIN_UPDATES_ROW}" | cut -f 2-)"
+else
+  SUMMARY_PLUGIN_UPDATES="$(plugin_updates_line_failed \
+    "$(printf '%s\n' "${PLUGIN_UPDATES_ROW}" | tail -n 1)")"
+fi
 
 # After the install, so it names the environment's interpreter once one exists.
 # The environment's directory too, so a command run in another repository the
@@ -327,6 +377,19 @@ if SITE_URL="$(recorded_site_url)"; then
     SUMMARY_HUB="$(printf '%s\n    %s' "${SUMMARY_HUB}" "${MERGE_WORKFLOW_REFRESH_LINE}")"
   fi
 fi
+# A plan site served on this computer from an older release than this session's is
+# moved onto it, so the site follows the plugin.
+SERVICE_UPDATE_COMMAND="\"\${BASSTLER_PYTHON}\" -m ${PLAN_SITE_LOCAL_COMMANDS_MODULE} update-service"
+if SERVICE_UPDATE="$("${BASSTLER_PYTHON}" -m "${PLAN_SITE_LOCAL_COMMANDS_MODULE}" \
+    update-service 2>&1)"; then
+  SERVICE_UPDATE_LINE="${SERVICE_UPDATE}"
+else
+  SERVICE_UPDATE_LINE="$(service_update_line_failed \
+    "$(printf '%s\n' "${SERVICE_UPDATE}" | tail -n 1)" "${SERVICE_UPDATE_COMMAND}")"
+fi
+if [ -n "${SERVICE_UPDATE_LINE}" ]; then
+  SUMMARY_HUB="$(printf '%s\n    %s' "${SUMMARY_HUB}" "${SERVICE_UPDATE_LINE}")"
+fi
 
 if [ "${WROTE_ANYTHING}" = "1" ]; then
   mv "${OUTPUT_FILE}" "${CLAUDE_LOCAL_MD}"
@@ -465,7 +528,8 @@ fi
 
 cat <<SUMMARY
 session-start.sh summary:
-  personal notes:  ${SUMMARY_NOTES}
+  personal notes:  ${SUMMARY_NOTES}${SUMMARY_NOTES_REPOSITORY:+
+  notes repository: ${SUMMARY_NOTES_REPOSITORY}}
   cited names:     ${SUMMARY_CITED_NAMES}
   local settings:  ${SUMMARY_SETTINGS}
   PR progress:     ${SUMMARY_PROGRESS}
@@ -477,6 +541,7 @@ session-start.sh summary:
   git identity:    ${SUMMARY_GIT_IDENTITY}
   dependencies:    ${SUMMARY_DEPENDENCIES}
   release:         ${SUMMARY_RELEASE}
+  plugin updates:  ${SUMMARY_PLUGIN_UPDATES}
   environments:    ${SUMMARY_ENVIRONMENTS}
   reviews Action:  ${SUMMARY_UPSTREAM_REVIEWS_ACTION}
   Actions usage:   ${SUMMARY_ACTIONS_USAGE}

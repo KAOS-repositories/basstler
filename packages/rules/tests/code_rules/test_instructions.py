@@ -16,7 +16,11 @@ from basstler.code_rules.rule import CodeReference, Section
 from basstler.code_rules.rule_module import RuleModule
 from basstler.code_rules.rules import code_quality
 from basstler.code_rules.rules.code_quality import DocumentationRules
-from basstler.code_rules.rules.project import PackageAndPluginRules, PortabilityRules
+from basstler.code_rules.rules.project import (
+    PackageAndPluginRules,
+    PortabilityRules,
+    TemplatedPostsRules,
+)
 from basstler.exceptions import DataclassException
 
 from basstler_testing.constants.paths import RepositoryLocation, RuleSectionsFile
@@ -105,6 +109,7 @@ def test_the_checkers_are_those_of_the_checked_rules():
     """
     assert RuleModule(rules).checkers == (
         code_quality.DesignPrinciplesRules.ADDRESSES_ON_THEIR_SUBJECT.checker,
+        code_quality.StructuredDataRules.NO_PATTERN_TEXT.checker,
         DocumentationRules.DOCUMENT_EVERY_CONSTRUCT.checker,
         DocumentationRules.SHORT_DOCSTRINGS.checker,
         PackageAndPluginRules.IMPORT_ONLY_LISTED_PACKAGES.checker,
@@ -112,6 +117,8 @@ def test_the_checkers_are_those_of_the_checked_rules():
         PortabilityRules.READ_AND_WRITE_TEXT_THROUGH_TEXT_FILE.checker,
         PortabilityRules.READ_AND_WRITE_TEXT_AS_UTF_8.checker,
         PortabilityRules.REMOVE_TREES_THROUGH_DIRECTORY_TREE.checker,
+        PortabilityRules.MOVE_THE_HOME_DIRECTORY_BY_PATCHING_PATH_HOME.checker,
+        TemplatedPostsRules.NEVER_POST_THROUGH_THE_COMMAND_LINE.checker,
     )
 
 

@@ -14,20 +14,25 @@ from pathlib import Path
 
 import pytest
 
-from basstler.environment import EnvironmentFlag
+from basstler.environment import EnvironmentFlag, UserDirectoryVariable
 from basstler.exit_codes import SetupCheckExitCode
 from basstler.locations import (
+    ClaudeCodeStateLocation,
     ClaudeCodeVariable,
     PackageLocation,
     PluginLocation,
     ProjectLocation,
-    WorkflowLocation,
 )
+from basstler.setup.feature_tips import FeatureTipsSetup
+from basstler.setup.locations import SetupPluginLocation, SetupUserDataLocation
+from basstler.plan_site.locations import SiteWorkflowLocation, SiteProjectLocation
 from basstler.personal_notes import access
 from basstler.plan_site import build_start, dispatch_check, publication
 from basstler.plan_site.dispatch_check import UNVERIFIED_PREFIX
 from basstler.plan_site.hub import HubFileKey
 from basstler.plugin_root import PluginRoot
+from basstler.shell_configuration import PersonalNotesSetting
+from basstler.text_file import TextFile
 from basstler.setup.gate import BasstlerSkill, UpstreamReviews
 from basstler.setup.report import (
     CheckResult,
@@ -73,7 +78,7 @@ def check_setup_repository(scratch_repository: ScratchRepository) -> ScratchRepo
     """
     scratch_repository.install_hook_scripts(
         PluginLocation.PERSONAL_NOTES_CONFIGURATION_SCRIPT.name,
-        PluginLocation.SETUP_CHECK_SCRIPT.name,
+        SetupPluginLocation.SETUP_CHECK_SCRIPT.name,
     )
     scratch_repository.install_package()
 
@@ -119,7 +124,7 @@ def run_check_setup(
     )
     return SetupReport.from_completed_process(
         repository.run_hook_script(
-            PluginLocation.SETUP_CHECK_SCRIPT.name,
+            SetupPluginLocation.SETUP_CHECK_SCRIPT.name,
             *arguments,
             *only_arguments,
             **environment_overrides,
@@ -236,7 +241,7 @@ def test_a_listed_repository_without_the_dispatch_workflow_names_the_site_it_is_
 ):
     site_url = "https://an-owner.github.io/plans/"
     check_setup_repository.update_notes_branch_file(
-        ProjectLocation.PLAN_HUB, f"{HubFileKey.SITE_URL}: {site_url}\n"
+        SiteProjectLocation.PLAN_HUB, f"{HubFileKey.SITE_URL}: {site_url}\n"
     )
 
     report = run_check_setup(check_setup_repository)
@@ -251,7 +256,7 @@ def test_a_dispatch_workflow_whose_runs_cannot_be_read_is_not_verified(
     check_setup_repository: ScratchRepository,
 ):
     check_setup_repository.update_notes_branch_file(
-        WorkflowLocation.PLAN_SITE_DISPATCH, "name: Plan site dispatch\n"
+        SiteWorkflowLocation.PLAN_SITE_DISPATCH, "name: Plan site dispatch\n"
     )
 
     report = run_check_setup(check_setup_repository)
@@ -320,7 +325,7 @@ def with_build_start_stub(
     :return: The same repository.
     """
     repository.update_notes_branch_file(
-        ProjectLocation.PLAN_HUB,
+        SiteProjectLocation.PLAN_HUB,
         f"{HubFileKey.SITE_URL}: https://an-owner.github.io/plans/\n",
     )
     repository.replace_package_module(build_start, stub)
@@ -420,7 +425,7 @@ def with_dispatch_check_stub(
     :return: The same repository.
     """
     repository.update_notes_branch_file(
-        WorkflowLocation.PLAN_SITE_DISPATCH, "name: Plan site dispatch\n"
+        SiteWorkflowLocation.PLAN_SITE_DISPATCH, "name: Plan site dispatch\n"
     )
     repository.replace_package_module(dispatch_check, stub)
     return repository
@@ -499,7 +504,7 @@ def test_the_dispatch_workflow_path_matches_the_shell_configuration(
 ):
     assert (
         check_setup_repository.configuration_value("PLAN_SITE_DISPATCH_WORKFLOW_PATH")
-        == Path(WorkflowLocation.PLAN_SITE_DISPATCH).as_posix()
+        == Path(SiteWorkflowLocation.PLAN_SITE_DISPATCH).as_posix()
     )
 
 
@@ -577,6 +582,57 @@ def test_a_package_of_the_plugin_s_release_passes(
 
     assert report.results[SetupCheck.BASSTLER_VERSION].status == CheckStatus.OK
     assert report.exit_code is SetupCheckExitCode.SUCCESS
+
+
+# %% whether the plugin updates itself
+
+
+def test_a_plugin_run_from_a_checkout_is_said_to_update_from_nowhere(
+    check_setup_repository: ScratchRepository,
+):
+    """
+    A plugin no marketplace installed is context, never a setup step: no setting of
+    Claude Code's updates it.
+    """
+    report = run_check_setup(
+        check_setup_repository,
+        requested_checks=frozenset({SetupCheck.PLUGIN_UPDATES}),
+    )
+
+    result = report.results[SetupCheck.PLUGIN_UPDATES]
+    assert result.status == CheckStatus.INFORMATIONAL
+    assert f"runs from {check_setup_repository.plugin_root}," in result.detail
+
+
+# %% whether Claude Code shows new features' hints
+
+
+def test_reports_whether_claude_code_shows_the_feature_tips(
+    check_setup_repository: ScratchRepository, tmp_path: Path
+):
+    """
+    The row is the module's own answer for the settings and data directories the
+    script runs with.
+    """
+    settings_directory = tmp_path / "claude-settings"
+    data_directory = tmp_path / "data"
+    report = run_check_setup(
+        check_setup_repository,
+        requested_checks=frozenset({SetupCheck.FEATURE_TIPS}),
+        **{
+            ClaudeCodeVariable.CONFIGURATION_DIRECTORY: str(settings_directory),
+            UserDirectoryVariable.DATA_HOME.variable: str(data_directory),
+            ClaudeCodeVariable.REMOTE: "",
+        },
+    )
+
+    expected = FeatureTipsSetup(
+        settings_directory / ClaudeCodeStateLocation.USER_SETTINGS,
+        SetupUserDataLocation.FEATURE_TIPS.under_data_directory(
+            {UserDirectoryVariable.DATA_HOME.variable: str(data_directory)}
+        ),
+    ).status()
+    assert report.results[SetupCheck.FEATURE_TIPS] == expected
 
 
 # %% who commits here would be authored as
@@ -667,6 +723,30 @@ def test_reports_which_source_each_resolved_setting_came_from(
     assert report.results[SetupCheck.NOTES_PATH].detail == (
         f"{ProjectLocation.PERSONAL_NOTES_DOCUMENT.as_posix()} (from built-in default)"
     )
+
+
+def test_reports_a_notes_remote_resolved_from_origin_s_pointer(
+    check_setup_repository: ScratchRepository,
+):
+    """
+    A clone whose session start followed origin's pointer reads its notes from the
+    repository the pointer named, and says so.
+    """
+    repository = check_setup_repository
+    repository.run_git("config", "--unset", PersonalNotesSetting.REMOTE.git_config_key)
+    record = Path(
+        repository.configuration_value(ConfigurationVariable.NOTES_REPOSITORY_RECORD)
+    )
+    record.parent.mkdir(parents=True, exist_ok=True)
+    TextFile(record).write(f"{repository.notes_remote_path}\n")
+    source = repository.configuration_value(ConfigurationVariable.NOTES_REMOTE_SOURCE)
+
+    report = run_check_setup(repository)
+
+    assert report.results[SetupCheck.NOTES_REMOTE].detail == (
+        f"{repository.notes_remote_path} (from {source})"
+    )
+    assert report.results[SetupCheck.NOTES_BRANCH].status == CheckStatus.OK
 
 
 def test_reports_a_setting_resolved_from_the_environment(
@@ -884,7 +964,7 @@ def run_check_setup_outside(
         removed_variable_prefixes=tuple(ScrubbedEnvironmentPrefix),
         script_path=check_setup_repository.plugin_root
         / PluginLocation.HOOKS.value.name
-        / PluginLocation.SETUP_CHECK_SCRIPT.name,
+        / SetupPluginLocation.SETUP_CHECK_SCRIPT.name,
     )
     return runner.run(
         **{ConfigurationVariable.HOME: str(check_setup_repository.basstler_home)}
@@ -959,7 +1039,7 @@ def test_every_documented_check_can_be_requested(
 
 def test_an_unknown_check_is_a_usage_error(check_setup_repository: ScratchRepository):
     result = check_setup_repository.run_hook_script(
-        PluginLocation.SETUP_CHECK_SCRIPT.name, OnlyFlag.ONLY, "no_such_check"
+        SetupPluginLocation.SETUP_CHECK_SCRIPT.name, OnlyFlag.ONLY, "no_such_check"
     )
 
     assert result.returncode == SetupCheckExitCode.USAGE

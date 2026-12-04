@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from basstler.class_property import classproperty
-from basstler.exceptions import (
+from basstler.github.exceptions import (
     BudgetFileExists,
     BudgetViolation,
     JobTimeoutOverCeiling,
@@ -37,7 +37,15 @@ from basstler.exceptions import (
     UncountableJobs,
 )
 from basstler.github.workflows import ActivityType, Job, TriggerEvent, Workflow
-from basstler.locations import PackageLocation, ProjectLocation
+from basstler.locations import PackageLocation
+from basstler.github.locations import GitHubProjectLocation
+from basstler.regular_expression import (
+    Anchor,
+    CharacterSet,
+    RegularExpression,
+    SingleQuoted,
+    Wildcard,
+)
 from basstler.render_common import create_template_environment
 from basstler.text_file import TextFile
 
@@ -113,8 +121,24 @@ class WorkflowLimits:
     def repository_pin(cls) -> re.Pattern[str]:
         """
         A condition that runs a job in one named repository only, which a fork never is.
+
+        >>> pattern = WorkflowLimits.repository_pin
+        >>> bool(pattern.fullmatch("github.repository == 'owner/repo'"))
+        True
+        >>> bool(pattern.fullmatch("github.repository != 'owner/repo'"))
+        False
         """
-        return re.compile(r"^github\.repository == '[^']+'(?: && .*)?$")
+        further_condition = RegularExpression.sequence(
+            " && ",
+            Wildcard.ANY_CHARACTER_EXCEPT_LINE_BREAK.zero_or_more(),
+        )
+        return RegularExpression.sequence(
+            Anchor.LINE_START,
+            "github.repository == ",
+            SingleQuoted(CharacterSet.any_except("'").one_or_more()),
+            further_condition.optional(),
+            Anchor.LINE_END,
+        ).compiled()
 
     def skips_forks(self, job: Job) -> bool:
         """
@@ -323,7 +347,7 @@ class ActionsBudget:
         :return: The repository's own budget, or basstler's defaults when the repository
             has no budget file.
         """
-        path = PackageLocation.SOURCE_TREE / ProjectLocation.ACTIONS_BUDGET
+        path = PackageLocation.SOURCE_TREE / GitHubProjectLocation.ACTIONS_BUDGET
         if not path.exists():
             return cls()
         return cls.from_file(path)
@@ -421,7 +445,7 @@ def main() -> None:
     argparse.ArgumentParser(description=main.__doc__).parse_args()
     ActionsBudget.baseline_for(
         Workflow.every_workflow_in_the_repository(), WorkflowLimits()
-    ).write(PackageLocation.SOURCE_TREE / ProjectLocation.ACTIONS_BUDGET)
+    ).write(PackageLocation.SOURCE_TREE / GitHubProjectLocation.ACTIONS_BUDGET)
 
 
 if __name__ == "__main__":

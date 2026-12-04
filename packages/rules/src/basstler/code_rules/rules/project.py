@@ -14,12 +14,21 @@ from basstler.code_rules.bash_by_name import BashByNameChecker
 from basstler.code_rules.checker import CodeRuleChecker
 from basstler.code_rules.commands import CodeRulesCommand
 from basstler.code_rules.fixes import CodeFix, FixableChecker
+from basstler.code_rules.github_command_line_post import GitHubCommandLinePostChecker
 from basstler.code_rules.locale_encoding import LocaleEncodingChecker
+from basstler.code_rules.home_variable import HomeVariableChecker
 from basstler.code_rules.package_boundaries import PackageBoundaryChecker
 from basstler.code_rules.rule import CodeReference, Section
 from basstler.code_rules.text_file_usage import TextFileChecker
 from basstler.code_rules.tree_removal import TreeRemovalChecker
 from basstler.directory_tree import DirectoryTree
+from basstler.locations import PluginLocation, SkillLocation, BasstlerRepositoryLocation
+from basstler.playbook.contribution import (
+    ContributionEntryPointGroup,
+    PackageContribution,
+)
+from basstler.playbook.commands import SkillsCommand
+from basstler.playbook.skill import Skill
 from basstler.text_file import TextFile
 
 
@@ -44,13 +53,31 @@ class PackageAndPluginRules(Section):
         "`packages/<part>/src/` of the distribution that owns its subject, and its "
         "tests under that distribution's `packages/<part>/tests/`; helpers the tests "
         "of several distributions share live in `test_support/`. The plugin under "
-        "`plugin/` carries only its `SKILL.md` files, manifest and bash entry points, "
+        "`plugin/` carries only its skills' files, manifest and bash entry points, "
         "which call the installed package with `python -m basstler.<module>`"
     )
 
+    CONTRIBUTE_THROUGH_THE_PLAYBOOK = (
+        "A distribution adds its command groups, skills, hooks, code rulesets and "
+        "setup steps to the default playbook through one "
+        f"{CodeReference(PackageContribution).path}, registered under the "
+        f"`{ContributionEntryPointGroup.CONTRIBUTIONS}` entry point group of its "
+        "`pyproject.toml`. "
+        f"`{(BasstlerRepositoryLocation.PLUGIN / PluginLocation.HOOK_REGISTRATIONS).as_posix()}` and "
+        f"the frontmatter and title of every skill's `{SkillLocation.INSTRUCTIONS.as_posix()}` "
+        f"are generated from the playbook: change a hook or a {CodeReference(Skill).path} "
+        f"class in its contribution and run `{SkillsCommand.BUILD.invocation}`, never "
+        "edit the generated parts; a skill's instructions below its title are written by "
+        "hand"
+    )
+
     NAME_FILES_AND_VARIABLES_ONCE = (
-        f"Name every file and directory once, in {CodeReference(locations).path}; "
-        f"every environment variable once, in {CodeReference(environment).path}"
+        "Name every file and directory once, in the `locations` module of the "
+        "distribution whose code alone names it, or in "
+        f"{CodeReference(locations).path} when several distributions name it or only "
+        "the plugin's shell scripts and the tests that check them do; every environment "
+        "variable once, in that distribution's `environment` module, or in "
+        f"{CodeReference(environment).path} on the same terms"
     )
 
     ONLY_DECLARED_DEPENDENCIES = (
@@ -66,7 +93,9 @@ class PackageAndPluginRules(Section):
         "A package imports only the basstler packages its pyproject lists: every "
         "module belongs to the distribution whose `packages/<part>` folder holds it, "
         "and imports only from that distribution and the ones its `pyproject.toml` "
-        f"lists, which {CodeReference(package_map).path} reads into layers",
+        f"lists, which {CodeReference(package_map).path} reads into layers; it imports "
+        "only the third-party libraries that `pyproject.toml` or a distribution it "
+        "lists requires, directly or through what those libraries require",
         (),
         PackageBoundaryChecker(),
     )
@@ -112,6 +141,45 @@ class PortabilityRules(Section):
         "leaves in a clone",
         (),
         TreeRemovalChecker(),
+    )
+
+    MOVE_THE_HOME_DIRECTORY_BY_PATCHING_PATH_HOME = (
+        "Move the home directory in a test by patching `Path.home`, never by setting "
+        "`HOME`: Windows reads `USERPROFILE`, so a test that sets `HOME` reads the "
+        "real home there",
+        (),
+        HomeVariableChecker(),
+    )
+
+
+class TemplatedPostsRules(Section):
+    """
+    The rules on what basstler posts on GitHub.
+    """
+
+    @classproperty
+    @override
+    def parent(cls) -> type[Section]:
+        """
+        The project's rules, which these belong to.
+        """
+        return ProjectRules
+
+    POST_FROM_A_TEMPLATE = (
+        "Every issue and comment basstler posts is a `basstler.github.post.GitHubPost`: "
+        "a class whose fields are its sections' texts, each annotated with its "
+        "`PostSection`, which renders the body and reads it back. Declare a post class "
+        "for every new kind of post; its marker names it by its class name, so a class "
+        "renamed once posts of it exist keeps its old name as its `kind`. Never post "
+        "free text"
+    )
+
+    NEVER_POST_THROUGH_THE_COMMAND_LINE = (
+        "Post an issue or a comment by sending a `NewIssue` or `IssueComment` built "
+        "from a post, never through GitHub's command line (`gh issue comment`, "
+        "`gh issue create`, `gh pr comment`, `gh pr review`)",
+        (),
+        GitHubCommandLinePostChecker(),
     )
 
 

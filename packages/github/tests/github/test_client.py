@@ -13,7 +13,12 @@ import pytest
 
 from basstler.credential_origin import CredentialOrigin
 from basstler.environment import GitHubCredentialVariable
-from basstler.github.client import GitHubRestClient, HttpMethod, RetryPolicy
+from basstler.github.client import (
+    GitHubRestClient,
+    HttpMethod,
+    RetryPolicy,
+    UnauthenticatedGitHubRestClient,
+)
 from basstler.github.constants import GitHubExecutable
 from basstler.github.credential import CredentialProvider, GitHubCredential
 from basstler.github.exceptions import (
@@ -28,6 +33,7 @@ from basstler.github.label import LabelReplacement
 from basstler.github.repository import Repository
 
 from basstler_testing.executable_stubs import NEEDS_SCRIPT_AS_EXECUTABLE
+from basstler_testing.github.posts import SummaryAndDetailsPost
 from basstler_testing.constants.environment import SearchPathVariable
 from .api_stand_in import (
     CannedResponse,
@@ -41,7 +47,7 @@ REPOSITORY = Repository("example-owner", "example-repo")
 LISTING = RequestLine.get(f"/{REPOSITORY.api_path}/pulls?state=open&per_page=2")
 USER = RequestLine.get("/user")
 MISSING_PULL_REQUEST_PATH = f"/{REPOSITORY.pull_request_path(404)}"
-COMMENT = IssueComment(REPOSITORY, 1, "a comment")
+COMMENT = IssueComment(REPOSITORY, 1, SummaryAndDetailsPost(summary="a comment"))
 COMMENTS = RequestLine(COMMENT.method, f"/{COMMENT.path}")
 MOVED = CannedResponse(
     {
@@ -455,3 +461,33 @@ def test_a_client_is_built_with_no_credential_and_asks_for_one_at_its_first_requ
     with pytest.raises(GitHubCredentialUnavailableError):
         client.get("/user")
     assert api_server.requests == []
+
+
+# %% calls that need no token
+
+
+def test_an_unauthenticated_call_sends_no_token_even_with_one_in_the_environment(
+    monkeypatch, no_token_variables, api_server
+):
+    """
+    A token in the environment is never read into an unauthenticated call.
+    """
+    monkeypatch.setenv(GitHubCredentialVariable.GH_TOKEN, TOKEN)
+    api_server.responses[str(COMMENTS)] = CannedResponse({}, HTTPStatus.CREATED)
+
+    UnauthenticatedGitHubRestClient(api_root=api_server.root).send(COMMENT)
+
+    assert api_server.requests == [
+        ReceivedRequest(COMMENTS.method, COMMENTS.target, None, COMMENT.to_json())
+    ]
+
+
+def test_a_refusal_of_an_unauthenticated_call_says_it_sent_no_token(api_server):
+    """
+    A refusal of an unauthenticated call names no token as what it used.
+    """
+    response = UnauthenticatedGitHubRestClient(api_root=api_server.root).attempt_get(
+        MISSING_PULL_REQUEST_PATH
+    )
+
+    assert response.failure.credential_origin is CredentialProvider.NO_TOKEN

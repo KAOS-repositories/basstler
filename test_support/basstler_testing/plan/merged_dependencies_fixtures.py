@@ -22,6 +22,7 @@ from basstler.plan.structure import Plan
 from basstler_testing.fixture_plans import PLAN_UNDER_TEST_ID
 from basstler_testing.manifest_builders import manifest_item, minimal_plan
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
+from basstler.text_file import TextFile
 
 
 BASE = "base"
@@ -116,10 +117,9 @@ def path_with(tmp_path: Path, merged: bool) -> GoalPath:
     """
     plan_file = tmp_path / PLAN_UNDER_TEST_ID / PlanDocument.MANIFEST
     plan_file.parent.mkdir()
-    plan_file.write_text(yaml.safe_dump(manifest()))
+    TextFile(plan_file).write(yaml.safe_dump(manifest()))
     return GoalPath.compute(
         GOAL,
         PlanDirectory(tmp_path),
         RecordedPullRequestSource(records=base_pull_request(merged)),
     )
-

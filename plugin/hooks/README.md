@@ -65,8 +65,9 @@ are the hook scripts here, which also work one at a time:
 
 Every session start also gives the `basstler` package an environment of the project's own,
 under `~/.local/share/basstler/environments` (`$BASSTLER_HOME/environments` when set), with every
-distribution synced into it by `uv sync --frozen` from the workspace's `uv.lock` - the checkout's,
-editable, or a shallow clone of the plugin's release under `releases/` - wherever any of that is
+distribution installed into it - from PyPI at the plugin's release, else synced by `uv sync --frozen`
+from the workspace's `uv.lock`, the checkout's, editable, or a shallow clone of the plugin's release
+under `releases/` - wherever any of that is
 missing or the plugin names another release, for a project whose personal-notes branch resolves — reported on its `dependencies:`
 line, never fatal, and described in the repository's `README.md`. Its `release:` line says
 whether the plugin and the package are one release, and its `environments:` line names the
@@ -145,7 +146,7 @@ Or ask Claude — *"save my Claude settings"* — the same way as your notes.
 ## Configuration
 
 Three independent settings, each resolved as **git config**, then **environment variable**, then
-**default**:
+**default** - the remote, before its default, from a pointer on `origin`'s notes branch (below):
 
 | Setting | git config | Environment variable | Default |
 | --- | --- | --- | --- |
@@ -159,6 +160,20 @@ Override only what you need:
   upstream and your fork is a differently-named remote, or isn't a remote at all). Takes a remote
   name (`myfork`) or a raw URL (`https://github.com/<you>/<repo>`); the URL form needs no
   `git remote add` first, so it works in a clone that has never heard of your fork.
+- **Remote, for everyone at once** — when the project's notes live in a separate notes
+  repository, commit a pointer to it on `origin`'s notes branch, at
+  `.claude/personal/notes-repository`:
+
+  ```ini
+  [notes]
+  	repository = https://github.com/<owner>/<notes-repository>
+  ```
+
+  With neither the git config nor the variable set, session start reads it and every notes read
+  and write of the clone goes to that repository - a fresh clone needs no configuration. The
+  pointer is followed one hop: one naming `origin` itself, or naming nothing, is refused and the
+  notes stay on `origin`, and a notes repository that holds a pointer of its own is reported, never
+  followed. The session-start summary's `notes repository` line says which happened.
 - **Branch** — when several people share one remote and you don't want to collide on the default.
 - **Path** — rarely needed.
 
@@ -288,8 +303,10 @@ Any other label is preserved but not interpreted.
 
 ## Stopping with the plans up to date
 
-A session's stop is refused once while it did something the plans do not say yet
-(`hooks.json`'s `Stop` hook, `basstler session-close stop-hook`):
+A turn's end keeps the session going once while it did something the plans do not say
+yet (the plan package's `SessionCloseStep`, run by `hooks.json`'s `Stop` hook); a
+`PostToolUse` hook (`basstler.plan.decision_recording`) records each question the user
+answered and plan they approved:
 
 - the checked-out branch moved since its plan was last saved,
 - the checked-out branch holds commits and no plan item owns it,
@@ -311,15 +328,47 @@ Claude Code's own behaviour, not something the hook controls.
 ## Running basstler commands without a prompt
 
 A second `PreToolUse` hook, on `Bash` ([`basstler.plan_site.entry_point_approval`](../../src/basstler/plan_site/entry_point_approval.py)),
-allows `basstler.sh <module> [arguments...]` without asking, however the skill spells the plugin root. A
-command line that chains, pipes, redirects or substitutes anything (`;`, `&&`, `|`, `<`, `>`, `$(...)`,
+allows `basstler.sh <module> [arguments...]` without asking, however the skill spells the plugin root. It may
+follow `cd <directory> &&` (or `;`) and be followed by `; echo "<plain text> $?"`, the status report the setup
+gate's skills append. Anything else chained, piped, redirected or substituted (`;`, `&&`, `|`, `<`, `>`, `$(...)`,
 backticks), any other program, and a script path that is not this plugin's own root, gets no answer, so Claude Code asks as before. As with the attach hook,
 Claude Code's own permission classifier may still have the last word.
 
-## Marking the session's pull request viewed
+## New features among Claude Code's tips
 
-A `Stop` hook ([`basstler.review_triage.stop_hook`](../../src/basstler/review_triage/stop_hook.py))
-runs `basstler review-triage mark-viewed` for the open pull request of the checked-out branch when a turn ends.
+A second `SessionStart` hook ([`basstler.setup.feature_tips`](../../packages/notes/src/basstler/setup/feature_tips.py))
+writes a tip for each feature your release declares a hint for, such as `New in basstler 4.13.0: ...`, to
+`~/.local/share/basstler/feature-tips.json`. Once your Claude Code user settings name that file in
+`spinnerTipsOverride.tipsFile` (`/setup-personal-notes` offers it; the `feature_tips` row of `check-setup.sh` says
+whether they do), Claude Code shows the hints among its own spinner tips while it works, each at most once every
+1000 sessions. Nothing is printed at session start. A cloud session's user settings start fresh, so the tips show
+only on your own computer.
+
+## When a turn ends
+
+The one `Stop` hook ([`basstler.playbook.turn_end`](../../packages/core/src/basstler/playbook/turn_end.py))
+runs the playbook's turn-end steps: first those that may change the pull request, then those acting on what is
+pushed. A step that keeps the turn going, or holds the later steps while work it waits for is unfinished, ends the
+run there; the later steps run at a later turn's end.
+
+### Ending a kickoff with its code review
+
+Opening a plan item's work records the code review its pull request is owed
+([`basstler.plan.kickoff_review`](../../packages/plan/src/basstler/plan/kickoff_review.py)), which moves on only by
+what the hook input and git show:
+
+1. At the first turn end where the branch differs from its published base with every tracked change committed and
+   pushed, the step keeps the turn going with `/code-review medium --fix <number>`, once.
+2. While an agent runs in the background (the hook input's `background_tasks`), as the review does, the later steps
+   wait. Its result starts a new turn.
+3. At a turn end with no agent running and everything pushed, the review is settled and the later steps run. If the
+   review's fixes are still unpushed, the step keeps the turn going once to push them, and the later steps wait until
+   they are.
+
+### Marking the session's pull request viewed
+
+The last step ([`basstler.review_triage.stop_hook`](../../packages/review-triage/src/basstler/review_triage/stop_hook.py))
+runs `basstler review-triage mark-viewed` for the open pull request of the checked-out branch.
 It does so once for each head commit GitHub reports, recorded under the git directory's `basstler/`, so a turn that
 pushed nothing costs one read. A branch without an open pull request is left alone, and a marking that fails
 is reported and tried again at the next turn.

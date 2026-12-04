@@ -16,13 +16,13 @@ from pathlib import Path, PurePosixPath
 from types import TracebackType
 
 from basstler.directory_tree import DirectoryTree
-from basstler.exceptions import (
+from basstler.personal_notes.exceptions import (
     NotesBranchMissingError,
     NotesPushRejectedError,
     UnsafeNotesPathError,
 )
 from basstler.git.commands import GitCommandRunner
-from basstler.setup.steps import PersonalNotesSetting
+from basstler.shell_configuration import PersonalNotesSetting
 from basstler.shell_configuration import FetchedBranchReference
 from basstler.text_file import TextFile
 

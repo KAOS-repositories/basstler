@@ -17,6 +17,7 @@ from basstler.plan.model import (
     ManifestKey,
 )
 from basstler.plan.model_alias import ModelAlias
+from basstler.plan.work_classification import ItemKind
 
 # %% recording an item
 
@@ -58,6 +59,11 @@ class ItemRecordRequest:
     exist yet; ``None`` leaves an existing item's as it is.
     """
 
+    kind: ItemKind | None = None
+    """
+    What the item does to the code; ``None`` leaves an existing item's as it is.
+    """
+
     roadmap_entry: str | None = None
     """
     A standing rule of the plan the item settled, added to its roadmap; ``None`` leaves
@@ -73,6 +79,15 @@ class ItemRecordRequest:
         if self.recommended_model is None:
             return {}
         return {ManifestKey.RECOMMENDED_MODEL: self.recommended_model.value}
+
+    @property
+    def kind_value(self) -> dict[ManifestKey, str]:
+        """
+        :return: The manifest value to write for :attr:`kind`, empty when it is not set.
+        """
+        if self.kind is None:
+            return {}
+        return {ManifestKey.KIND: self.kind.value}
 
     def render_new_item(self, indentation: ItemIndentation) -> str:
         """
@@ -101,6 +116,7 @@ class ItemRecordRequest:
             ManifestKey.DEPENDS_ON: (),
             ManifestKey.STATUS: self.status.value,
             **self.recommended_model_value,
+            **self.kind_value,
         }
         return ManifestKey.IDENTIFIER.render(
             self.item_identifier, opening_the_item=True, indentation=indentation
@@ -141,7 +157,11 @@ class ItemRecordRequest:
             manifest_text = manifest.with_item_fields(
                 self.plan_identifier,
                 self.item_identifier,
-                {ManifestKey.STATUS: self.status.value, **self.recommended_model_value},
+                {
+                    ManifestKey.STATUS: self.status.value,
+                    **self.recommended_model_value,
+                    **self.kind_value,
+                },
             )
         documents.save(
             manifest_text, self.roadmap_after(documents.roadmap_text), project_root

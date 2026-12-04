@@ -63,6 +63,7 @@
 <!-- from NamingRules in basstler/code_rules/rules/code_quality.py -->
 - Names are technically correct, simple and descriptive, in that order. An inaccurate name is worse than a vague one, because a reader who trusts it stops reading
 - A name stays correct and understandable when read on its own, without its class or a keyword argument next to it - after `value = instance.attribute`, in a log line, in a traceback, or when passed on positionally. A `Pipe` field `size` says nothing once it leaves the class; `inner_diameter` does. A generic word that would fit anything never passes this test
+- A name is unambiguous: a word that also names something else a reader may know - a wheel, a release, a package - carries the word that says which, as `PythonWheel` does, so the name says what the class represents without its module beside it
 - A method name is never a bare preposition such as `of`, `for` or `with`: it says nothing without its class and its arguments beside it. Name what it builds from or does, as in `RenameMap.from_decisions`
 - Use the plain word every reader already knows. Use a specialist, metaphorical or in-house term only where it is genuinely the precise word, never as shorthand between the people who were in the discussion
 - Where the domain or file format already has a word for something, use that word
@@ -130,6 +131,9 @@
 - A magic number becomes an enum member, a field default or a named constant; a bare literal that carries meaning is unreadable where it is used and unsearchable everywhere else
 - Data whose shape someone else controls - an API response, a configuration file - is parsed at the boundary into subclasses of `basstler.json_model.ValidatedJSONModel`, so it is validated once and the field names and the access path into the payload are written once. A subclass is a frozen pydantic dataclass already: give it no dataclass decorator, and pass the pydantic settings it needs as the class keyword `config`
 - A tuple whose positions carry meaning becomes a dataclass, or an enum when the positions are a fixed set of alternatives rather than fields
+- A regular expression reads as a sentence of what each part means, composed with `basstler.regular_expression.RegularExpression`: a delimiter or keyword the matched input holds as written is written as text, adjacent pieces joined into one string or f-string; pattern syntax - a character class, a repeat, a lookaround - is a named part; a separator standing as a piece of its own is a `basstler.regular_expression.Separator` member; text between two delimiters - quotes, a tag, an HTML comment, a code fence - is a `basstler.regular_expression.EnclosedPattern`; and a group's name is an enum member
+- Texts a pattern matches that share one meaning - the alternatives it chooses from, a set of characters such as the shell's metacharacters - are the members of one `StrEnum`, passed all at once as `*InstallCommand`, and so is a text of several words that names one thing, such as the command `uv sync`
+- Never write a regular expression as pattern text: only `basstler.regular_expression` calls the functions of `re` that take one (checked by `basstler code-rules check`)
 - A long literal document - a query, a template, a schema - lives in a file of its own type and is read in, never embedded as a string
 - A path enum subclasses `basstler.locations.PathEnumeration`, so every path derived from a member is a plain `Path`; its members' `name` is the path's last component, so read the member name as `_name_`
 
@@ -169,10 +173,11 @@
 
 ## Package and plugin
 <!-- from PackageAndPluginRules in basstler/code_rules/rules/project.py -->
-- Every Python module lives in the `basstler` namespace package, under `packages/<part>/src/` of the distribution that owns its subject, and its tests under that distribution's `packages/<part>/tests/`; helpers the tests of several distributions share live in `test_support/`. The plugin under `plugin/` carries only its `SKILL.md` files, manifest and bash entry points, which call the installed package with `python -m basstler.<module>`
-- Name every file and directory once, in `basstler.locations`; every environment variable once, in `basstler.environment`
+- Every Python module lives in the `basstler` namespace package, under `packages/<part>/src/` of the distribution that owns its subject, and its tests under that distribution's `packages/<part>/tests/`; helpers the tests of several distributions share live in `test_support/`. The plugin under `plugin/` carries only its skills' files, manifest and bash entry points, which call the installed package with `python -m basstler.<module>`
+- A distribution adds its command groups, skills, hooks, code rulesets and setup steps to the default playbook through one `basstler.playbook.contribution.PackageContribution`, registered under the `basstler.contributions` entry point group of its `pyproject.toml`. `plugin/hooks/hooks.json` and the frontmatter and title of every skill's `SKILL.md` are generated from the playbook: change a hook or a `basstler.playbook.skill.Skill` class in its contribution and run `basstler skills build`, never edit the generated parts; a skill's instructions below its title are written by hand
+- Name every file and directory once, in the `locations` module of the distribution whose code alone names it, or in `basstler.locations` when several distributions name it or only the plugin's shell scripts and the tests that check them do; every environment variable once, in that distribution's `environment` module, or in `basstler.environment` on the same terms
 - Each distribution depends only on the libraries its `pyproject.toml` lists, and `uv.lock` pins what the workspace installs; change a requirement there and run `uv lock`. Code that comes from `krrood` is copied, never imported; until krrood's light core is released, a copied module says so and cites krrood with `` :cite:`krrood` ``, whose entry is in `docs/references.bib`
-- A package imports only the basstler packages its pyproject lists: every module belongs to the distribution whose `packages/<part>` folder holds it, and imports only from that distribution and the ones its `pyproject.toml` lists, which `basstler.package_map` reads into layers (checked by `basstler code-rules check`)
+- A package imports only the basstler packages its pyproject lists: every module belongs to the distribution whose `packages/<part>` folder holds it, and imports only from that distribution and the ones its `pyproject.toml` lists, which `basstler.package_map` reads into layers; it imports only the third-party libraries that `pyproject.toml` or a distribution it lists requires, directly or through what those libraries require (checked by `basstler code-rules check`)
 
 ## Portability
 <!-- from PortabilityRules in basstler/code_rules/rules/project.py -->
@@ -180,6 +185,12 @@
 - Read and write text through `basstler.text_file.TextFile`, never with a path's `read_text` and `write_text`: it is always UTF-8, so no caller spells the encoding (checked by `basstler code-rules check`)
 - Read and write text as UTF-8: pass `encoding="utf-8"` to every `read_text`, `write_text`, text-mode `open` and `subprocess` call that decodes its output, never `text=True`. Windows falls back to a code page that cannot encode most of Unicode (checked by `basstler code-rules check`)
 - Remove a directory through `basstler.directory_tree.DirectoryTree`, never with `shutil.rmtree`: Windows refuses to delete the read-only object files git leaves in a clone (checked by `basstler code-rules check`)
+- Move the home directory in a test by patching `Path.home`, never by setting `HOME`: Windows reads `USERPROFILE`, so a test that sets `HOME` reads the real home there (checked by `basstler code-rules check`)
+
+## Templated posts
+<!-- from TemplatedPostsRules in basstler/code_rules/rules/project.py -->
+- Every issue and comment basstler posts is a `basstler.github.post.GitHubPost`: a class whose fields are its sections' texts, each annotated with its `PostSection`, which renders the body and reads it back. Declare a post class for every new kind of post; its marker names it by its class name, so a class renamed once posts of it exist keeps its old name as its `kind`. Never post free text
+- Post an issue or a comment by sending a `NewIssue` or `IssueComment` built from a post, never through GitHub's command line (`gh issue comment`, `gh issue create`, `gh pr comment`, `gh pr review`) (checked by `basstler code-rules check`)
 
 ## Agent instructions
 <!-- from AgentInstructionsRules in basstler/code_rules/rules/project.py -->

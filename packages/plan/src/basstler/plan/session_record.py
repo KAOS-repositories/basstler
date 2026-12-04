@@ -13,8 +13,11 @@ from functools import cached_property
 
 from basstler.git.commands import GitCommandRunner
 from basstler.json_model import ValidatedJSONModel
-from basstler.locations import PluginLocation, ProjectLocation, RepositoryStateLocation
+from basstler.locations import ProjectLocation
+from basstler.plan.locations import PlanPluginLocation, PlanStateLocation
+from basstler.playbook.turn_end import ContinuedTurn, EndingTurn
 from basstler.shell_configuration import FetchedBranchReference
+from basstler.text_file import TextFile
 
 DEFAULT_BRANCH_REFERENCE = "refs/remotes/origin/HEAD"
 """
@@ -40,11 +43,6 @@ class SessionCloseCommandName(StrEnum):
     Starts the record at the checked-out commit, unless the clone already has one.
     """
 
-    DECISION = "decision"
-    """
-    Records a decision the user made, from the hook input Claude Code reports it with.
-    """
-
     SETTLE = "settle"
     """
     Records that a plan was saved at the checked-out commit.
@@ -58,11 +56,6 @@ class SessionCloseCommandName(StrEnum):
     CHECK = "check"
     """
     Prints what the plans do not say yet.
-    """
-
-    STOP_HOOK = "stop-hook"
-    """
-    Answers Claude Code's question whether the session may stop.
     """
 
     def invocation(self) -> str:
@@ -128,18 +121,18 @@ class SessionRecordStore:
         """
         :return: The clone's record, or ``None`` when no session began one.
         """
-        path = self.git.repository_state_path(RepositoryStateLocation.SESSION_RECORD)
+        path = self.git.repository_state_path(PlanStateLocation.SESSION_RECORD)
         if not path.exists():
             return None
-        return SessionRecord.from_json(json.loads(path.read_text()))
+        return SessionRecord.from_json(json.loads(TextFile(path).read()))
 
     def write(self, record: SessionRecord) -> None:
         """
         :param record: The record to keep in place of the clone's.
         """
-        path = self.git.repository_state_path(RepositoryStateLocation.SESSION_RECORD)
+        path = self.git.repository_state_path(PlanStateLocation.SESSION_RECORD)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(record.to_json(), indent=2) + "\n")
+        TextFile(path).write(json.dumps(record.to_json(), indent=2) + "\n")
 
 
 # %% the checked-out work
@@ -235,7 +228,7 @@ class UnrecordedDecisions(UnrecordedWork):
         return (
             f"The user answered {answered} question(s) and approved {approved} plan(s) "
             "since a plan was last saved. Write what that changes into plan.yaml and "
-            f"save it with {PluginLocation.PLAN_SAVING_SCRIPT.name}; if it changes no "
+            f"save it with {PlanPluginLocation.PLAN_SAVING_SCRIPT.name}; if it changes no "
             f"plan, run `{SessionCloseCommandName.CONFIRM.invocation()}`."
         )
 
@@ -281,7 +274,7 @@ class ItemBehindBranch(UnrecordedWork):
         return (
             f"Branch {self.branch} moved since plan {self.plan_identifier} was last "
             "saved. Bring its item's status, pull request and notes up to date and save "
-            f"with {PluginLocation.PLAN_SAVING_SCRIPT.name} {self.plan_identifier}; if "
+            f"with {PlanPluginLocation.PLAN_SAVING_SCRIPT.name} {self.plan_identifier}; if "
             "the item already says what is true, run "
             f"`{SessionCloseCommandName.CONFIRM.invocation()}`."
         )
@@ -390,4 +383,18 @@ class SessionClose:
                     sorted({*record.branches_without_item, self.work.branch})
                 ),
             )
+        )
+
+    def answer(self, turn: EndingTurn) -> ContinuedTurn | None:
+        """
+        :param turn: The turn that is ending.
+        :return: What keeps the turn going while the plans do not say what the session
+            did, once; ``None`` when nothing is unrecorded or a step already kept it.
+        """
+        unrecorded = self.unrecorded_work
+        if turn.was_kept_going or not unrecorded:
+            return None
+        return ContinuedTurn(
+            reason="Before stopping, record what this session did:\n"
+            + "\n".join(f"- {work.description}" for work in unrecorded)
         )

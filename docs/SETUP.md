@@ -15,6 +15,10 @@ basstler is a Claude Code plugin, and this repository is its marketplace.
 - **Local sessions and CI:** `/plugin marketplace add KAOS-repositories/basstler`, then
   `/plugin install basstler@basstler` - or enable it for everyone working on a project in
   its committed `.claude/settings.json` (`extraKnownMarketplaces` and `enabledPlugins`).
+  Locally, Claude Code updates a plugin from a marketplace you added only once you turn
+  that on: in `/plugin`, open **Marketplaces**, choose basstler's and select **Enable
+  auto-update**. Session start's `plugin updates` line says whether it is on, and when a
+  newer release is out.
 
 The plugin's session start installs the package at the plugin's own version into an
 environment of the project's own under `~/.local/share/basstler/environments`
@@ -123,7 +127,42 @@ from a repository's Actions, which `basstler review-triage set-up-mark-viewed` s
 [The review triage's README](review-triage/README.md) describes both and the steps for
 each; in Claude Code, `/setup-review-triage` walks you through them.
 
-## 5. Check it worked
+## 5. For private repositories: serve the plan site on your computer
+
+The published plan site leaves out every private repository. To see their plans, serve
+the site on your own computer, as whoever `gh` is logged in as:
+
+```bash
+"$BASSTLER_PYTHON" -m basstler plan-site serve
+```
+
+It answers on `http://127.0.0.1:8765/` only, and no other computer reaches it. It shows
+every repository you can read whose notes hold plans: your own, those you collaborate
+on, those of each organization you belong to, and the hub's. `--repository <owner>/<name>`,
+given once or more, shows only those.
+
+It starts building as soon as it starts, and keeps the last build under
+`~/.cache/basstler/plan-site`, so after a restart a page is answered from that build at
+once while a new one is built. Only the very first build, which takes a few minutes, has
+to be waited for. After that a page is answered from the last build at once. A view past `--stale-after-minutes` (5 by
+default), or the page's Refresh button, starts a new build in the background; reload
+once it is done.
+
+To keep it running from now on and at every login, as a systemd user service:
+
+```bash
+"$BASSTLER_PYTHON" -m basstler plan-site install-service
+```
+
+It also adds **Basstler plans** to your desktop's apps, which opens the site in your
+browser, so there is no address to remember. From a terminal,
+`"$BASSTLER_PYTHON" -m basstler plan-site open` does the same. `/setup-personal-notes`
+offers all of this when it sets up a private repository.
+
+The service follows the plugin: once the plugin updates, the next session start serves
+the site from the new release, keeping the service's port and repositories.
+
+## 6. Check it worked
 
 ```bash
 "${BASSTLER_PLUGIN_ROOT}/hooks/check-setup.sh"

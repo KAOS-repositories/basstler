@@ -14,6 +14,7 @@ from basstler.plan.goal_path import GoalPath
 from basstler.plan.structure import Item
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
+from basstler.text_file import TextFile
 
 
 PLAN_ID = "site-setup"
@@ -46,11 +47,11 @@ class StepId(StrEnum):
 
 
 GOAL = Goal.from_yaml(
-    (
+    TextFile((
         DatasetLocation.OWNER_STEP_PLANS
         / ProjectLocation.PLAN_GOALS.name
         / "site-published.yaml"
-    ).read_text(encoding="utf-8")
+    )).read()
 )
 
 
@@ -67,7 +68,7 @@ def reference_of(step: StepId) -> DependencyReference:
 
 
 @pytest.fixture
-def plan_directory() -> PlanDirectory:
+def owner_step_plan_directory() -> PlanDirectory:
     """
     :return: The plan, read afresh.
     """
@@ -95,4 +96,3 @@ def path_with(plan_directory: PlanDirectory, draft: bool) -> GoalPath:
     return GoalPath.compute(
         GOAL, plan_directory, RecordedPullRequestSource(records={reference: record})
     )
-

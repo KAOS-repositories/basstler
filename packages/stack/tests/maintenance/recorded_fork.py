@@ -16,11 +16,13 @@ from pathlib import Path
 from basstler.environment import GitHubCredentialVariable
 from basstler.git.commands import GitCommandRunner
 from basstler.github.constants import GitHubExecutable
+from basstler.github.post import GitHubPost
 from basstler.github.pull_request_record import (
     PullRequestField,
 )
 from basstler.github.repository_access import ForkPullRequests
-from basstler.locations import ClaudeCodeVariable, RepositoryStateLocation
+from basstler.locations import ClaudeCodeVariable
+from basstler.stack.locations import StackStateLocation
 from basstler.maintenance.commands import (
     MaintenanceCommand,
     MaintenancePass,
@@ -37,11 +39,12 @@ from basstler_testing.executable_stubs import path_hiding_executables
 from basstler_testing.script_runner import PythonModuleRunner
 from basstler_testing.maintenance.fork import (
     MAINTENANCE_MODULE,
-    ForkCheckout,
-    PromotionSampleText,
     a_stack,
+    client_seeing_a_public_upstream,
     make_configuration,
 )
+from basstler_testing.fork_checkout import ForkCheckout
+from basstler_testing.github.pull_request_samples import PromotionSampleText
 
 # %% reporting a branch back to its owner
 
@@ -76,7 +79,7 @@ class RecordedComment:
 
     body: str
     """
-    What the comment said.
+    What the comment said, in Markdown.
     """
 
 
@@ -182,13 +185,13 @@ class RecordingPullRequests(ForkPullRequests):
         """
         self.label_writes.append(RecordedLabelWrite(number, tuple(labels)))
 
-    def add_comment(self, number: int, body: str) -> str:
+    def add_comment(self, number: int, post: GitHubPost) -> str:
         """
         :param number: The pull request to comment on.
-        :param body: The comment.
+        :param post: The comment.
         :return: A stand-in for the comment's URL.
         """
-        self.comments.append(RecordedComment(number, body))
+        self.comments.append(RecordedComment(number, post.markdown))
         return f"{PromotionSampleText.COMMENT_LINK_PREFIX}{len(self.comments)}"
 
     def set_description(self, number: int, body: str) -> None:
@@ -321,8 +324,9 @@ class AlreadyResolvedPass(MaintenancePass):
         return cls(
             configuration=make_configuration(),
             git=checkout.git,
-            board=checkout.project_root / RepositoryStateLocation.BOARD.name,
+            board=checkout.project_root / StackStateLocation.BOARD.name,
             resolved_stack=a_stack(checkout, pull_requests),
+            visibility_reader=client_seeing_a_public_upstream(),
         )
 
     def fresh_stack(self) -> Stack:

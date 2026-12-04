@@ -21,6 +21,7 @@ from typing import Any
 from basstler.github.client import GitHubClient, GitHubRestClient
 from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.issue import ClosingReason, IssueClosing, IssueComment
+from basstler.github.post import GitHubPost
 from basstler.github.label import LabelReplacement, NewLabel, RepositoryLabel
 from basstler.github.pull_request import PullRequestDescription
 from basstler.github.pull_request_ends import PullRequestEnds
@@ -31,7 +32,7 @@ from basstler.github.pull_request_record import (
     PullRequestRecord,
 )
 from basstler.github.pull_request_state import PullRequestState
-from basstler.github.repository import Repository
+from basstler.github.repository import HasRepository, Repository
 from basstler.github.rest_models import (
     RestCheckRunPage,
     RestCombinedStatusPage,
@@ -78,9 +79,9 @@ class PullRequestWriter(ABC):
         :param labels: The complete label set it must end up with."""
 
     @abstractmethod
-    def add_comment(self, number: int, body: str) -> str:
+    def add_comment(self, number: int, post: GitHubPost) -> str:
         """:param number: The pull request to comment on.
-        :param body: The comment.
+        :param post: The comment.
         :return: The comment's URL."""
 
     @abstractmethod
@@ -254,7 +255,7 @@ class PullRequestListingSpecification:
         return self._path(
             ends.base.repository,
             {
-                ListingParameter.HEAD: ends.head.qualified_name,
+                ListingParameter.HEAD: ends.head.repository.branch_label(ends.head),
                 ListingParameter.BASE: ends.base.name,
             },
         )
@@ -311,15 +312,10 @@ class PullRequestListState(PullRequestListingSpecification, Enum):
 
 @dataclass(frozen=True)
 class GitHubRepository(
-    ForkPullRequests, CommitChecks, RepositoryLabels, CredentialHolder
+    HasRepository, ForkPullRequests, CommitChecks, RepositoryLabels, CredentialHolder
 ):
     """
     Every pull-request and label call this tooling makes, against one repository.
-    """
-
-    repository: Repository
-    """
-    The repository to read and write.
     """
 
     client: GitHubClient
@@ -485,11 +481,8 @@ class GitHubRepository(
         """
         self.client.send(LabelReplacement(self.repository, number, list(labels)))
 
-    def add_comment(self, number: int, body: str) -> str:
-        """:param number: The pull request to comment on.
-        :param body: The comment.
-        :return: The comment's URL."""
-        created = self.client.send(IssueComment(self.repository, number, body))
+    def add_comment(self, number: int, post: GitHubPost) -> str:
+        created = self.client.send(IssueComment(self.repository, number, post))
         return WebPage.from_json(created).page_url
 
     def set_description(self, number: int, body: str) -> None:

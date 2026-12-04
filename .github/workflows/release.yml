@@ -62,8 +62,10 @@ jobs:
             uv sync --frozen --package basstler --no-dev --project basstler
 
       # Every pull request merged since the latest release, so a run a later merge
-      # cancelled while it waited still counts its labels.
+      # cancelled while it waited still counts its labels. Bash fails the step on any
+      # failed request, instead of releasing without that request's labels.
       - name: Read the merged pull requests
+        shell: bash
         working-directory: basstler
         env:
           GH_TOKEN: ${{ github.token }}
@@ -76,6 +78,7 @@ jobs:
 
       - name: Tag the release
         id: release
+        shell: bash
         working-directory: basstler
         run: |
           release="$(python -m basstler.github.release_version release --checkout . \

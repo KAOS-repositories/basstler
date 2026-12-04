@@ -4,7 +4,7 @@ description: Carry out the owner's verdict on an experiment - accept and split i
 allowed-tools: Bash, Read, Edit, AskUserQuestion, Skill
 ---
 
-# Plan Experiment Verdict
+# Plan experiment verdict
 
 Run commands as [`running-commands.md`](../running-commands.md) says, with
 `${CLAUDE_PLUGIN_ROOT}` as the `${BASSTLER_PLUGIN_ROOT}` it and every linked document name.

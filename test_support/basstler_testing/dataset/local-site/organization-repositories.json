@@ -1,0 +1,13 @@
+{
+  "data": {
+    "organization": {
+      "repositories": {
+        "nodes": [
+          {"nameWithOwner": "an-organization/team-notes", "plans": {"__typename": "Tree"}},
+          {"nameWithOwner": "an-organization/project", "plans": null}
+        ],
+        "pageInfo": {"hasNextPage": false, "endCursor": null}
+      }
+    }
+  }
+}

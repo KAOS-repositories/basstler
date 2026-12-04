@@ -1,23 +1,25 @@
 """
-The ``basstler session-close`` commands: keeping a clone's session record, and refusing
-a session's stop while the plans do not say what it did.
+The ``basstler session-close`` commands that keep a clone's session record, and the
+turn-end step that keeps a session going while the plans do not say what it did.
 """
 
 from __future__ import annotations
 
-import json
-import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 from cyclopts import App
 
+from basstler.class_property import classproperty
 from basstler.exit_codes import ExitCode
 from basstler.git.commands import GitCommandRunner
-from basstler.json_model import ValidatedJSONModel
-from basstler.plan.session_record import (
-    Decision,
-    SessionClose,
-    SessionCloseCommandName,
+from basstler.plan.session_record import SessionClose, SessionCloseCommandName
+from basstler.playbook.turn_end import (
+    ContinuedTurn,
+    EndingTurn,
+    LaterStepsHeld,
+    TurnEndPhase,
+    TurnEndStep,
 )
 from basstler.standard_streams import StandardStreamHandler
 
@@ -25,48 +27,6 @@ logger = StandardStreamHandler.logger_for(__name__)
 """
 This module's logger, which is also what its commands print through.
 """
-
-# %% what Claude Code sends and reads
-
-
-class ReportedDecision(ValidatedJSONModel):
-    """
-    The hook input Claude Code sends after a tool call through which the user decided
-    something.
-    """
-
-    tool_name: Decision
-    """
-    What the user decided.
-    """
-
-
-class StopRequest(ValidatedJSONModel):
-    """
-    The hook input Claude Code sends when a session is about to stop.
-    """
-
-    stop_hook_active: bool = False
-    """
-    Whether the session is already continuing because a stop was refused.
-    """
-
-
-class RefusedStop(ValidatedJSONModel):
-    """
-    The answer that makes Claude Code continue the session instead of stopping it.
-    """
-
-    reason: str
-    """
-    What the session is told to do before it stops.
-    """
-
-    decision: str = "block"
-    """
-    The word Claude Code reads a refusal from.
-    """
-
 
 # %% the commands
 
@@ -112,16 +72,6 @@ def begin() -> SessionCloseExitCode:
     return SessionCloseExitCode.SUCCESS
 
 
-@session_close_app.command(name=SessionCloseCommandName.DECISION)
-def record_decision() -> SessionCloseExitCode:
-    """
-    Record the decision whose hook input is on standard input.
-    """
-    reported = ReportedDecision.from_json(json.load(sys.stdin))
-    session_close().record_decision(reported.tool_name)
-    return SessionCloseExitCode.SUCCESS
-
-
 @session_close_app.command(name=SessionCloseCommandName.SETTLE)
 def settle() -> SessionCloseExitCode:
     """
@@ -155,29 +105,20 @@ def check() -> SessionCloseExitCode:
     return SessionCloseExitCode.SUCCESS
 
 
-def stop_answer(request: StopRequest, close: SessionClose) -> RefusedStop | None:
-    """
-    :param request: Claude Code's question.
-    :param close: The close of the session asking.
-    :return: The refusal, or ``None`` when the session may stop: nothing is unrecorded,
-        or a stop was refused already and the session answered it.
-    """
-    unrecorded = close.unrecorded_work
-    if request.stop_hook_active or not unrecorded:
-        return None
-    return RefusedStop(
-        reason="Before stopping, record what this session did:\n"
-        + "\n".join(f"- {work.description}" for work in unrecorded)
-    )
+# %% the turn's end
 
 
-@session_close_app.command(name=SessionCloseCommandName.STOP_HOOK)
-def answer_stop_hook() -> SessionCloseExitCode:
+@dataclass(frozen=True)
+class SessionCloseStep(TurnEndStep):
     """
-    Answer the stop request on standard input: refuse once while the plans do not say
-    what the session did.
+    Keeps the turn going once while the plans do not say what the session did.
     """
-    answer = stop_answer(StopRequest.from_json(json.load(sys.stdin)), session_close())
-    if answer is not None:
-        logger.info(json.dumps(answer.to_json()))
-    return SessionCloseExitCode.SUCCESS
+
+    @classproperty
+    def phase(cls) -> TurnEndPhase:
+        return TurnEndPhase.ACT_ON_PUSHED_WORK
+
+    def run(
+        self, project_root: Path, turn: EndingTurn
+    ) -> ContinuedTurn | LaterStepsHeld | None:
+        return SessionClose.in_checkout(GitCommandRunner(project_root)).answer(turn)

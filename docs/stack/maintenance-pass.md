@@ -149,6 +149,6 @@ merge made by hand - with a single new one, under a lease - see
 
 ## Reporting a conflict
 
-No session subscribes to a pull request's activity, so the `🔴 MAINTENANCE - NEEDS RESOLUTION:`
-comment sits on GitHub until the owner reads it; it has to stand alone. The `needs-resolution` label
-withholds the branch from promotion until it is cleared.
+No session subscribes to a pull request's activity, so the comment under its
+`🔴 MAINTENANCE - NEEDS RESOLUTION` heading sits on GitHub until the owner reads it; it has to
+stand alone. The `needs-resolution` label withholds the branch from promotion until it is cleared.

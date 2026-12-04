@@ -41,7 +41,6 @@ from basstler_testing.plan.pushes_done_dependencies_fixtures import (
     path_with,
     dependent_step_reference,
 )
-from basstler_testing.plan.done_check_fixtures import owner_step_repository  # noqa: F401 - a fixture
 
 
 class TestDeclaringAPushesDoneDependency:
@@ -240,4 +239,3 @@ class TestRecordingThatPushesAreDone:
         """
         with pytest.raises(StepReferenceWithoutPlanError):
             record_pushes_done(StepId.BEFORE_THE_OWNER, FINAL_COMMIT)
-

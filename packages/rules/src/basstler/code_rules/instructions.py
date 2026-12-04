@@ -10,11 +10,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from basstler.code_rules import rules
 from basstler.code_rules.commands import CodeRulesCommand
 from basstler.code_rules.rule import Section
-from basstler.code_rules.rule_module import RuleModule
-from basstler.locations import InstructionsTemplate, ProjectLocation
+from basstler.code_rules.ruleset import ProjectCodeRules
+from basstler.code_rules.locations import (
+    CodeRulesProjectLocation,
+    CodeRulesInstructionsTemplate,
+)
 from basstler.render_common import create_template_environment
 from basstler.text_file import TextFile
 
@@ -39,16 +41,19 @@ class AgentsInstructions:
     def of_repository(cls, repository_root: Path) -> AgentsInstructions:
         """
         :param repository_root: The directory holding the repository's ``AGENTS.md``.
-        :return: The file listing the sections of :mod:`basstler.code_rules.rules`.
+        :return: The file listing the sections of the code rulesets the repository's
+            playbook holds.
         """
-        return cls(repository_root, RuleModule(rules).sections)
+        return cls(
+            repository_root, ProjectCodeRules.of_project(repository_root).sections
+        )
 
     @property
     def path(self) -> Path:
         """
         The path of the repository's ``AGENTS.md``.
         """
-        return self.repository_root / ProjectLocation.AGENTS_INSTRUCTIONS
+        return self.repository_root / CodeRulesProjectLocation.AGENTS_INSTRUCTIONS
 
     @property
     def text(self) -> str:
@@ -57,7 +62,7 @@ class AgentsInstructions:
         headings, in the order they are declared.
         """
         template = create_template_environment().get_template(
-            InstructionsTemplate.AGENTS.name
+            CodeRulesInstructionsTemplate.AGENTS.name
         )
         return template.render(
             sections=self.sections,

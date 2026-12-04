@@ -20,11 +20,12 @@ from basstler.class_property import classproperty
 from basstler.exceptions import DataclassException
 from basstler.exit_codes import CommandFailure, ExitCode
 from basstler.git.commands import GitCommandRunner
-from basstler.github.basstler_project import BasstlerProject
 from basstler.json_model import ValidatedJSONModel
-from basstler.locations import BasstlerRepositoryLocation
 from basstler.standard_streams import StandardStreamHandler
 from basstler.text_file import TextFile
+from basstler.locations import BasstlerRepositoryLocation
+from basstler.package_map import Distribution
+from basstler.github.locations import ReleaseRepositoryLocation
 
 logger = StandardStreamHandler.logger_for(__name__)
 """
@@ -254,13 +255,16 @@ class ReleaseVersion:
             return None
 
     @classmethod
-    def installed(cls) -> ReleaseVersion | None:
+    def installed(
+        cls, distribution: Distribution = Distribution.META_PACKAGE
+    ) -> ReleaseVersion | None:
         """
-        :return: The release of the installed package, ``None`` for a build that is no
-            release, such as a source checkout past one.
+        :param distribution: The installed distribution to read the release of.
+        :return: Its release, ``None`` for a build that is no release, such as a source
+            checkout past one.
         """
         return cls.from_tag(
-            f"{cls.tag_prefix}{importlib.metadata.version(BasstlerProject.name)}"
+            f"{cls.tag_prefix}{importlib.metadata.version(distribution)}"
         )
 
     def bumped(self, part: VersionPart) -> ReleaseVersion:
@@ -303,7 +307,24 @@ class PublishedReleases:
         """
         :return: The highest released version, ``None`` before the first release.
         """
-        listed = self.git.run("ls-remote", "--tags", "--refs", self.remote)
+        return self.latest_listed(
+            self.git.run("ls-remote", "--tags", "--refs", self.remote)
+        )
+
+    def latest_if_reachable(self) -> ReleaseVersion | None:
+        """
+        :return: The highest released version, ``None`` before the first release or
+            when the remote cannot be reached.
+        """
+        listed = self.git.attempt("ls-remote", "--tags", "--refs", self.remote)
+        return self.latest_listed(listed.output) if listed.succeeded else None
+
+    @staticmethod
+    def latest_listed(listed: str) -> ReleaseVersion | None:
+        """
+        :param listed: What ``git ls-remote --tags`` lists.
+        :return: The highest version the listed tags release.
+        """
         tags = "\n".join(
             line.rpartition("refs/tags/")[2] for line in listed.splitlines()
         )
@@ -455,7 +476,7 @@ class PluginRelease:
             f"--prefix={BasstlerRepositoryLocation.PLUGIN}",
             "HEAD",
         )
-        manifest_path = BasstlerRepositoryLocation.PLUGIN_MANIFEST.path_in_plugin
+        manifest_path = ReleaseRepositoryLocation.PLUGIN_MANIFEST.path_in_plugin
         manifest = json.loads(git.file_at(plugin, manifest_path))
         manifest["version"] = str(self.version)
         previous = git.commit_or_none(self.previous)

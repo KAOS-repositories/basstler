@@ -20,8 +20,9 @@ from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.pull_request_record import AccountField
 from basstler.github.repository import Repository
 from basstler.github.repository_access import GitHubPath
-from basstler.locations import ProjectLocation
+from basstler.personal_notes.locations import PersonalNotesProjectLocation
 from basstler.personal_notes.git_identity import GitIdentityRecord
+from basstler.locations import ProjectLocation
 
 from basstler_testing.scratch_repository import ScratchRepository
 
@@ -95,7 +96,8 @@ def test_a_colleague_gets_a_file_named_after_their_login():
     record = GitIdentityRecord(notes_repository=SHARED_NOTES, login=COLLEAGUE)
 
     assert record.path == (
-        PurePosixPath(ProjectLocation.CONTRIBUTOR_GIT_IDENTITIES) / COLLEAGUE
+        PurePosixPath(PersonalNotesProjectLocation.CONTRIBUTOR_GIT_IDENTITIES)
+        / COLLEAGUE
     )
 
 
@@ -117,7 +119,10 @@ def test_a_notes_remote_naming_no_repository_falls_back_to_the_owner_s_file():
 def test_the_session_s_login_and_notes_repository_are_read(
     scratch_repository: ScratchRepository,
 ):
-    scratch_repository.serve_notes_remote_as(SHARED_NOTES)
+    """
+    A session's record holds its GitHub login and the repository its notes are on.
+    """
+    scratch_repository.serve_notes_remote_as(SHARED_NOTES.clone_url)
     client = AccountReadingClient(login=COLLEAGUE)
 
     record = GitIdentityRecord.of_session(
@@ -131,7 +136,10 @@ def test_the_session_s_login_and_notes_repository_are_read(
 def test_a_refused_account_read_leaves_the_login_unknown(
     scratch_repository: ScratchRepository,
 ):
-    scratch_repository.serve_notes_remote_as(SHARED_NOTES)
+    """
+    A refused account read leaves the login unknown.
+    """
+    scratch_repository.serve_notes_remote_as(SHARED_NOTES.clone_url)
 
     record = GitIdentityRecord.of_session(
         project_root=scratch_repository.project_root,

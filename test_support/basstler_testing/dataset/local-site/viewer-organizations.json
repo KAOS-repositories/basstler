@@ -1,0 +1,10 @@
+{
+  "data": {
+    "viewer": {
+      "organizations": {
+        "nodes": [{"login": "an-organization"}],
+        "pageInfo": {"hasNextPage": false, "endCursor": null}
+      }
+    }
+  }
+}

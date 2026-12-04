@@ -1,5 +1,6 @@
 """
-The plans, goals and pull requests test_pushes_done_dependencies.py and the plan site's goal page tests share.
+The plans, goals and pull requests test_pushes_done_dependencies.py and the plan site's
+goal page tests share.
 """
 
 from __future__ import annotations
@@ -28,48 +29,32 @@ from basstler_testing.fixture_plans import PLAN_UNDER_TEST_ID
 from basstler_testing.manifest_builders import manifest_item, minimal_plan
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
 from basstler_testing.plan import done_check_fixtures as test_done_check
+from basstler.text_file import TextFile
 
 
 BASE = "base"
-
-
 """
 The draft item whose pushes the dependent waits for.
 """
 
-
 DEPENDENT = "dependent"
-
-
 """
 The not-started item that can start once :data:`BASE` takes no more pushes.
 """
 
-
 BASE_PULL_REQUEST_NUMBER = 7
-
-
 """
 The number of the base item's pull request.
 """
 
-
 FINAL_COMMIT = "a" * 40
-
-
 """
 The commit the base's session recorded as its last push.
 """
-
-
 LATER_COMMIT = "b" * 40
-
-
 """
 A commit pushed to the base after its pushes were recorded as done.
 """
-
-
 GOAL = Goal(
     identifier="dependent-lands",
     title="The dependent lands",
@@ -162,9 +147,7 @@ def path_with(
     """
     plan_file = tmp_path / PLAN_UNDER_TEST_ID / PlanDocument.MANIFEST
     plan_file.parent.mkdir()
-    plan_file.write_text(
-        yaml.safe_dump(manifest(dependent_performer=dependent_performer))
-    )
+    TextFile(plan_file).write(yaml.safe_dump(manifest(dependent_performer=dependent_performer)))
     return GoalPath.compute(
         GOAL,
         PlanDirectory(tmp_path),
@@ -185,4 +168,3 @@ owner_step_repository = test_done_check.owner_step_repository
 """
 The scratch repository whose notes branch carries the owner-step plan.
 """
-

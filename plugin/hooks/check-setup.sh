@@ -61,7 +61,7 @@ EXIT_CODE=0
 
 # Every check this script reports, in the order it reports them; equal to
 # basstler.setup.report.SetupCheck.
-KNOWN_CHECKS=" tooling_files session_start_hook claude_local_md_ignored notes_remote notes_remote_url notes_branch_name notes_path notes_repository_access notes_branch notes_file stack_upstream upstream_reviews_action plan_site plan_site_access git_identity package_dependencies basstler_version claude_local_md "
+KNOWN_CHECKS=" tooling_files session_start_hook claude_local_md_ignored notes_remote notes_remote_url notes_branch_name notes_path notes_repository_access notes_branch notes_file stack_upstream upstream_reviews_action plan_site plan_site_access git_identity package_dependencies basstler_version plugin_updates feature_tips claude_local_md "
 
 REQUIRE_UPSTREAM=false
 REQUESTED_CHECKS=""
@@ -286,7 +286,7 @@ fi
 
 # %% where the notes live
 
-report notes_remote info "${NOTES_REMOTE} (from $(resolution_source claude.personalNotesRemote CLAUDE_PERSONAL_NOTES_REMOTE))"
+report notes_remote info "${NOTES_REMOTE} (from ${NOTES_REMOTE_SOURCE})"
 # The URL matters to a caller that can tell whose repository it is (a session
 # with GitHub access can, this script can't): a remote name says nothing about
 # whether it points at the reader's own fork or at a shared upstream they
@@ -425,6 +425,31 @@ if requested basstler_version; then
       report basstler_version info \
         "the installed package's version could not be read - see package_dependencies" ;;
   esac
+fi
+
+# Whether Claude Code updates the plugin by itself: a plugin that does not falls
+# behind every release until someone notices.
+if requested plugin_updates; then
+  if plugin_updates_row="$("${BASSTLER_PYTHON}" -m "${PLUGIN_UPDATES_MODULE}" \
+      --plugin-root "${PLUGIN_ROOT}" --latest-release "$(latest_basstler_release || true)" 2>&1)"; then
+    IFS=$'\t' read -r plugin_updates_status plugin_updates_detail <<< "${plugin_updates_row}"
+    report plugin_updates "${plugin_updates_status}" "${plugin_updates_detail}"
+  else
+    report plugin_updates unverified \
+      "not verified - whether the plugin updates itself could not be read ($(printf '%s\n' "${plugin_updates_row}" | tail -n 1))"
+  fi
+fi
+
+# Whether Claude Code shows new features' hints among its spinner tips: optional,
+# so never more than info until it does.
+if requested feature_tips; then
+  if feature_tips_row="$("${BASSTLER_PYTHON}" -m "${FEATURE_TIPS_MODULE}" status 2>&1)"; then
+    IFS=$'\t' read -r feature_tips_status feature_tips_detail <<< "${feature_tips_row}"
+    report feature_tips "${feature_tips_status}" "${feature_tips_detail}"
+  else
+    report feature_tips info \
+      "whether Claude Code shows new features' hints could not be read ($(printf '%s\n' "${feature_tips_row}" | tail -n 1))"
+  fi
 fi
 
 # %% the result of it all working

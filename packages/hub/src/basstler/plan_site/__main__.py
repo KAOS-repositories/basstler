@@ -35,6 +35,8 @@ from typing import Any
 
 import yaml
 
+from basstler.class_property import classproperty
+
 from basstler.github.pull_request_source import (
     GitHubPullRequestSource,
     PullRequestSource,
@@ -51,7 +53,10 @@ from basstler.plan.model import PlanDocument
 from basstler.plan.repository_rules import RepositoryRules
 from basstler.plan.structure import Plan
 from basstler.plan.validation import PlanValidator
+from basstler.plan.validation_configuration import ValidationConfiguration
+from basstler.playbook.playbook import DefaultPlaybook
 from basstler.plan_site.cards import PlanTimeAttribute
+from basstler.plan_site.exceptions import PlansCheckoutFailedError
 from basstler.plan_site.hub import NotesBranch, PlanHub, SiteAddress
 from basstler.plan_site.hub_page import (
     CountedItem,
@@ -67,6 +72,15 @@ from basstler.plan_site.hub_page import (
 from basstler.plan_site.item_classifier import ItemClassifier
 from basstler.plan_site.plan_page import PlanPage, RenderedPlanPage
 from basstler.plan_site.plan_page_header import PlanPageHeader
+from basstler.plan_site.publication_scope import (
+    PublicationScope,
+    PublicRepositoriesOnly,
+)
+from basstler.regular_expression import (
+    CharacterSet,
+    MarkupElement,
+    RegularExpression,
+)
 from basstler.standard_streams import StandardStreamHandler
 from basstler.text_file import TextFile
 
@@ -102,14 +116,6 @@ class SiteFile(StrEnum):
     """
 
 
-BUILD_TIME_PATTERN = re.compile(
-    rf"<time [^>]*{PlanTimeAttribute.REFRESHED}[^>]*>[^<]*</time>".encode()
-)
-"""
-The element a plan page shows the build time in.
-"""
-
-
 @dataclass(frozen=True)
 class SiteDigest:
     """
@@ -121,6 +127,24 @@ class SiteDigest:
     """
     The root directory the site was built into.
     """
+
+    @classproperty
+    def build_time_pattern(cls) -> re.Pattern[bytes]:
+        """
+        The element a plan page shows the build time in.
+
+        >>> pattern = SiteDigest.build_time_pattern
+        >>> pattern.search(b'<p><time data-refreshed-at="1">12:00</time></p>')[0]
+        b'<time data-refreshed-at="1">12:00</time>'
+        """
+        any_other_attributes = CharacterSet.any_except(">").zero_or_more()
+        return MarkupElement(
+            "time",
+            CharacterSet.any_except("<").zero_or_more(),
+            attributes=RegularExpression.sequence(
+                any_other_attributes, PlanTimeAttribute.REFRESHED, any_other_attributes
+            ),
+        ).compiled_for_bytes()
 
     @property
     def value(self) -> str:
@@ -143,7 +167,7 @@ class SiteDigest:
         :return: Its content without the build time, so a build that changed nothing
             else has the published digest and skips the deploy.
         """
-        return BUILD_TIME_PATTERN.sub(b"", path.read_bytes())
+        return SiteDigest.build_time_pattern.sub(b"", path.read_bytes())
 
     def write(self) -> None:
         """
@@ -355,7 +379,11 @@ class RepositorySite(SiteSection[RepositorySummary]):
             list(skipped.values()) + skipped_goals,
         )
         index = RepositoryIndexPage(
-            repository, self.address.hub_url, self.stylesheet_url, goals
+            repository,
+            self.address.hub_url,
+            self.stylesheet_url,
+            goals,
+            api_root=self.address.api_root,
         )
         self.write_page(repository_directory, index.render())
         return repository
@@ -426,7 +454,11 @@ class RepositorySite(SiteSection[RepositorySummary]):
         :return: Why it is left out of the site, logging it, or ``None`` when its
             manifest passes validation.
         """
-        problems = PlanValidator(source.manifest, self.plan_directory).problems
+        problems = PlanValidator(
+            source.manifest,
+            self.plan_directory,
+            configuration=ValidationConfiguration.from_playbook(DefaultPlaybook()),
+        ).problems
         if not problems:
             return None
         page = SkippedPage(
@@ -455,6 +487,7 @@ class RepositorySite(SiteSection[RepositorySummary]):
             )
         renderer = PlanPage(
             stylesheet_url=self.stylesheet_url,
+            api_root=self.address.api_root,
             plan=plan,
             roadmap_text=source.roadmap_text,
             repository_rules=self.repository_rules,
@@ -502,6 +535,11 @@ class HubSite(SiteSection[SiteSummary]):
     The hub file, naming the repositories to publish.
     """
 
+    publication_scope: PublicationScope
+    """
+    Which of the listed repositories the site may publish.
+    """
+
     remote_root: str = GitHubAddress.WEB.value
     """
     Where the listed repositories are fetched from, as
@@ -533,7 +571,12 @@ class HubSite(SiteSection[SiteSummary]):
                 for site in sites
             ]
         summary = SiteSummary.over_repositories(repositories)
-        self.write_page(output, HubPage(summary, self.stylesheet_url).render())
+        self.write_page(
+            output,
+            HubPage(
+                summary, self.stylesheet_url, api_root=self.address.api_root
+            ).render(),
+        )
         TextFile(output / SiteFile.STYLESHEET).write(SiteStylesheet().render())
         (output / SiteFile.NO_JEKYLL).touch()
         SiteDigest(output).write()
@@ -565,22 +608,31 @@ class HubSite(SiteSection[SiteSummary]):
         """
         :param repository: The repository to publish.
         :param scratch: A directory of its own to fetch the notes into.
-        :return: The repository's site, its plans checked out, or its card with an error
-            when its notes cannot be read.
+        :return: The repository's site, its plans checked out, or its card left out
+            when the site may not publish it or its notes or plans cannot be read.
         """
+        if (exclusion := self.publication_scope.exclusion_of(repository)) is not None:
+            logger.warning(f"{repository} is not published: {exclusion}")
+            return RepositorySummary.left_out(str(repository), exclusion)
         notes = NotesBranch.fetch(
             repository, self.hub.notes_branch, self.remote_root, scratch
         )
         if notes is None:
-            return RepositorySummary.unreadable(
+            return RepositorySummary.left_out(
                 str(repository), f"cannot fetch {self.hub.notes_branch}"
             )
-        return RepositorySite(
-            address=self.address,
-            pull_request_source=self.pull_request_source,
-            notes=notes,
-            built_at=self.built_at,
-        )
+        try:
+            return RepositorySite(
+                address=self.address,
+                pull_request_source=self.pull_request_source,
+                notes=notes,
+                built_at=self.built_at,
+            )
+        except PlansCheckoutFailedError as failure:
+            logger.warning(failure.error_message())
+            return RepositorySummary.left_out(
+                str(repository), f"cannot check out its plans: {failure.error_output}"
+            )
 
 
 def main() -> int:
@@ -622,6 +674,7 @@ def main() -> int:
             reads_mergeable_states=True
         ),
         hub=hub,
+        publication_scope=PublicRepositoriesOnly(),
         remote_root=arguments.remote_root,
     )
     summary = site.build(arguments.output)

@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from basstler.markdown_code_block import CodeBlockLanguage
 from basstler.github.pull_request_models import (
     UpstreamPullRequestSnapshot,
 )
@@ -59,9 +60,9 @@ class UpstreamPullRequestReport:
     def render(self) -> str:
         """:return: The report as markdown."""
         lines = [
-            f"# Upstream pull request: #{self.snapshot.number} {self.snapshot.title}",
+            f"# Upstream pull request: #{self.snapshot.reference.number} {self.snapshot.title}",
             "",
-            self.snapshot.page_url,
+            self.snapshot.reference.url,
             "",
         ]
         lines.extend(self._render_checks())
@@ -115,10 +116,18 @@ class UpstreamPullRequestReport:
             return []
         lines = [ReportText.FAILURE_LOGS_HEADING, ""]
         for failure in self.failure_logs:
-            lines.extend([f"### {failure.check_name}", "", "```"])
+            lines.extend([f"### {failure.check_name}", "", CodeBlockLanguage.fence])
             lines.extend(failure.lines)
-            lines.extend(["```", ""])
+            lines.extend([CodeBlockLanguage.fence, ""])
         return lines
+
+    @property
+    def silent_review_count(self) -> int:
+        """
+        How many reviews carry neither a body nor a verdict, which the report counts
+        instead of listing.
+        """
+        return sum(not review.says_something for review in self.snapshot.reviews)
 
     def _render_reviews(self) -> list[str]:
         """:return: The submitted-reviews section."""
@@ -126,11 +135,16 @@ class UpstreamPullRequestReport:
             return [ReportText.REVIEWS_HEADING, "", ReportText.NO_REVIEWS, ""]
         lines = [ReportText.REVIEWS_HEADING, ""]
         for review in self.snapshot.reviews:
+            if not review.says_something:
+                continue
             lines.append(
                 f"- **{review.author.login}** — {review.state} ({review.submitted_at})"
             )
-            if review.body.strip():
-                lines.append(f"  > {review.body.strip()}")
+            lines.extend(f"  > {line}" for line in review.body.strip().splitlines())
+        if self.silent_review_count:
+            lines.append(
+                f"- {self.silent_review_count} more reviews without a body or verdict"
+            )
         lines.append("")
         return lines
 

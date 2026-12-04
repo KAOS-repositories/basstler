@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Annotated
 
 from cyclopts import App
 
@@ -28,7 +29,8 @@ from basstler.github.issue import (
     IssueState,
     NewIssue,
 )
-from basstler.github.repository import Repository
+from basstler.github.post import GitHubPost, PostSection
+from basstler.github.repository import HasRepository, Repository
 from basstler.github.states import CheckOutcome
 from basstler.github.tooling_labels import GitHubLabel
 from basstler.github.workflow_run import RunJobPage, WorkflowRun
@@ -80,14 +82,9 @@ class TestsRunVerdict(StrEnum):
 
 
 @dataclass(frozen=True)
-class FinishedRun:
+class FinishedRun(HasRepository):
     """
     One finished run of the tests on the default branch, with the jobs that failed.
-    """
-
-    repository: Repository
-    """
-    The repository the run tested.
     """
 
     workflow_run: WorkflowRun
@@ -139,30 +136,44 @@ class FinishedRun:
         """
         return self.repository.workflow_run_url(self.workflow_run.identifier)
 
-    def describe(self) -> str:
+    def describe(self) -> MainTestsRunPost:
         """
-        :return: The run, its commit and, when it failed, its failed jobs, as Markdown.
+        :return: The run, its commit and, when it failed, its failed jobs.
         """
         run = f"[This run]({self.url}) on {self.workflow_run.commit}"
         if self.verdict is not TestsRunVerdict.FAILING:
-            return f"{run} passed."
-        jobs = ", ".join(f"`{job}`" for job in self.failed_jobs)
-        return f"{run} failed in {jobs}."
+            return MainTestsRunPost(run=f"{run} passed.")
+        return MainTestsRunPost(
+            run=f"{run} failed.",
+            failed_jobs="\n".join(f"- `{job}`" for job in self.failed_jobs),
+        )
+
+
+class MainTestsRunPost(GitHubPost):
+    """
+    The issue, or the comment on it, telling how a run of the tests on the default
+    branch ended.
+    """
+
+    run: Annotated[str, PostSection("Run")]
+    """
+    The run's link and commit, and whether it passed.
+    """
+
+    failed_jobs: Annotated[str | None, PostSection("Failed jobs")] = None
+    """
+    The jobs that failed, as a list; ``None`` for a run that passed.
+    """
 
 
 # %% the issue
 
 
 @dataclass(frozen=True)
-class MainFailureTracker:
+class MainFailureTracker(HasRepository):
     """
     Keeps exactly one issue open, labelled :attr:`GitHubLabel.MAIN_RED`, while the
     default branch's tests fail.
-    """
-
-    repository: Repository
-    """
-    The repository whose default branch is tested.
     """
 
     title: str = "The tests on main are failing"

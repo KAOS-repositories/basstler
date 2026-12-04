@@ -23,6 +23,7 @@ from basstler.plan.model import (
     ManifestKey,
 )
 from basstler.plan.model_alias import ModelAlias
+from basstler.plan.work_classification import ItemKind
 from basstler.text_file import TextFile
 
 # %% commands
@@ -78,6 +79,7 @@ class RecordCommand(BootstrapCommand):
         parser.add_argument("--title")
         parser.add_argument("--track")
         parser.add_argument("--recommended-model", type=ModelAlias)
+        parser.add_argument("--kind", type=ItemKind)
 
     def run(self, arguments: argparse.Namespace, project_root: Path) -> BootstrapReport:
         return ItemRecordRequest(
@@ -88,6 +90,7 @@ class RecordCommand(BootstrapCommand):
             title=arguments.title,
             track=arguments.track,
             recommended_model=arguments.recommended_model,
+            kind=arguments.kind,
         ).record(project_root)
 
 
@@ -160,6 +163,7 @@ class UpdateCommand(BootstrapCommand):
         parser.add_argument("--pull-request-number", type=int)
         parser.add_argument("--session")
         parser.add_argument("--recommended-model", type=ModelAlias)
+        parser.add_argument("--kind", type=ItemKind)
         notes = parser.add_mutually_exclusive_group()
         notes.add_argument(
             "--notes", type=Path, help="A file whose text becomes the item's notes"
@@ -185,6 +189,7 @@ class UpdateCommand(BootstrapCommand):
                 (ManifestKey.PULL_REQUEST_NUMBER, arguments.pull_request_number),
                 (ManifestKey.SESSION, arguments.session),
                 (ManifestKey.RECOMMENDED_MODEL, arguments.recommended_model),
+                (ManifestKey.KIND, arguments.kind),
             )
             if value is not None
         }

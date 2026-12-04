@@ -22,6 +22,7 @@ from basstler.plan.dependencies import PlanDirectory
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
 from basstler_testing.scratch_repository import ScratchRepository
+from basstler.text_file import TextFile
 
 # %% the notes branch
 
@@ -32,7 +33,7 @@ STORED_GOAL_FILE = next(
 The goal the notes branch starts with.
 """
 
-STORED_GOAL = Goal.from_yaml(STORED_GOAL_FILE.read_text(encoding="utf-8"))
+STORED_GOAL = Goal.from_yaml(TextFile(STORED_GOAL_FILE).read())
 """
 That goal, read.
 """
@@ -54,7 +55,7 @@ def goal_repository(
     scratch_repository.publish_notes_branch(
         {
             ProjectLocation.PLANS
-            / file.relative_to(DatasetLocation.GOAL_PLANS): file.read_text(encoding="utf-8")
+            / file.relative_to(DatasetLocation.GOAL_PLANS): TextFile(file).read()
             for file in sorted(DatasetLocation.GOAL_PLANS.rglob("*.yaml"))
         }
     )

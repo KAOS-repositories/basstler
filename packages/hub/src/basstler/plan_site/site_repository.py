@@ -12,8 +12,8 @@ from urllib.parse import urlsplit
 from basstler.git.remote_branch import RemoteBranch
 from basstler.github import token_form
 from basstler.github.permission_level import PermissionLevel
-from basstler.github.repository import Repository
-from basstler.locations import ProjectLocation, WorkflowLocation
+from basstler.github.repository import HasRepository, Repository
+from basstler.plan_site.locations import SiteWorkflowLocation, SiteProjectLocation
 from basstler.plan_site.hub import PlanHub
 from basstler.plan_site.workflows import (
     GitHubCommandLineOption,
@@ -31,14 +31,9 @@ What the host of every address GitHub Pages serves a user's site from ends with.
 
 
 @dataclass(frozen=True)
-class SiteRepository:
+class SiteRepository(HasRepository):
     """
     The repository the user owns that builds and serves the plan site.
-    """
-
-    repository: Repository
-    """
-    The repository on GitHub.
     """
 
     @classmethod
@@ -85,10 +80,12 @@ class SiteRepository:
         :return: The site repository its dispatch workflow starts the build in, else the
             one serving the site its hub file names, ``None`` when it records neither.
         """
-        dispatch_text = notes_branch.read_latest(WorkflowLocation.PLAN_SITE_DISPATCH)
+        dispatch_text = notes_branch.read_latest(
+            SiteWorkflowLocation.PLAN_SITE_DISPATCH
+        )
         if dispatch_text is not None:
             return cls.from_dispatch_workflow(dispatch_text)
-        hub = PlanHub.from_yaml(notes_branch.read_latest(ProjectLocation.PLAN_HUB))
+        hub = PlanHub.from_yaml(notes_branch.read_latest(SiteProjectLocation.PLAN_HUB))
         if hub is None or hub.site_url is None:
             return None
         return cls.from_site_url(hub.site_url)

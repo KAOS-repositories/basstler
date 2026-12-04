@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import sys
+import textwrap
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
@@ -21,14 +22,17 @@ from typing import Any
 import pytest
 import yaml
 
+from basstler.markdown_code_block import CodeBlockLanguage
 from basstler.bash import Bash
+from basstler.git.branch import Branch
+from basstler.git.remote_branch import RemoteBranch
 from basstler.environment import GitHubCredentialVariable
 from basstler.git.commands import (
     GitCommandFailed,
     GitCommandResult,
     GitCommandRunner,
 )
-from basstler.github.remote_branch import GitHubRemoteBranch
+from basstler.github.remote import GitHubRemote
 from basstler.github.actions_budget import ActionsBudget
 from basstler.github.client import (
     GitHubReader,
@@ -49,17 +53,18 @@ from basstler.github.repository import (
     GitHubAddress,
     NewTokenPage,
     Repository,
-    RepositoryBranch,
 )
 from basstler.github.rest_models import RestPullRequestSummary
 from basstler.github.token_form import CreateToken, StoreToken, TokenStep
 from basstler.github.run_listing import ListedRun, RunListing
 from basstler.github.states import CheckOutcome
 from basstler.github.workflows import TriggerEvent, Workflow
-from basstler.locations import ProjectLocation, WorkflowLocation
+from basstler.locations import ProjectLocation
+from basstler.plan_site.user_steps import LocalSiteRecommendation
+from basstler.plan_site.locations import SiteWorkflowLocation, SiteProjectLocation
 from basstler.plan.model import PlanDocument
 from basstler.plan_site import token_storage
-from basstler.plan_site.build_start import CodeFence, SiteAccess
+from basstler.plan_site.build_start import SiteAccess
 from basstler.plan_site.exceptions import (
     PublicationPushRefusedError,
     PushRefusal,
@@ -99,13 +104,13 @@ from basstler.plan_site.workflows import (
     WorkflowStep,
 )
 from basstler.review_triage.viewed_request import ReviewTriageSecret
-from basstler.setup.steps import PersonalNotesSetting
+from basstler.shell_configuration import PersonalNotesSetting
 from basstler.upstream_reviews.action.branch import BasstlerSource
 
 from basstler_testing.executable_stubs import NEEDS_SCRIPT_AS_EXECUTABLE
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.constants.stack import RemoteName
-from basstler_testing.maintenance.fork import UPSTREAM_BASE, ForkCheckout
+from basstler_testing.fork_checkout import UPSTREAM_BASE, ForkCheckout
 from basstler_testing.upstream_reviews.replay import ReplayingRestClient
 
 BRANCH_OR_TAG = "v9.9.9"
@@ -301,7 +306,7 @@ class Publishing:
     def hub_on(self, repository: Repository) -> PlanHub | None:
         """:return: The hub file on *repository*'s notes branch."""
         return PlanHub.from_yaml(
-            self.file(repository, NOTES_BRANCH, ProjectLocation.PLAN_HUB.as_posix())
+            self.file(repository, NOTES_BRANCH, SiteProjectLocation.PLAN_HUB.as_posix())
         )
 
     def runs(
@@ -361,10 +366,8 @@ class Publishing:
         :return: The merge workflow as publishing proposes it into *base*.
         """
         return MergeWorkflowProposal(
-            RepositoryBranch(base, self.notes_repository),
-            RepositoryBranch(
-                PlanSitePublication.merge_workflow_branch, self.notes_repository
-            ),
+            Branch(self.notes_repository, base),
+            Branch(self.notes_repository, PlanSitePublication.merge_workflow_branch),
         )
 
     @property
@@ -723,7 +726,7 @@ def test_the_site_workflow_calls_basstler_s_build_at_its_branch_or_tag():
     job = WorkflowFile.from_yaml(workflow.text).jobs[PlanSiteJob.BUILD]
 
     assert job.called_workflow == (
-        f"{BasstlerSource.REPOSITORY}/{WorkflowLocation.PLAN_SITE_BUILD.as_posix()}"
+        f"{BasstlerSource.REPOSITORY}/{SiteWorkflowLocation.PLAN_SITE_BUILD.as_posix()}"
         f"@{BRANCH_OR_TAG}"
     )
 
@@ -774,13 +777,14 @@ def test_a_written_dispatch_workflow_reads_back_its_site_repository():
 # %% the site the notes branch records
 
 
-def notes_branch_of(fork_checkout: ForkCheckout) -> GitHubRemoteBranch:
+def notes_branch_of(fork_checkout: ForkCheckout) -> RemoteBranch[GitHubRemote]:
     """
     :param fork_checkout: The fork checkout.
     :return: Its notes branch on ``origin``.
     """
-    return GitHubRemoteBranch(
-        NOTES_BRANCH, GitCommandRunner(fork_checkout.project_root), RemoteName.ORIGIN
+    return RemoteBranch(
+        GitHubRemote(GitCommandRunner(fork_checkout.project_root), RemoteName.ORIGIN),
+        NOTES_BRANCH,
     )
 
 
@@ -817,7 +821,7 @@ def test_without_a_dispatch_workflow_the_hub_s_site_is_the_recorded_one(
     site = SiteRepository(Repository("an-owner", "a-board"))
     hub = PlanHub(registry="an-owner/a-project", site_url=site.site_url)
     notes_branch = notes_branch_of(fork_checkout)
-    notes_branch.write({ProjectLocation.PLAN_HUB.as_posix(): hub.to_text()}, "List")
+    notes_branch.write({SiteProjectLocation.PLAN_HUB.as_posix(): hub.to_text()}, "List")
 
     assert SiteRepository.recorded_on(notes_branch) == site
 
@@ -1006,8 +1010,9 @@ def test_a_merge_workflow_branch_without_the_default_branch_s_history_is_rebuilt
     """
     publishing.create(publishing.site.repository)
     publication = publishing.publication(publishing.runs_none())
-    GitHubRemoteBranch(
-        publication.merge_workflow_branch, publication.git, RemoteName.ORIGIN
+    RemoteBranch(
+        GitHubRemote(publication.git, RemoteName.ORIGIN),
+        publication.merge_workflow_branch,
     ).write(
         {
             MergeWorkflow.location.as_posix(): MergeWorkflow(
@@ -1105,10 +1110,11 @@ def test_a_build_starting_workflow_keeps_to_the_actions_budget(
 def stale_merge_workflow(published: Publishing) -> Publishing:
     """:return: A notes repository whose default branch holds the merge workflow as an
     earlier release wrote it."""
-    GitHubRemoteBranch(
+    RemoteBranch(
+        GitHubRemote(
+            GitCommandRunner(published.checkout.project_root), RemoteName.ORIGIN
+        ),
         UPSTREAM_BASE,
-        GitCommandRunner(published.checkout.project_root),
-        RemoteName.ORIGIN,
     ).write(
         {
             MergeWorkflow.location.as_posix(): (
@@ -2080,8 +2086,9 @@ def test_a_rendered_step_shows_the_command_and_then_the_browser_steps(published)
     pending = pending_step(report, UserStep.TURN_ON_PAGES)
 
     assert pending.render() == (
-        f"- {pending.step}:\n    {CodeFence.BASH}\n    {pending.line}\n"
-        f"    {CodeFence.CLOSE}\n  Or in the browser:\n"
+        f"- {pending.step}:\n"
+        + textwrap.indent(CodeBlockLanguage.BASH.fenced(pending.line), "    ")
+        + "\n  Or in the browser:\n"
         + "\n".join(
             f"    {number}. {step}"
             for number, step in enumerate(pending.browser_steps, start=1)
@@ -2324,3 +2331,37 @@ def test_the_shared_token_is_stored_as_both_secrets(published):
 def test_marking_files_viewed_is_reported_after_the_plan_site(published):
     report = published_marking_viewed(published)
     assert report.render().endswith(report.mark_viewed_report)
+
+
+# %% recommending the local site
+
+
+def test_a_private_repository_gets_the_local_site_recommended(
+    private_publishing: Publishing,
+):
+    """
+    Publishing a private repository recommends serving the plan site locally.
+    """
+    report = private_publishing.publication(private_runs(private_publishing)).publish()
+
+    assert report.recommendations == [LocalSiteRecommendation.text]
+
+
+def test_public_repositories_get_no_recommendation(private_publishing: Publishing):
+    """
+    Publishing only public repositories recommends nothing.
+    """
+    runs = private_publishing.runs(
+        DatasetLocation.WORKFLOW_RUNS_NONE, DatasetLocation.WORKFLOW_RUNS_NONE
+    )
+
+    assert private_publishing.publication(runs).publish().recommendations == []
+
+
+def test_the_report_prints_its_recommendations(private_publishing: Publishing):
+    """
+    The printed report names each recommendation.
+    """
+    report = private_publishing.publication(private_runs(private_publishing)).publish()
+
+    assert f"Recommended: {LocalSiteRecommendation.text}" in report.render()

@@ -15,7 +15,7 @@ import pytest
 from basstler.exceptions import UnresolvableReferenceError
 from basstler.exit_codes import StackExitCode
 from basstler.github.repository import Repository
-from basstler.locations import RepositoryStateLocation
+from basstler.stack.locations import StackStateLocation
 from basstler.maintenance.board import BoardExport
 from basstler.maintenance.commands import (
     BoardCommand,
@@ -40,18 +40,20 @@ from basstler.git.commands import IntegrationStrategy
 from basstler.stack.settings import Configuration
 
 from basstler_testing.constants.stack import RemoteName, StackBranch
-from basstler_testing.maintenance.fork import (
-    UPSTREAM_BASE,
-    ForkCheckout,
+from basstler_testing.fork_checkout import UPSTREAM_BASE, ForkCheckout
+from basstler_testing.github.pull_request_samples import (
     PullRequestHeadRepository,
     StackPullRequestNumber,
+)
+from basstler_testing.maintenance.fork import (
     a_parent_and_child,
     a_stack,
-    an_api_record,
     an_export,
+    client_seeing_a_public_upstream,
     make_configuration,
     the_board,
 )
+from basstler_testing.github.listed_repository import an_api_record
 from .recorded_fork import (
     AlreadyResolvedPass,
     RecordingPullRequests,
@@ -72,7 +74,9 @@ def test_the_report_serialises_every_command_s_outcome(fork_checkout: ForkChecko
 
     report = MaintenanceReport.of_pass(
         stack,
-        fast_forward(make_configuration(), fork_checkout.git),
+        fast_forward(
+            make_configuration(), fork_checkout.git, client_seeing_a_public_upstream()
+        ),
         restack(stack, fork_checkout.git, RecordingPullRequests()),
     )
     document = json.loads(report.as_json())
@@ -151,7 +155,7 @@ def test_loading_the_stack_still_refreshes_the_fork_s_own_branches(
                 PullRequestHeadRepository.ANOTHER_CONTRIBUTORS_FORK.value
             )
         )
-    ).write(fork_checkout.project_root / RepositoryStateLocation.BOARD.name)
+    ).write(fork_checkout.project_root / StackStateLocation.BOARD.name)
     monkeypatch.setattr(Configuration, "load", make_configuration)
     monkeypatch.chdir(fork_checkout.project_root)
 
@@ -213,7 +217,7 @@ def test_loading_the_stack_fetches_a_base_no_open_pull_request_has_as_its_head(
                 head_repository=PullRequestHeadRepository.FORK.value.full_name,
             ),
         )
-    ).write(fork_checkout.project_root / RepositoryStateLocation.BOARD.name)
+    ).write(fork_checkout.project_root / StackStateLocation.BOARD.name)
     monkeypatch.setattr(Configuration, "load", make_configuration)
     monkeypatch.chdir(fork_checkout.project_root)
 
@@ -239,7 +243,7 @@ def test_loading_the_stack_names_a_base_the_fork_does_not_have(
                 head_repository=PullRequestHeadRepository.FORK.value.full_name,
             ),
         )
-    ).write(fork_checkout.project_root / RepositoryStateLocation.BOARD.name)
+    ).write(fork_checkout.project_root / StackStateLocation.BOARD.name)
     monkeypatch.setattr(Configuration, "load", make_configuration)
     monkeypatch.chdir(fork_checkout.project_root)
 

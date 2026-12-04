@@ -1,0 +1,10 @@
+{
+  "data": {"organization": null},
+  "errors": [
+    {
+      "type": "FORBIDDEN",
+      "path": ["organization"],
+      "message": "Although you appear to have the correct authorization credentials, the `an-organization` organization has enabled OAuth App access restrictions, meaning that data access to third-parties is limited."
+    }
+  ]
+}

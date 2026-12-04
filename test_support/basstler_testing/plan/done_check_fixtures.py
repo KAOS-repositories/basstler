@@ -1,5 +1,6 @@
 """
-The plans, goals and pull requests test_done_check.py and the plan site's goal page tests share.
+The plans, goals and pull requests test_done_check.py and the plan site's goal page
+tests share.
 """
 
 from __future__ import annotations
@@ -7,7 +8,6 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 import pytest
 from basstler.locations import PluginLocation, ProjectLocation
-from basstler.plan.dependencies import PlanDirectory
 from basstler.plan.done_check import (
     BasstlerCommandRunner,
 )
@@ -15,6 +15,7 @@ from basstler.plan.model import PlanDocument, PlanManifest
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.scratch_repository import ScratchRepository
 from basstler_testing.plan.owner_steps_fixtures import PLAN_ID, StepId
+from basstler.text_file import TextFile
 
 
 @dataclass(frozen=True)
@@ -39,14 +40,6 @@ class RecordedExitStatus(BasstlerCommandRunner):
 
 
 @pytest.fixture
-def plan_directory() -> PlanDirectory:
-    """
-    :return: The plan whose owner's step carries a done check, read afresh.
-    """
-    return PlanDirectory(DatasetLocation.OWNER_STEP_PLANS)
-
-
-@pytest.fixture
 def owner_step_repository(
     scratch_repository: ScratchRepository, monkeypatch: pytest.MonkeyPatch
 ) -> ScratchRepository:
@@ -63,7 +56,7 @@ def owner_step_repository(
     scratch_repository.publish_notes_branch(
         {
             ProjectLocation.PLANS
-            / file.relative_to(DatasetLocation.OWNER_STEP_PLANS): file.read_text(encoding="utf-8")
+            / file.relative_to(DatasetLocation.OWNER_STEP_PLANS): TextFile(file).read()
             for file in sorted(DatasetLocation.OWNER_STEP_PLANS.rglob("*"))
             if file.is_file()
         }
@@ -83,7 +76,8 @@ def published_manifest(repository: ScratchRepository) -> PlanManifest:
     :return: The plan as the notes remote holds it.
     """
     return PlanManifest.from_yaml(
-        repository.published_file(PurePosixPath(PlanDocument.MANIFEST.path_within_notes_branch(PLAN_ID)),
+        repository.published_file(
+            PurePosixPath(PlanDocument.MANIFEST.path_within_notes_branch(PLAN_ID)),
         )
     )
 
@@ -96,4 +90,3 @@ def is_recorded_done(repository: ScratchRepository, step: StepId) -> bool:
     manifest = published_manifest(repository)
     remaining = {item.identifier for item in manifest.items}
     return step not in remaining and manifest.landed_item_count == 1
-

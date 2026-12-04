@@ -46,6 +46,7 @@ from basstler_testing.plan.owner_steps_fixtures import PLAN_ID as OWNER_STEP_PLA
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
 from .test_build_site import link_to
 from .test_hub import publish_notes
+from basstler.text_file import TextFile
 
 NOTES_REPOSITORY = SiteRepository.NOTES.value
 """
@@ -80,7 +81,7 @@ def plan_files_under(directory: Path) -> dict[Path, str]:
     :return: Every file under it, by its path in the plans directory.
     """
     return {
-        path.relative_to(directory): path.read_text(encoding="utf-8")
+        path.relative_to(directory): TextFile(path).read()
         for path in directory.rglob("*")
         if path.is_file()
     }
@@ -122,7 +123,7 @@ def page_at(tmp_path: Path, url: str) -> str:
     :return: That page's HTML.
     """
     relative = url.removeprefix(ADDRESS.hub_url)
-    return (tmp_path / "site" / relative / SiteFile.PAGE).read_text(encoding="utf-8")
+    return TextFile((tmp_path / "site" / relative / SiteFile.PAGE)).read()
 
 
 @pytest.fixture

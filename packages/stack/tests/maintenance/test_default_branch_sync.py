@@ -8,50 +8,49 @@ the real ones - no network access involved.
 
 from __future__ import annotations
 
-import pytest
 
-from basstler.locations import PluginLocation
+from basstler.github.client import GitHubAttemptReader
+from basstler.github.repository import Repository
 from basstler.maintenance.default_branch_sync import (
     BaseOutcome,
     DefaultBranchReport,
     DefaultBranchSync,
 )
 from basstler.maintenance.fast_forward import FastForwardOutcome
+from basstler.github.repository_visibility import ReaderWithoutCredential
 from basstler.shell_configuration import FetchedBranchReference
 
 from basstler_testing.constants.notes import ScratchBranch
-from basstler_testing.hooks.session_start_summary import SummaryLine, summary_value
-from basstler_testing.scratch_repository import ScratchRepository
-from .forked_scratch_repository import (
+from basstler_testing.github.path_answering_client import PathAnsweringClient
+from basstler_testing.github.visibility_client import (
+    ForkedRepository,
+    visibility_client,
+)
+from basstler_testing.maintenance.forked_scratch_repository import (
     DEFAULT_BRANCH,
     FORK_REMOTE,
+    FORK_REPOSITORY,
     SESSION_BRANCH,
     SHARED_FILE,
     UPSTREAM_REMOTE,
+    UPSTREAM_REPOSITORY,
     ForkedScratchRepository,
 )
 
 
-@pytest.fixture
-def forked(
-    scratch_repository: ScratchRepository, monkeypatch
-) -> ForkedScratchRepository:
-    """
-    :param scratch_repository: The initialized scratch repository and notes remote.
-    :param monkeypatch: Moves the test into the clone, which the configuration resolves
-        the project from.
-    :return: A fork, its upstream and a clone of it, all at one commit.
-    """
-    monkeypatch.chdir(scratch_repository.project_root)
-    return ForkedScratchRepository.laid_out_in(scratch_repository)
-
-
-def sync(forked: ForkedScratchRepository) -> DefaultBranchReport:
+def sync(
+    forked: ForkedScratchRepository, github: GitHubAttemptReader | None = None
+) -> DefaultBranchReport:
     """
     :param forked: The clone to catch up.
+    :param github: What says which repositories are private, by default one that says
+        the upstream is public.
     :return: What the pass reported.
     """
-    return DefaultBranchSync.catch_up_checkout(forked.repository.project_root)
+    return DefaultBranchSync.catch_up_checkout(
+        forked.repository.project_root,
+        github or visibility_client(public=[UPSTREAM_REPOSITORY]),
+    )
 
 
 # %% catching up
@@ -289,36 +288,109 @@ def test_reports_a_clone_with_nothing_to_catch_up_with(
     assert report.reason != ""
 
 
-# %% the session-start line
+# %% never publishing the base more widely than the upstream
 
 
-def test_session_start_reports_the_catching_up_and_still_starts(
+def a_private_upstream_with(fork: PathAnsweringClient) -> PathAnsweringClient:
+    """
+    :param fork: A client that answers for the fork only.
+    :return: The client with the upstream answered as private beside the fork.
+    """
+    return PathAnsweringClient(
+        answers={
+            **fork.answers,
+            **visibility_client(private=[UPSTREAM_REPOSITORY]).answers,
+        }
+    )
+
+
+def test_refuses_to_publish_a_private_upstream_base_to_a_public_fork(
     forked: ForkedScratchRepository,
 ):
-    repository = forked.repository
-    repository.install_hook_scripts(
-        PluginLocation.PERSONAL_NOTES_CONFIGURATION_SCRIPT.name,
-        PluginLocation.SESSION_START_MESSAGES_SCRIPT.name,
-        PluginLocation.SESSION_START_SCRIPT.name,
+    fork_tip = forked.fork_default_branch_tip()
+    upstream_tip = forked.advance_upstream(1)
+
+    report = sync(
+        forked, a_private_upstream_with(visibility_client(public=[FORK_REPOSITORY]))
     )
-    repository.install_package()
-    repository.install_package_environment()
-    upstream_tip = forked.advance_upstream(2)
 
-    result = repository.run_hook_script(PluginLocation.SESSION_START_SCRIPT.name)
-
-    assert result.returncode == 0, result.stderr
+    assert report.fork_fast_forward is FastForwardOutcome.REFUSED_WIDER_VISIBILITY
+    assert forked.fork_default_branch_tip() == fork_tip
     assert forked.local_default_branch_tip() == upstream_tip
-    line = summary_value(result.stdout, SummaryLine.DEFAULT_BRANCH)
-    assert (
-        line
-        == DefaultBranchReport(
-            BaseOutcome.FAST_FORWARDED,
-            base_branch=DEFAULT_BRANCH,
-            upstream=forked.upstream.repository.full_name,
-            commits_behind=2,
-        ).outcome_line
+
+
+def test_refuses_to_publish_a_private_upstream_base_to_a_fork_it_cannot_read(
+    forked: ForkedScratchRepository,
+):
+    fork_tip = forked.fork_default_branch_tip()
+    forked.advance_upstream(1)
+
+    report = sync(forked, a_private_upstream_with(visibility_client()))
+
+    assert report.fork_fast_forward is FastForwardOutcome.REFUSED_WIDER_VISIBILITY
+    assert forked.fork_default_branch_tip() == fork_tip
+
+
+def test_publishes_a_private_upstream_base_to_a_private_fork(
+    forked: ForkedScratchRepository,
+):
+    upstream_tip = forked.advance_upstream(1)
+
+    report = sync(
+        forked, a_private_upstream_with(visibility_client(private=[FORK_REPOSITORY]))
     )
-    assert summary_value(result.stdout, SummaryLine.PLAN_STATE_SHA).startswith(
-        forked.commit_at(f"refs/heads/{ScratchBranch.PERSONAL_NOTES}")
+
+    assert report.fork_fast_forward is FastForwardOutcome.PUSHED
+    assert forked.fork_default_branch_tip() == upstream_tip
+
+
+def test_publishes_a_public_upstream_base_to_a_fork_whatever_it_is(
+    forked: ForkedScratchRepository,
+):
+    upstream_tip = forked.advance_upstream(1)
+
+    report = sync(forked, visibility_client(public=[UPSTREAM_REPOSITORY]))
+
+    assert report.fork_fast_forward is FastForwardOutcome.PUSHED
+    assert forked.fork_default_branch_tip() == upstream_tip
+
+
+def test_publishes_to_a_fork_that_reports_its_upstream_public(
+    forked: ForkedScratchRepository,
+):
+    upstream_tip = forked.advance_upstream(1)
+    fork = ForkedRepository(parent=UPSTREAM_REPOSITORY, parent_is_private=False)
+
+    report = sync(forked, visibility_client(forks={FORK_REPOSITORY: fork}))
+
+    assert report.fork_fast_forward is FastForwardOutcome.PUSHED
+    assert forked.fork_default_branch_tip() == upstream_tip
+
+
+def test_refuses_to_publish_to_a_fork_of_another_repository(
+    forked: ForkedScratchRepository,
+):
+    fork_tip = forked.fork_default_branch_tip()
+    forked.advance_upstream(1)
+    fork = ForkedRepository(
+        parent=Repository("another-owner", "a-project"), parent_is_private=False
     )
+
+    report = sync(forked, visibility_client(forks={FORK_REPOSITORY: fork}))
+
+    assert report.fork_fast_forward is FastForwardOutcome.REFUSED_WIDER_VISIBILITY
+    assert forked.fork_default_branch_tip() == fork_tip
+
+
+def test_catches_the_base_up_but_not_the_fork_when_no_token_is_available(
+    forked: ForkedScratchRepository,
+):
+    fork_tip = forked.fork_default_branch_tip()
+    upstream_tip = forked.advance_upstream(1)
+
+    report = sync(forked, ReaderWithoutCredential())
+
+    assert report.outcome is BaseOutcome.FAST_FORWARDED
+    assert forked.local_default_branch_tip() == upstream_tip
+    assert report.fork_fast_forward is FastForwardOutcome.REFUSED_WIDER_VISIBILITY
+    assert forked.fork_default_branch_tip() == fork_tip

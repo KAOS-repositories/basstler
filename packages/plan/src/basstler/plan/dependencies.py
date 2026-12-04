@@ -27,9 +27,8 @@ from basstler.text_file import TextFile
 class DependencyReference:
     """
     One parsed ``depends_on`` entry: an item of the plan the entry is written in,
-    ``<plan-id>/<item-id>`` naming an item of another plan, or
-    ``<owner>/<name>:<plan-id>/<item-id>`` naming an item of a plan kept in the notes of
-    another repository.
+    ``<plan-id>/<item-id>`` naming an item of another plan, or ``<owner>/<name>:<plan-
+    id>/<item-id>`` naming an item of a plan kept in the notes of another repository.
     """
 
     item_identifier: str

@@ -11,19 +11,20 @@ from __future__ import annotations
 import argparse
 import json
 from abc import abstractmethod
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from pathlib import Path
 
+from basstler.git.remote_branch import RemoteBranch
 from basstler.class_property import classproperty
 from basstler.command_line import Command
 from basstler.exit_codes import StackExitCode
 from basstler.git.commands import GitCommandRunner, ProposedPush
-from basstler.github.client import GitHubRestClient
+from basstler.github.remote import GitHubRemote
+from basstler.github.client import GitHubAttemptReader, GitHubRestClient
 from basstler.github.constants import MaintenanceNotice
-from basstler.github.remote_branch import GitHubRemoteBranch
 from basstler.github.repository_access import GitHubRepository, PullRequestReader
-from basstler.locations import RepositoryStateLocation
+from basstler.stack.locations import StackStateLocation
 from basstler.maintenance.board import BoardExport
 from basstler.maintenance.check_overview import CheckOverview
 from basstler.maintenance.fast_forward import fast_forward
@@ -106,12 +107,18 @@ class MaintenancePass:
     What a whole pass runs after closing pull requests whose work landed.
     """
 
+    visibility_reader: GitHubAttemptReader = field(default_factory=GitHubRestClient)
+    """
+    How the visibility of the repositories the fork's base is pushed between is
+    read.
+    """
+
     @property
     def full_report(self) -> Path:
         """
         Where a whole pass writes everything it did, beside :attr:`board`.
         """
-        return self.board.with_name(RepositoryStateLocation.MAINTENANCE_REPORT.name)
+        return self.board.with_name(StackStateLocation.MAINTENANCE_REPORT.name)
 
     def fork(self) -> GitHubRepository:
         """:return: The fork, as this run's credential can read and write it."""
@@ -136,8 +143,9 @@ class MaintenancePass:
                 self.upstream().open_pull_requests(), fork
             )
         read = ActionRead(
-            GitHubRemoteBranch(
-                ActionBranch.NAME, self.git, self.configuration.fork_remote
+            RemoteBranch(
+                GitHubRemote(self.git, self.configuration.fork_remote),
+                ActionBranch.NAME,
             ),
             OpenPullRequestsRequest.fresh(self.configuration.upstream_repository, fork),
             GitHubRestClient(),
@@ -307,7 +315,11 @@ class FastForwardCommand(MaintenanceCommand):
         :param arguments: The parsed command line.
         :return: The process exit code."""
         report = MaintenanceReport(
-            fast_forward=fast_forward(maintenance.configuration, maintenance.git)
+            fast_forward=fast_forward(
+                maintenance.configuration,
+                maintenance.git,
+                maintenance.visibility_reader,
+            )
         )
         report.print_summary()
         return report.exit_code
@@ -560,7 +572,9 @@ class RunReportCommand(StackScopeArgument, MaintenanceCommand):
         """
         stack = maintenance.fresh_stack().scoped_to(stacked_on)
         fork = maintenance.fork()
-        fast_forward_report = fast_forward(stack.configuration, maintenance.git)
+        fast_forward_report = fast_forward(
+            stack.configuration, maintenance.git, maintenance.visibility_reader
+        )
         restacked = restack(stack, maintenance.git, fork)
         promoted = promote(stack, fork, summaries)
         labels_cleared = clear_spent_promotion_labels(stack, fork)

@@ -32,6 +32,17 @@ class ProjectUrlLabel(StrEnum):
 # %% the project
 
 
+class BasstlerWorkflowInput(StrEnum):
+    """
+    The inputs every one of basstler's reusable workflows takes.
+    """
+
+    BRANCH_OR_TAG = "basstler_branch_or_tag"
+    """
+    The basstler branch or release tag the workflow installs and runs.
+    """
+
+
 class BasstlerProject:
     """
     Where basstler is developed and released.
@@ -53,11 +64,11 @@ class BasstlerProject:
         return cls._source_repository(Distribution.GITHUB)
 
     @classproperty
-    def default_branch(cls) -> Branch:
+    def default_branch(cls) -> Branch[Repository]:
         """
         The branch of :attr:`repository` that holds what is developed next.
         """
-        return Branch("main")
+        return Branch(cls.repository, "main")
 
     @staticmethod
     @functools.cache

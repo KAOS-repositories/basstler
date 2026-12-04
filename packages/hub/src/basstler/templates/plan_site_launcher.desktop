@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name={{ name }}
+Comment=The basstler plan site served on this computer, private repositories included
+Exec=xdg-open {{ url }}
+Icon=x-office-calendar
+Terminal=false
+Categories=Development;

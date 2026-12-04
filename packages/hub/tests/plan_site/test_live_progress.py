@@ -22,9 +22,10 @@ from basstler.github.pull_request_record import (
 )
 from basstler.github.pull_request_state import LiveState, PullRequestState
 from basstler.github.repository import PullRequestReference, Repository
-from basstler.locations import SiteTemplate
+from basstler.plan_site.locations import SiteTemplate
 from basstler.plan.model import ItemStatus
 from basstler.plan_site.__main__ import HubSite, SiteFile
+from basstler.plan_site.publication_scope import EveryRepository
 from basstler.plan_site.hub import PlanHub, SiteAddress
 from basstler.plan_site.hub_page import (
     MAXIMUM_PULL_REQUESTS_PER_PAGE,
@@ -41,7 +42,7 @@ from basstler.render_common import TemplatePage
 from basstler_testing.constants.site import SitePlan, SiteSampleText
 from basstler_testing.github.pull_request_api import api_pull_request
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
-from basstler_testing.plan_site.first_plan import (
+from basstler_testing.plan.first_plan import (
     ELSEWHERE_PULL_REQUEST,
     OPEN_PULL_REQUEST,
 )
@@ -79,6 +80,7 @@ def hub_site(
             repositories=[str(NOTES_REPOSITORY)],
             site_url=SiteSampleText.SITE_URL.value,
         ),
+        publication_scope=EveryRepository(),
         remote_root=str(dataset_remotes),
     )
 

@@ -21,9 +21,12 @@ import pytest
 import basstler.upstream_reviews.action.__main__
 import basstler.upstream_reviews.action.read
 import basstler.upstream_reviews.action.run
-from basstler.environment import GitVariable
+from basstler.git.remote_branch import RemoteBranch
+from basstler.git.environment import GitVariable
 from basstler.git.commands import GitCommandRunner
-from basstler.github.remote_branch import GitHubRemoteBranch
+from basstler.github.remote import GitHubRemote
+from basstler.github.basstler_project import BasstlerWorkflowInput
+from basstler.github.workflows import TriggerEvent
 from basstler.github.client import GitHubReader
 from basstler.github.credential import CredentialProvider
 from basstler.github.exceptions import GitHubRequestFailed
@@ -73,6 +76,8 @@ from basstler.upstream_reviews.request import (
 
 from basstler_testing.constants.paths import RepositoryLocation
 from basstler_testing.upstream_reviews.replay import RecordedJobLog, RecordedResponse
+from basstler_testing.plugin_manifest import PluginSource
+from basstler_testing.release_workflow import plugin_release_branch, release_branch
 from .test_command_line import (
     RECORDED_PULL_REQUEST_NUMBER,
     UPSTREAM,
@@ -271,6 +276,10 @@ def test_the_run_answers_a_pull_request_report_request_with_its_recording(
 
 
 def test_the_caller_runs_the_release_it_names_on_pushes_of_a_request():
+    """
+    The caller calls the reusable workflow at the release, installs that release, and
+    runs on pushes of a request branch.
+    """
     workflow = ActionInstallation(BRANCH_OR_TAG).workflow
 
     assert (
@@ -278,7 +287,9 @@ def test_the_caller_runs_the_release_it_names_on_pushes_of_a_request():
         in workflow
     )
     assert (
-        ActionInstallation.branch_or_tag_line.search(workflow)["branch_or_tag"]
+        ActionInstallation.branch_or_tag_line.search(workflow)[
+            BasstlerWorkflowInput.BRANCH_OR_TAG
+        ]
         == BRANCH_OR_TAG
     )
     assert f'branches: ["{ActionBranch.REQUESTS}/**"]' in workflow
@@ -298,10 +309,15 @@ def test_concurrent_requests_are_never_queued_behind_or_cancelled_by_each_other(
 
 
 def test_the_caller_workflow_is_rendered_without_html_escaping():
+    """
+    A release name with HTML's special characters reaches the workflow as written.
+    """
     workflow = ActionInstallation("tag&<name>").workflow
 
     assert (
-        ActionInstallation.branch_or_tag_line.search(workflow)["branch_or_tag"]
+        ActionInstallation.branch_or_tag_line.search(workflow)[
+            BasstlerWorkflowInput.BRANCH_OR_TAG
+        ]
         == "tag&<name>"
     )
 
@@ -313,7 +329,7 @@ def test_the_reusable_workflow_runs_this_module():
 
     command_path = basstler.upstream_reviews.action.__main__.__package__
     assert f"python -m {command_path} {ActionCommand.RUN}" in reusable
-    assert "workflow_call" in reusable
+    assert TriggerEvent.WORKFLOW_CALL in reusable
 
 
 # %% the branch
@@ -329,10 +345,10 @@ class Fork:
     remote: Path
 
     @property
-    def branch(self) -> GitHubRemoteBranch:
+    def branch(self) -> RemoteBranch[GitHubRemote]:
         """:return: The Action branch on the fork."""
-        return GitHubRemoteBranch(
-            ActionBranch.NAME, GitCommandRunner(self.clone), "origin"
+        return RemoteBranch(
+            GitHubRemote(GitCommandRunner(self.clone), "origin"), ActionBranch.NAME
         )
 
     def files(self) -> dict[str, str]:
@@ -348,10 +364,11 @@ class Fork:
 
     def request_branch(
         self, identifier: str = REQUEST_IDENTIFIER
-    ) -> GitHubRemoteBranch:
+    ) -> RemoteBranch[GitHubRemote]:
         """:return: The branch of the request with *identifier*."""
-        return GitHubRemoteBranch(
-            ActionBranch.for_request(identifier), GitCommandRunner(self.clone), "origin"
+        return RemoteBranch(
+            GitHubRemote(GitCommandRunner(self.clone), "origin"),
+            ActionBranch.for_request(identifier),
         )
 
     def request_files(self, identifier: str = REQUEST_IDENTIFIER) -> dict[str, str]:
@@ -723,7 +740,7 @@ def test_a_result_is_collected_even_if_its_run_failed_afterwards(fork):
 
 
 def test_the_fork_is_named_by_its_remote(fork):
-    assert fork.branch.repository == FORK
+    assert fork.branch.repository.github_repository == FORK
 
 
 def test_read_prints_the_report_from_the_committed_result(fork, monkeypatch, capsys):
@@ -808,3 +825,24 @@ def test_the_shell_configuration_names_the_same_branch():
     ).read_text(encoding="utf-8")
 
     assert f'UPSTREAM_REVIEWS_ACTION_BRANCH="{ActionBranch.NAME}"' in configuration
+
+
+# %% where the plugin is released from
+
+
+def test_the_marketplace_serves_the_plugin_from_the_plugin_release_branch():
+    """
+    The marketplace serves the plugin from the branch the release moves the plugin to.
+    """
+    source = PluginSource.of_this_marketplace()
+
+    assert source == PluginSource(
+        repository=BasstlerSource.REPOSITORY, ref=plugin_release_branch()
+    )
+
+
+def test_the_latest_release_is_read_from_the_release_branch():
+    """
+    The latest release is read from the branch the release moves to its tag.
+    """
+    assert BasstlerSource.LATEST_RELEASE == release_branch()

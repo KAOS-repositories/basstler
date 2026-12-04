@@ -10,10 +10,13 @@ from typing import Annotated, Literal
 
 from pydantic import AliasPath, Field
 
+from basstler.github.repository import PullRequestReference
+from basstler.github.wire_form import PullRequestNumber
 from basstler.github.graphql import GraphQLConnection
 from basstler.github.review_models import (
     BranchPullRequest,
     Review,
+    ReviewPage,
     ReviewThread,
     ReviewThreadPage,
 )
@@ -182,9 +185,11 @@ class PullRequest(ValidatedJSONModel):
     One upstream pull request, as a single page of the review-threads query reads it.
     """
 
-    number: int
+    reference: Annotated[
+        PullRequestReference, Field(alias="number"), PullRequestNumber()
+    ]
     """
-    Its number on the upstream repository.
+    The pull request, on the repository it was read from.
     """
 
     title: str
@@ -192,19 +197,14 @@ class PullRequest(ValidatedJSONModel):
     Its title.
     """
 
-    page_url: Annotated[str, Field(alias="url")]
-    """
-    Its own page on GitHub.
-    """
-
     commits: GraphQLConnection[PullRequestCommit]
     """
     The commits the query selected, which is the head commit alone.
     """
 
-    reviews: GraphQLConnection[Review]
+    reviews: ReviewPage
     """
-    Every submitted review, oldest first.
+    The page of submitted reviews this response carried.
     """
 
     review_threads: Annotated[ReviewThreadPage, Field(alias="reviewThreads")]
@@ -232,19 +232,14 @@ class UpstreamPullRequestSnapshot:
     Everything read from one upstream pull request in a single run.
     """
 
-    number: int
+    reference: PullRequestReference
     """
-    The pull request's number on the upstream repository.
+    The pull request, on the upstream repository.
     """
 
     title: str
     """
     The pull request's title.
-    """
-
-    page_url: str
-    """
-    The pull request's own page on GitHub.
     """
 
     reviews: list[Review]
@@ -264,20 +259,23 @@ class UpstreamPullRequestSnapshot:
 
     @classmethod
     def assemble(
-        cls, pull_request: PullRequest, threads: list[ReviewThread]
+        cls,
+        pull_request: PullRequest,
+        threads: list[ReviewThread],
+        reviews: list[Review],
     ) -> UpstreamPullRequestSnapshot:
         """
-        Combine a parsed pull request with every thread its pages carried.
+        Combine a parsed pull request with every thread and review its pages carried.
 
         :param pull_request: The pull request, as the last page read it.
         :param threads: Every thread gathered across the paged reads.
+        :param reviews: Every review gathered across the paged reads.
         :return: The assembled snapshot.
         """
         return cls(
-            number=pull_request.number,
+            reference=pull_request.reference,
             title=pull_request.title,
-            page_url=pull_request.page_url,
-            reviews=pull_request.reviews,
+            reviews=reviews,
             threads=threads,
             checks=pull_request.checks,
         )

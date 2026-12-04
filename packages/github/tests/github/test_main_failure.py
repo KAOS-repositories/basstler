@@ -20,7 +20,11 @@ from basstler.github.issue import (
     IssueComment,
     NewIssue,
 )
-from basstler.github.main_failure import FinishedRun, MainFailureTracker
+from basstler.github.main_failure import (
+    FinishedRun,
+    MainFailureTracker,
+    MainTestsRunPost,
+)
 from basstler.github.repository import Repository
 from basstler.github.states import CheckOutcome
 from basstler.github.tooling_labels import GitHubLabel
@@ -239,3 +243,29 @@ def test_the_issue_follows_the_same_runs_of_the_tests_as_the_release():
     )
 
     assert recording == release
+
+
+# %% what the issue and its comments say
+
+
+def test_a_failed_run_is_described_with_its_failed_jobs():
+    """
+    A failed run's post names the run, its commit and the jobs that failed.
+    """
+    run = finished_run(CheckOutcome.FAILURE)
+
+    assert run.describe() == MainTestsRunPost(
+        run=f"[This run]({run.url}) on {run.workflow_run.commit} failed.",
+        failed_jobs="\n".join(f"- `{job}`" for job in run.failed_jobs),
+    )
+
+
+def test_a_passed_run_is_described_without_failed_jobs():
+    """
+    A passed run's post leaves the failed jobs out.
+    """
+    run = finished_run(CheckOutcome.SUCCESS)
+
+    assert run.describe() == MainTestsRunPost(
+        run=f"[This run]({run.url}) on {run.workflow_run.commit} passed."
+    )

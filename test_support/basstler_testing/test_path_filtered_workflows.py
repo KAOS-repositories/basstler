@@ -57,11 +57,10 @@ def test_the_workflow_runs_when_it_changes(workflow: Workflow):
     assert own_file.as_posix() in workflow.trigger(TriggerEvent.PULL_REQUEST).paths
 
 
-def test_the_windows_workflows_are_path_filtered():
+def test_the_windows_setup_workflow_is_path_filtered():
     """
-    The parametrizations above check nothing if discovery finds neither.
+    The parametrizations above check nothing if discovery finds none.
     """
     assert {workflow.path for workflow in PATH_FILTERED_WORKFLOWS} == {
         RepositoryLocation.WINDOWS_SETUP_WORKFLOW.value,
-        RepositoryLocation.WINDOWS_TESTS_WORKFLOW.value,
     }

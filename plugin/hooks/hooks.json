@@ -4,19 +4,16 @@
       {
         "hooks": [
           {
-            "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh"
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh",
+            "type": "command"
           }
         ]
-      }
-    ],
-    "PostToolUse": [
+      },
       {
-        "matcher": "AskUserQuestion|ExitPlanMode",
         "hooks": [
           {
-            "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh __main__ session-close decision"
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh --hook setup.feature_tips",
+            "type": "command"
           }
         ]
       }
@@ -25,35 +22,42 @@
       {
         "hooks": [
           {
-            "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh __main__ session-close stop-hook"
-          },
-          {
-            "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh review_triage.stop_hook"
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh --hook playbook.turn_end",
+            "type": "command"
           }
         ]
       }
     ],
     "PreToolUse": [
       {
-        "matcher": "mcp__claude-code-remote__add_repo",
         "hooks": [
           {
-            "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh plan_site.attach_approval"
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh --hook plan_site.attach_approval",
+            "type": "command"
           }
-        ]
+        ],
+        "matcher": "mcp__claude-code-remote__add_repo"
       },
       {
-        "matcher": "Bash",
         "hooks": [
           {
-            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh --hook plan_site.entry_point_approval",
             "if": "Bash(*basstler.sh*)",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh plan_site.entry_point_approval"
+            "type": "command"
           }
-        ]
+        ],
+        "matcher": "Bash"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh --hook plan.decision_recording",
+            "type": "command"
+          }
+        ],
+        "matcher": "AskUserQuestion|ExitPlanMode"
       }
     ]
   }

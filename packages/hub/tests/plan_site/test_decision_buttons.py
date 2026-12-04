@@ -5,7 +5,6 @@ Tests for the buttons that answer an owner's decision on the plan site's pages.
 from __future__ import annotations
 
 import html
-import re
 from pathlib import Path
 
 import pytest
@@ -16,6 +15,7 @@ from basstler.plan.dependencies import PlanDirectory
 from basstler.plan.goal import Goal
 from basstler.plan.structure import Item
 from basstler.plan_site.__main__ import SiteFile
+from basstler.regular_expression import CharacterSet, MarkupTag
 
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
@@ -26,6 +26,7 @@ from .test_goal_page import (
     page_at,
     plan_files_under,
 )
+from basstler.text_file import TextFile
 
 PLAN_ID = "review-experiment"
 """
@@ -33,7 +34,7 @@ The dataset plan whose one item asks for a verdict.
 """
 
 GOAL = Goal.from_yaml(
-    (DatasetLocation.DECISION_PLANS / "_goals" / "experiment-decided.yaml").read_text(encoding="utf-8")
+    TextFile((DatasetLocation.DECISION_PLANS / "_goals" / "experiment-decided.yaml")).read()
 )
 """
 The goal behind the verdict.
@@ -141,10 +142,14 @@ class TestDecisionButtonsInThePages:
         marked = {
             option.argument: all(
                 "data-asks-for-request" in tag
-                for tag in re.findall(
-                    rf"<button[^>]*{re.escape(html.escape(invocation_of(option, verdict_item)))}\"[^>]*>",
-                    page,
+                for tag in MarkupTag(
+                    "button",
+                    CharacterSet.any_except(">").zero_or_more(),
+                    f'{html.escape(invocation_of(option, verdict_item))}"',
+                    CharacterSet.any_except(">").zero_or_more(),
                 )
+                .compiled()
+                .findall(page)
             )
             for option in options
         }

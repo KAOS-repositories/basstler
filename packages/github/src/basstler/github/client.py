@@ -26,6 +26,7 @@ from typing import Any
 
 
 from basstler.class_property import classproperty
+from basstler.credential_origin import CredentialOrigin
 from basstler.environment import GitHubCredentialVariable
 from basstler.github.constants import GitHubExecutable
 from basstler.github.credential import CredentialProvider, GitHubCredential
@@ -303,20 +304,14 @@ class GitHubResponse:
         return self.body
 
 
-@dataclass(frozen=True)
-class GitHubRestClient(GitHubFullClient):
+@dataclass(frozen=True, kw_only=True)
+class GitHubHttpClient(GitHubFullClient, ABC):
     """
-    Plain authenticated HTTPS requests, through the proxy the environment names.
+    HTTPS requests through the environment's proxy, authenticated as a subclass says.
 
     A listing is read page by page with the ``page`` parameter on the path it was asked
     for. The URL a ``Link`` header names is never followed: GitHub writes it as a
     ``repositories/<id>/`` path, which the cloud session proxy refuses.
-    """
-
-    token: str | None = None
-    """
-    The credential the requests authenticate with; ``None`` reads it, at the first
-    request, from the first token variable set, else from ``gh``'s login.
     """
 
     api_root: str = GitHubAddress.API
@@ -331,27 +326,22 @@ class GitHubRestClient(GitHubFullClient):
     A write is never sent again, since GitHub may have applied it.
     """
 
-    @cached_property
-    def credential(self) -> GitHubCredential:
+    @property
+    @abstractmethod
+    def authorization_headers(self) -> dict[str, str]:
         """
-        :return: The token the requests authenticate with, and where it came from.
-        :raises GitHubCredentialUnavailableError: If no token was given and neither the
-            environment nor ``gh`` has one.
+        The headers every request authenticates with, none for an unauthenticated one.
+
+        :raises GitHubCredentialUnavailableError: If the client needs a token and has
+            none.
         """
-        if self.token:
-            return GitHubCredential(self.token, CredentialProvider.CALLER)
-        variable = GitHubCredentialVariable.first_set()
-        if variable is not None:
-            return GitHubCredential(variable.read(), variable)
-        executable = shutil.which(GitHubExecutable.COMMAND_LINE)
-        if executable is None:
-            raise GitHubCredentialUnavailableError(tuple(GitHubCredentialVariable))
-        login = subprocess.run(
-            [executable, "auth", "token"], capture_output=True, encoding="utf-8"
-        )
-        if login.returncode != 0 or not login.stdout.strip():
-            raise GitHubCredentialUnavailableError(tuple(GitHubCredentialVariable))
-        return GitHubCredential(login.stdout.strip(), CredentialProvider.GH_LOGIN)
+
+    @property
+    @abstractmethod
+    def credential_origin(self) -> CredentialOrigin:
+        """
+        Where the token the requests authenticate with comes from.
+        """
 
     def get(self, path: str) -> Any:
         return self.attempt_get(path).raise_if_failed()
@@ -407,21 +397,22 @@ class GitHubRestClient(GitHubFullClient):
         self, method: HttpMethod, path: str, payload: Mapping[str, Any] | None
     ) -> GitHubResponse:
         """
-        Make one authenticated call.
+        Make one call, authenticated as :attr:`authorization_headers` says.
 
         :param method: The HTTP method.
         :param path: The path below :attr:`api_root`.
         :param payload: The JSON body, ``None`` for a read.
         :return: The answer, carrying the failure when the API answers with an error
             status or does not answer.
-        :raises GitHubCredentialUnavailableError: If no token is available.
+        :raises GitHubCredentialUnavailableError: If the client needs a token and has
+            none.
         """
         request = urllib.request.Request(
             f"{self.api_root}/{path.removeprefix('/')}",
             method=method,
             data=None if payload is None else json.dumps(payload).encode(),
             headers={
-                "Authorization": f"Bearer {self.credential.token}",
+                **self.authorization_headers,
                 "Accept": "application/vnd.github+json",
                 "Content-Type": "application/json",
             },
@@ -444,9 +435,78 @@ class GitHubRestClient(GitHubFullClient):
                     detail=raw_body.decode(errors="replace"),
                     method=method,
                     path=path,
-                    credential_origin=self.credential.origin,
+                    credential_origin=self.credential_origin,
                 ),
             )
         return GitHubResponse(
             json.loads(raw_body) if raw_body else None, NEXT_PAGE_RELATION in links
         )
+
+
+@dataclass(frozen=True)
+class GitHubRestClient(GitHubHttpClient):
+    """
+    Requests authenticated with a token.
+    """
+
+    token: str | None = None
+    """
+    The credential the requests authenticate with; ``None`` reads it, at the first
+    request, from the first token variable set, else from ``gh``'s login.
+    """
+
+    @cached_property
+    def found_credential(self) -> GitHubCredential | None:
+        """
+        :return: The token the requests authenticate with, and where it came from;
+            ``None`` if no token was given and neither the environment nor ``gh`` has
+            one.
+        """
+        if self.token:
+            return GitHubCredential(self.token, CredentialProvider.CALLER)
+        variable = GitHubCredentialVariable.first_set()
+        if variable is not None:
+            return GitHubCredential(variable.read(), variable)
+        executable = shutil.which(GitHubExecutable.COMMAND_LINE)
+        if executable is None:
+            return None
+        login = subprocess.run(
+            [executable, "auth", "token"], capture_output=True, encoding="utf-8"
+        )
+        if login.returncode != 0 or not login.stdout.strip():
+            return None
+        return GitHubCredential(login.stdout.strip(), CredentialProvider.GH_LOGIN)
+
+    @property
+    def credential(self) -> GitHubCredential:
+        """
+        :return: The token the requests authenticate with, and where it came from.
+        :raises GitHubCredentialUnavailableError: If no token was given and neither the
+            environment nor ``gh`` has one.
+        """
+        if self.found_credential is None:
+            raise GitHubCredentialUnavailableError(tuple(GitHubCredentialVariable))
+        return self.found_credential
+
+    @property
+    def authorization_headers(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.credential.token}"}
+
+    @property
+    def credential_origin(self) -> CredentialOrigin:
+        return self.credential.origin
+
+
+@dataclass(frozen=True)
+class UnauthenticatedGitHubRestClient(GitHubHttpClient):
+    """
+    Requests that send no token, for the endpoints GitHub answers without one.
+    """
+
+    @property
+    def authorization_headers(self) -> dict[str, str]:
+        return {}
+
+    @property
+    def credential_origin(self) -> CredentialOrigin:
+        return CredentialProvider.NO_TOKEN

@@ -246,6 +246,8 @@ credential may not read secrets, the row says so and judges by the runs alone.
 Pass on what the row says: whether the repository stores the token, how many of its
 dispatch runs failed, and the command it gives to store the token.
 
+A private repository: [`local-site.md`](./local-site.md).
+
 Every other repository on the site has a `plan_site_repository` row of its own,
 always informational: mention one that stores no token, failed its latest run or
 could not be read, but never judge the clone by it nor run step 8 for it.
@@ -268,17 +270,8 @@ writes nothing until it can. It authenticates with `GH_TOKEN` or
 repository is refused (403) until it is attached: attach it with `add_repo`
 (access `push`) and run the command again.
 
-The build reads the registry, every repository it lists, and every repository
-their plans' pull requests are on. If any of them is private, the build needs a
-read-only token, stored on the site repository as `PLAN_SITE_READ_TOKEN`. Without
-that secret, publication writes nothing and prints one step: store such a token,
-or make those repositories public. The step warns that the site is public, so with
-the token it shows what the build reads from them. Relay that warning and ask the
-user which they want. When GitHub does
-not say whether a repository is private or whether the secret is stored,
-publication writes the files anyway and prints the same step, so the user can
-check. A site published before basstler knew this secret passes no token: re-run
-publication once the token is stored.
+When the build reads a private repository, follow
+[`plan-site-publication.md`](./plan-site-publication.md).
 
 It then writes the site repository's workflow onto its default branch, lists
 this repository in the hub file of the registry that workflow names (this
@@ -318,23 +311,34 @@ the lines and the browser steps on exactly as printed, never shortened to one of
 the two; once the user has done them, run the command again: it counts a step
 done when a run that needs it succeeded.
 
-## 9. Optional: marking mechanical files viewed
+## 9. `plugin_updates` — keep the plugin current
+
+Only when this row is `needs-setup`: Claude Code does not update the plugin by
+itself. Turning that on is the user's, in Claude Code's own menu; never edit its
+settings or plugin records for them. Tell them the steps the row names - in
+`/plugin`, open **Marketplaces**, choose the marketplace it names and select
+**Enable auto-update** - after which each session start picks up a new release.
+
+An `info` row is context: a cloud session, the account's synced copy or a
+checkout, which that setting does not reach.
+
+## 10. Optional: marking mechanical files viewed, and feature tips
 
 Ask once, with `AskUserQuestion` ("Not now (Recommended)", "Set it up"), whether
 `basstler review-triage` should mark the mechanical files of pull requests they review
 *Viewed*. On "Set it up", follow
 [`setup-review-triage`](../setup-review-triage/SKILL.md) from its step 1.
 
-## 10. Confirm, by re-running the check
+Offer the `feature_tips` row's settings as [`feature-tips.md`](feature-tips.md) says.
+
+## 11. Confirm, by re-running the check
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/hooks/check-setup.sh" $ARGUMENTS || true
 ```
 
 Report what the second run says, not what you expect it to say. If a row is
-still `needs-setup` or `unverified`, say which and why — a setup that
-half-worked and was reported as finished is worse than one that reported the
-truth. Call the clone set up only when the run exits 0 and `plan_site` is `ok`;
+still `needs-setup` or `unverified`, say which and why. Call the clone set up only when the run exits 0 and `plan_site` is `ok`;
 with `plan_site` `unverified`, say the plan site is *not verified*.
 
 Then tell them what they can now do, briefly: ask for notes edits in any

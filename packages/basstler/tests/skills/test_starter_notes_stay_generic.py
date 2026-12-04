@@ -10,12 +10,24 @@ later is covered without this file being edited.
 
 from __future__ import annotations
 
+from enum import StrEnum
+
 import re
 
 import pytest
 
+from basstler.class_property import classproperty
 from basstler.document_references import PACKAGE_NAME, CitedNames
-from basstler.locations import PluginLocation
+from basstler.locations import PluginLocation, PluginFile
+from basstler.plan.locations import PlanPluginLocation
+from basstler.slash_command import SlashCommand
+from basstler.regular_expression import (
+    Anchor,
+    CharacterClass,
+    CharacterSet,
+    RegularExpression,
+    Wildcard,
+)
 
 from basstler_testing.constants.paths import (
     PersonalNotesPath,
@@ -39,10 +51,44 @@ PULL_REQUEST_RULES = (
 The pull-request rules as shipped, which hold only while a skill linking them runs.
 """
 
-SECTION_HEADING = re.compile(r"^## (.+)$", re.MULTILINE)
-"""
-Matches a second-level markdown heading, capturing its title.
-"""
+
+class SectionGroup(StrEnum):
+    """
+    The part of a section heading read back from its match.
+    """
+
+    TITLE = "title"
+    """
+    The heading's text.
+    """
+
+
+class SectionHeading:
+    """
+    How a document's second-level sections are headed.
+    """
+
+    @classproperty
+    def prefix(cls) -> str:
+        """
+        What a second-level Markdown heading starts with, as ``## ``.
+        """
+        return "#" * 2 + " "
+
+    @classproperty
+    def pattern(cls) -> re.Pattern[str]:
+        """
+        A second-level Markdown heading, capturing its title, as ``## Notes``.
+        """
+        return RegularExpression.sequence(
+            Anchor.LINE_START,
+            cls.prefix,
+            Wildcard.ANY_CHARACTER_EXCEPT_LINE_BREAK.one_or_more().captured_as(
+                SectionGroup.TITLE
+            ),
+            Anchor.LINE_END,
+        ).compiled()
+
 
 HOOK_SCRIPT_NAMES = sorted(
     script.name for script in RepositoryLocation.HOOKS.glob("*.sh")
@@ -67,9 +113,17 @@ def test_the_starter_notes_name_no_script_of_the_plugin():
 
 @pytest.mark.parametrize("skill_name", SKILL_NAMES)
 def test_the_starter_notes_invoke_no_skill_of_the_plugin(skill_name: str):
-    assert not re.search(
-        rf"(?<![\w-])/?{re.escape(skill_name)}(?![\w-])", STARTER_NOTES
+    """
+    A skill's name appears neither as a slash command nor bare.
+    """
+    name_boundary = CharacterSet.any_of(CharacterClass.WORD_CHARACTER, "-")
+    skill_mention = RegularExpression.sequence(
+        RegularExpression.negative_lookbehind(name_boundary),
+        RegularExpression.literal(SlashCommand.PREFIX).optional(),
+        skill_name,
+        RegularExpression.negative_lookahead(name_boundary),
     )
+    assert skill_mention.compiled().search(STARTER_NOTES) is None
 
 
 def test_the_starter_notes_cite_no_module_of_the_package():
@@ -89,12 +143,12 @@ def test_the_starter_notes_do_not_name_the_package_or_its_local_file(name: str):
 @pytest.mark.parametrize(
     "script",
     [
-        PluginLocation.PLAN_SAVING_SCRIPT,
+        PlanPluginLocation.PLAN_SAVING_SCRIPT,
         PluginLocation.PULL_REQUEST_PROGRESS_SAVING_SCRIPT,
     ],
 )
 def test_the_session_rules_carry_the_instruction_that_names_each_script(
-    script: PluginLocation,
+    script: PluginFile,
 ):
     rules = (RepositoryLocation.PLUGIN / PluginLocation.SESSION_RULES).read_text(
         encoding="utf-8"
@@ -109,7 +163,7 @@ def test_the_starter_notes_carry_no_section_of_the_pull_request_rules():
     sessions that run no skill acting on pull requests.
     """
     assert (
-        set(SECTION_HEADING.findall(STARTER_NOTES))
-        & set(SECTION_HEADING.findall(PULL_REQUEST_RULES))
+        set(SectionHeading.pattern.findall(STARTER_NOTES))
+        & set(SectionHeading.pattern.findall(PULL_REQUEST_RULES))
         == set()
     )

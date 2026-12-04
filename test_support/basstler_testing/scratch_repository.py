@@ -19,16 +19,18 @@ import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+from importlib.metadata import distributions
 from pathlib import Path, PurePosixPath
 from types import ModuleType
 
 from basstler.directory_tree import DirectoryTree
 from basstler.bash import Bash
 from basstler.git.commands import GitCommandRunner
-from basstler.github.repository import Repository
 from basstler.locations import PackageLocation, PluginLocation
-from basstler.setup.steps import PersonalNotesSetting
+from basstler.package_map import Distribution
+from basstler.shell_configuration import PersonalNotesSetting
 from basstler.shell_configuration import ShellConfigurationFunction
+from basstler.text_file import TextFile
 
 from .constants.environment import (
     ConfigurationVariable,
@@ -37,6 +39,7 @@ from .constants.environment import (
 )
 from .constants.notes import ScratchBranch
 from .constants.paths import DatasetLocation, RepositoryLocation, SkillDirectory
+from .exceptions import IncompleteSuiteEnvironmentError
 from .plugin_manifest import PluginManifest, PluginManifestKey
 from .script_runner import BashScriptRunner
 
@@ -492,7 +495,12 @@ class ScratchRepository:
         its own environment no longer finds that environment's installed packages.
 
         :return: The interpreter written.
+        :raises IncompleteSuiteEnvironmentError: When the suite's interpreter lacks the
+            full package, which a session start would install into the suite's own
+            environment.
         """
+        if not any(distributions(name=Distribution.META_PACKAGE)):
+            raise IncompleteSuiteEnvironmentError(Path(sys.executable))
         interpreter = write_interpreter_wrapper(
             Path(
                 self.configuration_value(ConfigurationVariable.ENVIRONMENT_INTERPRETER)
@@ -715,41 +723,100 @@ class ScratchRepository:
         )
         DirectoryTree(checkout).remove()
 
-    def serve_origin_as(self, repository: Repository) -> None:
+    def publish_origin_notes_branch(
+        self, files: Mapping[str | os.PathLike[str], str]
+    ) -> None:
         """
-        Name ``origin`` by *repository*'s clone URL, which git serves from a bare
-        repository standing in for the project's own remote.
+        Push *files*, and nothing else, as the notes branch of ``origin``, adding
+        ``origin`` as a bare repository when the clone has none.
 
-        :param repository: The repository ``origin`` is to name.
+        :param files: File contents, keyed by path relative to the branch's root.
         """
         if self.work_remote_path is None:
             self.work_remote_path = initialize_bare_repository(
                 self.project_root.parent / "work-remote.git"
             )
-            self.run_git("remote", "add", "origin", repository.clone_url)
+            self.add_remote("origin", str(self.work_remote_path))
+        checkout = self.project_root.parent / "origin-notes-checkout"
+        DirectoryTree(checkout).remove()
+        self.run_git(
+            "init",
+            "--quiet",
+            f"--initial-branch={ScratchBranch.PERSONAL_NOTES}",
+            str(checkout),
+        )
+        self.run_git("config", "user.name", SCRATCH_IDENTITY.name, cwd=checkout)
+        self.run_git("config", "user.email", SCRATCH_IDENTITY.email, cwd=checkout)
+        self.run_git("config", "commit.gpgsign", "false", cwd=checkout)
+        for relative_path, content in files.items():
+            destination = checkout / relative_path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            TextFile(destination).write(content)
+        self.run_git("add", "--all", cwd=checkout)
+        self.run_git("commit", "--quiet", "-m", "Publish origin's notes", cwd=checkout)
+        self.run_git(
+            "push",
+            "--quiet",
+            "--force",
+            str(self.work_remote_path),
+            ScratchBranch.PERSONAL_NOTES,
+            cwd=checkout,
+        )
+        DirectoryTree(checkout).remove()
+
+    def notes_repository_pointer(self, repository: str) -> str:
+        """
+        :param repository: The notes repository the pointer is to name.
+        :return: The content of a pointer naming it, as the shell configuration reads it.
+        """
+        pointer = self.project_root.parent / "notes-repository-pointer"
+        pointer.unlink(missing_ok=True)
+        self.run_git(
+            "config",
+            "--file",
+            str(pointer),
+            self.configuration_value(
+                ConfigurationVariable.NOTES_REPOSITORY_POINTER_KEY
+            ),
+            repository,
+        )
+        content = TextFile(pointer).read()
+        pointer.unlink()
+        return content
+
+    def serve_origin_as(self, clone_url: str) -> None:
+        """
+        Name ``origin`` by *clone_url*, which git serves from a bare repository standing
+        in for the project's own remote.
+
+        :param clone_url: The URL ``origin`` is to name.
+        """
+        if self.work_remote_path is None:
+            self.work_remote_path = initialize_bare_repository(
+                self.project_root.parent / "work-remote.git"
+            )
+            self.run_git("remote", "add", "origin", clone_url)
         else:
-            self.run_git("remote", "set-url", "origin", repository.clone_url)
+            self.run_git("remote", "set-url", "origin", clone_url)
         self.run_git(
             "config",
             self.url_rewriting_key(str(self.work_remote_path)),
-            repository.clone_url,
+            clone_url,
         )
 
-    def serve_notes_remote_as(self, repository: Repository) -> None:
+    def serve_notes_remote_as(self, clone_url: str) -> None:
         """
-        Name the notes remote by *repository*'s clone URL, which git serves from this
-        repository's own notes remote.
+        Name the notes remote by *clone_url*, which git serves from this repository's
+        own notes remote.
 
-        :param repository: The repository the notes remote is to name.
+        :param clone_url: The URL the notes remote is to name.
         """
         self.run_git(
             "config",
             self.url_rewriting_key(str(self.notes_remote_path)),
-            repository.clone_url,
+            clone_url,
         )
-        self.run_git(
-            "config", PersonalNotesSetting.REMOTE.git_config_key, repository.clone_url
-        )
+        self.run_git("config", PersonalNotesSetting.REMOTE.git_config_key, clone_url)
 
     @staticmethod
     def url_rewriting_key(replacement: str) -> str:

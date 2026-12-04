@@ -8,23 +8,22 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Annotated
 
+from basstler.git.branch import Branch
 from basstler.git.commands import GitCommandRunner
+from basstler.git.remote import Remote
 from basstler.git.remote_branch import RemoteBranch
 from basstler.github.client import GitHubClient
 from basstler.github.issue import Issue
+from basstler.github.post import GitHubPost, PostSection
 from basstler.github.pull_request import NewPullRequest
-from basstler.github.repository import (
-    PullRequestReference,
-    Repository,
-    RepositoryBranch,
-)
+from basstler.github.repository import PullRequestReference, Repository
 from basstler.github.repository_access import PullRequestListState
 from basstler.plan.handover import PlanHandover
 from basstler.plan.handover_originals import OriginalPullRequest
 from basstler.render_common import TemplatePage
-from basstler.class_property import classproperty
-from basstler.locations import PlanHandoverLocation
+from basstler.plan.locations import PlanHandoverLocation
 
 # %% what was continued
 
@@ -143,14 +142,14 @@ class UnderwayWork:
         :return: The continuation.
         """
         repository = self.repository
-        head = RepositoryBranch(repository=repository, name=original.summary.head.name)
-        base = RepositoryBranch(repository=repository, name=original.summary.base.name)
+        head = Branch(repository, original.summary.head.name)
+        base = Branch(repository, original.summary.base.name)
         self.copy_branch_to_receiver(
-            RepositoryBranch(repository=original.repository, name=head.name),
+            Branch(original.repository, head.name),
             replace=True,
         )
         self.copy_branch_to_receiver(
-            RepositoryBranch(repository=original.repository, name=base.name),
+            Branch(original.repository, base.name),
             replace=False,
         )
         opening = NewPullRequest(
@@ -174,7 +173,7 @@ class UnderwayWork:
         )
 
     def copy_branch_to_receiver(
-        self, branch: RepositoryBranch, *, replace: bool
+        self, branch: Branch[Repository], *, replace: bool
     ) -> None:
         """
         Push *branch* to the receiver's repository under the same name.
@@ -188,13 +187,11 @@ class UnderwayWork:
         """
         if (
             not replace
-            and RemoteBranch(
-                git=self.git, name=branch.name, remote=self.remote
-            ).exists()
+            and RemoteBranch(Remote(self.git, self.remote), branch.name).exists()
         ):
             return
         fetched = RemoteBranch(
-            git=self.git, name=branch.name, remote=branch.repository.clone_url
+            Remote(self.git, branch.repository.clone_url), branch.name
         )
         fetched.fetch()
         self.git.run(
@@ -249,30 +246,39 @@ class HandoverImport:
         return continued
 
 
-@dataclass(frozen=True)
-class TakenOverComment(TemplatePage):
+class TakenOverPost(GitHubPost):
     """
     The comment a handover pull request is closed with once it is taken over.
     """
 
-    continued: ContinuedHandover
+    taken_over: Annotated[str, PostSection("Taken over")]
     """
-    The handover as taken over.
-    """
-
-    notes_branch: str
-    """
-    The notes branch it was saved onto.
+    The notes branch the handover was saved onto.
     """
 
-    @classproperty
-    def template(cls) -> str:
-        return PlanHandoverLocation.TAKEN_OVER_TEMPLATE.name
+    continued_items: Annotated[str | None, PostSection("Continued items")] = None
+    """
+    The pull requests the underway items continue in, as a table; ``None`` when no item
+    was underway.
+    """
 
-    def render(self) -> str:
+    @classmethod
+    def from_handover(
+        cls, continued: ContinuedHandover, notes_branch: str
+    ) -> TakenOverPost:
         """
-        :return: The comment, in Markdown.
+        :param continued: The handover as taken over.
+        :param notes_branch: The notes branch it was saved onto.
+        :return: The comment telling what the import did.
         """
-        return self.render_template(
-            continued=self.continued, notes_branch=self.notes_branch
+        taken_over = (
+            f"Taken over onto `{notes_branch}` with `basstler plan-handover import`."
+        )
+        if not continued.continuations:
+            return cls(taken_over=taken_over)
+        return cls(
+            taken_over=taken_over,
+            continued_items=TemplatePage.render_named_template(
+                PlanHandoverLocation.TAKEN_OVER_TEMPLATE.name, continued=continued
+            ).strip(),
         )

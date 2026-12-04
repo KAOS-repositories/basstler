@@ -6,16 +6,13 @@ works on viewed when a turn ends, once per head commit.
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 import pytest
 
-import basstler.review_triage.stop_hook
 from basstler.github.client import GitHubReader
-from basstler.locations import BasstlerVariable, PluginLocation, RepositoryStateLocation
+from basstler.locations import RepositoryStateLocation
 from basstler.review_triage.stop_hook import SessionPullRequest
 
 from basstler_testing.constants.paths import DatasetLocation
@@ -72,7 +69,7 @@ def session(scratch_repository: ScratchRepository) -> SessionPullRequest:
     :return: The session working on :data:`SESSION_BRANCH`, whose pull request is open
         at one commit.
     """
-    scratch_repository.serve_origin_as(SAMPLE_REPOSITORY)
+    scratch_repository.serve_origin_as(SAMPLE_REPOSITORY.clone_url)
     scratch_repository.write("work.txt", "work")
     scratch_repository.commit_everything("work")
     scratch_repository.run_git("switch", "--create", SESSION_BRANCH)
@@ -123,7 +120,7 @@ def test_a_head_pushed_since_is_marked_again(
 ):
     session.record_marked(session.unmarked())
     pushed = session_reading(scratch_repository, "b" * 40)
-    assert pushed.unmarked().head.object_hash == "b" * 40
+    assert pushed.unmarked().head.commit == "b" * 40
 
 
 def test_the_mark_is_kept_where_the_checkout_keeps_its_scratch_state(
@@ -132,20 +129,4 @@ def test_the_mark_is_kept_where_the_checkout_keeps_its_scratch_state(
     session.record_marked(session.unmarked())
     assert session.stamp.parent == scratch_repository.git.repository_state_path(
         RepositoryStateLocation.DIRECTORY
-    )
-
-
-# %% what the plugin and the workflow do
-
-
-def test_the_plugin_runs_the_hook_when_a_turn_ends():
-    plugin_root = Path(os.environ[BasstlerVariable.PLUGIN_ROOT])
-    manifest = json.loads(
-        (plugin_root / PluginLocation.HOOKS / "hooks.json").read_text(encoding="utf-8")
-    )
-    (registration,) = manifest["hooks"]["Stop"]
-    (hook,) = registration["hooks"]
-    assert hook["command"].endswith(
-        f"{PluginLocation.ENTRY_POINT_SCRIPT.as_posix()} "
-        f"{basstler.review_triage.stop_hook.__spec__.name.removeprefix('basstler.')}"
     )

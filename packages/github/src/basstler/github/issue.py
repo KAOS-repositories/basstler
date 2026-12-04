@@ -15,6 +15,7 @@ from pydantic import Field
 
 from basstler.class_property import classproperty
 from basstler.github.client import HttpMethod, RepositoryWrite
+from basstler.github.post import GitHubPost, PostMarkdown
 from basstler.json_model import JSONModel
 
 # %% the values an issue's state is written in
@@ -77,9 +78,9 @@ class NewIssue(RepositoryWrite):
     The issue's title.
     """
 
-    body: str
+    body: Annotated[GitHubPost, PostMarkdown()]
     """
-    The issue's description, in Markdown.
+    The issue's description.
     """
 
     labels: list[str]
@@ -112,9 +113,9 @@ class IssueComment(IssueWrite):
     A comment on an issue or pull request, as it is posted.
     """
 
-    body: str
+    body: Annotated[GitHubPost, PostMarkdown()]
     """
-    The comment's Markdown.
+    The comment.
     """
 
     @classproperty

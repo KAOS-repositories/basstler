@@ -1,6 +1,7 @@
 """
-Tests for basstler.plan.session_record and basstler.plan.session_close_command: what a
-session did that the plans do not say yet, and the stop it refuses meanwhile.
+Tests for basstler.plan.session_record, basstler.plan.session_close_command and
+basstler.plan.decision_recording: what a session did that the plans do not say yet, and
+the turn's end it keeps going meanwhile.
 """
 
 from __future__ import annotations
@@ -11,14 +12,11 @@ from enum import StrEnum
 
 import pytest
 
-from basstler.locations import PluginLocation, ProjectLocation
-from basstler.plan.session_close_command import (
-    RefusedStop,
-    ReportedDecision,
-    StopRequest,
-    record_decision,
-    stop_answer,
-)
+import basstler.plan.decision_recording
+from basstler.locations import ProjectLocation
+from basstler.plan.contribution import PlanContribution
+from basstler.plan.decision_recording import ReportedDecision, record_decision
+from basstler.plan.session_close_command import SessionCloseStep
 from basstler.plan.session_record import (
     DEFAULT_BRANCH_REFERENCE,
     BranchWithoutItem,
@@ -29,11 +27,14 @@ from basstler.plan.session_record import (
     SessionRecord,
     UnrecordedDecisions,
 )
+from basstler.playbook.plugin import PackageModuleCommand, PostToolUseHook
+from basstler.playbook.turn_end import ContinuedTurn, EndingTurn
 from basstler.shell_configuration import FetchedBranchReference
 
 from basstler_testing.constants.notes import ScratchBranch
-from basstler_testing.constants.paths import DatasetLocation, RepositoryLocation
+from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.scratch_repository import ScratchRepository
+from basstler.text_file import TextFile
 
 # %% the clone
 
@@ -78,7 +79,7 @@ class HookInput(StrEnum):
         """
         :return: The recorded input.
         """
-        return (DatasetLocation.SESSION_CLOSE / self).read_text(encoding="utf-8")
+        return TextFile((DatasetLocation.SESSION_CLOSE / self)).read()
 
 
 @pytest.fixture
@@ -260,38 +261,50 @@ class TestADecisionOfTheUser:
         )
 
 
-# %% the stop
+# %% the turn's end
 
 
-class TestStoppingTheSession:
+def ending_turn(hook_input: HookInput) -> EndingTurn:
     """
-    A stop is refused once while something is unrecorded.
+    :param hook_input: A recorded ``Stop`` hook input.
+    :return: The turn it ends.
+    """
+    return EndingTurn.from_json(json.loads(hook_input.text))
+
+
+class TestEndingTheTurn:
+    """
+    A turn's end is kept going once while something is unrecorded.
     """
 
     def test_a_session_with_nothing_unrecorded_may_stop(self, close: SessionClose):
-        request = StopRequest.from_json(json.loads(HookInput.STOPPING.text))
-        assert stop_answer(request, close) is None
+        assert close.answer(ending_turn(HookInput.STOPPING)) is None
 
-    def test_a_stop_is_refused_naming_everything_unrecorded(
+    def test_a_turn_is_kept_going_naming_everything_unrecorded(
         self, scratch_repository: ScratchRepository, close: SessionClose
     ):
         close.record_decision(Decision.QUESTION_ANSWERED)
         moved = commit_more(scratch_repository)
-        request = StopRequest.from_json(json.loads(HookInput.STOPPING.text))
-        answer = stop_answer(request, moved)
-        assert isinstance(answer, RefusedStop)
+        answer = moved.answer(ending_turn(HookInput.STOPPING))
+        assert isinstance(answer, ContinuedTurn)
         assert [line.removeprefix("- ") for line in answer.reason.splitlines()[1:]] == [
             work.description for work in moved.unrecorded_work
         ]
 
-    def test_a_refused_stop_is_not_refused_twice(
+    def test_a_kept_turn_is_not_kept_twice(
         self, scratch_repository: ScratchRepository, close: SessionClose
     ):
         moved = commit_more(scratch_repository)
-        request = StopRequest.from_json(
-            json.loads(HookInput.STOPPING_AFTER_A_REFUSAL.text)
-        )
-        assert stop_answer(request, moved) is None
+        assert moved.answer(ending_turn(HookInput.STOPPING_AFTER_A_REFUSAL)) is None
+
+    def test_the_step_answers_for_the_checkout(
+        self, scratch_repository: ScratchRepository, close: SessionClose
+    ):
+        moved = commit_more(scratch_repository)
+        turn = ending_turn(HookInput.STOPPING)
+        assert SessionCloseStep().run(
+            scratch_repository.project_root, turn
+        ) == moved.answer(turn)
 
     @pytest.mark.parametrize(
         "work",
@@ -305,46 +318,23 @@ class TestStoppingTheSession:
         assert SessionCloseCommandName.CONFIRM.invocation() in work.description
 
 
-# %% the hooks
+# %% the playbook
 
 
-def hook_commands(event: str) -> list[str]:
+class TestThePlansPlaybook:
     """
-    :param event: A Claude Code hook event.
-    :return: The commands the plugin registers for it.
-    """
-    registered = json.loads((RepositoryLocation.HOOKS / "hooks.json").read_text(encoding="utf-8"))[
-        "hooks"
-    ]
-    return [hook["command"] for entry in registered[event] for hook in entry["hooks"]]
-
-
-def hook_command_running(command: SessionCloseCommandName) -> str:
-    """
-    :param command: A ``session-close`` command.
-    :return: The hook command that runs it through the plugin's entry point.
-    """
-    return (
-        f"${{CLAUDE_PLUGIN_ROOT}}/{PluginLocation.ENTRY_POINT_SCRIPT.as_posix()} "
-        f"__main__ {SessionCloseCommandName.GROUP} {command}"
-    )
-
-
-class TestThePluginsHooks:
-    """
-    The plugin registers the commands for the events they answer.
+    The plan package's contribution runs the step at a turn's end and records a decision
+    after each tool that carries one.
     """
 
-    def test_a_stop_asks_the_stop_command(self):
-        assert hook_command_running(SessionCloseCommandName.STOP_HOOK) in hook_commands(
-            "Stop"
-        )
+    def test_a_turn_s_end_runs_the_step(self):
+        assert SessionCloseStep() in PlanContribution.playbook_components
 
     def test_a_decision_is_recorded_after_the_tools_that_carry_one(self):
-        registered = json.loads((RepositoryLocation.HOOKS / "hooks.json").read_text(encoding="utf-8"))[
-            "hooks"
-        ]["PostToolUse"]
-        assert [entry["matcher"] for entry in registered] == ["|".join(Decision)]
-        assert hook_commands("PostToolUse") == [
-            hook_command_running(SessionCloseCommandName.DECISION)
-        ]
+        assert (
+            PostToolUseHook(
+                PackageModuleCommand(basstler.plan.decision_recording),
+                matcher="|".join(Decision),
+            )
+            in PlanContribution.playbook_components
+        )

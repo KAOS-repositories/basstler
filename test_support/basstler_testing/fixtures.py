@@ -23,6 +23,7 @@ import pytest
 os.environ["BASSTLER_PLUGIN_ROOT"] = str(Path(__file__).resolve().parents[2] / "plugin")
 
 from basstler.bash import Bash
+from basstler.environment import UserDirectoryVariable
 
 from .constants.environment import (
     ConfigurationVariable,
@@ -54,17 +55,23 @@ def package_environment_of_the_suite(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, python3_directory: Path | None
 ) -> None:
     """
-    Give every test an empty package home and the suite's interpreter as ``python3``.
+    Give every test an empty package home, user directories of its own and the suite's
+    interpreter as ``python3``.
 
     A hook then runs the package this suite imports, as in CI, and never reads or
-    removes the package environments of the machine running the suite.
+    removes the package environments, systemd units or desktop entries of the machine
+    running the suite.
 
     :param tmp_path: pytest's per-test temporary directory.
-    :param monkeypatch: Sets both variables for this test only.
+    :param monkeypatch: Sets the variables for this test only.
     :param python3_directory: Where ``python3`` is, when the interpreter's own directory
         has none.
     """
     monkeypatch.setenv(ConfigurationVariable.HOME, str(tmp_path / "basstler-home"))
+    for variable in UserDirectoryVariable:
+        monkeypatch.setenv(
+            variable.variable, str(tmp_path / "user" / variable.default_under_home)
+        )
     search_path = [str(Path(sys.executable).parent)]
     if python3_directory is not None:
         search_path.append(str(python3_directory))

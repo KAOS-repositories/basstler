@@ -50,6 +50,8 @@ default_repository: <owner>/<repo>   # used by every item unless it sets its own
                                        # (roadmap.md is a fixed sibling filename, not configurable)
 tracking_issue: <int, optional> # see "Proposing structural changes" below
 landed_item_count: <int, optional> # written by the save: items that landed and were dropped
+focus: [<area>, ...]  # optional: the areas of work the plan serves, which its items inherit
+                      # (see "Kind and focus")
 
 waves:                         # ordered phases, purely organizational
   - id: <wave-id>
@@ -93,6 +95,8 @@ items:                         # the actual trackable units of work - flat,
     status: not started | in progress | blocked | deferred | done  # underscores (not_started) still read
     recommended_model: opus | sonnet | haiku  # required: the Claude Code alias suited to the item's
                                                # difficulty; see "Choosing the recommended model"
+    kind: bug | maintenance | feature  # required on new items by default: what the item does to the code
+    focus: <area>  # optional: the one area the item serves, replacing the plan's focus
     session: <url or omitted>
     notes: "short, freeform"
     blockers: ["freeform reasons", ...]   # optional, defaults to []
@@ -127,6 +131,23 @@ difficulty. An item saved before the field existed may keep none, and nothing fi
 default for it. Session start names the branch's plan's items that have none (the
 `recommended models` line): judge each by difficulty and set it with `item_bootstrap update
 --recommended-model`.
+
+### Kind and focus
+
+`kind` says what an item does to the code: `bug` fixes wrong behaviour, `maintenance` improves
+the code or removes duplication without changing behaviour, `feature` adds a capability.
+
+`focus` says which areas of work a plan serves, as a list, since one body of work can serve
+several. An item may name one area of its own, which replaces its plan's. An item that serves
+several areas is split into one item per area; never drop areas until one is left, which hides
+work the item still does. The areas are subclasses of `FocusArea` that a playbook declares, each
+named after its class without `Area` (`ToolingArea` is `tooling`). basstler declares none, and
+`focus` must name an area the project's playbook declares, so leave it out until there is one.
+
+Every value is validated on save. A save refuses a new item without a `kind` while the
+playbook holds a `NewItemRequirement` for it, which the default playbook does; a project
+that leaves the component out of its own playbook makes `kind` optional. Items saved
+before the requirement may keep none.
 
 ### Why `status` is deliberately thin
 

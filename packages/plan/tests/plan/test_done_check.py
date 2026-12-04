@@ -27,13 +27,20 @@ from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.manifest_builders import manifest_item, minimal_plan
 from basstler_testing.scratch_repository import ScratchRepository
 from basstler_testing.plan.goal_path_fixtures import step_of
-from basstler_testing.plan.owner_steps_fixtures import GOAL, PLAN_ID, StepId, owner_item, path_with, reference_of
+from basstler_testing.plan.owner_steps_fixtures import (
+    GOAL,
+    PLAN_ID,
+    StepId,
+    owner_item,
+    path_with,
+    reference_of,
+)
 from basstler_testing.plan.done_check_fixtures import (
     RecordedExitStatus,
     published_manifest,
     is_recorded_done,
 )
-from basstler_testing.plan.done_check_fixtures import owner_step_repository, plan_directory  # noqa: F401 - fixtures
+from basstler.text_file import TextFile
 
 
 class TestDeclaringADoneCheck:
@@ -41,17 +48,19 @@ class TestDeclaringADoneCheck:
     ``done_when`` holds the arguments of the basstler command that proves an item done.
     """
 
-    def test_an_item_carries_its_done_check(self, plan_directory: PlanDirectory):
+    def test_an_item_carries_its_done_check(
+        self, owner_step_plan_directory: PlanDirectory
+    ):
         """
         The manifest's arguments are read onto the item.
         """
         manifest = yaml.safe_load(
-            (DatasetLocation.OWNER_STEP_PLANS / PLAN_ID / "plan.yaml").read_text(encoding="utf-8")
+            TextFile((DatasetLocation.OWNER_STEP_PLANS / PLAN_ID / "plan.yaml")).read()
         )
         (declared,) = [
             entry["done_when"] for entry in manifest["items"] if "done_when" in entry
         ]
-        assert owner_item(plan_directory).done_when == declared
+        assert owner_item(owner_step_plan_directory).done_when == declared
 
     def test_a_done_check_that_is_not_a_list_is_refused(self):
         """
@@ -69,40 +78,45 @@ class TestWhichChecksRun:
     """
 
     def test_a_step_waiting_for_nothing_is_checked(
-        self, plan_directory: PlanDirectory, tmp_path: Path
+        self, owner_step_plan_directory: PlanDirectory, tmp_path: Path
     ):
         """
         The step's own arguments are what the runner is asked to run.
         """
         runner = RecordedExitStatus(tmp_path)
         outcomes = DoneChecker(runner).outcomes_of(
-            path_with(plan_directory, draft=False)
+            path_with(owner_step_plan_directory, draft=False)
         )
         assert outcomes == [DoneCheckOutcome(reference_of(StepId.OWNER), 0)]
-        assert runner.commands_run == [owner_item(plan_directory).done_when]
+        assert runner.commands_run == [owner_item(owner_step_plan_directory).done_when]
 
     def test_a_step_still_waiting_is_not_checked(
-        self, plan_directory: PlanDirectory, tmp_path: Path
+        self, owner_step_plan_directory: PlanDirectory, tmp_path: Path
     ):
         """
         No check runs while the step's dependency is a draft.
         """
         runner = RecordedExitStatus(tmp_path)
         assert (
-            DoneChecker(runner).outcomes_of(path_with(plan_directory, draft=True)) == []
+            DoneChecker(runner).outcomes_of(
+                path_with(owner_step_plan_directory, draft=True)
+            )
+            == []
         )
         assert runner.commands_run == []
 
     def test_a_finished_step_is_not_checked(
-        self, plan_directory: PlanDirectory, tmp_path: Path
+        self, owner_step_plan_directory: PlanDirectory, tmp_path: Path
     ):
         """
         A step already done is left alone.
         """
-        owner_item(plan_directory).status = ItemStatus.DONE
+        owner_item(owner_step_plan_directory).status = ItemStatus.DONE
         runner = RecordedExitStatus(tmp_path)
         assert (
-            DoneChecker(runner).outcomes_of(path_with(plan_directory, draft=False))
+            DoneChecker(runner).outcomes_of(
+                path_with(owner_step_plan_directory, draft=False)
+            )
             == []
         )
 
@@ -136,48 +150,49 @@ class TestWhatClosesAStep:
     """
 
     def test_a_step_with_a_done_check_is_closed_by_checking_the_goal(
-        self, plan_directory: PlanDirectory
+        self, owner_step_plan_directory: PlanDirectory
     ):
         """
         The step's closing command checks its goal.
         """
         step = step_of(
-            path_with(plan_directory, draft=False), reference_of(StepId.OWNER)
+            path_with(owner_step_plan_directory, draft=False),
+            reference_of(StepId.OWNER),
         )
         assert step.closing_command == GoalCommandName.CHECK.invocation(GOAL.identifier)
 
     def test_an_owners_step_without_a_check_is_closed_by_marking_it(
-        self, plan_directory: PlanDirectory
+        self, owner_step_plan_directory: PlanDirectory
     ):
         """
         With nothing to check, the owner records the step done by naming it.
         """
-        owner_item(plan_directory).done_when = []
+        owner_item(owner_step_plan_directory).done_when = []
         reference = reference_of(StepId.OWNER)
-        step = step_of(path_with(plan_directory, draft=False), reference)
+        step = step_of(path_with(owner_step_plan_directory, draft=False), reference)
         assert step.closing_command == GoalCommandName.MARK_DONE.invocation(
             reference.text
         )
 
     def test_a_sessions_step_has_no_closing_command(
-        self, plan_directory: PlanDirectory
+        self, owner_step_plan_directory: PlanDirectory
     ):
         """
         A step with a pull request is finished by its merge alone.
         """
         step = step_of(
-            path_with(plan_directory, draft=False),
+            path_with(owner_step_plan_directory, draft=False),
             reference_of(StepId.BEFORE_THE_OWNER),
         )
         assert step.closing_command is None
 
     def test_the_printed_path_names_the_closing_command(
-        self, plan_directory: PlanDirectory
+        self, owner_step_plan_directory: PlanDirectory
     ):
         """
         The owner's step ends with the command that records it.
         """
-        path = path_with(plan_directory, draft=False)
+        path = path_with(owner_step_plan_directory, draft=False)
         closing = step_of(path, reference_of(StepId.OWNER)).closing_command
         assert f"      then: {closing}" in path.render().splitlines()
 
@@ -188,32 +203,36 @@ class TestRecordingAStepAsDone:
     """
 
     def test_a_passing_check_marks_the_step_done(
-        self, owner_step_repository: ScratchRepository, plan_directory: PlanDirectory
+        self,
+        owner_step_repository: ScratchRepository,
+        owner_step_plan_directory: PlanDirectory,
     ):
         """
         After a check that exits zero the notes remote records the step done.
         """
         runner = RecordedExitStatus(owner_step_repository.project_root)
         exit_code = check_steps(
-            path_with(plan_directory, draft=False), DoneChecker(runner)
+            path_with(owner_step_plan_directory, draft=False), DoneChecker(runner)
         )
         assert exit_code is GoalExitCode.SUCCESS
         assert is_recorded_done(owner_step_repository, StepId.OWNER)
 
     def test_a_failing_check_leaves_the_step_as_it_was(
-        self, owner_step_repository: ScratchRepository, plan_directory: PlanDirectory
+        self,
+        owner_step_repository: ScratchRepository,
+        owner_step_plan_directory: PlanDirectory,
     ):
         """
         After a check that exits non-zero the step keeps its status.
         """
         runner = RecordedExitStatus(owner_step_repository.project_root, exit_status=1)
         exit_code = check_steps(
-            path_with(plan_directory, draft=False), DoneChecker(runner)
+            path_with(owner_step_plan_directory, draft=False), DoneChecker(runner)
         )
         assert exit_code is GoalExitCode.STEP_NOT_DONE
         assert (
             published_manifest(owner_step_repository).item_named(StepId.OWNER).status
-            is owner_item(plan_directory).status
+            is owner_item(owner_step_plan_directory).status
         )
 
     def test_the_owner_marks_a_step_done_by_naming_it(
@@ -240,4 +259,3 @@ class TestRecordingAStepAsDone:
         """
         reference = reference_of(StepId.OWNER)
         assert FinishedStep(reference).reference == reference
-

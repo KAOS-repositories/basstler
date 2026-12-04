@@ -15,7 +15,7 @@ from pathlib import Path
 
 from basstler.bash import Bash
 from basstler.exit_codes import SetupCheckExitCode
-from basstler.locations import PluginLocation
+from basstler.setup.locations import SetupPluginLocation
 from basstler.plugin_root import PluginRoot
 from basstler.setup.exceptions import CheckSetupFailedError
 
@@ -111,6 +111,16 @@ class SetupCheck(StrEnum):
     BASSTLER_VERSION = "basstler_version"
     """
     The installed package's version, against the plugin's own release.
+    """
+
+    PLUGIN_UPDATES = "plugin_updates"
+    """
+    Claude Code updating the plugin by itself, and whether a newer release is out.
+    """
+
+    FEATURE_TIPS = "feature_tips"
+    """
+    Claude Code showing new features' hints among its spinner tips, which is optional.
     """
 
     CLAUDE_LOCAL_MD = "claude_local_md"
@@ -337,7 +347,8 @@ class SetupCheckScript:
         """
         return subprocess.run(
             Bash.locate(self.environment).command(
-                self.plugin_root.path_of(PluginLocation.SETUP_CHECK_SCRIPT), *arguments
+                self.plugin_root.path_of(SetupPluginLocation.SETUP_CHECK_SCRIPT),
+                *arguments,
             ),
             cwd=self.project_root,
             env=dict(self.environment),

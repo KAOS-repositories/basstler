@@ -20,7 +20,7 @@ from basstler.github.pull_request_changes import (
     PullRequestChangesReader,
     RestPullRequest,
 )
-from basstler.locations import ReviewTriageLocation
+from basstler.review_triage.locations import ReviewTriageLocation
 from basstler.review_triage.comparison import MechanicalChange
 from basstler.review_triage.declaration import ArgumentDeclaration, TriageDeclaration
 from basstler.review_triage.detection import RenameDetection
@@ -252,7 +252,7 @@ def test_a_checkout_lacking_the_commits_fetches_them(
     A checkout that has never seen the pull request's commits fetches them from the
     repository, then reads the same changes.
     """
-    scratch_repository.serve_origin_as(SAMPLE_REPOSITORY)
+    scratch_repository.serve_origin_as(SAMPLE_REPOSITORY.clone_url)
     pull_request = RestPullRequest.from_json(sample_payload)
     scratch_repository.run_git(
         "push",

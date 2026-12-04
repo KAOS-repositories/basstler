@@ -10,8 +10,11 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from basstler.markdown_code_block import CodeBlockLanguage
 from basstler.class_property import classproperty
 from basstler.environment import GitHubCredentialVariable
+from basstler.locations import ClaudeCodeVariable
+from basstler.personal_notes.contribution import SetupPersonalNotesSkill
 from basstler.github.client import (
     GitHubClient,
 )
@@ -29,8 +32,8 @@ from basstler.github.token_form import (
     StoreToken,
     TokenUse,
 )
-from basstler.plan_site import token_storage
-from basstler.plan_site.build_start import CodeFence
+from basstler.plan_site import local_commands, token_storage
+from basstler.plan_site.desktop_launcher import DesktopLauncher
 from basstler.plan_site.site_repository import SiteRepository
 from basstler.plan_site.workflows import (
     GitHubCommandLineOption,
@@ -149,7 +152,7 @@ class PendingStep:
         if self.line is None:
             lines.append("  GitHub offers no command for this; in the browser:")
         else:
-            command = "\n".join([CodeFence.BASH, self.line, CodeFence.CLOSE])
+            command = CodeBlockLanguage.BASH.fenced(self.line)
             lines.extend([textwrap.indent(command, "    "), "  Or in the browser:"])
         lines.append(numbered)
         return "\n".join(lines)
@@ -300,6 +303,41 @@ class UserSteps:
             repository_option=GitHubCommandLineOption.REPOSITORY,
             site_repository=self.site.repository.full_name,
             repositories=" ".join(self.registered),
+        )
+
+
+class LocalSiteRecommendation:
+    """
+    The advice to serve private repositories' plans on the user's own computer.
+    """
+
+    @classproperty
+    def text(cls) -> str:
+        """
+        What publishing says when the site covers a private repository; in a cloud
+        session, whose computer is not the user's, to set it up from their own.
+        """
+        left_out = "the published site leaves private repositories' plans out; "
+        if ClaudeCodeVariable.REMOTE.is_true():
+            return (
+                f"{left_out}a cloud session cannot serve them on your computer, so run "
+                f"`/{SetupPersonalNotesSkill.skill_name}` in Claude Code on your own "
+                "computer, which offers to serve the site there."
+            )
+        return (
+            f"{left_out}to see them, serve the site on your own computer and keep it "
+            f"running with `{cls.install_command}`, then open it from your apps as "
+            f"'{DesktopLauncher.listed_name}'."
+        )
+
+    @classproperty
+    def install_command(cls) -> str:
+        """
+        The command that keeps the site served on this computer, with its launcher.
+        """
+        return (
+            f"{sys.executable} -m {local_commands.__name__} "
+            f"{local_commands.LocalSiteCommand.INSTALL_SERVICE}"
         )
 
 

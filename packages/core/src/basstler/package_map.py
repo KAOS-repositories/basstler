@@ -5,7 +5,6 @@ each one ships.
 
 from __future__ import annotations
 
-import re
 import tomllib
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
@@ -25,6 +24,7 @@ from basstler.exceptions import (
 )
 from basstler.json_model import ValidatedJSONModel
 from basstler.locations import NamespacePackage, WorkspaceLocation
+from basstler.regular_expression import CharacterRange, CharacterSet, RegularExpression
 
 # %% layers and distributions
 
@@ -127,6 +127,11 @@ class Distribution(StrEnum):
     The GitHub client and the models of GitHub's data.
     """
 
+    PACKAGING = "basstler-packaging", Layer.GITHUB
+    """
+    The model of a Python release and of the workflow that publishes it.
+    """
+
     REVIEWS = "basstler-reviews", Layer.COLLABORATION
     """
     Reading an upstream pull request's checks and review threads.
@@ -194,6 +199,12 @@ class DistributionDeclaration:
     The distributions it may import.
     """
 
+    libraries: tuple[str, ...] = ()
+    """
+    The names, as its ``pyproject.toml`` spells them, of the third-party libraries it
+    requires itself.
+    """
+
     @classmethod
     def read(cls, directory: Path) -> DistributionDeclaration:
         """
@@ -225,6 +236,7 @@ class DistributionDeclaration:
                 for name in metadata.requirement_names
                 if name in names
             ),
+            tuple(name for name in metadata.requirement_names if name not in names),
         )
 
     def claim_length(self, module: str) -> int:
@@ -310,6 +322,22 @@ class PackageMap(Mapping[Distribution, DistributionDeclaration]):
                 graph.add_edge(nodes[declaration.distribution], nodes[dependency], None)
         return graph
 
+    def libraries_required_by_distribution(
+        self, distribution: Distribution
+    ) -> frozenset[str]:
+        """
+        :param distribution: A declared distribution.
+        :return: The third-party libraries it requires itself, and those of every
+            distribution it lists, as their ``pyproject.toml`` files spell them.
+        """
+        declaration = self[distribution]
+        return frozenset(declaration.libraries).union(
+            *(
+                self.libraries_required_by_distribution(dependency)
+                for dependency in declaration.dependencies
+            )
+        )
+
     def claiming(self, module: str) -> DistributionDeclaration | None:
         """
         :param module: A module's dotted name within ``basstler``.
@@ -328,15 +356,30 @@ class PackageMap(Mapping[Distribution, DistributionDeclaration]):
 
 # %% the distributions' metadata
 
-REQUIREMENT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+REQUIREMENT_NAME = RegularExpression.sequence(
+    CharacterRange.ASCII_ALPHANUMERIC,
+    CharacterSet.any_of(
+        CharacterRange.ASCII_ALPHANUMERIC,
+        "._-",
+    ).zero_or_more(),
+).compiled()
 """
 The distribution name a requirement specifier starts with.
+
+>>> REQUIREMENT_NAME.match("pydantic>=2")[0]
+'pydantic'
 """
 
 
 class SiblingPinsSettings(ValidatedJSONModel):
     """
     The settings of the hatch hook pinning a distribution's basstler requirements.
+    """
+
+    family: str = ""
+    """
+    The name of the family of distributions whose requirements are pinned, empty for a
+    distribution without the hook.
     """
 
     dependencies: tuple[str, ...] = ()

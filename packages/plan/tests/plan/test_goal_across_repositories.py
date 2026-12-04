@@ -22,6 +22,7 @@ from basstler.plan.goal_path import NeededItems
 from basstler.plan.model import ManifestKey, PlanDocument
 from basstler.plan.other_repository_plans import OtherRepositoryPlans
 from basstler_testing.manifest_builders import manifest_item, minimal_plan
+from basstler.text_file import TextFile
 
 HOME = "team/home-notes"
 """
@@ -47,14 +48,11 @@ def write_plan(directory: Path, plan_id: str, items: list[dict]) -> None:
     """
     manifest = directory / plan_id / PlanDocument.MANIFEST
     manifest.parent.mkdir(parents=True)
-    manifest.write_text(
-        yaml.safe_dump(
+    TextFile(manifest).write(yaml.safe_dump(
             minimal_plan(
                 **{ManifestKey.IDENTIFIER.key: plan_id, ManifestKey.ITEMS.key: items}
             )
-        ),
-        encoding="utf-8",
-    )
+        ))
 
 
 @pytest.fixture
@@ -214,7 +212,7 @@ class TestFetchingAnotherRepositorysPlans:
             work / ProjectLocation.PLANS / plan[ManifestKey.IDENTIFIER.key]
         ) / PlanDocument.MANIFEST
         manifest.parent.mkdir(parents=True)
-        manifest.write_text(yaml.safe_dump(plan), encoding="utf-8")
+        TextFile(manifest).write(yaml.safe_dump(plan))
         git.run("add", "--all")
         git.run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "plans")
         bare = Path(Repository.parse(repository).clone_url_under(str(remote_root)))

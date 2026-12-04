@@ -18,6 +18,7 @@ from basstler.plan.goal_path import (
 from basstler.plan.structure import Item, Plan
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
+from basstler.text_file import TextFile
 
 
 class GoalPlanId(StrEnum):
@@ -78,11 +79,11 @@ class StepId(StrEnum):
 
 
 GOAL = Goal.from_yaml(
-    (
+    TextFile((
         DatasetLocation.GOAL_PLANS
         / ProjectLocation.PLAN_GOALS.name
         / "mechanical-files-viewed.yaml"
-    ).read_text(encoding="utf-8")
+    )).read()
 )
 
 
@@ -103,7 +104,7 @@ def reference_of(
 
 
 @pytest.fixture
-def plan_directory() -> PlanDirectory:
+def goal_plan_directory() -> PlanDirectory:
     """
     :return: The plans the goal spans, read afresh.
     """
@@ -166,4 +167,3 @@ def step_of(path: GoalPath, reference: DependencyReference) -> PathStep:
     """
     (step,) = [step for step in path.steps if step.reference == reference]
     return step
-

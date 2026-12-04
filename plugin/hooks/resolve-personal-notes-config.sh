@@ -1,6 +1,7 @@
 # Sourced (not executed) by every hook and skill entry point, so all of them
 # resolve the plugin, the project and the personal-notes remote, branch and
-# path with the exact same precedence: git config > environment variable > the
+# path with the exact same precedence: git config > environment variable > (for the
+# remote) the pointer on origin's notes branch session start followed > the
 # zero-config default. See ./README.md.
 
 # HOOKS_DIR / PLUGIN_ROOT: where this plugin's own files are - derived from this
@@ -26,8 +27,12 @@ PROJECT_ROOT="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null 
 PROJECT_ROOT="$(cd "${PROJECT_ROOT}" && pwd)"
 # Every answer below is about a git repository, so anywhere else fails closed rather
 # than reporting plausible rows about nothing. The status is
-# basstler.exit_codes.ShellConfigurationExitCode.NOT_IN_REPOSITORY.
+# basstler.exit_codes.ShellConfigurationExitCode.NOT_IN_REPOSITORY. A hook, which sets
+# OUTSIDE_REPOSITORY_IS_NO_OP (see basstler.sh), has nothing to do there and exits 0 silently.
 if [ "$(git -C "${PROJECT_ROOT}" rev-parse --is-inside-work-tree 2>/dev/null)" != true ]; then
+  if [ "${OUTSIDE_REPOSITORY_IS_NO_OP:-false}" = true ]; then
+    exit 0
+  fi
   echo "basstler: ${PROJECT_ROOT} is not inside a git work tree, so nothing was checked - run this from the project's checkout" >&2
   exit 78
 fi
@@ -42,9 +47,6 @@ CLAUDE_CODE_REMOTE="${CLAUDE_CODE_REMOTE:-false}"
 # git itself would otherwise auto-discover a *different* repo if run from
 # inside some other one, or fail outright if run from outside any repo.
 cd "${PROJECT_ROOT}"
-
-NOTES_REMOTE="$(git config --get claude.personalNotesRemote || true)"
-NOTES_REMOTE="${NOTES_REMOTE:-${CLAUDE_PERSONAL_NOTES_REMOTE:-origin}}"
 
 NOTES_BRANCH="$(git config --get claude.personalNotesBranch || true)"
 NOTES_BRANCH="${NOTES_BRANCH:-${CLAUDE_PERSONAL_NOTES_BRANCH:-claude/personal-notes}}"
@@ -69,6 +71,77 @@ repository_state_file() {
   common_directory="$(git -C "${PROJECT_ROOT}" rev-parse --path-format=absolute --git-common-dir)" \
     || return 1
   printf '%s\n' "${common_directory}/basstler/$1"
+}
+
+# NOTES_REPOSITORY_POINTER_PATH / NOTES_REPOSITORY_POINTER_KEY: the pointer origin's
+# notes branch holds when the notes live in a separate repository, naming it in git's
+# config format. Mirrors basstler.locations.ProjectLocation.NOTES_REPOSITORY_POINTER.
+NOTES_REPOSITORY_POINTER_PATH=".claude/personal/notes-repository"
+NOTES_REPOSITORY_POINTER_KEY="notes.repository"
+# NOTES_REPOSITORY_POINTER_REFERENCE: where origin's notes branch is fetched to read it.
+NOTES_REPOSITORY_POINTER_REFERENCE="refs/basstler/notes-repository-pointer"
+# NOTES_REPOSITORY_RECORD: the repository the pointer named when session start last
+# followed it (basstler.locations.RepositoryStateLocation.NOTES_REPOSITORY_RECORD).
+NOTES_REPOSITORY_RECORD="$(repository_state_file notes-repository)" || true
+
+# resolve_notes_remote: sets NOTES_REMOTE, the remote name or URL every read and write
+# of the notes branch goes to - git config > environment variable > the repository
+# NOTES_REPOSITORY_RECORD names > origin - and NOTES_REMOTE_SOURCE to which of them.
+resolve_notes_remote() {
+  NOTES_REMOTE="$(git config --get claude.personalNotesRemote || true)"
+  NOTES_REMOTE_SOURCE="git config claude.personalNotesRemote"
+  if [ -z "${NOTES_REMOTE}" ]; then
+    NOTES_REMOTE="${CLAUDE_PERSONAL_NOTES_REMOTE:-}"
+    NOTES_REMOTE_SOURCE="environment variable CLAUDE_PERSONAL_NOTES_REMOTE"
+  fi
+  if [ -z "${NOTES_REMOTE}" ] && [ -s "${NOTES_REPOSITORY_RECORD}" ]; then
+    NOTES_REMOTE="$(cat "${NOTES_REPOSITORY_RECORD}")"
+    NOTES_REMOTE_SOURCE="the pointer on origin's ${NOTES_BRANCH}"
+  fi
+  if [ -z "${NOTES_REMOTE}" ]; then
+    NOTES_REMOTE="origin"
+    NOTES_REMOTE_SOURCE="built-in default"
+  fi
+}
+resolve_notes_remote
+
+# follow_notes_repository_pointer: reads the pointer on origin's notes branch, records
+# the repository it names in NOTES_REPOSITORY_RECORD, and resolves NOTES_REMOTE again.
+# Sets NOTES_REPOSITORY_POINTER_STATE - overridden (a setting names the remote, so the
+# pointer is not read), not-read (origin's notes branch could not be fetched, the record
+# kept), none, followed, names-origin or unreadable (the last two refused) - and
+# NOTES_REPOSITORY_POINTED to the repository the pointer names.
+follow_notes_repository_pointer() {
+  NOTES_REPOSITORY_POINTED=""
+  if [ -n "$(git config --get claude.personalNotesRemote || true)" ] \
+      || [ -n "${CLAUDE_PERSONAL_NOTES_REMOTE:-}" ]; then
+    NOTES_REPOSITORY_POINTER_STATE="overridden"
+    return 0
+  fi
+  if ! git fetch --quiet --no-write-fetch-head origin \
+      "+refs/heads/${NOTES_BRANCH}:${NOTES_REPOSITORY_POINTER_REFERENCE}" 2>/dev/null; then
+    NOTES_REPOSITORY_POINTER_STATE="not-read"
+    return 0
+  fi
+  local pointer="${NOTES_REPOSITORY_POINTER_REFERENCE}:${NOTES_REPOSITORY_POINTER_PATH}"
+  rm -f "${NOTES_REPOSITORY_RECORD}"
+  if ! git cat-file -e "${pointer}" 2>/dev/null; then
+    NOTES_REPOSITORY_POINTER_STATE="none"
+  else
+    NOTES_REPOSITORY_POINTED="$(git config --blob "${pointer}" \
+      --get "${NOTES_REPOSITORY_POINTER_KEY}" 2>/dev/null || true)"
+    if [ -z "${NOTES_REPOSITORY_POINTED}" ]; then
+      NOTES_REPOSITORY_POINTER_STATE="unreadable"
+    elif [ "$(repository_name "${NOTES_REPOSITORY_POINTED}" | tr '[:upper:]' '[:lower:]')" \
+        = "$(repository_name origin | tr '[:upper:]' '[:lower:]')" ]; then
+      NOTES_REPOSITORY_POINTER_STATE="names-origin"
+    else
+      mkdir -p "$(dirname "${NOTES_REPOSITORY_RECORD}")"
+      printf '%s\n' "${NOTES_REPOSITORY_POINTED}" > "${NOTES_REPOSITORY_RECORD}"
+      NOTES_REPOSITORY_POINTER_STATE="followed"
+    fi
+  fi
+  resolve_notes_remote
 }
 
 # PERSONAL_SETTINGS_PATH / LOCAL_SETTINGS_RELATIVE_PATH / LOCAL_SETTINGS_JSON /
@@ -236,8 +309,8 @@ PERSONAL_GIT_IDENTITY_PATH=".claude/personal/git-identity"
 
 # CONTRIBUTOR_GIT_IDENTITIES_DIRECTORY: where everyone but the notes repository's
 # owner records their identity, one file per GitHub login, so colleagues sharing a
-# notes branch each author as themselves. Mirrors ProjectLocation in
-# basstler.locations; git_identity_path picks the file that applies.
+# notes branch each author as themselves. Mirrors PersonalNotesProjectLocation in
+# basstler.personal_notes.locations; git_identity_path picks the file that applies.
 CONTRIBUTOR_GIT_IDENTITIES_DIRECTORY=".claude/personal/git-identities"
 
 # format_git_identity: prints a name and email in the one form every message
@@ -357,7 +430,7 @@ PLAN_BRANCH_INDEX_PATH="${PLANS_DIR}/_generated/branch-index.tsv"
 PLAN_HUB_PATH="${PLANS_DIR}/_hub.yaml"
 # PLAN_SITE_DISPATCH_WORKFLOW_PATH: the notes branch's workflow that starts the plan
 # site's build on every push (see basstler.plan_site.publication). Mirrors
-# WorkflowLocation.PLAN_SITE_DISPATCH in basstler.locations.
+# SiteWorkflowLocation.PLAN_SITE_DISPATCH in basstler.plan_site.locations.
 PLAN_SITE_DISPATCH_WORKFLOW_PATH=".github/workflows/plan-site-dispatch.yml"
 
 # *_MODULE: every Python entry point in this system - defined once, here, so
@@ -404,6 +477,9 @@ PLAN_SITE_BUILD_START_MODULE="basstler.plan_site.build_start"
 # basstler.plan_site.merge_workflow_refresh: proposes the current merge workflow when the
 # default branch holds an older one, and prints the step left to the user.
 PLAN_SITE_MERGE_WORKFLOW_REFRESH_MODULE="basstler.plan_site.merge_workflow_refresh"
+# basstler.plan_site.local_commands: the plan site served on this computer; its
+# update-service command moves the installed service onto this session's release.
+PLAN_SITE_LOCAL_COMMANDS_MODULE="basstler.plan_site.local_commands"
 # basstler.personal_notes.access: in a cloud session, prints how to attach a notes
 # repository other than the checkout's own when the session cannot reach it.
 NOTES_ACCESS_MODULE="basstler.personal_notes.access"
@@ -483,6 +559,12 @@ PERSONAL_PLAN_ITEM_MODES_PATH=".claude/personal/plan-item-modes.toml"
 # configure-upstream, which names a project's upstream for the stacked-PR
 # workflow, and install-upstream-reviews-action.
 SETUP_STEPS_MODULE="basstler.setup.steps"
+# basstler.setup.plugin_updates: prints whether Claude Code updates the running
+# plugin by itself, and a newer release when one is out, as a status and a detail.
+PLUGIN_UPDATES_MODULE="basstler.setup.plugin_updates"
+# basstler.setup.feature_tips: prints whether Claude Code shows new features' hints
+# among its spinner tips, as a status and a detail.
+FEATURE_TIPS_MODULE="basstler.setup.feature_tips"
 # basstler.setup.personal_notes: the whole personal-notes setup as one command
 # that needs no session; /setup-personal-notes asks the questions and runs it.
 SETUP_PERSONAL_NOTES_MODULE="basstler.setup.personal_notes"
@@ -629,6 +711,12 @@ plan_site_page_url() {
     || status=$?
   rm -f "${hub_file}"
   return "${status}"
+}
+
+# personal_notes_remote: the remote name or URL the notes branch lives on.
+personal_notes_remote() {
+  printf '%s
+' "${NOTES_REMOTE}"
 }
 
 # repository_name: the repository remote $1 (a name or a URL, default origin)
@@ -1236,21 +1324,38 @@ install_uv() {
     "${BASSTLER_UV_DIRECTORY}" uv 2>&1)"
 }
 
-# install_basstler_into_environment: runs basstler_install_command's sync,
-# cloning the plugin's release first outside a checkout, leaving the installer's
-# own output (both streams) in BASSTLER_INSTALL_OUTPUT for a caller to report,
-# and returning its exit status. On success, records the source it installed
-# from.
+# install_basstler_from_pypi: installs the plugin's release from PyPI into the
+# environment and succeeds only once the package runs there, leaving uv's output
+# in BASSTLER_INSTALL_OUTPUT. Fails at once in a checkout, whose package is the
+# checkout's own, and where the plugin names no release.
+install_basstler_from_pypi() {
+  [ -z "${BASSTLER_CHECKOUT}" ] || return 1
+  local release uv
+  release="$(plugin_release)" || return 1
+  uv="$(available_uv)" || return 1
+  BASSTLER_INSTALL_OUTPUT="$("${uv}" pip install --python \
+    "${BASSTLER_ENVIRONMENT_INTERPRETER}" "basstler==${release#v}" 2>&1)" || return
+  "${BASSTLER_ENVIRONMENT_INTERPRETER}" -m basstler --help > /dev/null 2>&1
+}
+
+# install_basstler_into_environment: installs the package into its environment,
+# from PyPI at the plugin's release where that works, else with
+# basstler_install_command's sync, cloning the plugin's release first outside a
+# checkout. Leaves the installer's own output (both streams) in
+# BASSTLER_INSTALL_OUTPUT for a caller to report, and returns its exit status.
+# On success, records the source it installed from.
 install_basstler_into_environment() {
   local source
   source="$(basstler_package_source)"
   basstler_install_command || return 1
   if ! available_uv > /dev/null; then
-    BASSTLER_INSTALL_OUTPUT="no uv to install the package's lock with"
+    BASSTLER_INSTALL_OUTPUT="no uv to install the package with"
     return 1
   fi
-  clone_basstler_release || return
-  BASSTLER_INSTALL_OUTPUT="$("${BASSTLER_INSTALL_COMMAND[@]}" 2>&1)" || return
+  if ! install_basstler_from_pypi; then
+    clone_basstler_release || return
+    BASSTLER_INSTALL_OUTPUT="$("${BASSTLER_INSTALL_COMMAND[@]}" 2>&1)" || return
+  fi
   printf '%s\n' "${source}" > "${BASSTLER_INSTALLED_SOURCE_FILE}"
   plugin_content_digest > "${BASSTLER_INSTALLED_PLUGIN_DIGEST_FILE}"
 }

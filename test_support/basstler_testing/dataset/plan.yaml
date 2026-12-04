@@ -17,3 +17,4 @@ items:
     track: track-1
     status: not_started
     recommended_model: sonnet
+    kind: feature

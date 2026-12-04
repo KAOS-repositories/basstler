@@ -19,6 +19,7 @@ from basstler_testing.manifest_builders import manifest_item, minimal_plan
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
 
 from .test_hub import publish_notes
+from basstler.text_file import TextFile
 
 HOME = Repository.parse("team/basstler-notes")
 """
@@ -110,7 +111,7 @@ def goal_page(output: Path) -> str:
     :return: The home repository's goal page.
     """
     relative = ADDRESS.goal_url(HOME, GOAL_ID).removeprefix(ADDRESS.hub_url)
-    return (output / relative / SiteFile.PAGE).read_text(encoding="utf-8")
+    return TextFile((output / relative / SiteFile.PAGE)).read()
 
 
 @pytest.mark.parametrize(

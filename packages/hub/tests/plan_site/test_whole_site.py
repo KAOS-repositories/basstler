@@ -11,8 +11,10 @@ from pathlib import Path
 import pytest
 
 from basstler.locations import ProjectLocation
+from basstler.plan_site.locations import SiteProjectLocation
 from basstler.plan_site.__main__ import HubSite, SiteFile, main
 from basstler.plan_site.exceptions import RegistryUnreadableError
+from basstler.plan_site.publication_scope import EveryRepository
 from basstler.plan_site.hub import PlanHub, SiteAddress
 
 from basstler_testing.constants.paths import DatasetLocation
@@ -43,7 +45,7 @@ def remotes(tmp_path: Path) -> Path:
         for path in DatasetLocation.SITE_PLANS.value.rglob("*")
         if path.is_file()
     }
-    hub_path = ProjectLocation.PLAN_HUB.relative_to(ProjectLocation.PLANS)
+    hub_path = SiteProjectLocation.PLAN_HUB.relative_to(ProjectLocation.PLANS)
     publish_notes(
         remote_root, SiteRepository.NOTES.value, {**plans, hub_path: hub.to_text()}
     )
@@ -61,6 +63,7 @@ def built_site(remotes: Path, tmp_path: Path) -> Path:
         address=SiteAddress(hub.site_url),
         pull_request_source=RecordedPullRequestSource(),
         hub=hub,
+        publication_scope=EveryRepository(),
         remote_root=str(remotes),
     ).build(output)
     return output

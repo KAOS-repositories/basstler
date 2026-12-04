@@ -10,8 +10,8 @@ from dataclasses import dataclass, field
 
 from basstler.class_property import classproperty
 from basstler.github.pull_request_state import LivePullRequests
-from basstler.github.repository import Repository
-from basstler.locations import SiteTemplate
+from basstler.github.repository import GitHubAddress, Repository
+from basstler.plan_site.locations import SiteTemplate
 from basstler.plan.dependencies import DependencyResolver, PlanDirectory
 from basstler.plan.model import ItemStatus
 from basstler.plan.model_alias import ModelAlias
@@ -71,6 +71,11 @@ class PlanPage(TemplatePage):
     stylesheet_url: str
     """
     The address of the site's stylesheet.
+    """
+
+    api_root: str = GitHubAddress.API
+    """
+    Where the page's script reads GitHub's REST API.
     """
 
     plan: Plan
@@ -147,7 +152,7 @@ class PlanPage(TemplatePage):
             script_template=SiteTemplate.PLAN_SCRIPT.name,
             live_state_script_template=SiteTemplate.LIVE_STATE_SCRIPT.name,
             recheck_script_template=SiteTemplate.PLAN_PULL_REQUEST_RECHECK_SCRIPT.name,
-            vocabulary=PlanPageVocabulary(),
+            vocabulary=PlanPageVocabulary(self.api_root),
             plan=self.plan,
             header=self.header,
             item_statuses=list(ItemStatus),

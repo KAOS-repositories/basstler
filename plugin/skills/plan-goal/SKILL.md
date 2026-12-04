@@ -4,7 +4,7 @@ description: Set a goal - an outcome and the plan items that reach it - and show
 allowed-tools: Bash, Read, AskUserQuestion, Skill
 ---
 
-# Plan Goal
+# Plan goal
 
 Run commands as [`running-commands.md`](../running-commands.md) says, with
 `${CLAUDE_PLUGIN_ROOT}` as the `${BASSTLER_PLUGIN_ROOT}` it and every linked document name.

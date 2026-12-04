@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from basstler.class_property import classproperty
-from basstler.locations import SiteTemplate
+from basstler.plan_site.locations import SiteTemplate
 from basstler.plan.dependencies import DependencyReference
 from basstler.plan.goal_path import GoalPath
 from basstler.plan.model_alias import ModelAlias

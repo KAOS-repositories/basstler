@@ -4,7 +4,6 @@ The size limits every plan and every pull request's progress notes are held to o
 
 from __future__ import annotations
 
-import re
 import shutil
 import sys
 from abc import ABC, abstractmethod
@@ -21,6 +20,7 @@ from basstler.exit_codes import CommandFailure, ExitCode, SizeLimitExitCode
 from basstler.plan.dependencies import DependencyReference
 from basstler.plan.goal import Goal
 from basstler.plan.model import PlanDocument, PlanItem, PlanManifest
+from basstler.regular_expression import Anchor, CharacterClass, RegularExpression
 from basstler.standard_streams import StandardStreamHandler
 from basstler.text_file import TextFile
 
@@ -378,25 +378,68 @@ class MeasuredDocument(ABC):
             raise DocumentOverLimitError(self.limited_document, violations)
 
 
-class RoadmapLine(StrEnum):
+class RoadmapMarker(StrEnum):
+    """
+    What a roadmap line starts with, before its text.
+    """
+
+    TITLE = "# "
+    """
+    Opens the roadmap's heading.
+    """
+
+    ENTRY = "- "
+    """
+    Opens an entry, a Markdown list item.
+    """
+
+    CONTINUATION = "  "
+    """
+    Indents a further line of an entry, below its text.
+    """
+
+
+class RoadmapLine(Enum):
     """
     The shapes a roadmap line may take, as the pattern each one matches.
     """
 
-    TITLE = r"^# \S"
+    TITLE = RegularExpression.sequence(
+        Anchor.LINE_START, RoadmapMarker.TITLE, CharacterClass.NON_WHITESPACE
+    ).compiled()
     """
     The roadmap's one heading, its first line.
+
+    >>> RoadmapLine.TITLE.matches("# Roadmap")
+    True
     """
 
-    ENTRY = r"^- \S"
+    ENTRY = RegularExpression.sequence(
+        Anchor.LINE_START, RoadmapMarker.ENTRY, CharacterClass.NON_WHITESPACE
+    ).compiled()
     """
     The first line of an entry.
+
+    >>> RoadmapLine.ENTRY.matches("- A rule every item follows.")
+    True
     """
 
-    CONTINUATION = r"^  \S"
+    CONTINUATION = RegularExpression.sequence(
+        Anchor.LINE_START, RoadmapMarker.CONTINUATION, CharacterClass.NON_WHITESPACE
+    ).compiled()
     """
-    A further line of the entry above it.
+    A further line of the entry above it, indented below its text.
+
+    >>> RoadmapLine.CONTINUATION.matches("  and goes on here.")
+    True
     """
+
+    def matches(self, line: str) -> bool:
+        """
+        :param line: One roadmap line.
+        :return: Whether the line has this shape.
+        """
+        return self.value.match(line) is not None
 
 
 @dataclass(frozen=True)
@@ -427,11 +470,11 @@ class Roadmap:
         for line_number, line in enumerate(text.splitlines(), start=1):
             if not line.strip():
                 continue
-            if line_number == 1 and re.match(RoadmapLine.TITLE, line):
+            if line_number == 1 and RoadmapLine.TITLE.matches(line):
                 continue
-            if re.match(RoadmapLine.ENTRY, line):
-                entries.append(line[2:].strip())
-            elif re.match(RoadmapLine.CONTINUATION, line) and entries:
+            if RoadmapLine.ENTRY.matches(line):
+                entries.append(line.removeprefix(RoadmapMarker.ENTRY).strip())
+            elif RoadmapLine.CONTINUATION.matches(line) and entries:
                 entries[-1] = f"{entries[-1]} {line.strip()}"
             else:
                 format_violations.append(RoadmapFormatViolation(line_number, line))
@@ -665,14 +708,14 @@ class PlanFiles:
             if released != dependent:
                 released.write(manifest_path)
         for goal_path in Goal.files_in(plans_directory):
-            goal = Goal.from_yaml(goal_path.read_text())
+            goal = Goal.from_yaml(TextFile(goal_path).read())
             remaining = [
                 target for target in goal.targets if target not in landed_references
             ]
             if not remaining:
                 goal_path.unlink()
             elif remaining != goal.targets:
-                goal_path.write_text(replace(goal, targets=remaining).render())
+                TextFile(goal_path).write(replace(goal, targets=remaining).render())
 
 
 # %% command line

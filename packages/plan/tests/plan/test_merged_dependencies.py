@@ -116,4 +116,3 @@ class TestWhatAMergedDependencyHoldsBack:
         )
         assert step.awaited == ()
         assert isinstance(step.action, StartNowAction)
-

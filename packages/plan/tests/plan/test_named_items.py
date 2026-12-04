@@ -24,6 +24,7 @@ from basstler_testing.manifest_builders import (
     manifest_item,
     minimal_plan,
 )
+from basstler.text_file import TextFile
 
 KEPT_ITEM = "kept"
 """
@@ -71,7 +72,7 @@ def write_manifest(plans_directory: Path, manifest: dict) -> None:
         plans_directory / manifest[ManifestKey.IDENTIFIER.key] / PlanDocument.MANIFEST
     )
     path.parent.mkdir(parents=True)
-    path.write_text(yaml.safe_dump(manifest), encoding="utf-8")
+    TextFile(path).write(yaml.safe_dump(manifest))
 
 
 def write_dependent_plan(plans_directory: Path, **dependencies: list[str]) -> None:
@@ -96,7 +97,7 @@ def write_goal(plans_directory: Path, targets: list[str]) -> Path:
     goal = Goal(identifier=GOAL_IDENTIFIER, title="Reached.", targets=targets)
     path = plans_directory / ProjectLocation.PLAN_GOALS.name / f"{GOAL_IDENTIFIER}.yaml"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(goal.render())
+    TextFile(path).write(goal.render())
     return path
 
 
@@ -185,7 +186,7 @@ class TestALandedItemStopsBeingNamed:
 
         stage_landed_plan(tmp_path)
 
-        assert Goal.from_yaml(goal_path.read_text()).targets == [still_open]
+        assert Goal.from_yaml(TextFile(goal_path).read()).targets == [still_open]
 
     def test_a_goal_whose_every_target_landed_is_removed(self, tmp_path):
         goal_path = write_goal(tmp_path, landed_references())

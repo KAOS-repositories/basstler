@@ -50,16 +50,18 @@ items:
     title: "Keep an inherited abstract classproperty abstract in krrood"
     repository: cram2/cognitive_robot_abstract_machine
     track: krrood-fixes
+    branch: ccr-b4b6bbf5-gdr3op
+    session: https://claude.ai/code/session_018wfiv89DcXKwCVXkhZUZ28
     depends_on: []
-    status: not started
+    status: in progress
     recommended_model: haiku
     kind: bug
     notes: >
-      krrood-core's classproperty calls an abstract accessor on class access, so a subclass
-      that supplies no value can be instantiated (26.11.0 and main b48f5d6). The fix: return
-      the descriptor while the accessor is abstract, and carry its docstring. A patch with
-      two failing-first tests exists (commit 94a6d160 against b48f5d6); the owner opens it
-      from their fork.
+      krrood-core's classproperty calls an abstract accessor on class access, so a subclass that
+      supplies no value can be instantiated. The fix returns the descriptor while the accessor is
+      abstract and carries its docstring, with failing-first tests. Draft PR
+      AbdelrhmanBassiouny/cognitive_robot_abstract_machine#628 on the fork reaches cram2 through
+      stacked-PR promotion; its number is not in pull_request_number, which reads against cram2.
 
   - id: classproperty-from-krrood
     title: "Import classproperty from krrood-core and drop basstler's copy"

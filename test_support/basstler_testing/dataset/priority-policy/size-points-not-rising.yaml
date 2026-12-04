@@ -1,0 +1,17 @@
+# The second bucket counts no more points than the first.
+kind_order: [bug, maintenance, feature]
+daily_queue:
+  maximum_point_budget_for_the_day: 6
+  slots:
+  - task_source_name: pull-request-stage
+    slot_count: 5
+awaiting_review_limit: 2
+size_buckets:
+- name: S
+  most_changed_lines: 50
+  points: 2
+- name: M
+  most_changed_lines: 200
+  points: 2
+- name: L
+  points: 4

@@ -20,13 +20,16 @@ from basstler.recommender.exceptions import (
     RepeatedName,
     SharesOverWhole,
     SizeBucketsOutOfOrder,
+    SizePointsNotRising,
     SizeWithoutBucket,
     TopicWithoutMatch,
+    UndeclaredFocusArea,
 )
 from basstler.recommender.priority_policy import PriorityPolicy
 from basstler.text_file import TextFile
 
 from basstler_testing.constants.paths import PriorityPolicyFile
+from basstler_testing.plan.focus_areas import DECLARED_AREAS
 from basstler_testing.plan_site.notes_remote import publish_notes
 
 REGISTRY = Repository("owner", "registry")
@@ -38,9 +41,9 @@ The repository whose notes hold the policy under test.
 def read_policy(policy_file: PriorityPolicyFile) -> PriorityPolicy:
     """
     :param policy_file: A policy file of the dataset.
-    :return: The policy it holds.
+    :return: The policy it holds, for a playbook declaring the dataset's focus areas.
     """
-    return PriorityPolicy.from_yaml(TextFile(policy_file.value).read())
+    return PriorityPolicy.from_yaml(TextFile(policy_file.value).read(), DECLARED_AREAS)
 
 
 # %% a valid policy
@@ -91,7 +94,7 @@ def test_a_rendered_policy_reads_back_as_the_same_policy(
     """
     policy = read_policy(policy_file)
 
-    assert PriorityPolicy.from_yaml(policy.render()) == policy
+    assert PriorityPolicy.from_yaml(policy.render(), DECLARED_AREAS) == policy
 
 
 # %% a policy breaking a rule
@@ -104,6 +107,7 @@ def test_a_rendered_policy_reads_back_as_the_same_policy(
         (PriorityPolicyFile.REPEATED_SLOT_SOURCE, RepeatedName),
         (PriorityPolicyFile.SHARES_OVER_WHOLE, SharesOverWhole),
         (PriorityPolicyFile.SIZE_BUCKETS_OUT_OF_ORDER, SizeBucketsOutOfOrder),
+        (PriorityPolicyFile.SIZE_POINTS_NOT_RISING, SizePointsNotRising),
         (PriorityPolicyFile.SIZE_WITHOUT_BUCKET, SizeWithoutBucket),
         (PriorityPolicyFile.TOPIC_WITHOUT_MATCH, TopicWithoutMatch),
     ],
@@ -121,6 +125,16 @@ def test_a_policy_breaking_a_rule_is_refused_for_that_rule(
     assert [type(error["ctx"]["error"]) for error in refused.value.errors()] == [
         violation
     ]
+
+
+def test_a_weekly_target_on_an_area_the_playbook_does_not_declare_is_refused():
+    """
+    A target on an area no item can serve would never be met.
+    """
+    with pytest.raises(UndeclaredFocusArea) as refused:
+        read_policy(PriorityPolicyFile.UNDECLARED_FOCUS_AREA)
+
+    assert refused.value.focus_area_names == ("undeclared",)
 
 
 def test_a_policy_with_a_key_no_section_reads_is_refused():
@@ -159,8 +173,8 @@ def test_the_policy_is_read_off_the_registry_notes_branch(tmp_path: Path):
         {Path(RecommenderProjectLocation.PRIORITY_POLICY.name): text},
     )
 
-    assert PriorityPolicy.from_registry(REGISTRY, str(tmp_path)) == (
-        PriorityPolicy.from_yaml(text)
+    assert PriorityPolicy.from_registry(REGISTRY, DECLARED_AREAS, str(tmp_path)) == (
+        PriorityPolicy.from_yaml(text, DECLARED_AREAS)
     )
 
 
@@ -170,7 +184,7 @@ def test_a_registry_without_a_policy_reads_as_none(tmp_path: Path):
     """
     publish_notes(tmp_path, REGISTRY, {})
 
-    assert PriorityPolicy.from_registry(REGISTRY, str(tmp_path)) is None
+    assert PriorityPolicy.from_registry(REGISTRY, DECLARED_AREAS, str(tmp_path)) is None
 
 
 def test_a_registry_whose_notes_cannot_be_fetched_is_refused(tmp_path: Path):
@@ -178,6 +192,6 @@ def test_a_registry_whose_notes_cannot_be_fetched_is_refused(tmp_path: Path):
     A registry with no notes branch fails as the hub file's read does.
     """
     with pytest.raises(RegistryUnreadableError) as refused:
-        PriorityPolicy.from_registry(REGISTRY, str(tmp_path))
+        PriorityPolicy.from_registry(REGISTRY, DECLARED_AREAS, str(tmp_path))
 
     assert refused.value.registry == REGISTRY

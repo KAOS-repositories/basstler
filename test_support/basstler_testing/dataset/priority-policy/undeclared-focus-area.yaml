@@ -1,0 +1,16 @@
+# A weekly target on a focus area the playbook does not declare.
+kind_order: [bug, maintenance, feature]
+daily_queue:
+  maximum_point_budget_for_the_day: 6
+  slots:
+  - task_source_name: pull-request-stage
+    slot_count: 5
+awaiting_review_limit: 2
+size_buckets:
+- name: any
+  points: 1
+weekly_targets:
+- focus_area_name: declared
+  least_point_share_of_the_week: 0.3
+- focus_area_name: undeclared
+  least_point_share_of_the_week: 0.2

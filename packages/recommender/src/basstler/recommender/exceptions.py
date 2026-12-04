@@ -97,6 +97,27 @@ class SizeBucketsOutOfOrder(PolicyViolation):
 
 
 @dataclass
+class SizePointsNotRising(PolicyViolation):
+    """
+    Raised when a size bucket counts no more points than the one before it.
+    """
+
+    points: tuple[int, ...]
+    """
+    The points of each bucket, in the file's order.
+    """
+
+    def error_message(self) -> str:
+        points = ", ".join(str(bucket_points) for bucket_points in self.points)
+        return (
+            f"the size buckets count {points} points, not each more than the one before"
+        )
+
+    def suggest_correction(self) -> str:
+        return "give each bucket more points than the one before it"
+
+
+@dataclass
 class SizeWithoutBucket(PolicyViolation):
     """
     Raised when the last size bucket ends, so the largest changes fall in none.
@@ -132,4 +153,35 @@ class TopicWithoutMatch(PolicyViolation):
         return (
             f"give {self.topic_name} a repository, path pattern, label or keyword, or "
             "remove it"
+        )
+
+
+@dataclass
+class UndeclaredFocusArea(PolicyViolation):
+    """
+    Raised when a weekly target names a focus area the project's playbook does not
+    declare, so no item can serve it.
+    """
+
+    focus_area_names: tuple[str, ...]
+    """
+    The targets' area names the playbook does not declare.
+    """
+
+    declared_area_names: tuple[str, ...]
+    """
+    The names of the areas the playbook declares.
+    """
+
+    def error_message(self) -> str:
+        return (
+            "the weekly targets name focus areas the playbook does not declare: "
+            f"{', '.join(self.focus_area_names)}"
+        )
+
+    def suggest_correction(self) -> str:
+        declared = ", ".join(self.declared_area_names) or "none so far"
+        return (
+            f"name one of the playbook's focus areas ({declared}), or declare the area "
+            "in the project's playbook"
         )

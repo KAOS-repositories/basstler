@@ -16,6 +16,7 @@ from pydantic import AfterValidator, ConfigDict, Field
 from basstler.github.repository import GitHubAddress, Repository
 from basstler.github.wire_form import RepositoryFullName
 from basstler.json_model import ValidatedJSONModel
+from basstler.plan.validation_configuration import ValidationConfiguration
 from basstler.plan.work_classification import ItemKind
 from basstler.plan_site.hub import NotesBranch
 from basstler.recommender.exceptions import (
@@ -23,8 +24,10 @@ from basstler.recommender.exceptions import (
     RepeatedName,
     SharesOverWhole,
     SizeBucketsOutOfOrder,
+    SizePointsNotRising,
     SizeWithoutBucket,
     TopicWithoutMatch,
+    UndeclaredFocusArea,
 )
 from basstler.recommender.locations import RecommenderProjectLocation
 
@@ -118,7 +121,8 @@ class WeeklyTarget(NamedPolicyEntry):
 
     focus_area_name: str
     """
-    The focus area, by the name ``plan.yaml``'s ``focus`` gives it.
+    The focus area, by the name ``plan.yaml``'s ``focus`` gives it; the project's
+    playbook declares it.
     """
 
     least_point_share_of_the_week: Annotated[float, Field(gt=0, le=1)]
@@ -264,7 +268,8 @@ class PriorityPolicy(PolicySection):
         AfterValidator(NamedPolicyEntry.refuse_repeated_names),
     ]
     """
-    The buckets a change's size falls in, smallest first.
+    The buckets a change's size falls in, smallest first, each counting more points
+    than the one before.
     """
 
     weekly_targets: Annotated[
@@ -320,6 +325,22 @@ class PriorityPolicy(PolicySection):
             raise SizeBucketsOutOfOrder(bounds)
         return size_buckets
 
+    @pydantic.field_validator("size_buckets")
+    @classmethod
+    def refuse_points_not_rising(
+        cls, size_buckets: tuple[SizeBucket, ...]
+    ) -> tuple[SizeBucket, ...]:
+        """
+        :param size_buckets: The buckets as read.
+        :raises SizePointsNotRising: If a bucket counts no more points than the one
+            before it.
+        :return: The same buckets.
+        """
+        points = tuple(bucket.points for bucket in size_buckets)
+        if list(points) == sorted(set(points)):
+            return size_buckets
+        raise SizePointsNotRising(points)
+
     @pydantic.field_validator("weekly_targets")
     @classmethod
     def refuse_shares_over_whole(
@@ -336,31 +357,53 @@ class PriorityPolicy(PolicySection):
         raise SharesOverWhole(total)
 
     @classmethod
-    def from_yaml(cls, text: str) -> PriorityPolicy:
+    def from_yaml(
+        cls, text: str, configuration: ValidationConfiguration
+    ) -> PriorityPolicy:
         """
         :param text: The policy file's YAML.
+        :param configuration: The validation the project's playbook configures.
         :raises pydantic.ValidationError: If the YAML does not hold a valid policy.
+        :raises UndeclaredFocusArea: If a weekly target names an area the playbook
+            does not declare.
         :return: The policy it holds.
         """
-        return cls.from_json(yaml.safe_load(text) or {})
+        policy = cls.from_json(yaml.safe_load(text) or {})
+        undeclared = tuple(
+            target.focus_area_name
+            for target in policy.weekly_targets
+            if not configuration.accepts_focus(target.focus_area_name)
+        )
+        if undeclared:
+            raise UndeclaredFocusArea(
+                undeclared,
+                tuple(area.area_name for area in configuration.focus_areas),
+            )
+        return policy
 
     @classmethod
     def from_registry(
-        cls, registry: Repository, remote_root: str = GitHubAddress.WEB
+        cls,
+        registry: Repository,
+        configuration: ValidationConfiguration,
+        remote_root: str = GitHubAddress.WEB,
     ) -> PriorityPolicy | None:
         """
         :param registry: The repository whose notes hold the policy.
+        :param configuration: The validation the project's playbook configures.
         :param remote_root: Where repositories are fetched from, as
             :meth:`Repository.clone_url_under` takes it.
         :raises RegistryUnreadableError: If the registry's notes branch cannot be
             fetched.
         :raises pydantic.ValidationError: If the file does not hold a valid policy.
+        :raises UndeclaredFocusArea: If a weekly target names an area the playbook
+            does not declare.
         :return: The policy, or ``None`` when the registry's notes hold none.
         """
         text = NotesBranch.read_registry_file(
             registry, RecommenderProjectLocation.PRIORITY_POLICY, remote_root
         )
-        return None if text is None else cls.from_yaml(text)
+        return None if text is None else cls.from_yaml(text, configuration)
 
     def render(self, line_width: int = 92) -> str:
         """

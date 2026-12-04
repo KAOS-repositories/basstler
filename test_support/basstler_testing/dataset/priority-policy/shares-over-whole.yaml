@@ -10,7 +10,7 @@ size_buckets:
 - name: any
   points: 1
 weekly_targets:
-- focus_area_name: phd
+- focus_area_name: declared
   least_point_share_of_the_week: 0.7
-- focus_area_name: teaching
+- focus_area_name: other-declared
   least_point_share_of_the_week: 0.4

@@ -11,6 +11,7 @@ from cyclopts import App
 from basstler.exit_codes import ExitCode
 from basstler.github.repository import GitHubAddress
 from basstler.github.repository_option import RepositoryOption
+from basstler.plan.validation_configuration import ValidationConfiguration
 from basstler.plan_site.local_commands import ServeSettings
 from basstler.recommender.locations import RecommenderProjectLocation
 from basstler.recommender.priority_policy import PriorityPolicy
@@ -57,19 +58,24 @@ def show_policy(
     registry: RepositoryOption = None, remote_root: str = GitHubAddress.WEB.value
 ) -> RecommenderExitCode:
     """
-    Print the priority policy the registry's notes hold, once it reads as valid.
+    Print the priority policy the registry's notes hold, once it reads as valid for the
+    checkout's playbook.
 
     :param registry: The repository whose notes hold the policy, by default the
         registry the checkout's notes name.
     :param remote_root: Where repositories are fetched from: GitHub, or a directory
         standing in for it.
     :raises pydantic.ValidationError: If the policy file breaks a rule of the policy.
+    :raises UndeclaredFocusArea: If a weekly target names an area the checkout's
+        playbook does not declare.
     """
     registry = registry or ServeSettings.registry_of_checkout(Path.cwd())
     if registry is None:
         logger.error("Name the registry: this checkout's notes name none.")
         return RecommenderExitCode.NO_REGISTRY
-    policy = PriorityPolicy.from_registry(registry, remote_root)
+    policy = PriorityPolicy.from_registry(
+        registry, ValidationConfiguration.from_project(Path.cwd()), remote_root
+    )
     if policy is None:
         logger.error(
             f"{registry}'s notes hold no {RecommenderProjectLocation.PRIORITY_POLICY}."

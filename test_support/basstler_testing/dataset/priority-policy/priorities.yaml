@@ -1,4 +1,4 @@
-# A policy setting every section: an owner's priorities with a PhD focus.
+# A policy setting every section, its weekly target on a focus area the playbook declares.
 kind_order: [bug, maintenance, feature]
 daily_queue:
   maximum_point_budget_for_the_day: 12
@@ -27,7 +27,7 @@ size_buckets:
 - name: XL
   points: 8
 weekly_targets:
-- focus_area_name: phd
+- focus_area_name: declared
   least_point_share_of_the_week: 0.5
 topics:
 - name: knowledge-representation

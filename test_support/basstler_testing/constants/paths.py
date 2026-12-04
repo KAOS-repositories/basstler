@@ -1237,6 +1237,11 @@ class PlaybookSnippet(PathEnumeration):
     A project whose playbook module declares two feature hints and nothing else.
     """
 
+    FOCUS_AREAS = DIRECTORY / "focus-areas"
+    """
+    A project whose playbook module declares two focus areas and nothing else.
+    """
+
     UNDECLARED = DIRECTORY / "undeclared"
     """
     A project whose playbook module assigns something other than a playbook.
@@ -1482,7 +1487,7 @@ class PriorityPolicyFile(PathEnumeration):
 
     SIZE_BUCKETS_OUT_OF_ORDER = DIRECTORY / "size-buckets-out-of-order.yaml"
     """
-    A size bucket ending below the one before it.
+    A size bucket ending below the one before it, its points rising.
     """
 
     SIZE_WITHOUT_BUCKET = DIRECTORY / "size-without-bucket.yaml"
@@ -1490,9 +1495,19 @@ class PriorityPolicyFile(PathEnumeration):
     Size buckets that all end, leaving the largest changes without one.
     """
 
+    SIZE_POINTS_NOT_RISING = DIRECTORY / "size-points-not-rising.yaml"
+    """
+    A size bucket counting no more points than the one before it.
+    """
+
     TOPIC_WITHOUT_MATCH = DIRECTORY / "topic-without-match.yaml"
     """
     A topic naming nothing it matches.
+    """
+
+    UNDECLARED_FOCUS_AREA = DIRECTORY / "undeclared-focus-area.yaml"
+    """
+    A weekly target on a focus area the playbook does not declare.
     """
 
     UNKNOWN_KEY = DIRECTORY / "unknown-key.yaml"

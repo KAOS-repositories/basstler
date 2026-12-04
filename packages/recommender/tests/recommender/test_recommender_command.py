@@ -12,6 +12,7 @@ import pytest
 from basstler.github.repository import Repository
 from basstler.playbook.contribution import PackageContribution
 from basstler.recommender.contribution import RecommenderContribution
+from basstler.recommender.exceptions import UndeclaredFocusArea
 from basstler.recommender.locations import RecommenderProjectLocation
 from basstler.recommender.priority_policy import PriorityPolicy
 from basstler.recommender.recommender_command import (
@@ -20,7 +21,8 @@ from basstler.recommender.recommender_command import (
 )
 from basstler.text_file import TextFile
 
-from basstler_testing.constants.paths import PriorityPolicyFile
+from basstler_testing.constants.paths import PlaybookSnippet, PriorityPolicyFile
+from basstler_testing.plan.focus_areas import DECLARED_AREAS
 from basstler_testing.plan_site.notes_remote import publish_notes
 
 REGISTRY = Repository("owner", "registry")
@@ -32,11 +34,15 @@ The repository whose notes hold the policy under test.
 
 
 def test_the_policy_is_printed_as_it_renders(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ):
     """
-    The output is the policy as :meth:`PriorityPolicy.render` writes it.
+    The output is the policy as :meth:`PriorityPolicy.render` writes it, its focus areas
+    checked against the checkout's playbook.
     """
+    monkeypatch.chdir(PlaybookSnippet.FOCUS_AREAS)
     text = TextFile(PriorityPolicyFile.EVERY_SECTION.value).read()
     publish_notes(
         tmp_path,
@@ -48,7 +54,7 @@ def test_the_policy_is_printed_as_it_renders(
 
     assert (status, capsys.readouterr().out.strip()) == (
         RecommenderExitCode.SUCCESS,
-        PriorityPolicy.from_yaml(text).render().strip(),
+        PriorityPolicy.from_yaml(text, DECLARED_AREAS).render().strip(),
     )
 
 
@@ -70,6 +76,29 @@ def test_a_checkout_naming_no_registry_fails_for_that(
     monkeypatch.chdir(tmp_path)
 
     assert show_policy() == RecommenderExitCode.NO_REGISTRY
+
+
+def test_a_policy_naming_an_area_the_checkout_playbook_does_not_declare_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """
+    A checkout without a playbook module declares no focus area at all.
+    """
+    text = TextFile(PriorityPolicyFile.EVERY_SECTION.value).read()
+    publish_notes(
+        tmp_path,
+        REGISTRY,
+        {Path(RecommenderProjectLocation.PRIORITY_POLICY.name): text},
+    )
+    monkeypatch.chdir(tmp_path)
+
+    with pytest.raises(UndeclaredFocusArea) as refused:
+        show_policy(REGISTRY, str(tmp_path))
+
+    assert refused.value.focus_area_names == tuple(
+        target.focus_area_name
+        for target in PriorityPolicy.from_yaml(text, DECLARED_AREAS).weekly_targets
+    )
 
 
 # %% opting in

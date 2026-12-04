@@ -909,3 +909,24 @@ def test_a_save_stops_after_its_attempts(
 
     assert result.returncode == 1
     assert published_version(save_plan_repository) == read_version()
+
+
+# %% the project's commit hooks
+
+
+def test_the_projects_commit_hooks_do_not_stop_the_save(
+    save_plan_repository: ScratchRepository,
+):
+    """
+    The project's pre-commit checks do not run on the notes branch, which carries none of
+    the files they check.
+    """
+    save_plan_repository.reject_every_commit()
+
+    result = save_dataset_plan(save_plan_repository)
+
+    assert result.returncode == 0, result.stderr
+    assert (
+        saved_plan_directory(save_plan_repository, DatasetPlan.IDENTIFIER)
+        / PlanDocument.MANIFEST
+    ).exists()

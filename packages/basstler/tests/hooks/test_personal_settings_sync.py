@@ -261,3 +261,24 @@ def test_records_the_settings_stamp_in_the_git_directory(
         / ProjectLocation.CLAUDE_CODE_DIRECTORY
         / ".personal-settings-sync-hash"
     ).exists()
+
+
+# %% the project's commit hooks
+
+
+def test_the_projects_commit_hooks_do_not_stop_saving_settings(
+    settings_repository: ScratchRepository,
+):
+    """
+    The project's pre-commit checks do not run on the notes branch, which carries none
+    of the files they check.
+    """
+    settings_repository.reject_every_commit()
+    settings_repository.write(PersonalNotesPath.LOCAL_SETTINGS, PERSONAL_SETTINGS)
+
+    result = run_hook(
+        settings_repository, PluginLocation.PERSONAL_SETTINGS_SAVING_SCRIPT.name
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert settings_on_notes_branch(settings_repository) == PERSONAL_SETTINGS

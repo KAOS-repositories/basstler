@@ -136,6 +136,17 @@ def write_interpreter_wrapper(destination: Path) -> Path:
     return destination
 
 
+class GitHook(StrEnum):
+    """
+    The git hooks a test gives the scratch project, each named as git looks it up.
+    """
+
+    PRE_COMMIT = "pre-commit"
+    """
+    Runs before every commit, and aborts it when it fails.
+    """
+
+
 class SetupPrerequisiteFile(StrEnum):
     """
     The files check-setup.sh's ``tooling_files`` check requires, relative to the plugin
@@ -400,6 +411,20 @@ class ScratchRepository:
         :param script_names: File names within the hooks directory.
         """
         install_hook_scripts_into(self.plugin_root, *script_names)
+
+    def reject_every_commit(self) -> None:
+        """
+        Give the project a pre-commit hook that rejects every commit, as the project's own
+        checks do on the notes branch, which carries none of the files they check.
+        """
+        hooks = (
+            self.project_root
+            / self.run_git("rev-parse", "--git-path", "hooks").stdout.strip()
+        )
+        hooks.mkdir(parents=True, exist_ok=True)
+        shutil.copy(
+            DatasetLocation.REJECTING_PRE_COMMIT_HOOK, hooks / GitHook.PRE_COMMIT
+        )
 
     def install_stack_configuration(self, content: str) -> Path:
         """

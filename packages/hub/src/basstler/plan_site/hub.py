@@ -240,19 +240,11 @@ class PlanHub:
         :raises RegistryUnreadableError: If the registry's notes branch cannot be
             fetched.
         """
-        notes_branch = PersonalNotesSetting.BRANCH.default
-        with tempfile.TemporaryDirectory() as scratch:
-            notes = NotesBranch.fetch(
-                registry, notes_branch, remote_root, Path(scratch)
+        return cls.from_yaml(
+            NotesBranch.read_registry_file(
+                registry, SiteProjectLocation.PLAN_HUB, remote_root
             )
-            if notes is None:
-                raise RegistryUnreadableError(
-                    registry,
-                    notes_branch,
-                    PlanSiteSecret.private_repository_correction,
-                )
-            text = notes.read(SiteProjectLocation.PLAN_HUB)
-        return cls.from_yaml(text)
+        )
 
     def to_text(self) -> str:
         """
@@ -392,6 +384,31 @@ class NotesBranch(HasRepository):
         :return: The file's content, or ``None`` when the branch has no such file.
         """
         return self.git.file_at(self.tip, path)
+
+    @classmethod
+    def read_registry_file(
+        cls, registry: Repository, path: Path, remote_root: str = GitHubAddress.WEB
+    ) -> str | None:
+        """
+        :param registry: The repository whose notes hold the hub file.
+        :param path: A file's path relative to the notes branch's root.
+        :param remote_root: Where repositories are fetched from, as
+            :meth:`Repository.clone_url_under` takes it.
+        :return: The file's content, or ``None`` when the registry's notes have no such
+            file.
+        :raises RegistryUnreadableError: If the registry's notes branch cannot be
+            fetched.
+        """
+        notes_branch = PersonalNotesSetting.BRANCH.default
+        with tempfile.TemporaryDirectory() as scratch:
+            notes = cls.fetch(registry, notes_branch, remote_root, Path(scratch))
+            if notes is None:
+                raise RegistryUnreadableError(
+                    registry,
+                    notes_branch,
+                    PlanSiteSecret.private_repository_correction,
+                )
+            return notes.read(path)
 
     def history_of(self, plan_directory_name: str) -> PlanHistory | None:
         """

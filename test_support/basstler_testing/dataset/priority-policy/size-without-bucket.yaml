@@ -1,0 +1,15 @@
+# Every bucket ends, so a change over 200 lines has no bucket.
+kind_order: [bug, maintenance, feature]
+daily_queue:
+  point_budget: 6
+  slots:
+  - source: pull-request-stage
+    slot_count: 5
+awaiting_review_limit: 2
+size_buckets:
+- name: S
+  most_changed_lines: 50
+  points: 1
+- name: M
+  most_changed_lines: 200
+  points: 2

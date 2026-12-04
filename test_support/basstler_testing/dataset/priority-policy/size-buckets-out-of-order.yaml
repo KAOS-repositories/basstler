@@ -1,0 +1,17 @@
+# The second bucket ends below the first.
+kind_order: [bug, maintenance, feature]
+daily_queue:
+  point_budget: 6
+  slots:
+  - source: pull-request-stage
+    slot_count: 5
+awaiting_review_limit: 2
+size_buckets:
+- name: M
+  most_changed_lines: 200
+  points: 2
+- name: S
+  most_changed_lines: 50
+  points: 1
+- name: L
+  points: 4

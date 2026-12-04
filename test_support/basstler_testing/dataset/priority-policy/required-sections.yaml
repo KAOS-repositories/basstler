@@ -1,0 +1,11 @@
+# A policy setting only the sections every policy needs.
+kind_order: [feature, bug, maintenance]
+daily_queue:
+  point_budget: 6
+  slots:
+  - source: pull-request-stage
+    slot_count: 5
+awaiting_review_limit: 2
+size_buckets:
+- name: any
+  points: 1

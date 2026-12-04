@@ -1,0 +1,16 @@
+# The weekly targets ask for more than all of the week's points.
+kind_order: [bug, maintenance, feature]
+daily_queue:
+  point_budget: 6
+  slots:
+  - source: pull-request-stage
+    slot_count: 5
+awaiting_review_limit: 2
+size_buckets:
+- name: any
+  points: 1
+weekly_targets:
+- focus: phd
+  least_point_share: 0.7
+- focus: teaching
+  least_point_share: 0.4

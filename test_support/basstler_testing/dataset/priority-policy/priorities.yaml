@@ -1,0 +1,41 @@
+# A policy setting every section: an owner's priorities with a PhD focus.
+kind_order: [bug, maintenance, feature]
+daily_queue:
+  point_budget: 12
+  slots:
+  - source: external-review
+    slot_count: 3
+  - source: pull-request-stage
+    slot_count: 4
+  - source: reading
+    slot_count: 1
+  - source: writing
+    slot_count: 1
+  - source: decide
+    slot_count: 1
+awaiting_review_limit: 3
+size_buckets:
+- name: S
+  most_changed_lines: 50
+  points: 1
+- name: M
+  most_changed_lines: 200
+  points: 2
+- name: L
+  most_changed_lines: 800
+  points: 4
+- name: XL
+  points: 8
+weekly_targets:
+- focus: phd
+  least_point_share: 0.5
+topics:
+- name: knowledge-representation
+  repositories: [owner/thesis-code]
+  path_patterns: [src/knowledge/**]
+  labels: [ontology]
+  keywords: [ontology, reasoning]
+writing_projects:
+- repository: owner/thesis
+  target_page_count: 150
+  bibliography_files: [references.bib]

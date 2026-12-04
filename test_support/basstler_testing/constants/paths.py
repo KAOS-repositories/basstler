@@ -1426,3 +1426,64 @@ class ThirdPartyImportSnippet(PathEnumeration):
     The higher distribution importing ``pydantic``, which the lower one it lists
     requires.
     """
+
+
+class PriorityPolicyFile(PathEnumeration):
+    """
+    Priority policy files: valid ones, and one breaking each rule the policy holds to.
+    """
+
+    DIRECTORY = DatasetLocation.DIRECTORY / "priority-policy"
+    """
+    The policy files' directory.
+    """
+
+    EVERY_SECTION = DIRECTORY / "priorities.yaml"
+    """
+    A policy setting every section.
+    """
+
+    REQUIRED_SECTIONS = DIRECTORY / "required-sections.yaml"
+    """
+    A policy setting only the sections every policy needs.
+    """
+
+    REPEATED_KIND = DIRECTORY / "repeated-kind.yaml"
+    """
+    A kind order naming one kind twice and leaving another out.
+    """
+
+    REPEATED_SLOT_SOURCE = DIRECTORY / "repeated-slot-source.yaml"
+    """
+    A daily queue giving one source slots in two entries.
+    """
+
+    SHARES_OVER_WHOLE = DIRECTORY / "shares-over-whole.yaml"
+    """
+    Weekly targets asking for more than all of a week's points.
+    """
+
+    SIZE_BUCKETS_OUT_OF_ORDER = DIRECTORY / "size-buckets-out-of-order.yaml"
+    """
+    A size bucket ending below the one before it.
+    """
+
+    SIZE_WITHOUT_BUCKET = DIRECTORY / "size-without-bucket.yaml"
+    """
+    Size buckets that all end, leaving the largest changes without one.
+    """
+
+    TOPIC_WITHOUT_MATCH = DIRECTORY / "topic-without-match.yaml"
+    """
+    A topic naming nothing it matches.
+    """
+
+    UNKNOWN_KEY = DIRECTORY / "unknown-key.yaml"
+    """
+    A policy with a key no section reads.
+    """
+
+    MALFORMED_REPOSITORY = DIRECTORY / "malformed-repository.yaml"
+    """
+    A writing project naming its repository without its owner.
+    """

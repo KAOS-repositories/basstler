@@ -1,0 +1,11 @@
+# The order names bug twice and leaves maintenance out.
+kind_order: [bug, bug, feature]
+daily_queue:
+  point_budget: 6
+  slots:
+  - source: pull-request-stage
+    slot_count: 5
+awaiting_review_limit: 2
+size_buckets:
+- name: any
+  points: 1

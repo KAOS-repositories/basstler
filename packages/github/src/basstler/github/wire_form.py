@@ -1,5 +1,5 @@
 """
-The forms GitHub's payloads write a thing a repository owns in - a branch, a pull
+The forms GitHub's payloads write a repository or a thing it owns in - a branch, a pull
 request - each read into the model of what it names and written back from it.
 """
 
@@ -27,8 +27,8 @@ What a union type, ``X | None`` included, reports as its origin.
 
 class WireForm[ValueType](ABC):
     """
-    A field annotation reading a thing a repository owns from the form a payload writes
-    it in, and writing it back in that form.
+    A field annotation reading a repository or a thing it owns from the form a payload
+    writes it in, and writing it back in that form.
     """
 
     @abstractmethod
@@ -157,3 +157,18 @@ class PullRequestNumber(WireForm[PullRequestReference]):
 
     def write(self, owned: PullRequestReference) -> int:
         return owned.number
+
+
+# %% a repository named by its full name
+
+
+class RepositoryFullName(WireForm[Repository]):
+    """
+    A repository written as its full name, ``owner/name``.
+    """
+
+    def read(self, value: Any, read: HasRepository | None) -> Repository:
+        return Repository.parse(value)
+
+    def write(self, owned: Repository) -> str:
+        return owned.full_name

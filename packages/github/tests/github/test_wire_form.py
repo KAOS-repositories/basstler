@@ -1,17 +1,25 @@
 """
-Tests for the forms GitHub's payloads write a branch or a pull request in.
+Tests for the forms GitHub's payloads write a branch, a pull request or a repository in.
 """
 
 from __future__ import annotations
+
+from typing import Annotated
 
 import pytest
 from pydantic import ValidationError
 
 from basstler.git.branch import Branch
 from basstler.github.exceptions import RepositoryUnknown
-from basstler.github.repository import HasRepository, Repository
+from basstler.github.repository import (
+    HasRepository,
+    MalformedRepositoryError,
+    Repository,
+)
 from basstler.github.repository_details import RepositoryDetails, RepositoryDetailsRead
 from basstler.github.rest_models import PullRequestEnd, PullRequestEndForm
+from basstler.github.wire_form import RepositoryFullName
+from basstler.json_model import ValidatedJSONModel
 
 
 REPOSITORY = Repository("an-owner", "a-project")
@@ -87,3 +95,47 @@ def test_a_pull_request_end_is_written_back_as_it_was_read():
     form = PullRequestEndForm()
 
     assert form.read(form.write(end), None) == end
+
+
+# %% a repository named by its full name
+
+
+class RepositoryNamingPayload(ValidatedJSONModel):
+    """
+    A payload naming one repository by its full name.
+    """
+
+    repository: Annotated[Repository, RepositoryFullName()]
+    """
+    The repository the payload names.
+    """
+
+
+def test_a_repository_named_by_its_full_name_is_read_as_that_repository():
+    """
+    ``owner/name`` reads as the repository of that owner and name.
+    """
+    payload = RepositoryNamingPayload.from_json({"repository": FORK.full_name})
+
+    assert payload.repository == FORK
+
+
+def test_a_repository_named_by_its_full_name_is_written_as_its_full_name():
+    """
+    Writing gives back the ``owner/name`` the payload was read from.
+    """
+    payload = RepositoryNamingPayload(FORK)
+
+    assert payload.to_json() == {"repository": FORK.full_name}
+
+
+def test_a_repository_named_without_its_owner_cannot_be_read():
+    """
+    A bare name is refused for the reason :meth:`Repository.parse` refuses it.
+    """
+    with pytest.raises(ValidationError) as raised:
+        RepositoryNamingPayload.from_json({"repository": FORK.name})
+
+    assert isinstance(
+        raised.value.errors()[0]["ctx"]["error"], MalformedRepositoryError
+    )

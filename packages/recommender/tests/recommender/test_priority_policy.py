@@ -14,7 +14,16 @@ from basstler.github.repository import MalformedRepositoryError, Repository
 from basstler.plan.work_classification import ItemKind
 from basstler.plan_site.exceptions import RegistryUnreadableError
 from basstler.recommender.locations import RecommenderProjectLocation
-from basstler.recommender.priority_policy import PolicyViolation, PriorityPolicy
+from basstler.recommender.exceptions import (
+    IncompleteKindOrder,
+    PolicyViolation,
+    RepeatedName,
+    SharesOverWhole,
+    SizeBucketsOutOfOrder,
+    SizeWithoutBucket,
+    TopicWithoutMatch,
+)
+from basstler.recommender.priority_policy import PriorityPolicy
 from basstler.text_file import TextFile
 
 from basstler_testing.constants.paths import PriorityPolicyFile
@@ -91,20 +100,17 @@ def test_a_rendered_policy_reads_back_as_the_same_policy(
 @pytest.mark.parametrize(
     ("policy_file", "violation"),
     [
-        (PriorityPolicyFile.REPEATED_KIND, PolicyViolation.INCOMPLETE_KIND_ORDER),
-        (PriorityPolicyFile.REPEATED_SLOT_SOURCE, PolicyViolation.REPEATED_NAME),
-        (PriorityPolicyFile.SHARES_OVER_WHOLE, PolicyViolation.SHARES_OVER_WHOLE),
-        (
-            PriorityPolicyFile.SIZE_BUCKETS_OUT_OF_ORDER,
-            PolicyViolation.SIZE_BUCKETS_OUT_OF_ORDER,
-        ),
-        (PriorityPolicyFile.SIZE_WITHOUT_BUCKET, PolicyViolation.SIZE_WITHOUT_BUCKET),
-        (PriorityPolicyFile.TOPIC_WITHOUT_MATCH, PolicyViolation.TOPIC_WITHOUT_MATCH),
+        (PriorityPolicyFile.REPEATED_KIND, IncompleteKindOrder),
+        (PriorityPolicyFile.REPEATED_SLOT_SOURCE, RepeatedName),
+        (PriorityPolicyFile.SHARES_OVER_WHOLE, SharesOverWhole),
+        (PriorityPolicyFile.SIZE_BUCKETS_OUT_OF_ORDER, SizeBucketsOutOfOrder),
+        (PriorityPolicyFile.SIZE_WITHOUT_BUCKET, SizeWithoutBucket),
+        (PriorityPolicyFile.TOPIC_WITHOUT_MATCH, TopicWithoutMatch),
     ],
     ids=str,
 )
 def test_a_policy_breaking_a_rule_is_refused_for_that_rule(
-    policy_file: PriorityPolicyFile, violation: PolicyViolation
+    policy_file: PriorityPolicyFile, violation: type[PolicyViolation]
 ):
     """
     Each file breaks one rule, and is refused for it alone.
@@ -112,7 +118,9 @@ def test_a_policy_breaking_a_rule_is_refused_for_that_rule(
     with pytest.raises(pydantic.ValidationError) as refused:
         read_policy(policy_file)
 
-    assert [error["type"] for error in refused.value.errors()] == [violation]
+    assert [type(error["ctx"]["error"]) for error in refused.value.errors()] == [
+        violation
+    ]
 
 
 def test_a_policy_with_a_key_no_section_reads_is_refused():

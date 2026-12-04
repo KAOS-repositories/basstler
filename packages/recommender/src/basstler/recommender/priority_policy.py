@@ -6,69 +6,27 @@ read from one file on the registry's notes.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from enum import StrEnum
 from pathlib import PurePosixPath
 from typing import Annotated, Self
 
 import pydantic
 import yaml
 from pydantic import AfterValidator, ConfigDict, Field
-from pydantic_core import PydanticCustomError
 
 from basstler.github.repository import GitHubAddress, Repository
 from basstler.github.wire_form import RepositoryFullName
 from basstler.json_model import ValidatedJSONModel
 from basstler.plan.work_classification import ItemKind
 from basstler.plan_site.hub import NotesBranch
+from basstler.recommender.exceptions import (
+    IncompleteKindOrder,
+    RepeatedName,
+    SharesOverWhole,
+    SizeBucketsOutOfOrder,
+    SizeWithoutBucket,
+    TopicWithoutMatch,
+)
 from basstler.recommender.locations import RecommenderProjectLocation
-
-# %% violations
-
-
-class PolicyViolation(StrEnum):
-    """
-    A rule of the policy its schema alone does not state, as the type of the validation
-    error a policy breaking it is refused with.
-    """
-
-    INCOMPLETE_KIND_ORDER = "incomplete_kind_order"
-    """
-    The kind order does not name every item kind exactly once.
-    """
-
-    REPEATED_NAME = "repeated_name"
-    """
-    Two entries of one list share the name the list tells them apart by.
-    """
-
-    SHARES_OVER_WHOLE = "shares_over_whole"
-    """
-    The weekly targets ask for more than all of a week's points.
-    """
-
-    SIZE_BUCKETS_OUT_OF_ORDER = "size_buckets_out_of_order"
-    """
-    A size bucket does not end above the one before it.
-    """
-
-    SIZE_WITHOUT_BUCKET = "size_without_bucket"
-    """
-    The last size bucket ends, so the largest changes fall in none.
-    """
-
-    TOPIC_WITHOUT_MATCH = "topic_without_match"
-    """
-    A topic names no repository, path, label or keyword it matches.
-    """
-
-    def refusal(self, message: str, **context: object) -> PydanticCustomError:
-        """
-        :param message: What is wrong, with ``{key}`` placeholders for *context*.
-        :param context: The values the message names.
-        :return: The error a policy breaking this rule is refused with.
-        """
-        return PydanticCustomError(self.value, message, context)
-
 
 # %% sections
 
@@ -97,27 +55,25 @@ class NamedPolicyEntry(PolicySection, ABC):
     ) -> tuple[Entry, ...]:
         """
         :param entries: The list's entries as read.
-        :raises PydanticCustomError: If two entries share a name.
+        :raises RepeatedName: If two entries share a name.
         :return: The same entries.
         """
         names = [entry.distinguishing_name for entry in entries]
-        repeated = sorted({name for name in names if names.count(name) > 1})
+        repeated = tuple(sorted({name for name in names if names.count(name) > 1}))
         if repeated:
-            raise PolicyViolation.REPEATED_NAME.refusal(
-                "named more than once: {names}", names=", ".join(repeated)
-            )
+            raise RepeatedName(repeated)
         return entries
 
 
 # %% the daily queue
 
 
-class SourceSlots(NamedPolicyEntry):
+class TaskSourceSlotsOfTheDay(NamedPolicyEntry):
     """
     The slots of the daily queue one task source fills.
     """
 
-    source: str
+    task_source_name: str
     """
     The name of the task source, as the playbook providing it names it.
     """
@@ -129,7 +85,7 @@ class SourceSlots(NamedPolicyEntry):
 
     @property
     def distinguishing_name(self) -> str:
-        return self.source
+        return self.task_source_name
 
 
 class DailyQueue(PolicySection):
@@ -137,13 +93,13 @@ class DailyQueue(PolicySection):
     The shape of one day's queue of tasks and the effort it may hold.
     """
 
-    point_budget: pydantic.PositiveInt
+    maximum_point_budget_for_the_day: pydantic.PositiveInt
     """
     The most size-bucket points the day's tasks may add up to.
     """
 
     slots: Annotated[
-        tuple[SourceSlots, ...],
+        tuple[TaskSourceSlotsOfTheDay, ...],
         Field(min_length=1),
         AfterValidator(NamedPolicyEntry.refuse_repeated_names),
     ]
@@ -160,24 +116,26 @@ class WeeklyTarget(NamedPolicyEntry):
     The least share of a week's points one focus area takes.
     """
 
-    focus: str
+    focus_area_name: str
     """
     The focus area, by the name ``plan.yaml``'s ``focus`` gives it.
     """
 
-    least_point_share: Annotated[float, Field(gt=0, le=1)]
+    least_point_share_of_the_week: Annotated[float, Field(gt=0, le=1)]
     """
     The fraction of the week's points spent on the area's items, at least.
     """
 
     @property
     def distinguishing_name(self) -> str:
-        return self.focus
+        return self.focus_area_name
 
 
 class SizeBucket(NamedPolicyEntry):
     """
-    The points a change of up to some number of changed lines is worth.
+    A size class of a change, like a T-shirt size, and the points a change of that size
+    counts for. A change falls in the first bucket whose :attr:`most_changed_lines` its
+    added and deleted lines do not exceed; budgets and targets add up these points.
     """
 
     name: str
@@ -206,7 +164,9 @@ class SizeBucket(NamedPolicyEntry):
 
 class Topic(NamedPolicyEntry):
     """
-    A subject the owner works on, and what a piece of work is about it by.
+    A subject the owner works on, and what tells that work no plan item describes, such
+    as someone else's pull request, is about it. A plan item's own ``focus`` says what it
+    is about without matching.
     """
 
     name: str
@@ -221,7 +181,8 @@ class Topic(NamedPolicyEntry):
 
     path_patterns: tuple[str, ...] = ()
     """
-    Glob patterns of the file paths a change about the topic touches.
+    Glob patterns, as git and ``.gitignore`` write them, of the file paths a change
+    about the topic touches.
     """
 
     labels: tuple[str, ...] = ()
@@ -241,14 +202,12 @@ class Topic(NamedPolicyEntry):
     @pydantic.model_validator(mode="after")
     def refuse_matching_nothing(self) -> Self:
         """
-        :raises PydanticCustomError: If the topic names nothing it matches.
+        :raises TopicWithoutMatch: If the topic names nothing it matches.
         :return: The topic.
         """
         if self.repositories or self.path_patterns or self.labels or self.keywords:
             return self
-        raise PolicyViolation.TOPIC_WITHOUT_MATCH.refusal(
-            "topic {name} names no repository, path, label or keyword", name=self.name
-        )
+        raise TopicWithoutMatch(self.name)
 
 
 # %% writing
@@ -335,16 +294,12 @@ class PriorityPolicy(PolicySection):
     ) -> tuple[ItemKind, ...]:
         """
         :param kind_order: The kind order as read.
-        :raises PydanticCustomError: If it does not name every kind exactly once.
+        :raises IncompleteKindOrder: If it does not name every kind exactly once.
         :return: The same order.
         """
         if sorted(kind_order) == sorted(ItemKind):
             return kind_order
-        raise PolicyViolation.INCOMPLETE_KIND_ORDER.refusal(
-            "the kind order names {named} instead of each of {kinds} once",
-            named=", ".join(kind_order),
-            kinds=", ".join(ItemKind),
-        )
+        raise IncompleteKindOrder(kind_order)
 
     @pydantic.field_validator("size_buckets")
     @classmethod
@@ -353,21 +308,16 @@ class PriorityPolicy(PolicySection):
     ) -> tuple[SizeBucket, ...]:
         """
         :param size_buckets: The buckets as read.
-        :raises PydanticCustomError: If a bucket does not end above the one before it,
-            or the last one ends.
+        :raises SizeWithoutBucket: If the last bucket ends.
+        :raises SizeBucketsOutOfOrder: If a bucket does not end above the one before it.
         :return: The same buckets.
         """
         *bounded, largest = size_buckets
         if largest.most_changed_lines is not None:
-            raise PolicyViolation.SIZE_WITHOUT_BUCKET.refusal(
-                "the last size bucket, {name}, ends; leave its most_changed_lines out",
-                name=largest.name,
-            )
-        bounds = [bucket.most_changed_lines for bucket in bounded]
-        if None in bounds or bounds != sorted(set(bounds)):
-            raise PolicyViolation.SIZE_BUCKETS_OUT_OF_ORDER.refusal(
-                "every size bucket but the last ends above the one before it"
-            )
+            raise SizeWithoutBucket(largest.name)
+        bounds = tuple(bucket.most_changed_lines for bucket in bounded)
+        if None in bounds or list(bounds) != sorted(set(bounds)):
+            raise SizeBucketsOutOfOrder(bounds)
         return size_buckets
 
     @pydantic.field_validator("weekly_targets")
@@ -377,15 +327,13 @@ class PriorityPolicy(PolicySection):
     ) -> tuple[WeeklyTarget, ...]:
         """
         :param weekly_targets: The targets as read.
-        :raises PydanticCustomError: If their shares add up to more than one.
+        :raises SharesOverWhole: If their shares add up to more than one.
         :return: The same targets.
         """
-        total = sum(target.least_point_share for target in weekly_targets)
+        total = sum(target.least_point_share_of_the_week for target in weekly_targets)
         if total <= 1:
             return weekly_targets
-        raise PolicyViolation.SHARES_OVER_WHOLE.refusal(
-            "the weekly targets' shares add up to {total}, more than 1", total=total
-        )
+        raise SharesOverWhole(total)
 
     @classmethod
     def from_yaml(cls, text: str) -> PriorityPolicy:

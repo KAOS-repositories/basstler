@@ -182,6 +182,7 @@ items:
   depends_on:
   - design-review-verdict
   - review-model/shared-definition-catalogue
+  - invariants/competency-questions
   status: not started
   recommended_model: sonnet
   kind: feature
@@ -190,7 +191,8 @@ items:
     frame, every rule that reads a field) runs as EQL queries over the static catalogue at base and
     head, and the measure is how many get a definite answer. Beside it, the share of fields typed as
     project classes, receivers the shared inference resolves, Any and isinstance counts, and Pyright's
-    type completeness. Derived measurements, never a gate.
+    type completeness. Derived measurements, never a gate. Beside the fixed set, it counts the
+    declared competency questions that get a definite answer.
 
 - id: meaning-structure-gap
   title: "Find classes close in meaning but unrelated in the model"
@@ -221,3 +223,20 @@ items:
     guessing. Per corpus commit and per module, relate knowledge accessibility to the share of
     entities proven mechanical, receivers resolved, recipes applicable and change facts a
     recipe explains. A positive result makes accessibility the headline design measure.
+
+- id: recurring-findings-to-criteria
+  title: "Propose a criterion for a concern the user keeps raising in review"
+  track: findings
+  depends_on:
+  - design-corpus
+  - design-findings-loop
+  - agentic-loops/loop-metrics
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    When a concern recurs across the user's review threads, labelled by the corpus's DesignMove,
+    propose the criterion that would have caught it: a code-rules checker, a knowledge-actions
+    recipe or a competency question. It is a decision prompt with the threads as evidence and
+    applies only once the user accepts it. The recurrence count comes from the corpus. Tests on
+    labelled sample threads.

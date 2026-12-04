@@ -414,10 +414,11 @@ class PriorityPolicy(PolicySection):
         )
         return None if text is None else cls.from_yaml(text)
 
-    def render(self) -> str:
+    def render(self, line_width: int = 92) -> str:
         """
+        :param line_width: The column past which long values wrap onto the next line.
         :return: The policy file's YAML.
         """
         return yaml.safe_dump(
-            self.to_json(), sort_keys=False, allow_unicode=True, width=92
+            self.to_json(), sort_keys=False, allow_unicode=True, width=line_width
         )

@@ -390,7 +390,7 @@ class NotesBranch(HasRepository):
         cls, registry: Repository, path: Path, remote_root: str = GitHubAddress.WEB
     ) -> str | None:
         """
-        :param registry: The repository whose notes hold the hub file.
+        :param registry: The repository whose notes hold the file.
         :param path: A file's path relative to the notes branch's root.
         :param remote_root: Where repositories are fetched from, as
             :meth:`Repository.clone_url_under` takes it.

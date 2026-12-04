@@ -497,6 +497,12 @@ PLAN_ITEM_BOOTSTRAP_MODULE="basstler.plan.item_bootstrap"
 # implements on its own - invoked from plan-item-mode/SKILL.md and from
 # plan-item-kickoff/plan-item-resolve via execution-modes.md.
 PLAN_ITEM_MODE_MODULE="basstler.plan.item_mode"
+# basstler.plan.goal_command: the goal commands - session-start.sh prints each goal's
+# next step with its summary subcommand.
+GOAL_MODULE="basstler.plan.goal_command"
+# basstler.plan.session_close_command: keeps the clone's session record - started by
+# session-start.sh, settled by save-plan.sh.
+SESSION_CLOSE_MODULE="basstler.plan.session_close_command"
 # basstler.plan.manifest_tools: reads a plan id out of a manifest and regenerates
 # the branch index - the manifest plumbing save-plan.sh calls.
 PLAN_MANIFEST_TOOLS_MODULE="basstler.plan.manifest_tools"

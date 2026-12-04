@@ -54,6 +54,11 @@ class HookEvent(StrEnum):
     A tool is about to run; the hook may allow, ask about or deny the call.
     """
 
+    POST_TOOL_USE = "PostToolUse"
+    """
+    A tool call finished.
+    """
+
 
 @dataclass(frozen=True)
 class HookCommand(ABC):
@@ -174,9 +179,9 @@ class StopHook(HookDefinition):
 
 
 @dataclass(frozen=True)
-class PreToolUseHook(HookDefinition):
+class ToolUseHook(HookDefinition, ABC):
     """
-    A hook that runs before a tool call, and may allow, ask about or deny it.
+    A hook that runs around the tool calls it selects.
     """
 
     matcher: str | None = None
@@ -190,10 +195,6 @@ class PreToolUseHook(HookDefinition):
     call the matcher lets through.
     """
 
-    @classproperty
-    def event(cls) -> HookEvent:
-        return HookEvent.PRE_TOOL_USE
-
     @property
     def matcher_group(self) -> HookMatcherGroup:
         """
@@ -202,6 +203,28 @@ class PreToolUseHook(HookDefinition):
         """
         handler = HookHandler(self.command.command_line, self.condition)
         return HookMatcherGroup((handler,), self.matcher)
+
+
+@dataclass(frozen=True)
+class PreToolUseHook(ToolUseHook):
+    """
+    A hook that runs before a tool call, and may allow, ask about or deny it.
+    """
+
+    @classproperty
+    def event(cls) -> HookEvent:
+        return HookEvent.PRE_TOOL_USE
+
+
+@dataclass(frozen=True)
+class PostToolUseHook(ToolUseHook):
+    """
+    A hook that runs after a tool call finished.
+    """
+
+    @classproperty
+    def event(cls) -> HookEvent:
+        return HookEvent.POST_TOOL_USE
 
 
 # %% the hook registrations file

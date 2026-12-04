@@ -14,11 +14,15 @@ import basstler.playbook.skills_command
 from basstler.locations import PluginLocation
 from basstler.playbook.playbook import Playbook
 from basstler.playbook.plugin import (
+    HookEvent,
+    HookHandler,
+    HookMatcherGroup,
     HookRegistrations,
     HookRegistrationsFile,
     PackageModuleCommand,
     PluginFiles,
     PluginScriptCommand,
+    PostToolUseHook,
     PreToolUseHook,
     SessionStartHook,
 )
@@ -115,6 +119,27 @@ def test_writing_a_generated_file_makes_it_current(plugin_copy):
     registrations.write()
 
     assert registrations.is_current()
+
+
+def test_a_hook_after_a_tool_call_is_registered_for_its_tools():
+    """
+    A hook run after a tool call is listed under its event, limited to its matcher.
+    """
+    hook = PostToolUseHook(
+        PackageModuleCommand(basstler.playbook.skills_command), matcher="Bash"
+    )
+
+    assert PluginFiles(DATASET_PLUGIN, (), (hook,)).hook_registrations == (
+        HookRegistrations(
+            {
+                HookEvent.POST_TOOL_USE: (
+                    HookMatcherGroup(
+                        (HookHandler(hook.command.command_line),), hook.matcher
+                    ),
+                )
+            }
+        )
+    )
 
 
 # %% skills

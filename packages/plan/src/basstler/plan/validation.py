@@ -37,14 +37,21 @@ from basstler.plan.exceptions import (
     UnknownWave,
     ValidationProblem,
 )
+from basstler.plan.goal import Goal
 from basstler.plan.item_checks import (
     BlockersCheck,
+    CommandsCheck,
+    DecisionCheck,
     DependsOnCheck,
+    DependsOnMergedCheck,
+    DependsOnPushesDoneCheck,
     ExternalDependenciesCheck,
     ItemCheck,
     ItemFocusCheck,
     KindCheck,
     NewItemRequirementCheck,
+    PerformerCheck,
+    PushesDoneAtCheck,
     RecommendedModelCheck,
     StatusCheck,
     TrackCheck,
@@ -106,11 +113,17 @@ class PlanValidator:
             for check in (
                 TrackCheck,
                 StatusCheck,
+                PerformerCheck,
+                DecisionCheck,
+                CommandsCheck,
                 RecommendedModelCheck,
                 KindCheck,
                 ItemFocusCheck,
                 NewItemRequirementCheck,
                 DependsOnCheck,
+                DependsOnMergedCheck,
+                DependsOnPushesDoneCheck,
+                PushesDoneAtCheck,
                 ExternalDependenciesCheck,
                 BlockersCheck,
             )
@@ -259,17 +272,21 @@ class PlanValidator:
 
     def removed_item_problems(self) -> list[ValidationProblem]:
         """
-        :return: A problem for each item the save removes that another plan's item
-            still names; none when no save is being checked.
+        :return: A problem for each item the save removes that another plan's item or
+            a goal still names; none when no save is being checked.
         """
         if self.saved_item_identifiers is None or self.plan_directory is None:
             return []
+        goals = Goal.every_goal_in(self.plan_directory.directory)
         problems: list[ValidationProblem] = []
         for identifier in sorted(
             self.saved_item_identifiers - set(self.item_identifiers)
         ):
             reference = DependencyReference(identifier, self.plan_id).text
-            named_by = self.plan_directory.items_naming(reference)
+            named_by = [
+                *self.plan_directory.items_naming(reference),
+                *(goal.identifier for goal in goals if reference in goal.targets),
+            ]
             if named_by:
                 problems.append(RemovedItemStillNamed(reference, named_by))
         return problems

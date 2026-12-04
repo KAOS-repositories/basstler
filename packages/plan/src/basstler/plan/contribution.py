@@ -6,14 +6,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import basstler.plan.decision_recording
 from basstler.class_property import classproperty
+from basstler.plan.goal_command import goal_app
 from basstler.plan.handover_command import plan_handover_app
 from basstler.plan.kickoff_review import KickoffReviewStep
 from basstler.plan.repository_rules_command import repository_rules_app
+from basstler.plan.session_close_command import SessionCloseStep, session_close_app
+from basstler.plan.session_record import Decision
 from basstler.plan.work_classification import NewItemRequirement
 from basstler.playbook.command_group import CommandGroup
 from basstler.playbook.component import PlaybookComponent
 from basstler.playbook.contribution import PackageContribution
+from basstler.playbook.plugin import PackageModuleCommand, PostToolUseHook
 from basstler.playbook.skill import Skill
 from basstler.session_tool import BuiltInTool, CloudSessionTool, GitHubTool, SessionTool
 
@@ -160,8 +165,9 @@ class PlanItemResolveSkill(Skill):
         return (
             "Resolve what stalls an underway plan item - conflicts, CI, review "
             "threads, tracking-issue discussion - on its existing branch, per the"
-            ' execution mode. Invoke as "/plan-item-resolve {plan-id} {item-id}" '
-            'or "/plan-item-resolve {pull-request-number}". Use from a plan '
+            ' execution mode. Invoke as "/plan-item-resolve {plan-id} {item-id} '
+            '[{context}]" or "/plan-item-resolve {pull-request-number}". Use from a'
+            " plan "
             "page's Resolve/Resume/Reconsider link or when asked to resolve, "
             "unblock or resume an item."
         )
@@ -212,26 +218,89 @@ class PlanRecommendModelsSkill(Skill):
         )
 
 
+@dataclass(frozen=True)
+class PlanGoalSkill(Skill):
+    """
+    The ``/plan-goal`` skill.
+    """
+
+    @classproperty
+    def description(cls) -> str:
+        return (
+            "Set a goal - an outcome and the plan items that reach it - and show the"
+            " ordered path to it, with the steps the owner performs. Invoke as "
+            '"/plan-goal {the outcome, or a goal id}". Use when asked what it takes '
+            "to reach an outcome, what to do next for one, or to track an outcome "
+            "across plans."
+        )
+
+    @classproperty
+    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+        return (
+            BuiltInTool.RUN_SHELL_COMMAND,
+            BuiltInTool.READ_FILE,
+            BuiltInTool.ASK_USER,
+            BuiltInTool.RUN_SKILL,
+        )
+
+
+@dataclass(frozen=True)
+class PlanExperimentVerdictSkill(Skill):
+    """
+    The ``/plan-experiment-verdict`` skill.
+    """
+
+    @classproperty
+    def description(cls) -> str:
+        return (
+            "Carry out the owner's verdict on an experiment - accept and split it, "
+            'keep iterating, or drop it. Invoke as "/plan-experiment-verdict '
+            "{plan-id}/{item-id} {accept|iterate|drop}\" followed by the owner's "
+            "request. Use from the verdict buttons of a plan or goal page, or when "
+            "the owner says how an experiment ends."
+        )
+
+    @classproperty
+    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+        return (
+            BuiltInTool.RUN_SHELL_COMMAND,
+            BuiltInTool.READ_FILE,
+            BuiltInTool.EDIT_FILE,
+            BuiltInTool.ASK_USER,
+            BuiltInTool.RUN_SKILL,
+        )
+
+
 # %% contribution
 
 
 class PlanContribution(PackageContribution):
     """
-    The plan commands, the skills that create and work plans, the turn-end step that
-    ends a kickoff with its code review, and the keys a new item must set.
+    The plan and goal commands, the skills that create and work plans, the turn-end
+    steps that end a kickoff with its code review and a session with its plans up to
+    date, the hook recording the user's decisions, and the keys a new item must set.
     """
 
     @classproperty
     def playbook_components(cls) -> tuple[PlaybookComponent, ...]:
         return (
+            CommandGroup(goal_app),
             CommandGroup(plan_handover_app),
             CommandGroup(repository_rules_app),
+            CommandGroup(session_close_app),
             AddPlanItemSkill(),
             PlanCreateSkill(),
+            PlanExperimentVerdictSkill(),
+            PlanGoalSkill(),
             PlanItemKickoffSkill(),
             PlanItemModeSkill(),
             PlanItemResolveSkill(),
             PlanRecommendModelsSkill(),
             KickoffReviewStep(),
+            SessionCloseStep(),
+            PostToolUseHook(
+                PackageModuleCommand(basstler.plan.decision_recording),
+                matcher="|".join(Decision),
+            ),
             *NewItemRequirement.defaults,
         )

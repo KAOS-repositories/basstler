@@ -6,19 +6,15 @@ multi-PR/multi-session initiative. A structured `plan.yaml` drives
 generation; a sibling `roadmap.md` carries the plan's standing rules. Both
 hold only what a future session needs to act - see "Size limits" below.
 
-This document lives on `main`, alongside the tooling that reads it — it is
-generic, plan-agnostic reference material, so every clone has it with no
-setup. The **plan data it describes** is the opposite: it is never merged
-into `main`, living only on the personal-notes branch (`${NOTES_BRANCH}`, `claude/personal-notes`
-by default — see [`resolve-personal-notes-config.sh`](../../hooks/resolve-personal-notes-config.sh)
-for how that's resolved), exactly like the personal notes and `pr-progress/*.md`.
+This document lives on `main` with the tooling that reads it. The **plan data it describes**
+never merges into `main`: it lives only on the personal-notes branch (`${NOTES_BRANCH}`,
+`claude/personal-notes` by default, resolved by
+[`resolve-personal-notes-config.sh`](../../hooks/resolve-personal-notes-config.sh)), like the
+personal notes and `pr-progress/*.md`.
 
-New to the system and want to see it end to end before reading the schema?
-Start with [`example-walkthrough.md`](./example-walkthrough.md), a short
-worked example from a plan-mode idea to its page on the plan site. A complete,
-schema-conformant manifest you can read alongside this reference is
-committed at [`example/plan.yaml`](./example/plan.yaml), with its standing
-rules at [`example/roadmap.md`](./example/roadmap.md).
+New to the system? [`example-walkthrough.md`](./example-walkthrough.md) walks a plan from a
+plan-mode idea to its page on the plan site, and [`example/plan.yaml`](./example/plan.yaml)
+with [`example/roadmap.md`](./example/roadmap.md) is a complete manifest to read alongside.
 
 ## Layout
 
@@ -81,6 +77,9 @@ items:                         # the actual trackable units of work - flat,
     depends_on: [<item-id>, ...]  # structural/stacking dependency - a bare id for
                                    # an item of this plan, <plan-id>/<item-id> for
                                    # one in another plan (see below)
+    depends_on_merged: [<entry>, ...]       # optional; see "Needing a dependency merged"
+    depends_on_pushes_done: [<entry>, ...]  # optional; see "Needing a dependency's pushes done"
+    pushes_done_at: <commit>                # optional: the commit after which it takes no pushes
     external_dependencies:       # optional, written by `plan-handover --without-dependencies`:
       - reference: <plan-id>/<item-id>   # one record per item of a plan not kept alongside
         title: ...                       # this one that the item stacked on, as it stood
@@ -94,6 +93,10 @@ items:                         # the actual trackable units of work - flat,
     session: <url or omitted>
     notes: "short, freeform"
     blockers: ["freeform reasons", ...]   # optional, defaults to []
+    performed_by: session | owner  # optional, default session; see "Steps the owner performs"
+    commands: ["<command>", ...]   # optional: what the owner runs, in order
+    decision: experiment-verdict   # optional; see "Decisions the owner makes"
+    done_when: ["<argument>", ...] # optional; see "Done checks"
 ```
 
 Validation is not documentation-only: `plan/validation.py` enforces this
@@ -140,19 +143,49 @@ before the requirement may keep none.
 
 ### Why `status` is deliberately thin
 
-`status` is only ever the session's own manual planning assessment. It
-never encodes draft/ready-for-review/merged/closed/CI-green/mergeable —
-those are fetched live from GitHub every time the plan site is built, so
-they can never go stale in the manifest. The plan's page shows both side by
-side and flags any item where the two disagree (e.g. `status: done` on a PR
-that's still open) — this is the actual mechanism that replaces
-"a session has to notice a note is stale by accident."
+`status` is only ever the session's own planning assessment, never a pull request's
+draft, merge, CI or mergeable state: those are fetched live from GitHub at every plan site
+build, so they never go stale in the manifest. The plan's page shows both and flags where they
+disagree (e.g. `status: done` on a PR still open), so a stale note is caught, not stumbled on.
 
 **One exception, shown without a flag.** Most drift needs a person to interpret
 it, but "GitHub confirms this PR is merged" has exactly one correct state: `done`.
 The page shows a merged item as `done` whatever its `status` says; the manifest
 follows at the next session start, which records every plan's merged items done
 and drops them.
+
+### Needing a dependency merged
+
+A `depends_on` entry is satisfied once its item is done, merged, or out of draft. An item that
+must wait for the *merge* (it reads what the merge publishes) lists the entry under
+`depends_on_merged` too, spelled as in `depends_on`.
+
+### Needing a dependency's pushes done
+
+A step a dependency's next push would undo, such as marking its draft's files viewed, lists the
+entry under `depends_on_pushes_done`. It is released once the dependency's session records its
+last push, `basstler goal pushes-done <plan-id>/<item-id> "$(git rev-parse HEAD)"`, and only
+while the pull request's head is that commit.
+
+### Steps the owner performs
+
+A step no session can take, such as storing a secret, is an item with `performed_by: owner`:
+no branch, pull request or `recommended_model`, and no "Start now"; pages show it as the
+owner's, with its `commands`. Its dependents wait until its `status` is `done`.
+
+### Decisions the owner makes
+
+An owner's step with `decision: experiment-verdict` asks how an experiment ends. Its pages
+show *Accept & split*, *Keep iterating* and *Drop*, each copying
+`/plan-experiment-verdict <plan-id>/<item-id> <verdict>` followed by the owner's request from
+the text box above them, which *Keep iterating* requires. Its `notes` say what each involves.
+
+### Done checks
+
+`done_when` holds the arguments after `basstler` of a command that proves the item done.
+`basstler goal check <goal-id>` runs every check on the goal's path and sets each step whose
+check exits 0 to `done`; only basstler's own commands run, never in the site's build. An
+owner's step without a check is recorded with `basstler goal mark-done <plan-id>/<item-id>`.
 
 ### Depending on an item in another plan
 
@@ -161,14 +194,9 @@ plan, and `<plan-id>/<item-id>` when it names one in another plan. Neither
 kebab-case id can contain a `/`, so the two forms never collide, and a plan
 that depends on nothing outside itself never has to know the form exists.
 
-A precondition that lives in another plan used to have nowhere to go but a
-freeform `blockers` sentence, which nothing resolves, re-checks or renders. A
-reference is checked and shown like any other dependency: the plan site
-resolves it against the referenced plan's own manifest, renders it as a chip
-that opens that item's card on its plan's page of the plan site in a new tab,
-and reads the foreign item's live pull request state from its own plan's
-`default_repository`. A chip naming an item of this plan scrolls to that item's
-card on the same page.
+A precondition in another plan is such a reference, never a `blockers` sentence:
+it is checked like any dependency, shown as a chip opening that item's card, and
+its live pull request state is read from its own plan's `default_repository`.
 
 Four rules, each rejected outright rather than passed over:
 
@@ -184,10 +212,9 @@ Four rules, each rejected outright rather than passed over:
   (`--plans-dir`, see [`SKILL.md`](./SKILL.md)). Accepting it unchecked is how
   an unresolvable dependency used to count as *ready*.
 
-A save also refuses removing an item that another plan's item still names. To
-move items into another plan, save them there first, then every plan that names
-them with their new `<plan-id>/<item-id>`, and only then the plan they leave. A
-finished item is marked done instead of removed.
+A save refuses removing an item another plan or a goal still names: to move
+items, save them in their new plan, then everything naming them, then the plan
+they leave. A finished item is marked done, not removed.
 
 The cycle check runs over the resulting union graph, so a loop that closes
 through another plan is caught even though neither manifest can see it alone.
@@ -242,9 +269,9 @@ Every session that loads a plan pays for every line of it, so the plan holds
 only what a future session needs to act. `save-plan.sh` enforces this with
 the limits `packages/plan/src/basstler/plan/size_limits.py` names (`Measure`):
 
-- **Landed items are dropped on save**, along with every `depends_on` edge to
-  them: the work is in the code and its history in git. A plan left with no
-  items is removed.
+- **Landed items are dropped on save**, with every dependency entry and goal
+  target naming them. A plan left with no items is removed, as is a goal left
+  with no targets.
 - **Fields are bounded**: items per plan, characters of the description,
   characters of each item's `notes`, blockers per item and characters of each.
   `notes` hold the item's scope and the decisions that bind it, not a log of
@@ -293,17 +320,11 @@ session itself (e.g. via `AskUserQuestion`) — a structural change is the
 user's call, not something to infer and apply unilaterally just because
 editing the manifest directly is technically allowed.
 
-Once confirmed, if a plan has a `tracking_issue` (its number, in the
-repository named by `default_repository`), the session **also comments on that
-issue describing the change**, in addition to editing `plan.yaml` directly —
-it's a coordination mailbox, not a work item, and is subscribable exactly like
-a PR (GitHub issue-comment subscription works identically whether the number
-is an issue or a PR). This is not a proposal awaiting approval from a
-gatekeeping session: the user reviews structural changes there themselves, and
-the comment is the shared record every other session working the plan can
-check. `/plan-create` creates the tracking issue (titled
-`[plan-tracking] <plan-id>`) when bootstrapping a new plan and records its
-number as `tracking_issue` in `plan.yaml`.
+Once confirmed, a plan with a `tracking_issue` (an issue number in `default_repository`)
+**also gets a comment on that issue describing the change**, besides the edit to `plan.yaml`.
+The issue is a coordination mailbox, subscribable like a PR, not a proposal awaiting
+approval: the user reviews structural changes there, and every session working the plan can
+check it. `/plan-create` creates it, titled `[plan-tracking] <plan-id>`, and records its number.
 
 **Staying aware while working an item.** A session working an item in a plan
 that has a `tracking_issue` reads that issue's comments when it starts and

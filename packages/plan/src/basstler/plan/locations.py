@@ -125,3 +125,9 @@ class PlanStateLocation(RepositoryStateFile):
     One file for each kicked-off branch whose pull request is still owed its closing
     code review, named after the branch.
     """
+
+    SESSION_RECORD = RepositoryStateLocation.DIRECTORY / "session-record.json"
+    """
+    What the sessions in this clone last settled with the plans, and the decisions made
+    since.
+    """

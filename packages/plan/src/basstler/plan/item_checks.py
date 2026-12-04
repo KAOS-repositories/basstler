@@ -8,26 +8,42 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from basstler.plan.decision import Decision
 from basstler.plan.exceptions import (
+    DependsOnMergedNotDependedOn,
+    DependsOnPushesDoneNotDependedOn,
     InvalidBlockers,
+    InvalidCommands,
     InvalidDependsOn,
     InvalidExternalDependencies,
     InvalidFocus,
     ItemServesSeveralAreas,
     MissingRecommendedModel,
+    InvalidPushesDoneAt,
     MissingRequiredKey,
+    UnknownDecision,
     UnknownManifestValue,
+    UnknownPerformer,
     UnknownRecommendedModel,
     UnknownStatus,
     UnknownTrack,
     ValidationProblem,
 )
-from basstler.plan.model import ExternalDependency, ItemStatus, ManifestKey
+from basstler.plan.model import ExternalDependency, ItemStatus, ManifestKey, Performer
 from basstler.plan.model_alias import ModelAlias
+from basstler.regular_expression import CharacterRange, RegularExpression
 from basstler.plan.work_classification import ItemKind
 
 if TYPE_CHECKING:
     from basstler.plan.validation import PlanValidator
+
+COMMIT_IDENTIFIER = RegularExpression.sequence(
+    CharacterRange.LOWERCASE_HEXADECIMAL_DIGIT.repeated(40, 40),
+    CharacterRange.LOWERCASE_HEXADECIMAL_DIGIT.repeated(24, 24).optional(),
+).compiled()
+"""
+A full git commit id: SHA-1, or SHA-256.
+"""
 
 # %% item checks
 
@@ -87,7 +103,8 @@ class StatusCheck(ItemCheck):
 @dataclass(frozen=True)
 class RecommendedModelCheck(ItemCheck):
     """
-    A new item has a ``recommended_model``, and any item's is a :class:`ModelAlias`.
+    A new item a session performs has a ``recommended_model``, and any item's is a
+    :class:`ModelAlias`.
     """
 
     def problems(
@@ -95,7 +112,10 @@ class RecommendedModelCheck(ItemCheck):
     ) -> list[ValidationProblem]:
         recommended_model = item.get(ManifestKey.RECOMMENDED_MODEL.key)
         if recommended_model is None:
-            if self.validator.is_new_item(item_identifier):
+            performed_by = item.get(ManifestKey.PERFORMED_BY.key, Performer.SESSION)
+            if performed_by != Performer.OWNER and self.validator.is_new_item(
+                item_identifier
+            ):
                 return [MissingRecommendedModel(item_identifier)]
             return []
         if recommended_model in list(ModelAlias):
@@ -211,3 +231,112 @@ class BlockersCheck(ItemCheck):
         if blockers is None or isinstance(blockers, list):
             return []
         return [InvalidBlockers(item_identifier, type(blockers))]
+
+
+@dataclass(frozen=True)
+class PerformerCheck(ItemCheck):
+    """
+    An item's ``performed_by``, when it has one, is a :class:`Performer`.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        performed_by = item.get(ManifestKey.PERFORMED_BY.key, Performer.SESSION)
+        if performed_by in list(Performer):
+            return []
+        return [UnknownPerformer(item_identifier, performed_by)]
+
+
+@dataclass(frozen=True)
+class DecisionCheck(ItemCheck):
+    """
+    An item's ``decision``, when it has one, is a :class:`Decision`.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        decision = item.get(ManifestKey.DECISION.key)
+        if decision is None or decision in list(Decision):
+            return []
+        return [UnknownDecision(item_identifier, decision)]
+
+
+@dataclass(frozen=True)
+class CommandsCheck(ItemCheck):
+    """
+    An item's ``commands`` and ``done_when`` are each a list of command lines.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        return [
+            InvalidCommands(item_identifier, command_key)
+            for command_key in (ManifestKey.COMMANDS.key, ManifestKey.DONE_WHEN.key)
+            if not isinstance(commands := item.get(command_key) or [], list)
+            or not all(isinstance(command, str) for command in commands)
+        ]
+
+
+@dataclass(frozen=True)
+class DependsOnMergedCheck(ItemCheck):
+    """
+    Every entry of an item's ``depends_on_merged`` is also in its ``depends_on``.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        depends_on = item.get(ManifestKey.DEPENDS_ON.key)
+        depends_on_merged = item.get(ManifestKey.DEPENDS_ON_MERGED.key) or []
+        if isinstance(depends_on_merged, list) and all(
+            isinstance(depends_on, list) and entry in depends_on
+            for entry in depends_on_merged
+        ):
+            return []
+        return [DependsOnMergedNotDependedOn(item_identifier, depends_on_merged)]
+
+
+@dataclass(frozen=True)
+class DependsOnPushesDoneCheck(ItemCheck):
+    """
+    Every entry of an item's ``depends_on_pushes_done`` is in its ``depends_on`` and not
+    in its ``depends_on_merged``.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        depends_on = item.get(ManifestKey.DEPENDS_ON.key)
+        depends_on_merged = item.get(ManifestKey.DEPENDS_ON_MERGED.key) or []
+        depends_on_pushes_done = item.get(ManifestKey.DEPENDS_ON_PUSHES_DONE.key) or []
+        if isinstance(depends_on_pushes_done, list) and all(
+            isinstance(depends_on, list)
+            and entry in depends_on
+            and entry not in depends_on_merged
+            for entry in depends_on_pushes_done
+        ):
+            return []
+        return [
+            DependsOnPushesDoneNotDependedOn(item_identifier, depends_on_pushes_done)
+        ]
+
+
+@dataclass(frozen=True)
+class PushesDoneAtCheck(ItemCheck):
+    """
+    An item's ``pushes_done_at``, when it has one, is a full commit id.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        pushes_done_at = item.get(ManifestKey.PUSHES_DONE_AT.key)
+        if pushes_done_at is None or (
+            isinstance(pushes_done_at, str)
+            and COMMIT_IDENTIFIER.fullmatch(pushes_done_at)
+        ):
+            return []
+        return [InvalidPushesDoneAt(item_identifier, pushes_done_at)]

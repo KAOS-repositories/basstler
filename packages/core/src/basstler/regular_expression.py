@@ -179,6 +179,11 @@ class CharacterRange(PatternPart, StrEnum):
     An English letter in either case, or a digit.
     """
 
+    LOWERCASE_HEXADECIMAL_DIGIT = "0-9a-f"
+    """
+    A hexadecimal digit, its letters small.
+    """
+
     def __str__(self) -> str:
         """
         :return: The range as a set of its own.

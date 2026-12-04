@@ -28,45 +28,27 @@ items:
   recommended_model: opus
   kind: feature
   session: https://claude.ai/code/session_018wfiv5szXTK6zAAyzgUyKD
-  notes: 'Experiment entry. Sandbox: this branch off main, draft #235 (#232 closed at the rename), never merged. Stage: running.
-    Verdict: none (the owner''s step verdict). Seven parts built, one commit series each; they
-    become the split''s items. At f3b9f9a0 a path numbers its steps and says whose move each
-    is, and a goal page shows its refresh time. Real owner steps are in review-triage. Unverified:
-    plugin Stop and PostToolUse hooks in cloud sessions. The plan site builds from this branch
-    (stack-board plan-site.yml); set it back to main at accept or drop. Feedback on experiment
-    mode goes to #192.'
-
-- id: verdict
-  title: Decide the goal-paths experiment - accept and split, drop, or keep iterating
-  track: sandbox
-  depends_on: []
-  status: not started
-  kind: feature
-  performed_by: owner
-  decision: experiment-verdict
-  notes: 'Yours whenever you have used it enough. Tell a session one of: accept (it splits
-    #235 into the seven items as stacked draft pull requests and closes #235), drop (it closes
-    #235 and deletes the branch), or keep iterating (say what to change). On accept or drop
-    the session sets stack-board''s plan-site.yml back to main and posts the experiment-mode
-    feedback on #192, then marks this step done.'
-
+  notes: 'Sandbox #235 on experiment/goal-paths, never merged. Verdict: accepted 2026-12-04.
+    It is ported onto main and carved into the goal-paths-split plan''s parts; #235 closes
+    when the last part opens. The plan site builds from this branch until then.'
 - id: cross-repository-goal-targets
   title: A goal names target items in plans of other repositories
   track: sandbox
   depends_on:
-  - verdict
+  - goal-paths-split/session-close-check
   status: not started
   recommended_model: opus
   kind: feature
-  notes: 'Built in the experiment at 34cd5bd9 (draft #235): a target or depends_on may be <owner>/<name>:<plan-id>/<item-id>;
-    goal set/path/next fetch that repository''s notes branch, and the hub site shares every listed repository''s
-    plans and links a step to its card there. goal path kpi-pilot-team-plans prints 12 steps across basstler
-    and business_consulting-notes. Next: goal summary still reads only the local plans; split this part
-    into its own pull request after the verdict.'
-
+  notes: 'Built in the experiment at 34cd5bd9 (draft #235): a target or depends_on may be
+    <owner>/<name>:<plan-id>/<item-id>; goal set/path/next fetch that repository''s notes
+    branch, and the hub site shares every listed repository''s plans and links a step to its
+    card there. goal path kpi-pilot-team-plans prints 12 steps across basstler and business_consulting-notes.
+    Next: goal summary still reads only the local plans; split this part into its own pull
+    request after the verdict. Built already in the experiment (34cd5bd9): carve it from the
+    ported experiment, stacked on the last split part.'
 - id: private-goal-issue
-  title: A private goal's path is kept in an issue of its notes repository, readable and refreshed from
-    any device
+  title: A private goal's path is kept in an issue of its notes repository, readable and refreshed
+    from any device
   branch: null
   status: not started
   recommended_model: sonnet
@@ -74,12 +56,11 @@ items:
   track: sandbox
   depends_on:
   - cross-repository-goal-targets
-  notes: 'Found 2026-11-23: the KPI pilot''s goal names items of a private notes repository, so the public
-    site cannot show it, and the owner wants it on their phone. Interim: KAOS-repositories/business_consulting-notes
-    .github/workflows/goal-page.yml renders goal path --json into issue #1 (on plan saves, every 6 hours,
-    on dispatch; needs GOAL_PAGE_TOKEN for private PR states). Ship it: goal path --markdown, and setup
-    installs the workflow for a goal kept in a private notes repository.'
-
+  notes: 'Found 2026-11-23: the KPI pilot''s goal names items of a private notes repository,
+    so the public site cannot show it, and the owner wants it on their phone. Interim: KAOS-repositories/business_consulting-notes
+    .github/workflows/goal-page.yml renders goal path --json into issue #1 (on plan saves,
+    every 6 hours, on dispatch; needs GOAL_PAGE_TOKEN for private PR states). Ship it: goal
+    path --markdown, and setup installs the workflow for a goal kept in a private notes repository.'
 - id: unreadable-state-degrades
   title: goal path shows what a token cannot read as unreadable instead of failing
   branch: null
@@ -89,91 +70,95 @@ items:
   track: sandbox
   depends_on:
   - cross-repository-goal-targets
-  notes: 'Fine-grained tokens have no checks permission, so check-runs answers 403 and goal path crashed.
-    Built in the experiment at 8a5765da (#235): check_state reads the commit''s workflow runs (Actions:
-    read) on a 403, and reports not reported when those are refused too; business_consulting-notes'' Goal
-    page now shows #163''s CI. Next: when a notes repository cannot be fetched, name it instead of reporting
-    ''no item of any plan''.'
-
+  notes: 'Fine-grained tokens have no checks permission, so check-runs answers 403 and goal
+    path crashed. Built in the experiment at 8a5765da (#235): check_state reads the commit''s
+    workflow runs (Actions: read) on a 403, and reports not reported when those are refused
+    too; business_consulting-notes'' Goal page now shows #163''s CI. Next: when a notes repository
+    cannot be fetched, name it instead of reporting ''no item of any plan''.'
 - id: goal-milestones
-  title: "A goal groups its path into named milestones of several items"
+  title: A goal groups its path into named milestones of several items
   branch: goal-milestones
   track: sandbox
   pull_request_number: 376
   session: https://claude.ai/code/session_018wfiv5BCMCFqvijusSC2oH
   depends_on:
-  - verdict
-  notes: >
-    From the parallel 'Finishing the plans' checklist of 2026-12-03, which a goal should be able to
-    replace.
+  - cross-repository-goal-targets
+  notes: 'From the parallel ''Finishing the plans'' checklist of 2026-12-03, which a goal
+    should be able to replace.
 
-    Draft #376 on experiment/goal-paths: milestones, waves and states, goal save, and the page's
-    milestone cards. Integration: goal-features-integration (#381).
+    Draft #376 on experiment/goal-paths: milestones, waves and states, goal save, and the
+    page''s milestone cards. Integration: goal-features-integration (#381).
+
+    '
   status: in progress
   recommended_model: opus
   kind: feature
-
 - id: goal-waits
-  title: "A goal declares waits of its own between its steps"
+  title: A goal declares waits of its own between its steps
   branch: goal-waits
   track: sandbox
   pull_request_number: 377
   session: https://claude.ai/code/session_018wfiv5BCMCFqvijusSC2oH
   depends_on:
-  - verdict
-  notes: >
-    From the parallel 'Finishing the plans' checklist of 2026-12-03, which a goal should be able to
-    replace.
+  - cross-repository-goal-targets
+  notes: 'From the parallel ''Finishing the plans'' checklist of 2026-12-03, which a goal
+    should be able to replace.
 
-    Draft #377 on #376: a milestone's after: list, waits reported apart from the plans', readiness
-    held back by them.
+    Draft #377 on #376: a milestone''s after: list, waits reported apart from the plans'',
+    readiness held back by them.
+
+    '
   status: in progress
   recommended_model: opus
   kind: feature
-
 - id: goal-lanes
-  title: "A goal splits its steps into lanes across plans, each with an owner"
+  title: A goal splits its steps into lanes across plans, each with an owner
   branch: goal-lanes
   track: sandbox
   pull_request_number: 378
   session: https://claude.ai/code/session_018wfiv5BCMCFqvijusSC2oH
   depends_on:
   - goal-milestones
-  notes: >
-    From the parallel 'Finishing the plans' checklist of 2026-12-03, which a goal should be able to
-    replace.
+  notes: 'From the parallel ''Finishing the plans'' checklist of 2026-12-03, which a goal
+    should be able to replace.
 
-    Draft #378 on #376: lanes with owner and note, lane progress, the page's lane strip. #380 (the
-    goal-page filters, BasstlerHub's teams/goal-page-views on basstler's page) is stacked on it.
+    Draft #378 on #376: lanes with owner and note, lane progress, the page''s lane strip.
+    #380 (the goal-page filters, BasstlerHub''s teams/goal-page-views on basstler''s page)
+    is stacked on it.
+
+    '
   status: in progress
   recommended_model: opus
   kind: feature
-
 - id: goal-description
-  title: "A goal carries a description, links and a note on each milestone"
+  title: A goal carries a description, links and a note on each milestone
   branch: goal-description
   track: sandbox
   pull_request_number: 379
   session: https://claude.ai/code/session_018wfiv5BCMCFqvijusSC2oH
   depends_on:
   - goal-milestones
-  notes: >
-    From the parallel 'Finishing the plans' checklist of 2026-12-03, which a goal should be able to
-    replace.
+  notes: 'From the parallel ''Finishing the plans'' checklist of 2026-12-03, which a goal
+    should be able to replace.
 
     Draft #379 on #376: description, links and milestone notes; lane notes are in #378.
+
+    '
   status: in progress
   recommended_model: sonnet
   kind: feature
-
 - id: hub-goals-index
-  title: "Goals get pages of their own at hub level, listed beside the repositories"
+  title: Goals get pages of their own at hub level, listed beside the repositories
   branch: null
   track: sandbox
   depends_on:
   - cross-repository-goal-targets
   - goal-milestones
-  notes: "Most goals span repositories, so a goal's page lives under the hub: the hub lists every goal with its progress, filterable by the repositories its items live in, and each repository's index links the goals touching it. The goal file keeps its home in one repository's notes. BasstlerHub serves the same pages privately and live later."
+  notes: 'Most goals span repositories, so a goal''s page lives under the hub: the hub lists
+    every goal with its progress, filterable by the repositories its items live in, and each
+    repository''s index links the goals touching it. The goal file keeps its home in one repository''s
+    notes. BasstlerHub serves the same pages privately and live later.'
   status: not started
   recommended_model: sonnet
   kind: feature
+landed_item_count: 1

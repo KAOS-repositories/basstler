@@ -1,0 +1,72 @@
+schema_version: 1
+id: cross-repository-items
+title: "Items worked outside their plan's repository"
+description: >
+  An item can be worked in another repository than the one whose notes hold its plan, and on a
+  fork of the repository it is contributed to. Its brief, bootstrap and record then work from
+  that checkout, its repository names the fork its pull request is opened on, and the plan
+  site shows that pull request, its Contribute button, or the drift when it is missing.
+default_repository: KAOS-repositories/basstler
+
+waves:
+  - id: fixes
+    name: "Fixes"
+    description: "Each item closes one gap found kicking off krrood-basstler-codevelopment/krrood-classproperty-fix."
+
+tracks:
+  - id: item-repository
+    name: "The item's repository"
+    wave: fixes
+
+items:
+  - id: fork-repository-for-upstream-items
+    title: "Record the fork, not its upstream, as an item's repository"
+    track: item-repository
+    depends_on: [bootstrap-update-repository]
+    status: not started
+    recommended_model: sonnet
+    kind: bug
+    notes: >
+      An item whose repository is the upstream of a fork its checkout develops on (stack.toml
+      upstream_repository) gets no pull request and no Contribute button on the plan site.
+      plan-create and add-plan-item record the fork; kickoff corrects an upstream repository
+      with item_bootstrap update --repository, and the save refuses one it can tell is an
+      upstream. Overlaps plan-item-kickoff/SKILL.md (#369 #371 #372 #315 #382) and
+      validation.py (#382).
+
+  - id: plans-in-another-repository
+    title: "Brief and bootstrap an item whose plan lives in another repository's notes"
+    track: item-repository
+    depends_on: []
+    status: not started
+    recommended_model: opus
+    kind: bug
+    notes: >
+      plan.item_brief and plan.item_bootstrap read only the checkout's own notes, so an item
+      whose plan another hub repository stores fails with no plan, and open would push its
+      branch to the checkout holding the plan. Find the plan through the hub (_hub.yaml) and
+      publish the branch to the item's repository. Overlaps item_bootstrap commands.py and
+      documents.py (#374).
+
+  - id: bootstrap-update-repository
+    title: "Let item_bootstrap update set an item's repository"
+    track: item-repository
+    depends_on: []
+    status: not started
+    recommended_model: haiku
+    kind: feature
+    notes: >
+      plan.item_bootstrap update gains --repository, so a wrong repository is corrected through
+      the tool instead of a hand edit of plan.yaml. Overlaps item_bootstrap commands.py (#374).
+
+  - id: missing-pull-request-drift
+    title: "Flag an in-progress item with a branch but no pull request number"
+    track: item-repository
+    depends_on: []
+    status: not started
+    recommended_model: haiku
+    kind: feature
+    notes: >
+      The plan site shows drift when an in-progress item names a branch but no
+      pull_request_number, as it already does when the recorded number disagrees with GitHub.
+      Overlaps plan_site/item_classifier.py (#382).

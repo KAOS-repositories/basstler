@@ -80,3 +80,5 @@ items:
     using claude-code-action on pull_request_review. Deferred because it depends on GitHub's scheduler,
     which breaks the rule that decisions come from data, not timing. Reconsider only if the session chain
     is not enough.
+
+tracking_issue: 390

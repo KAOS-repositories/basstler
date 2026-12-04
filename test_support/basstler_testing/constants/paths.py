@@ -390,6 +390,13 @@ class DatasetLocation(PathEnumeration):
     goals directory.
     """
 
+    MILESTONE_GOAL = (
+        DIRECTORY / "goal-milestones" / "mechanical-files-viewed-in-milestones.yaml"
+    )
+    """
+    A goal over the plans of :attr:`GOAL_PLANS` that groups its items into milestones.
+    """
+
     OWNER_STEP_PLANS = DIRECTORY / "owner-step-plans"
     """
     A plans directory whose one plan holds a step its owner performs, with a goal behind

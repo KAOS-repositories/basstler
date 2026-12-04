@@ -25,11 +25,17 @@ from basstler.plan.done_check import (
     FinishedStep,
 )
 from basstler.plan.exceptions import StepReferenceWithoutPlanError
-from basstler.plan.goal_path import GoalCommandName, GoalPath, NeededItems
+from basstler.plan.goal_path import (
+    GoalCommandName,
+    GoalPath,
+    MilestoneMap,
+    NeededItems,
+)
 from basstler.github.repository import MalformedRepositoryError, Repository
 from basstler.plan.item_bootstrap.documents import ProjectCheckout
 from basstler.plan.other_repository_plans import OtherRepositoryPlans
 from basstler.standard_streams import StandardStreamHandler
+from basstler.text_file import TextFile
 
 logger = StandardStreamHandler.logger_for(__name__)
 """
@@ -214,14 +220,41 @@ def set_goal(
         ``<owner>/<name>:<plan-id>/<item-id>`` for an item of another repository's
         notes; repeat for several.
     """
-    goal = Goal(identifier=identifier, title=title, targets=target)
-    store = GoalStore.from_project_root(Path.cwd())
+    store_goal(Goal(identifier=identifier, title=title, targets=target), Path.cwd())
+    return GoalExitCode.SUCCESS
+
+
+@goal_app.command(name=GoalCommandName.SAVE)
+def save_goal(file: Path) -> GoalExitCode:
+    """
+    Save the goal a YAML file holds, in place of any with its id, once every item it
+    names is a plan item; a goal with milestones is written this way.
+
+    :param file: The goal file, written as the notes branch keeps goals.
+    """
+    store_goal(Goal.from_yaml(TextFile(file).read()), Path.cwd())
+    return GoalExitCode.SUCCESS
+
+
+def store_goal(goal: Goal, project_root: Path) -> None:
+    """
+    Push a goal to the notes branch, in place of any with its id.
+
+    :param goal: The goal to save.
+    :param project_root: The repository whose notes branch keeps the goal.
+    :raises UnresolvedGoalReferenceError: If an item it names, or one they depend on,
+        is no plan item; nothing is pushed then.
+    :raises MilestoneCycleError: If its milestones wait for each other in a circle;
+        nothing is pushed then.
+    """
+    store = GoalStore.from_project_root(project_root)
     store.branch.fetch()
     with tempfile.TemporaryDirectory() as scratch:
-        plan_directory = plans_across_repositories(Path.cwd(), store, Path(scratch))
-        NeededItems.of_goal(goal, plan_directory).refuse_unresolved_references()
+        plan_directory = plans_across_repositories(project_root, store, Path(scratch))
+        needed = NeededItems.of_goal(goal, plan_directory)
+        needed.refuse_unresolved_references()
+        MilestoneMap.from_needed_items(needed).refuse_circle()
     store.write(goal)
-    return GoalExitCode.SUCCESS
 
 
 def check_steps(path: GoalPath, checker: DoneChecker) -> GoalExitCode:

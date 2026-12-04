@@ -50,6 +50,34 @@
       </article>
 {% endmacro %}
 
+{% macro milestone_card(progress) %}
+{% set milestone = progress.milestone %}
+      <article id="milestone-{{ milestone.identifier }}" class="milestone" data-milestone-state="{{ progress.state.value }}" data-milestone-wave="{{ progress.wave }}">
+        <h3>{{ milestone.title }}</h3>
+        <div class="chips">
+          <span class="chip {{ vocabulary.chip_tone.of_milestone_state(progress.state) }}">{{ progress.state.value | capitalize }}</span>
+          <span class="chip chip-idle">{{ progress.steps | selectattr("is_finished") | list | length }} / {{ progress.steps | length }} items</span>
+          {% for awaited in progress.awaited %}{% if loop.first %}<span class="owner-releases">after</span>{% endif %} <a class="chip" href="#milestone-{{ awaited }}">{{ awaited }}</a>{% endfor %}
+        </div>
+        <span class="item-identifier">{{ milestone.identifier }}</span>
+        <ul class="milestone-items">
+        {% for step in progress.steps %}
+          <li class="{{ 'milestone-item-finished' if step.is_finished else '' }}"><a href="{% if step.is_finished %}{{ locate_item_card(step.reference) }}{% else %}#{{ anchor_of(step.reference) }}{% endif %}">{{ step.item.title }}</a> <span class="item-identifier">{{ step.reference.text }}</span></li>
+        {% endfor %}
+        </ul>
+        {% if progress.supporting_steps %}
+        <details>
+          <summary>Also needs {{ progress.supporting_steps | length }} item(s) no milestone names</summary>
+          <ul class="milestone-items">
+          {% for step in progress.supporting_steps %}
+            <li class="{{ 'milestone-item-finished' if step.is_finished else '' }}"><a href="{% if step.is_finished %}{{ locate_item_card(step.reference) }}{% else %}#{{ anchor_of(step.reference) }}{% endif %}">{{ step.item.title }}</a> <span class="item-identifier">{{ step.reference.text }}</span></li>
+          {% endfor %}
+          </ul>
+        </details>
+        {% endif %}
+      </article>
+{% endmacro %}
+
 {% block content %}
   <header class="masthead">
     <p class="crumbs"><a href="{{ hub_url }}">All repositories</a> › <a href="{{ index_url }}">{{ repository_name }}</a> › {{ goal.identifier }}</p>
@@ -87,6 +115,22 @@
     </ul>
     {% endif %}
   </section>
+
+  {% if path.milestones %}
+  <section class="goal-milestones" id="goal-milestones">
+    <h2>Milestones</h2>
+    {% for wave, milestones in path.milestones | groupby("wave") %}
+    <section class="goal-wave" id="wave-{{ wave }}">
+      <h3 class="goal-wave-heading">Wave {{ wave }}</h3>
+      <div class="milestone-grid">
+      {% for progress in milestones %}
+      {{ milestone_card(progress) }}
+      {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+  </section>
+  {% endif %}
 
   {% for group in path.groups %}
   <section class="goal-group">

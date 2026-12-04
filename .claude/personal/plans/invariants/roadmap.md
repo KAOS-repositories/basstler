@@ -10,3 +10,4 @@
 - Thresholds and bounds come from measurements, never from guesses.
 - Every rule of change-evidence holds here.
 - An invariant can be checked only on what the code states explicitly; a property left implicit is a claim, not an invariant.
+- A competency question is declared before the code that answers it, as a failing test is.

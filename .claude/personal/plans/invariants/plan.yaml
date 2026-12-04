@@ -102,6 +102,7 @@ items:
   depends_on:
   - golden-outputs
   - ratchet-invariants
+  - competency-questions
   status: not started
   recommended_model: sonnet
   kind: feature
@@ -109,7 +110,8 @@ items:
     For a maintenance item, plan-item-kickoff asks for its invariants and records them on the
     item; the first commit adds the missing golden tests and baselines (the Phase 0 pattern),
     and the review shows a refactor's invariants beside its diff. An item without declared
-    invariants is flagged at kickoff, not started silently.
+    invariants is flagged at kickoff, not started silently. Kickoff also asks for the item's
+    competency questions.
 - id: invariant-loop
   title: "Check the declared invariants on every agent commit and in CI, stopping at the first broken one"
   track: loop
@@ -125,6 +127,7 @@ items:
     the full set on the pushed commit in CI as the verdict. A broken invariant names the
     commit that broke it, and knowledge-actions/migration-runs stops there. The base's copies
     of changed golden tests also run on the head (change-evidence/test-weakening).
+    agentic-loops/stop-rule counts a broken invariant as a blocking finding.
 - id: invariant-evidence
   title: "Show each invariant's result at base and head in the review document"
   track: loop
@@ -138,3 +141,19 @@ items:
     Each invariant as a claim with its measured basis and record: a quiet "kept" when all
     hold, a pinned "broken" otherwise, and declared changes of golden outputs listed for
     reading. BasstlerHub's semantic-review/invariants-panel renders them.
+
+- id: competency-questions
+  title: "Competency questions: what an item's code must answer, as queries over the static catalogue"
+  track: kinds
+  depends_on:
+  - invariant-model
+  - review-model/shared-definition-catalogue
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    An item declares the questions its code must answer as EQL queries over the static
+    catalogue, for example which rules read a field. The questions are kept in the reviewed
+    repository like golden outputs. The invariant holds when each query gets a definite answer
+    at head. A question unanswered at kickoff is the design's failing test. Tests on sample
+    catalogues.

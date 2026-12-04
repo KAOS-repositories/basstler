@@ -128,7 +128,7 @@ if git -C "${SCRATCH_DIR}" diff --cached --quiet -- "${PR_PROGRESS_DIRECTORY}"; 
   exit 0
 fi
 
-git -C "${SCRATCH_DIR}" commit --quiet -m "Update PR progress for ${BRANCH}"
+commit_personal_notes "${SCRATCH_DIR}" "Update PR progress for ${BRANCH}"
 git -C "${SCRATCH_DIR}" push "${ACTIVE_NOTES_REMOTE}" "HEAD:${NOTES_BRANCH}"
 
 echo "Saved '${PROGRESS_PATH}' back to '${NOTES_BRANCH}' on '${ACTIVE_NOTES_REMOTE}'."

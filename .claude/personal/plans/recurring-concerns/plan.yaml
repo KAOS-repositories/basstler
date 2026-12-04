@@ -33,8 +33,11 @@ items:
 - id: comment-record
   title: Save each review comment in the notes of the repository it was written in
   track: record
+  branch: claude/cool-gauss-rxb6xj
+  pull_request_number: 387
+  session: https://claude.ai/code/session_018wfiv5sQZ21LPT5tgH7s3f
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: sonnet
   kind: feature
   notes: >

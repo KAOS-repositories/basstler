@@ -247,6 +247,11 @@ class MilestoneReport(ValidatedJSONModel):
     The milestones whose items its items depend on, by id.
     """
 
+    awaits_on_goal: list[str]
+    """
+    The milestones it waits for only because the goal says so, by id.
+    """
+
     repositories: list[str]
     """
     The repositories its items' pull requests live in, as ``owner/name``.
@@ -801,18 +806,31 @@ class GoalPath:
         milestone_map = MilestoneMap.from_path(self)
         waves = milestone_map.waves()
         supporting = milestone_map.supporting_references()
+        goal_waits = milestone_map.goal_waits
+        steps = {
+            milestone.identifier: tuple(
+                self.steps_by_reference[reference]
+                for reference in milestone_map.item_references_of(milestone)
+            )
+            for milestone in self.goal.milestones
+        }
+        done = {
+            identifier: all(step.is_finished for step in bundled)
+            for identifier, bundled in steps.items()
+        }
         return tuple(
             MilestoneProgress(
                 milestone=milestone,
-                steps=tuple(
-                    self.steps_by_reference[reference]
-                    for reference in milestone_map.item_references_of(milestone)
-                ),
+                steps=steps[milestone.identifier],
                 supporting_steps=tuple(
                     self.steps_by_reference[reference]
                     for reference in supporting[milestone.identifier]
                 ),
                 awaited=milestone_map.reach[milestone.identifier].awaited,
+                awaited_on_goal=goal_waits[milestone.identifier],
+                goal_waits_done=all(
+                    done[awaited] for awaited in goal_waits[milestone.identifier]
+                ),
                 wave=waves[milestone.identifier],
             )
             for milestone in self.goal.milestones
@@ -866,6 +884,8 @@ class GoalPath:
         )
         if report.awaits:
             line += f"  - after {', '.join(report.awaits)}"
+        if report.awaits_on_goal:
+            line += f"  - by the goal after {', '.join(report.awaits_on_goal)}"
         return line
 
     @staticmethod
@@ -968,6 +988,16 @@ class MilestoneProgress:
     The ids of the milestones whose items its items depend on.
     """
 
+    awaited_on_goal: tuple[str, ...]
+    """
+    The ids of the milestones it waits for only because the goal says so.
+    """
+
+    goal_waits_done: bool
+    """
+    Whether every milestone of :attr:`awaited_on_goal` is done.
+    """
+
     wave: int
     """
     How many milestones deep it waits, counted from one for those that wait for none.
@@ -997,7 +1027,7 @@ class MilestoneProgress:
             for step in self.steps
         ):
             return MilestoneState.IN_PROGRESS
-        if any(step.action is not None for step in unfinished):
+        if self.goal_waits_done and any(step.action is not None for step in unfinished):
             return MilestoneState.READY
         return MilestoneState.WAITING
 
@@ -1030,6 +1060,7 @@ class MilestoneProgress:
             ],
             supporting_items=[step.reference.text for step in self.supporting_steps],
             awaits=list(self.awaited),
+            awaits_on_goal=list(self.awaited_on_goal),
             repositories=list(self.repositories),
         )
 
@@ -1162,11 +1193,30 @@ class MilestoneMap:
         return MilestoneReach(awaited=tuple(awaited), unbundled=tuple(unbundled))
 
     @property
+    def goal_waits(self) -> dict[str, tuple[str, ...]]:
+        """
+        The ids of the milestones each milestone waits for only because the goal says
+        so, by milestone id.
+        """
+        return {
+            milestone.identifier: tuple(
+                awaited
+                for awaited in dict.fromkeys(milestone.after)
+                if awaited not in self.reach[milestone.identifier].awaited
+            )
+            for milestone in self.goal.milestones
+        }
+
+    @property
     def waits(self) -> dict[str, tuple[str, ...]]:
         """
-        The ids of the milestones each milestone waits for, by milestone id.
+        The ids of the milestones each milestone waits for, through the plans or on the
+        goal's say, by milestone id.
         """
-        return {name: reach.awaited for name, reach in self.reach.items()}
+        goal_waits = self.goal_waits
+        return {
+            name: reach.awaited + goal_waits[name] for name, reach in self.reach.items()
+        }
 
     def circle(self) -> tuple[str, ...]:
         """

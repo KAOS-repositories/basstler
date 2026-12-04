@@ -81,6 +81,12 @@ class GoalMilestone(ValidatedJSONModel):
     The items the milestone bundles, each written as a goal's targets are.
     """
 
+    after: list[str] = pydantic.Field(default_factory=list)
+    """
+    The ids of the milestones it waits for on the goal's say, beyond those its items
+    depend on through the plans.
+    """
+
     @pydantic.field_validator("items")
     @classmethod
     def refuse_item_without_plan(cls, items: list[str]) -> list[str]:
@@ -161,6 +167,28 @@ class Goal(ValidatedJSONModel):
         refuse_repeated(
             [milestone.identifier for milestone in self.milestones], "milestone ids"
         )
+        return self
+
+    @pydantic.model_validator(mode="after")
+    def refuse_unknown_wait(self) -> Goal:
+        """
+        :raises ValueError: If a milestone waits for itself or for no milestone of the
+            goal.
+        :return: The same goal.
+        """
+        identifiers = {milestone.identifier for milestone in self.milestones}
+        unknown = sorted(
+            {
+                f"{milestone.identifier} after {awaited}"
+                for milestone in self.milestones
+                for awaited in milestone.after
+                if awaited not in identifiers - {milestone.identifier}
+            }
+        )
+        if unknown:
+            raise ValueError(
+                f"milestones wait for no other milestone of the goal: {', '.join(unknown)}"
+            )
         return self
 
     @pydantic.model_validator(mode="after")

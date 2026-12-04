@@ -42,6 +42,8 @@ from basstler_testing.plan.goal_path_fixtures import (
     GOAL,
     CIRCULAR_MILESTONES,
     MILESTONE_GOAL,
+    MilestoneId,
+    milestone_goal_waiting,
     goal_with_milestones,
     milestone_path_with,
     recorded_pull_requests,
@@ -285,6 +287,24 @@ class TestTheMilestonesOnTheGoalPage:
         assert [link_to(f"#milestone-{name}") in page for name in awaited] == [
             True
         ] * len(awaited)
+
+    def test_a_wait_of_the_goals_own_is_marked_as_the_goals(self, tmp_path: Path):
+        """
+        A wait the goal declares links its milestone as a goal's wait.
+        """
+        goal = milestone_goal_waiting(
+            {MilestoneId.MOVES_TRIAGED: [MilestoneId.RULE_FIXES_LANDED]}
+        )
+        files = goal_plan_files() | {
+            Path(ProjectLocation.PLAN_GOALS.name)
+            / f"{goal.identifier}.yaml": goal.render()
+        }
+        build_site(tmp_path, files)
+
+        assert (
+            f'class="chip chip-goal-wait" href="#milestone-'
+            f'{MilestoneId.RULE_FIXES_LANDED}"' in page_at(tmp_path, MILESTONE_GOAL_URL)
+        )
 
     def test_milestones_in_a_circle_leave_the_goal_unpublished(self, tmp_path: Path):
         """

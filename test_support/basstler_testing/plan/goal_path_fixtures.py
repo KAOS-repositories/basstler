@@ -195,6 +195,17 @@ def path_with(
     return GoalPath.compute(GOAL, plan_directory, pull_requests)
 
 
+def milestone_goal_waiting(waits: dict[str, list[str]]) -> Goal:
+    """
+    :param waits: The milestones each milestone is to wait for on the goal's say, by id.
+    :return: :data:`MILESTONE_GOAL` with those waits added.
+    """
+    written = MILESTONE_GOAL.to_json()
+    for milestone in written["milestones"]:
+        milestone["after"] = waits.get(milestone["id"], [])
+    return Goal.from_json(written)
+
+
 def goal_with_milestones(milestones: dict[str, list[str]]) -> Goal:
     """
     :param milestones: The items of each milestone, by milestone id.

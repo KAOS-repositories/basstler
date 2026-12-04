@@ -87,7 +87,9 @@ items:
   notes: 'With the threads as evidence, drafts what would have caught the concern - a CodeRuleChecker,
     a FixableChecker with before.py and after.py where one fix is right, a recipe through
     knowledge-actions/recipe-mining where a structural change answers it, the rule text and
-    a personal-notes line. A draft only; nothing applies until the user accepts it.
+    a personal-notes line. The report offers it: each reported concern ends with the command
+    that drafts its bundle, and kickoff offers that draft when the item touches the concern''s
+    paths. A draft only; nothing applies until the user accepts it.
 
     '
 - id: bundle-proposal

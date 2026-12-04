@@ -6,6 +6,7 @@ references and git remote URLs the tooling is handed.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
@@ -16,6 +17,11 @@ from pydantic import Field
 from basstler.git.branch import Branch
 from basstler.git.commands import GitCommandRunner
 from basstler.git.repository import GitRepository
+
+MAXIMUM_ISSUES_PER_PAGE = 100
+"""
+The most issues one page of GitHub's issue listing holds.
+"""
 
 
 class GitHubAddress(StrEnum):
@@ -336,6 +342,21 @@ class Repository(GitRepository):
         The REST path of the repository's issues, which lists and opens them.
         """
         return f"{self.api_path}/issues"
+
+    def issues_updated_since_path(self, since: datetime) -> str:
+        """
+        :param since: The earliest last update to list.
+        :return: The REST path listing the issues and pull requests updated since then,
+            in every state, a full page at a time.
+        """
+        query = urlencode(
+            {
+                "state": "all",
+                "since": since.isoformat(),
+                "per_page": MAXIMUM_ISSUES_PER_PAGE,
+            }
+        )
+        return f"{self.issues_path}?{query}"
 
     def issue_path(self, number: int) -> str:
         """

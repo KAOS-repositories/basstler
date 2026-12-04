@@ -37,28 +37,11 @@ from basstler_testing.upstream_reviews.recorded_rest_pull_request import (
     Example,
     make_reader,
     pull_request_responses,
+    read_over_graphql,
 )
 from basstler_testing.upstream_reviews.replay import (
-    RecordedResponse,
     RecordedRestResponse,
-    ReplayingClient,
 )
-
-
-def graphql_snapshot() -> UpstreamPullRequestSnapshot:
-    """
-    :return: The recorded pull request, as the GraphQL reader reads it.
-    """
-    return UpstreamPullRequestReader(
-        ReplayingClient(
-            [
-                RecordedResponse.PULL_REQUEST_PAGE_ONE.load(),
-                RecordedResponse.PULL_REQUEST_PAGE_TWO.load(),
-            ]
-        ),
-        UPSTREAM,
-        Example.FORK_OWNER,
-    ).read_current_state(NUMBER)
 
 
 def graphql_report(include_resolved: bool) -> str:
@@ -67,7 +50,7 @@ def graphql_report(include_resolved: bool) -> str:
     :return: The report the GraphQL reader renders for the recorded pull request.
     """
     return UpstreamPullRequestReport(
-        graphql_snapshot(), include_resolved=include_resolved
+        read_over_graphql(), include_resolved=include_resolved
     ).render()
 
 
@@ -129,7 +112,7 @@ def quoted_code(snapshot: UpstreamPullRequestSnapshot) -> list[str]:
             lambda: make_reader(pull_request_responses()).read_current_state(NUMBER),
             id="rest",
         ),
-        pytest.param(graphql_snapshot, id="graphql"),
+        pytest.param(read_over_graphql, id="graphql"),
     ],
 )
 def test_a_comment_quotes_the_code_it_was_written_on(snapshot):

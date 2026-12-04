@@ -6,6 +6,7 @@ read builds.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Any
 
@@ -164,6 +165,27 @@ class RestPullRequestSummary(RestResponse, PullRequestAtHead, PullRequestPage):
             state=state,
             head_owner=Author(login=self.head.repository.owner),
         )
+
+
+class IssueUpdate(RestResponse, ValidatedJSONModel):
+    """
+    One issue or pull request as the issue listing names it, with its last update.
+    """
+
+    number: int
+    """
+    Its number on the repository.
+    """
+
+    updated_at: datetime
+    """
+    When anything about it last changed.
+    """
+
+    pull_request: WebPage | None = None
+    """
+    The pull request it is, ``None`` for a plain issue.
+    """
 
 
 class RestReview(RestResponse, ValidatedJSONModel):

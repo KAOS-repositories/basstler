@@ -5,6 +5,7 @@ remote URL.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -269,6 +270,18 @@ def test_a_job_log_path_is_the_one_the_actions_api_serves_it_from():
     assert (
         REPOSITORY.job_log_path(7)
         == f"repos/{REPOSITORY.full_name}/actions/jobs/7/logs"
+    )
+
+
+def test_the_issues_updated_since_a_time_are_listed_in_every_state():
+    """
+    Open and closed alike, a full page at a time, from the time given.
+    """
+    since = datetime(2026, 8, 6, 12, 30, tzinfo=UTC)
+
+    assert REPOSITORY.issues_updated_since_path(since) == (
+        f"repos/{REPOSITORY.full_name}/issues"
+        "?state=all&since=2026-08-06T12%3A30%3A00%2B00%3A00&per_page=100"
     )
 
 

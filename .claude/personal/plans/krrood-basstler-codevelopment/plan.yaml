@@ -64,8 +64,11 @@ items:
 - id: krrood-source-and-release-check
   title: Develop basstler against a krrood checkout and check against PyPI
   track: basstler-workflow
+  branch: ccr-c3a7f1c4-1sjioo
+  pull_request_number: 401
+  session: https://claude.ai/code/session_018wfiv6JyBbfUwyHQTxZeqL
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: sonnet
   kind: maintenance
   notes: 'A [tool.uv.sources] override points krrood-core at a krrood checkout beside basstler;

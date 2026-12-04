@@ -12,6 +12,7 @@ members = [
     "basstler",
     "basstler-build",
     "basstler-core",
+    "basstler-flows",
     "basstler-git",
     "basstler-github",
     "basstler-hub",
@@ -55,6 +56,7 @@ name = "basstler"
 source = { editable = "packages/basstler" }
 dependencies = [
     { name = "basstler-core" },
+    { name = "basstler-flows" },
     { name = "basstler-git" },
     { name = "basstler-github" },
     { name = "basstler-hub" },
@@ -71,6 +73,7 @@ dependencies = [
 dev = [
     { name = "basstler-build" },
     { name = "basstler-core" },
+    { name = "basstler-flows" },
     { name = "basstler-git" },
     { name = "basstler-github" },
     { name = "basstler-hub" },
@@ -87,6 +90,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "basstler-core", editable = "packages/core" },
+    { name = "basstler-flows", editable = "packages/flows" },
     { name = "basstler-git", editable = "packages/git" },
     { name = "basstler-github", editable = "packages/github" },
     { name = "basstler-hub", editable = "packages/hub" },
@@ -103,6 +107,7 @@ requires-dist = [
 dev = [
     { name = "basstler-build", editable = "packages/build" },
     { name = "basstler-core", editable = "packages/core" },
+    { name = "basstler-flows", editable = "packages/flows" },
     { name = "basstler-git", editable = "packages/git" },
     { name = "basstler-github", editable = "packages/github" },
     { name = "basstler-hub", editable = "packages/hub" },
@@ -172,6 +177,38 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "pytest" },
+    { name = "pytest-xdist" },
+]
+
+[[package]]
+name = "basstler-flows"
+source = { editable = "packages/flows" }
+dependencies = [
+    { name = "basstler-core" },
+    { name = "cyclopts" },
+    { name = "pydantic" },
+    { name = "pyyaml" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "basstler-core" },
+    { name = "pytest" },
+    { name = "pytest-xdist" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "basstler-core", editable = "packages/core" },
+    { name = "cyclopts", specifier = ">=5.3" },
+    { name = "pydantic", specifier = ">=2.11" },
+    { name = "pyyaml", specifier = ">=6" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "basstler-core", editable = "packages/core" },
     { name = "pytest" },
     { name = "pytest-xdist" },
 ]

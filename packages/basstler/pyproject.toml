@@ -38,6 +38,7 @@ dependencies = [
     "basstler-plan",
     "basstler-notes",
     "basstler-hub",
+    "basstler-flows",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -56,6 +57,7 @@ dev = [
     "pytest-xdist",
     "basstler-build",
     "basstler-core",
+    "basstler-flows",
     "basstler-git",
     "basstler-github",
     "basstler-hub",

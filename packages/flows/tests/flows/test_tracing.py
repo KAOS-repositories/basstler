@@ -1,0 +1,142 @@
+"""
+Tests that a flow example's run is traced through the project's own code into a folded
+call tree.
+"""
+
+from __future__ import annotations
+
+import pkgutil
+
+import pytest
+
+from basstler.flows.exceptions import FlowRunNotTraced
+from basstler.flows.tracing import CallTracer, FlowTracing, TracedCall
+from basstler.python_source_file import PythonSourceFile
+from basstler_testing.constants.paths import FlowsSnippet
+from basstler_testing.flow_examples import ToyShopExample
+
+# %% reading a traced tree
+
+
+def calls_with_their_source(call: TracedCall) -> tuple[object, ...]:
+    """
+    :return: *call* as its function, the source line it was called from, how often in
+        a row, what it returned when a truth value, and the same for the calls below.
+    """
+    called_from = (
+        None
+        if call.caller_path is None or call.call_line is None
+        else PythonSourceFile(call.caller_path)
+        .read()
+        .splitlines()[call.call_line - 1]
+        .strip()
+    )
+    return (
+        call.qualified_name,
+        called_from,
+        call.count,
+        call.returned_truth,
+        tuple(calls_with_their_source(below) for below in call.calls),
+    )
+
+
+# %% tracing
+
+
+def test_the_trace_holds_the_project_calls_below_the_run_folded_where_they_repeat(
+    toy_shop_importable,
+):
+    """
+    Each call into the toy shop's code below the flow's run is kept with the line it was
+    made on; the price of each of the three articles is one call made three times, and
+    the condition keeps what it returned.
+    """
+    tracer = CallTracer(source_roots=(FlowsSnippet.TOY_SHOP_SOURCES,))
+    example = pkgutil.resolve_name(ToyShopExample.THREE_ARTICLES_BOUGHT)()
+
+    trace = tracer.trace(example, ToyShopExample.THREE_ARTICLES_BOUGHT)
+
+    assert trace.flow_class == "PlaceOrder"
+    assert calls_with_their_source(trace.run) == (
+        "PlaceOrder.run",
+        None,
+        1,
+        None,
+        (
+            (
+                "PlaceOrder.price_the_basket",
+                "total = self.price_the_basket(basket)  # to know what the customer owes",
+                1,
+                None,
+                (
+                    (
+                        "Pricing.total_of",
+                        "return self.pricing.total_of(basket)",
+                        1,
+                        None,
+                        (
+                            (
+                                "Pricing.price_of",
+                                "total += self.price_of(article)  # to add the article's price",
+                                3,
+                                None,
+                                (),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+            (
+                "PlaceOrder.basket_is_empty",
+                "if self.basket_is_empty(basket):",
+                1,
+                False,
+                (),
+            ),
+            (
+                "PlaceOrder.take_the_payment",
+                "self.take_the_payment(total)",
+                1,
+                None,
+                (),
+            ),
+            (
+                "PlaceOrder.send_the_receipt",
+                "return self.send_the_receipt(total)",
+                1,
+                None,
+                (
+                    (
+                        "Mailbox.send",
+                        "self.mailbox.send(receipt)  # to hand the receipt to the customer",
+                        1,
+                        None,
+                        (),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+
+def test_tracing_twice_gives_the_same_trace():
+    """
+    Two tracing processes of one example record the same tree.
+    """
+    tracing = FlowTracing(
+        example=ToyShopExample.THREE_ARTICLES_BOUGHT,
+        source_roots=(FlowsSnippet.TOY_SHOP_SOURCES,),
+    )
+
+    assert tracing.traced() == tracing.traced()
+
+
+def test_an_example_that_never_runs_its_flow_is_refused(toy_shop_importable):
+    """
+    An example whose run never calls its flow's run raises :class:`FlowRunNotTraced`.
+    """
+    tracer = CallTracer(source_roots=(FlowsSnippet.TOY_SHOP_SOURCES,))
+    example = pkgutil.resolve_name(ToyShopExample.BASKET_NEVER_PLACED)()
+
+    with pytest.raises(FlowRunNotTraced):
+        tracer.trace(example, ToyShopExample.BASKET_NEVER_PLACED)

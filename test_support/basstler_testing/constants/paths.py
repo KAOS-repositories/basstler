@@ -1443,3 +1443,35 @@ class ThirdPartyImportSnippet(PathEnumeration):
     The higher distribution importing ``pydantic``, which the lower one it lists
     requires.
     """
+
+
+class FlowsSnippet(PathEnumeration):
+    """
+    A toy shop whose ordering is written as a flow, and the flow files extracted from
+    its examples.
+    """
+
+    DIRECTORY = DatasetLocation.DIRECTORY / "flows"
+    """
+    The flows dataset's root.
+    """
+
+    TOY_SHOP_SOURCES = DIRECTORY / "toy-shop" / "src"
+    """
+    The toy shop's only source root.
+    """
+
+    ORDERING = TOY_SHOP_SOURCES / "toy_shop" / "ordering.py"
+    """
+    The ordering flow, its use case and the parts it calls.
+    """
+
+    MISSHAPEN_FLOW = DIRECTORY / "misshapen_flow.py"
+    """
+    A flow whose run calls one of its ports directly, beside its steps.
+    """
+
+    EXPECTED_FLOW_FILES = DIRECTORY / "expected"
+    """
+    The flow file each example's extraction writes, in a directory named after it.
+    """

@@ -1,0 +1,292 @@
+"""
+A flow's skeleton - its description, steps and conditions - read from the syntax tree of
+the file defining it, without importing it.
+"""
+
+from __future__ import annotations
+
+import ast
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Self
+
+from basstler.flows.construct import Flow, condition, step
+from basstler.flows.docstring import Docstring
+from basstler.flows.exceptions import FlowNotDefined
+from basstler.flows.source_definitions import SourceDefinitions
+
+SELF = "self"
+"""
+The name a method's own instance is bound to.
+"""
+
+# %% the header fields
+
+
+class FlowField(StrEnum):
+    """
+    The fields of a flow's docstring that say how it is started and what it takes and
+    gives.
+    """
+
+    TRIGGER = "trigger"
+    """
+    How the flow is started: a command, an endpoint, a schedule.
+    """
+
+    INPUT = "input"
+    """
+    The flow's first input.
+    """
+
+    OUTPUT = "output"
+    """
+    The flow's final output.
+    """
+
+    TAGS = "tags"
+    """
+    Words to filter flows by, separated by commas.
+    """
+
+
+TAG_SEPARATOR = ","
+"""
+What separates the words of the :attr:`FlowField.TAGS` field.
+"""
+
+# %% steps and conditions
+
+
+@dataclass(frozen=True)
+class FlowMethod:
+    """
+    A method of a flow marked as a step or a condition, with its docstring.
+    """
+
+    method_name: str
+    """
+    The method's name, such as ``price_the_basket``.
+    """
+
+    docstring: Docstring
+    """
+    What the method's docstring says.
+    """
+
+    @property
+    def identifier(self) -> str:
+        """
+        The method's name in lower case words joined by hyphens.
+        """
+        return self.method_name.strip("_").replace("_", "-")
+
+    @property
+    def title(self) -> str:
+        """
+        The method's name as words, the first capitalised.
+        """
+        words = self.method_name.strip("_").replace("_", " ")
+        return words[:1].upper() + words[1:]
+
+
+@dataclass(frozen=True)
+class FlowShapeFinding:
+    """
+    A statement of a flow's run that calls something other than its steps and
+    conditions, so the skeleton cannot show it.
+    """
+
+    line: int
+    """
+    The statement's first line.
+    """
+
+    statement: str
+    """
+    The statement's source text.
+    """
+
+
+# %% the skeleton
+
+
+@dataclass(frozen=True)
+class FlowSkeleton:
+    """
+    What a flow is and which steps and conditions its run is made of, as its source
+    declares them.
+    """
+
+    class_name: str
+    """
+    The flow class's qualified name.
+    """
+
+    docstring: Docstring
+    """
+    The flow class's docstring.
+    """
+
+    steps: tuple[FlowMethod, ...]
+    """
+    Its steps, in the order its run first calls them.
+    """
+
+    conditions: tuple[FlowMethod, ...]
+    """
+    Its conditions, in the order its run first calls them.
+    """
+
+    run: ast.FunctionDef
+    """
+    The syntax tree of its run.
+    """
+
+    @classmethod
+    def from_source(cls, definitions: SourceDefinitions, class_name: str) -> Self:
+        """
+        :param definitions: The definitions of the file defining the flow.
+        :param class_name: The flow class's qualified name.
+        :raises FlowNotDefined: If the file defines no such flow.
+        """
+        flow_class = definitions.by_qualified_name.get(class_name)
+        if not isinstance(flow_class, ast.ClassDef):
+            raise FlowNotDefined(class_name=class_name, path=definitions.source.path)
+        methods = {
+            method.name: method
+            for method in flow_class.body
+            if isinstance(method, ast.FunctionDef)
+        }
+        run = methods.get(Flow.run.__name__)
+        if run is None:
+            raise FlowNotDefined(class_name=class_name, path=definitions.source.path)
+        order = cls.called_method_names(run)
+        marked = {
+            marker: tuple(
+                FlowMethod(
+                    method_name=name,
+                    docstring=definitions.docstring_of(f"{class_name}.{name}")
+                    or Docstring(summary=""),
+                )
+                for name in order
+                if cls.is_marked(methods.get(name), marker)
+            )
+            for marker in (step.__name__, condition.__name__)
+        }
+        return cls(
+            class_name=class_name,
+            docstring=definitions.docstring_of(class_name) or Docstring(summary=""),
+            steps=marked[step.__name__],
+            conditions=marked[condition.__name__],
+            run=run,
+        )
+
+    @staticmethod
+    def called_method_names(function: ast.FunctionDef) -> list[str]:
+        """
+        :return: The names of the methods of ``self`` *function* calls, each once, in
+            source order.
+        """
+        calls = [
+            node
+            for node in ast.walk(function)
+            if isinstance(node, ast.Call) and SkeletonCall.method_name(node) is not None
+        ]
+        ordered = sorted(calls, key=lambda call: (call.lineno, call.col_offset))
+        return list(dict.fromkeys(SkeletonCall.method_name(call) for call in ordered))
+
+    @staticmethod
+    def is_marked(method: ast.FunctionDef | None, marker: str) -> bool:
+        """
+        :return: Whether *method* is decorated with the marker named *marker*.
+        """
+        if method is None:
+            return False
+        return any(
+            (isinstance(decorator, ast.Name) and decorator.id == marker)
+            or (isinstance(decorator, ast.Attribute) and decorator.attr == marker)
+            for decorator in method.decorator_list
+        )
+
+    @property
+    def method_names(self) -> frozenset[str]:
+        """
+        The names of every step and condition.
+        """
+        return frozenset(method.method_name for method in self.steps + self.conditions)
+
+    def step_named(self, method_name: str) -> FlowMethod | None:
+        """
+        :return: The step whose method is *method_name*, or ``None``.
+        """
+        return next((s for s in self.steps if s.method_name == method_name), None)
+
+    def condition_named(self, method_name: str) -> FlowMethod | None:
+        """
+        :return: The condition whose method is *method_name*, or ``None``.
+        """
+        return next((c for c in self.conditions if c.method_name == method_name), None)
+
+    def shape_findings(
+        self, definitions: SourceDefinitions
+    ) -> tuple[FlowShapeFinding, ...]:
+        """
+        :param definitions: The definitions of the file defining the flow.
+        :return: The statements of the run that call anything but its steps and
+            conditions.
+        """
+        findings: list[FlowShapeFinding] = []
+        for statement in ast.walk(self.run):
+            if not isinstance(statement, ast.stmt) or statement is self.run:
+                continue
+            own = [
+                node
+                for node in ast.walk(SkeletonCall.header_of(statement))
+                if isinstance(node, ast.Call)
+            ]
+            if all(SkeletonCall.method_name(node) in self.method_names for node in own):
+                continue
+            findings.append(
+                FlowShapeFinding(
+                    line=statement.lineno,
+                    statement=definitions.line(statement.lineno),
+                )
+            )
+        return tuple(findings)
+
+
+# %% reading calls
+
+
+class SkeletonCall:
+    """
+    Reads which method of ``self`` a call in a run calls.
+    """
+
+    @staticmethod
+    def method_name(call: ast.Call) -> str | None:
+        """
+        :return: The name of the method of ``self`` *call* calls, or ``None`` when it
+            calls anything else.
+        """
+        function = call.func
+        if (
+            isinstance(function, ast.Attribute)
+            and isinstance(function.value, ast.Name)
+            and function.value.id == SELF
+        ):
+            return function.attr
+        return None
+
+    @staticmethod
+    def header_of(statement: ast.stmt) -> ast.AST:
+        """
+        :return: The part of *statement* that is its own, without the statements it
+            holds: a compound statement's test or iterable, or a simple statement whole.
+        """
+        if isinstance(statement, ast.If | ast.While):
+            return statement.test
+        if isinstance(statement, ast.For):
+            return statement.iter
+        return statement

@@ -1,6 +1,6 @@
 """
 The repositories the handover tests hand the dataset's plans between, whose notes branch
-the plugin's plan saving writes.
+the plugin's plan saving writes, and the repository the goal recording tests save to.
 """
 
 from __future__ import annotations
@@ -24,12 +24,16 @@ from basstler_testing.plan.handover import (
     dataset_handover,
     plans_repository,
 )
+from basstler_testing.plan.done_check_fixtures import owner_step_repository
+from basstler_testing.plan.owner_steps_fixtures import owner_step_plan_directory
 from basstler_testing.scratch_repository import ScratchRepository
 from basstler.text_file import TextFile
 
 __all__ = [
     "dataset_handover",
     "exporting_repository",
+    "owner_step_plan_directory",
+    "owner_step_repository",
     "receivers_fork",
     "receiving_repository",
 ]

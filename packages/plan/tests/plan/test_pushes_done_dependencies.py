@@ -14,9 +14,7 @@ from basstler.plan.exceptions import (
     DependsOnPushesDoneNotDependedOn,
     InvalidPushesDoneAt,
     PlanValidationError,
-    StepReferenceWithoutPlanError,
 )
-from basstler.plan.goal_command import GoalExitCode, record_pushes_done
 from basstler.plan.item_action import StartNowAction
 from basstler.plan.model import (
     DependencyRelease,
@@ -26,10 +24,7 @@ from basstler.plan.model import (
 from basstler.plan.structure import Plan
 from basstler.plan.validation import PlanValidator
 from basstler_testing.fixture_plans import PLAN_UNDER_TEST_ID
-from basstler_testing.scratch_repository import ScratchRepository
-from basstler_testing.plan.done_check_fixtures import published_manifest
 from basstler_testing.plan.goal_path_fixtures import step_of
-from basstler_testing.plan.owner_steps_fixtures import StepId, reference_of
 from basstler_testing.plan.pushes_done_dependencies_fixtures import (
     BASE,
     DEPENDENT,
@@ -211,31 +206,3 @@ class TestWhatTheOwnerIsToldOfAPushesDoneDependency:
             f"{move.summary} after {base.text} "
             f"{move.waiting_phrase_of(DependencyRelease.PUSHES_DONE)}"
         )
-
-
-class TestRecordingThatPushesAreDone:
-    """
-    ``goal pushes-done`` records an item's last push on the notes remote.
-    """
-
-    def test_the_last_push_is_recorded_on_the_item(
-        self, owner_step_repository: ScratchRepository
-    ):
-        """
-        The named item carries the commit its pushes ended at.
-        """
-        step = reference_of(StepId.BEFORE_THE_OWNER)
-        assert record_pushes_done(step.text, FINAL_COMMIT) is GoalExitCode.SUCCESS
-        item = published_manifest(owner_step_repository).item_named(
-            StepId.BEFORE_THE_OWNER
-        )
-        assert item.content[ManifestKey.PUSHES_DONE_AT.key] == FINAL_COMMIT
-
-    def test_a_step_named_without_its_plan_is_refused(
-        self, owner_step_repository: ScratchRepository
-    ):
-        """
-        A bare item id names no step.
-        """
-        with pytest.raises(StepReferenceWithoutPlanError):
-            record_pushes_done(StepId.BEFORE_THE_OWNER, FINAL_COMMIT)

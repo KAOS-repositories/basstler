@@ -12,7 +12,7 @@ authors = [{name = "Abdelrhman Bassiouny", email = "bido.bassuny@gmail.com"}]
 dynamic = ["version", "dependencies"]
 
 [project.scripts]
-basstler = "basstler.__main__:app"
+basstler = "basstler.__main__:main"
 
 [project.urls]
 "Source" = "https://github.com/KAOS-repositories/basstler"

@@ -114,3 +114,5 @@ items:
       [tool.uv.sources] override to a basstler checkout, a CI job against basstler's PyPI
       release, and a scheduled job against basstler main.
     blockers: ["A basstler release carrying basstler-owns-rule-modules."]
+
+tracking_issue: 398

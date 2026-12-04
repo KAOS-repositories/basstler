@@ -30,6 +30,17 @@ from basstler.text_file import TextFile
 # %% the goal
 
 
+def refuse_repeated(names: list[str], named_as: str) -> None:
+    """
+    :param names: Names that must each appear once.
+    :param named_as: What the names are, for the error.
+    :raises ValueError: If one appears more than once.
+    """
+    repeated = sorted({name for name in names if names.count(name) > 1})
+    if repeated:
+        raise ValueError(f"{named_as} are repeated: {', '.join(repeated)}")
+
+
 def refuse_references_without_plan(references: list[str], named_as: str) -> None:
     """
     :param references: Item references as a goal file writes them.
@@ -186,38 +197,61 @@ class Goal(ValidatedJSONModel):
     @pydantic.model_validator(mode="after")
     def refuse_goal_without_items(self) -> Goal:
         """
-        :raises ValueError: If the goal names no item, two milestones or two lanes
-            share an id, a milestone names an unknown lane, or one item is bundled by
-            two milestones.
+        :raises ValueError: If the goal names neither a target nor a milestone.
         :return: The same goal.
         """
         if not self.targets and not self.milestones:
             raise ValueError("a goal needs at least one target or milestone")
-        identifiers = [milestone.identifier for milestone in self.milestones]
-        repeated = sorted({name for name in identifiers if identifiers.count(name) > 1})
-        if repeated:
-            raise ValueError(f"milestone ids are repeated: {', '.join(repeated)}")
-        lane_identifiers = [lane.identifier for lane in self.lanes]
-        repeated_lanes = sorted(
-            {name for name in lane_identifiers if lane_identifiers.count(name) > 1}
+        return self
+
+    @pydantic.model_validator(mode="after")
+    def refuse_repeated_milestone(self) -> Goal:
+        """
+        :raises ValueError: If two milestones share an id.
+        :return: The same goal.
+        """
+        refuse_repeated(
+            [milestone.identifier for milestone in self.milestones], "milestone ids"
         )
-        if repeated_lanes:
-            raise ValueError(f"lane ids are repeated: {', '.join(repeated_lanes)}")
-        unknown_lanes = sorted(
+        return self
+
+    @pydantic.model_validator(mode="after")
+    def refuse_repeated_lane(self) -> Goal:
+        """
+        :raises ValueError: If two lanes share an id.
+        :return: The same goal.
+        """
+        refuse_repeated([lane.identifier for lane in self.lanes], "lane ids")
+        return self
+
+    @pydantic.model_validator(mode="after")
+    def refuse_unknown_lane(self) -> Goal:
+        """
+        :raises ValueError: If a milestone names a lane the goal does not list.
+        :return: The same goal.
+        """
+        lanes = {lane.identifier for lane in self.lanes}
+        unknown = sorted(
             {
                 milestone.lane
                 for milestone in self.milestones
-                if milestone.lane is not None and milestone.lane not in lane_identifiers
+                if milestone.lane is not None and milestone.lane not in lanes
             }
         )
-        if unknown_lanes:
-            raise ValueError(
-                f"milestones name unknown lanes: {', '.join(unknown_lanes)}"
-            )
-        bundled = [item for milestone in self.milestones for item in milestone.items]
-        shared = sorted({item for item in bundled if bundled.count(item) > 1})
-        if shared:
-            raise ValueError(f"items in more than one milestone: {', '.join(shared)}")
+        if unknown:
+            raise ValueError(f"milestones name unknown lanes: {', '.join(unknown)}")
+        return self
+
+    @pydantic.model_validator(mode="after")
+    def refuse_item_in_two_milestones(self) -> Goal:
+        """
+        :raises ValueError: If one item is bundled by two milestones.
+        :return: The same goal.
+        """
+        refuse_repeated(
+            [item for milestone in self.milestones for item in milestone.items],
+            "items bundled by more than one milestone",
+        )
         return self
 
     @classmethod

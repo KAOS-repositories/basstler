@@ -47,7 +47,9 @@ from basstler_testing.github.pull_request_api import api_pull_request
 from basstler_testing.plan.goal_path_fixtures import (
     GOAL,
     LANE_OWNER,
+    CIRCULAR_MILESTONES,
     MILESTONE_GOAL,
+    goal_with_milestones,
     LaneId,
     MilestoneId,
     milestone_goal_in_lanes,
@@ -323,6 +325,29 @@ class TestTheMilestonesOnTheGoalPage:
             f'data-lane-milestones="{len(triage.milestones)}"' in page,
             f"@{LANE_OWNER}" in page,
         ) == (True, True)
+
+    def test_milestones_in_a_circle_leave_the_goal_unpublished(self, tmp_path: Path):
+        """
+        A goal whose milestones wait in a circle is left off the site with the circle as
+        its reason, and the rest of the site still builds.
+        """
+        circular = goal_with_milestones(CIRCULAR_MILESTONES)
+        build_site(
+            tmp_path,
+            goal_plan_files()
+            | {
+                Path(ProjectLocation.PLAN_GOALS.name)
+                / f"{circular.identifier}.yaml": circular.render()
+            },
+        )
+        circle_url = ADDRESS.goal_url(NOTES_REPOSITORY, circular.identifier)
+
+        assert (
+            (tmp_path / "site" / circle_url.removeprefix(ADDRESS.hub_url)).exists(),
+            "wait in a circle"
+            in page_at(tmp_path, ADDRESS.repository_url(NOTES_REPOSITORY)),
+            (tmp_path / "site" / GOAL_URL.removeprefix(ADDRESS.hub_url)).exists(),
+        ) == (False, True, True)
 
     def test_a_goal_without_milestones_shows_none(self, tmp_path: Path):
         """

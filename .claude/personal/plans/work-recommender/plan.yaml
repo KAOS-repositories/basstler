@@ -22,6 +22,10 @@ items:
   pull_request_number: 388
   track: recommender
   session: https://claude.ai/code/session_018wfiv95GWjXyAAv6MBrxsr
+  blockers:
+    - >-
+      15 unresolved review threads from the owner on priority_policy.py, read at 9bbf06bf: exception
+      modelling, field and class names, topic matching, size buckets.
   depends_on: []
   status: in progress
   recommended_model: sonnet

@@ -1,0 +1,32 @@
+# The owner's priority policy: every rule the recommender ranks what to work on next by.
+# Read by basstler-recommender; see docs/recommender.md for each section.
+kind_order: [bug, maintenance, feature]
+daily_queue:
+  maximum_point_budget_for_the_day: 12
+  slots:
+  - task_source_name: external-review
+    slot_count: 3
+  - task_source_name: pull-request-stage
+    slot_count: 4
+  - task_source_name: reading
+    slot_count: 1
+  - task_source_name: writing
+    slot_count: 1
+  - task_source_name: decide
+    slot_count: 1
+awaiting_review_limit: 3
+size_buckets:
+- name: S
+  most_changed_lines: 50
+  points: 1
+- name: M
+  most_changed_lines: 200
+  points: 2
+- name: L
+  most_changed_lines: 800
+  points: 4
+- name: XL
+  points: 8
+weekly_targets:
+- focus_area_name: phd
+  least_point_share_of_the_week: 0.5

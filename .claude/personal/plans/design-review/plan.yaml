@@ -231,12 +231,12 @@ items:
   - design-corpus
   - design-findings-loop
   - agentic-loops/loop-metrics
+  - recurring-concerns/recurrence-report
   status: not started
   recommended_model: opus
   kind: feature
   notes: >
-    When a concern recurs across the user's review threads, labelled by the corpus's DesignMove,
-    propose the criterion that would have caught it: a code-rules checker, a knowledge-actions
-    recipe or a competency question. It is a decision prompt with the threads as evidence and
-    applies only once the user accepts it. The recurrence count comes from the corpus. Tests on
+    The design-move case of recurring-concerns: concerns labelled by the corpus's DesignMove get
+    a criterion from design-review's detectors and knowledge-actions' recipes. It is a decision
+    prompt with the threads as evidence and applies only once the user accepts it. Tests on
     labelled sample threads.

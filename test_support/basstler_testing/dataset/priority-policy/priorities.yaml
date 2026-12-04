@@ -31,10 +31,12 @@ weekly_targets:
   least_point_share_of_the_week: 0.5
 topics:
 - name: knowledge-representation
-  repositories: [owner/thesis-code]
-  path_patterns: [src/knowledge/**]
-  labels: [ontology]
-  keywords: [ontology, reasoning]
+  focus_area_name: declared
+  work_matcher:
+    repositories: [owner/thesis-code]
+    path_patterns: [src/knowledge/**]
+    labels: [ontology]
+    keywords: [ontology, reasoning]
 writing_projects:
 - repository: owner/thesis
   target_page_count: 150

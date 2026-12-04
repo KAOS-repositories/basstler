@@ -1514,12 +1514,17 @@ class PriorityPolicyFile(PathEnumeration):
 
     TOPIC_WITHOUT_MATCH = DIRECTORY / "topic-without-match.yaml"
     """
-    A topic naming nothing it matches.
+    A topic whose work matcher names nothing it matches.
     """
 
     UNDECLARED_FOCUS_AREA = DIRECTORY / "undeclared-focus-area.yaml"
     """
     A weekly target on a focus area the playbook does not declare.
+    """
+
+    TOPIC_IN_UNDECLARED_FOCUS_AREA = DIRECTORY / "topic-in-undeclared-focus-area.yaml"
+    """
+    A topic in a focus area the playbook does not declare.
     """
 
     UNKNOWN_KEY = DIRECTORY / "unknown-key.yaml"

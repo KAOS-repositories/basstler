@@ -21,15 +21,15 @@ from basstler.recommender.exceptions import (
     SharesOverWhole,
     SizeBucketsOutOfOrder,
     SizePointsNotRising,
+    EmptyWorkMatcher,
     SizeWithoutBucket,
-    TopicWithoutMatch,
     UndeclaredFocusArea,
 )
 from basstler.recommender.priority_policy import PriorityPolicy
 from basstler.text_file import TextFile
 
 from basstler_testing.constants.paths import PriorityPolicyFile
-from basstler_testing.plan.focus_areas import DECLARED_AREAS
+from basstler_testing.plan.focus_areas import DECLARED_AREAS, DeclaredArea
 from basstler_testing.plan_site.notes_remote import publish_notes
 
 REGISTRY = Repository("owner", "registry")
@@ -64,8 +64,19 @@ def test_a_policy_reads_the_repositories_it_names():
     """
     policy = read_policy(PriorityPolicyFile.EVERY_SECTION)
 
-    assert policy.topics[0].repositories == (Repository("owner", "thesis-code"),)
+    assert policy.topics[0].work_matcher.repositories == (
+        Repository("owner", "thesis-code"),
+    )
     assert policy.writing_projects[0].repository == Repository("owner", "thesis")
+
+
+def test_a_topic_reads_the_focus_area_it_belongs_to():
+    """
+    A topic is part of a focus area the playbook declares.
+    """
+    policy = read_policy(PriorityPolicyFile.EVERY_SECTION)
+
+    assert policy.topics[0].focus_area_name == DeclaredArea.area_name
 
 
 def test_a_policy_without_the_optional_sections_sets_none_of_them():
@@ -109,7 +120,7 @@ def test_a_rendered_policy_reads_back_as_the_same_policy(
         (PriorityPolicyFile.SIZE_BUCKETS_OUT_OF_ORDER, SizeBucketsOutOfOrder),
         (PriorityPolicyFile.SIZE_POINTS_NOT_RISING, SizePointsNotRising),
         (PriorityPolicyFile.SIZE_WITHOUT_BUCKET, SizeWithoutBucket),
-        (PriorityPolicyFile.TOPIC_WITHOUT_MATCH, TopicWithoutMatch),
+        (PriorityPolicyFile.TOPIC_WITHOUT_MATCH, EmptyWorkMatcher),
     ],
     ids=str,
 )
@@ -127,12 +138,23 @@ def test_a_policy_breaking_a_rule_is_refused_for_that_rule(
     ]
 
 
-def test_a_weekly_target_on_an_area_the_playbook_does_not_declare_is_refused():
+@pytest.mark.parametrize(
+    "policy_file",
+    [
+        PriorityPolicyFile.UNDECLARED_FOCUS_AREA,
+        PriorityPolicyFile.TOPIC_IN_UNDECLARED_FOCUS_AREA,
+    ],
+    ids=str,
+)
+def test_an_area_the_playbook_does_not_declare_is_refused(
+    policy_file: PriorityPolicyFile,
+):
     """
-    A target on an area no item can serve would never be met.
+    A weekly target or a topic in an area no item can serve: only the undeclared one is
+    named.
     """
     with pytest.raises(UndeclaredFocusArea) as refused:
-        read_policy(PriorityPolicyFile.UNDECLARED_FOCUS_AREA)
+        read_policy(policy_file)
 
     assert refused.value.focus_area_names == ("undeclared",)
 

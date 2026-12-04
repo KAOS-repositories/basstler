@@ -20,13 +20,13 @@ from basstler.plan.validation_configuration import ValidationConfiguration
 from basstler.plan.work_classification import ItemKind
 from basstler.plan_site.hub import NotesBranch
 from basstler.recommender.exceptions import (
+    EmptyWorkMatcher,
     IncompleteKindOrder,
     RepeatedName,
     SharesOverWhole,
     SizeBucketsOutOfOrder,
     SizePointsNotRising,
     SizeWithoutBucket,
-    TopicWithoutMatch,
     UndeclaredFocusArea,
 )
 from basstler.recommender.locations import RecommenderProjectLocation
@@ -66,6 +66,18 @@ class NamedPolicyEntry(PolicySection, ABC):
         if repeated:
             raise RepeatedName(repeated)
         return entries
+
+
+class HasFocusAreaName(PolicySection):
+    """
+    A policy entry belonging to one focus area.
+    """
+
+    focus_area_name: str
+    """
+    The focus area, by the name ``plan.yaml``'s ``focus`` gives it; the project's
+    playbook declares it.
+    """
 
 
 # %% the daily queue
@@ -114,15 +126,9 @@ class DailyQueue(PolicySection):
 # %% effort
 
 
-class WeeklyTarget(NamedPolicyEntry):
+class WeeklyTarget(NamedPolicyEntry, HasFocusAreaName):
     """
     The least share of a week's points one focus area takes.
-    """
-
-    focus_area_name: str
-    """
-    The focus area, by the name ``plan.yaml``'s ``focus`` gives it; the project's
-    playbook declares it.
     """
 
     least_point_share_of_the_week: Annotated[float, Field(gt=0, le=1)]
@@ -166,11 +172,49 @@ class SizeBucket(NamedPolicyEntry):
 # %% topics
 
 
-class Topic(NamedPolicyEntry):
+class WorkMatcher(PolicySection):
     """
-    A subject the owner works on, and what tells that work no plan item describes, such
-    as someone else's pull request, is about it. A plan item's own ``focus`` says what it
-    is about without matching.
+    What marks a piece of work, such as a pull request, as about a subject: any one of
+    its repositories, path patterns, labels or keywords matching it.
+    """
+
+    repositories: tuple[Annotated[Repository, RepositoryFullName()], ...] = ()
+    """
+    Repositories whose every piece of work matches.
+    """
+
+    path_patterns: tuple[str, ...] = ()
+    """
+    Glob patterns, as git and ``.gitignore`` write them, of the file paths a matching
+    change touches.
+    """
+
+    labels: tuple[str, ...] = ()
+    """
+    Issue and pull request labels that mark matching work.
+    """
+
+    keywords: tuple[str, ...] = ()
+    """
+    Words whose presence in a title or description marks matching work.
+    """
+
+    @pydantic.model_validator(mode="after")
+    def refuse_matching_nothing(self) -> Self:
+        """
+        :raises EmptyWorkMatcher: If the matcher names nothing it matches.
+        :return: The matcher.
+        """
+        if self.repositories or self.path_patterns or self.labels or self.keywords:
+            return self
+        raise EmptyWorkMatcher()
+
+
+class Topic(NamedPolicyEntry, HasFocusAreaName):
+    """
+    A subject within a focus area, such as a thesis chapter, and what tells that work no
+    plan item describes, such as someone else's pull request, is about it. A plan item's
+    own ``focus`` names its area without matching.
     """
 
     name: str
@@ -178,40 +222,14 @@ class Topic(NamedPolicyEntry):
     The topic's name, unique among the policy's topics.
     """
 
-    repositories: tuple[Annotated[Repository, RepositoryFullName()], ...] = ()
+    work_matcher: WorkMatcher
     """
-    Repositories whose every piece of work is about the topic.
-    """
-
-    path_patterns: tuple[str, ...] = ()
-    """
-    Glob patterns, as git and ``.gitignore`` write them, of the file paths a change
-    about the topic touches.
-    """
-
-    labels: tuple[str, ...] = ()
-    """
-    Issue and pull request labels that mark work about the topic.
-    """
-
-    keywords: tuple[str, ...] = ()
-    """
-    Words whose presence in a title or description marks work about the topic.
+    What marks work as about the topic.
     """
 
     @property
     def distinguishing_name(self) -> str:
         return self.name
-
-    @pydantic.model_validator(mode="after")
-    def refuse_matching_nothing(self) -> Self:
-        """
-        :raises TopicWithoutMatch: If the topic names nothing it matches.
-        :return: The topic.
-        """
-        if self.repositories or self.path_patterns or self.labels or self.keywords:
-            return self
-        raise TopicWithoutMatch(self.name)
 
 
 # %% writing
@@ -364,15 +382,18 @@ class PriorityPolicy(PolicySection):
         :param text: The policy file's YAML.
         :param configuration: The validation the project's playbook configures.
         :raises pydantic.ValidationError: If the YAML does not hold a valid policy.
-        :raises UndeclaredFocusArea: If a weekly target names an area the playbook
-            does not declare.
+        :raises UndeclaredFocusArea: If a weekly target or a topic names an area the
+            playbook does not declare.
         :return: The policy it holds.
         """
         policy = cls.from_json(yaml.safe_load(text) or {})
+        area_entries = (*policy.weekly_targets, *policy.topics)
         undeclared = tuple(
-            target.focus_area_name
-            for target in policy.weekly_targets
-            if not configuration.accepts_focus(target.focus_area_name)
+            dict.fromkeys(
+                entry.focus_area_name
+                for entry in area_entries
+                if not configuration.accepts_focus(entry.focus_area_name)
+            )
         )
         if undeclared:
             raise UndeclaredFocusArea(
@@ -396,8 +417,8 @@ class PriorityPolicy(PolicySection):
         :raises RegistryUnreadableError: If the registry's notes branch cannot be
             fetched.
         :raises pydantic.ValidationError: If the file does not hold a valid policy.
-        :raises UndeclaredFocusArea: If a weekly target names an area the playbook
-            does not declare.
+        :raises UndeclaredFocusArea: If a weekly target or a topic names an area the
+            playbook does not declare.
         :return: The policy, or ``None`` when the registry's notes hold none.
         """
         text = NotesBranch.read_registry_file(

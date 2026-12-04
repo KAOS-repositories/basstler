@@ -1,4 +1,4 @@
-# A topic that names no repository, path, label or keyword matches nothing.
+# A topic whose work matcher names no repository, path, label or keyword matches nothing.
 kind_order: [bug, maintenance, feature]
 daily_queue:
   maximum_point_budget_for_the_day: 6
@@ -11,3 +11,5 @@ size_buckets:
   points: 1
 topics:
 - name: empty
+  focus_area_name: declared
+  work_matcher: {}

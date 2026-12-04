@@ -66,7 +66,7 @@ def show_policy(
     :param remote_root: Where repositories are fetched from: GitHub, or a directory
         standing in for it.
     :raises pydantic.ValidationError: If the policy file breaks a rule of the policy.
-    :raises UndeclaredFocusArea: If a weekly target names an area the checkout's
+    :raises UndeclaredFocusArea: If a weekly target or a topic names an area the checkout's
         playbook does not declare.
     """
     registry = registry or ServeSettings.registry_of_checkout(Path.cwd())

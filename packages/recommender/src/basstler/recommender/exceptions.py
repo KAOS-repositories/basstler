@@ -137,36 +137,31 @@ class SizeWithoutBucket(PolicyViolation):
 
 
 @dataclass
-class TopicWithoutMatch(PolicyViolation):
+class EmptyWorkMatcher(PolicyViolation):
     """
-    Raised when a topic names no repository, path, label or keyword it matches.
-    """
-
-    topic_name: str
-    """
-    The name of the topic that matches nothing.
+    Raised when a work matcher names no repository, path, label or keyword, so it
+    matches no work.
     """
 
     def error_message(self) -> str:
-        return f"topic {self.topic_name} matches no work"
+        return "a work matcher names no repository, path pattern, label or keyword"
 
     def suggest_correction(self) -> str:
         return (
-            f"give {self.topic_name} a repository, path pattern, label or keyword, or "
-            "remove it"
+            "give it a repository, path pattern, label or keyword, or remove its owner"
         )
 
 
 @dataclass
 class UndeclaredFocusArea(PolicyViolation):
     """
-    Raised when a weekly target names a focus area the project's playbook does not
-    declare, so no item can serve it.
+    Raised when a weekly target or a topic names a focus area the project's playbook
+    does not declare, so no item can serve it.
     """
 
     focus_area_names: tuple[str, ...]
     """
-    The targets' area names the playbook does not declare.
+    The area names the policy gives that the playbook does not declare.
     """
 
     declared_area_names: tuple[str, ...]
@@ -176,7 +171,7 @@ class UndeclaredFocusArea(PolicyViolation):
 
     def error_message(self) -> str:
         return (
-            "the weekly targets name focus areas the playbook does not declare: "
+            "the policy names focus areas the playbook does not declare: "
             f"{', '.join(self.focus_area_names)}"
         )
 

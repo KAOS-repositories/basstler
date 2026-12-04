@@ -95,10 +95,10 @@ def test_a_policy_naming_an_area_the_checkout_playbook_does_not_declare_is_refus
     with pytest.raises(UndeclaredFocusArea) as refused:
         show_policy(REGISTRY, str(tmp_path))
 
-    assert refused.value.focus_area_names == tuple(
-        target.focus_area_name
-        for target in PriorityPolicy.from_yaml(text, DECLARED_AREAS).weekly_targets
-    )
+    policy = PriorityPolicy.from_yaml(text, DECLARED_AREAS)
+    assert set(refused.value.focus_area_names) == {
+        entry.focus_area_name for entry in (*policy.weekly_targets, *policy.topics)
+    }
 
 
 # %% opting in

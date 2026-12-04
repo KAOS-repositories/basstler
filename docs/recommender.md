@@ -28,7 +28,7 @@ and a key no section reads is refused rather than ignored.
 | `awaiting_review_limit` | No new item starts while more of the owner's own open pull requests wait for review than this. |
 | `size_buckets` | The size classes a change falls in, smallest first; see below. |
 | `weekly_targets` | Optional. A `focus_area_name`, as `plan.yaml`'s `focus` names it, and the `least_point_share_of_the_week` its items take. The project's playbook declares the area as a `FocusArea`, so a misspelt name is refused rather than never met. The shares add up to 1 at most. |
-| `topics` | Optional. A `name` and what marks work no plan item describes, such as someone else's pull request, as about it: `repositories`, `path_patterns` (globs over changed files), `labels` and `keywords`. A plan item says what it is about through its own `focus`. |
+| `topics` | Optional. A subject within a focus area, such as a thesis chapter: a `name`, the `focus_area_name` it belongs to, and a `work_matcher` saying what marks work no plan item describes, such as someone else's pull request, as about it: `repositories`, `path_patterns` (globs over changed files), `labels` and `keywords`. A plan item names its area through its own `focus`. |
 | `writing_projects` | Optional. A long document: its `repository`, `target_page_count` and `bibliography_files` (BibTeX, relative to the repository's root). |
 
 ## Size buckets

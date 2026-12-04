@@ -80,6 +80,12 @@ class ReviewCommentNotes(HasRepository):
     The personal-notes branch keeping them.
     """
 
+    push_attempts: int = 3
+    """
+    How many times a write is applied to the latest branch and pushed before a push
+    another session's writes keep rejecting is given up on.
+    """
+
     @classmethod
     def of_clone(
         cls,
@@ -193,7 +199,7 @@ class ReviewCommentNotes(HasRepository):
         numbers = ", ".join(
             f"#{record.pull_request.number}" for record in write.records
         )
-        return NotesBranchWriter(self.branch).write(
+        return NotesBranchWriter(self.branch, self.push_attempts).write(
             NotesFileChanges(changes),
             f"save the review comments of {numbers or 'no pull request'}",
         )

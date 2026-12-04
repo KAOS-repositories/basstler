@@ -67,7 +67,9 @@ already exists**, which is where the cause of a stall almost always is:
   ```
 
   which saves them in the personal notes and prints them as JSON, each thread with
-  its path, quoted code and comments; then its reviews (`method: "get_reviews"`) and
+  its path, quoted code and comments. If it exits non-zero, relay its stderr, say the
+  comments were not saved, and read the threads with `method: "get_review_comments"`
+  instead; then its reviews (`method: "get_reviews"`) and
   plain comments (`method: "get_comments"`) — read every one, not just the most
   recent, since an older unresolved thread is exactly the kind of thing this
   skill exists to surface. A review submitted with a body and no inline

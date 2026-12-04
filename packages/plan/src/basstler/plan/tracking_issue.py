@@ -23,11 +23,6 @@ from basstler.plan.item_bootstrap.documents import PlanDocuments, ProjectCheckou
 from basstler.plan.item_bootstrap.manifest_text import ManifestText
 from basstler.plan.model import ManifestKey, PlanManifest
 
-TRACKING_ISSUE_TITLE_PREFIX = "[plan-tracking]"
-"""
-The word a tracking issue's title opens with, before the plan's id.
-"""
-
 # %% the post
 
 
@@ -57,8 +52,8 @@ class PlanTrackingPost(GitHubPost):
 
 class NewPlanTrackingIssue(NewIssue):
     """
-    A plan's tracking issue to open, titled with the plan's id and labelled
-    :attr:`GitHubLabel.PLAN_TRACKING`.
+    A plan's tracking issue to open, labelled :attr:`GitHubLabel.PLAN_TRACKING` and
+    titled with that label in brackets and the plan's id.
     """
 
     @classmethod
@@ -73,7 +68,7 @@ class NewPlanTrackingIssue(NewIssue):
         """
         return cls(
             repository,
-            f"{TRACKING_ISSUE_TITLE_PREFIX} {plan_identifier}",
+            f"[{GitHubLabel.PLAN_TRACKING}] {plan_identifier}",
             PlanTrackingPost(
                 purpose=(
                     f"The coordination record of the plan `{plan_identifier}`: every "

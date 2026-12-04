@@ -320,3 +320,24 @@ class PlanPageUnavailableError(DataclassException, LookupError):
 
     def suggest_correction(self) -> str:
         return "Run /setup-personal-notes, which lists the repository on the plan site."
+
+
+@dataclass
+class TopLevelKeyMissingError(DataclassException, LookupError):
+    """
+    Raised when a manifest lacks the top-level key a new line is to follow.
+    """
+
+    missing_key: ManifestKey
+    """
+    The key the manifest does not set.
+    """
+
+    def error_message(self) -> str:
+        return f"the manifest sets no top-level {self.missing_key.key}"
+
+    def suggest_correction(self) -> str:
+        return (
+            f"Set {self.missing_key.key} in plan.yaml (see "
+            "plugin/skills/plan-create/plan-schema.md) and save the plan first."
+        )

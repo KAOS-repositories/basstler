@@ -8,15 +8,16 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import pytest
 import yaml
 
 from basstler.github.issue import Issue
 from basstler.github.repository import Repository
 from basstler.github.tooling_labels import GitHubLabel
+from basstler.plan.item_bootstrap.exceptions import TopLevelKeyMissingError
 from basstler.plan.item_bootstrap.manifest_text import ManifestText
 from basstler.plan.model import ManifestKey
 from basstler.plan.tracking_issue import (
-    TRACKING_ISSUE_TITLE_PREFIX,
     NewPlanTrackingIssue,
     PlanTrackingPost,
 )
@@ -64,12 +65,12 @@ def test_the_post_links_the_plan_page():
     assert TRACKING_ISSUE.body.plan_page == PLAN_PAGE
 
 
-def test_the_title_is_the_prefix_and_the_plan_id():
+def test_the_title_is_the_bracketed_label_and_the_plan_id():
     """
-    The title is the tracking prefix followed by the plan's id.
+    The title is the tracking label in brackets followed by the plan's id.
     """
     assert TRACKING_ISSUE.title.split() == [
-        TRACKING_ISSUE_TITLE_PREFIX,
+        f"[{GitHubLabel.PLAN_TRACKING}]",
         PLAN_IDENTIFIER,
     ]
 
@@ -196,3 +197,24 @@ def test_a_set_field_is_replaced_rather_than_repeated():
 
     assert yaml.safe_load(patched)[ManifestKey.TRACKING_ISSUE.key] == ISSUE_NUMBER
     assert patched.count(f"{ManifestKey.TRACKING_ISSUE.key}:") == 1
+
+
+def test_a_missing_key_to_follow_is_named():
+    """
+    A manifest without the key the new line is to follow is refused, naming that key.
+    """
+    untracked = ManifestText.from_text(UNTRACKED_MANIFEST)
+    without_repository = ManifestText.from_text(
+        untracked.with_lines_replaced(
+            untracked.top_level_section(ManifestKey.DEFAULT_REPOSITORY.key), []
+        )
+    )
+
+    with pytest.raises(TopLevelKeyMissingError) as refusal:
+        without_repository.with_top_level_field(
+            ManifestKey.TRACKING_ISSUE,
+            ISSUE_NUMBER,
+            following=ManifestKey.DEFAULT_REPOSITORY,
+        )
+
+    assert refusal.value.missing_key is ManifestKey.DEFAULT_REPOSITORY

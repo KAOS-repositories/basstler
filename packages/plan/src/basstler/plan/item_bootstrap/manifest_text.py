@@ -8,7 +8,10 @@ import itertools
 from dataclasses import dataclass
 from typing import Any
 
-from basstler.plan.item_bootstrap.exceptions import UnknownItemError
+from basstler.plan.item_bootstrap.exceptions import (
+    TopLevelKeyMissingError,
+    UnknownItemError,
+)
 from basstler.plan.item_bootstrap.vocabulary import (
     BlockScalarStyle,
     ManifestLinePattern,
@@ -150,7 +153,9 @@ class ManifestText:
 
         :param manifest_key: The key to set.
         :param value: Its value.
-        :param following: A key the manifest sets, which the new line follows.
+        :param following: The key whose section the new line follows.
+        :raises TopLevelKeyMissingError: If the key is unset and the manifest does not
+            set *following* either.
         :return: The patched manifest text.
         """
         line = manifest_key.render_scalar(value)
@@ -158,7 +163,10 @@ class ManifestText:
         if existing is not None:
             start, _ = existing
             return self.with_lines_replaced((start, start + 1), [line])
-        start, end = self.top_level_section(following.key)
+        preceding = self.top_level_section(following.key)
+        if preceding is None:
+            raise TopLevelKeyMissingError(missing_key=following)
+        start, end = preceding
         insertion = self.last_populated_line(start, end) + 1
         return self.with_lines_replaced((insertion, insertion), [line])
 

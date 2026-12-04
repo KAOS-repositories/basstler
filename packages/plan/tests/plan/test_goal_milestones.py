@@ -7,16 +7,26 @@ from __future__ import annotations
 import pydantic
 import pytest
 
+from basstler.plan.dependencies import PlanDirectory
+from basstler.plan.exceptions import MilestoneCycleError
 from basstler.plan.goal import Goal
-from basstler.plan.goal_path import MilestoneState
+from basstler.plan.goal_path import GoalPath, MilestoneMap, MilestoneState
+from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.plan.goal_path_fixtures import (
+    CIRCULAR_MILESTONES,
     MILESTONE_GOAL,
     MilestoneId,
     StepId,
+    goal_with_milestones,
     milestone_of,
     milestone_path_with,
     recorded_pull_requests,
     reference_of,
+)
+from basstler_testing.plan.owner_steps_fixtures import StepId as OwnerStepId
+from basstler_testing.plan.owner_steps_fixtures import path_with as owner_path_with
+from basstler_testing.plan.owner_steps_fixtures import (
+    reference_of as owner_reference_of,
 )
 
 # %% what a milestone holds
@@ -192,7 +202,7 @@ class TestTheMilestonesReported:
         """
         report = milestone_path_with(recorded_pull_requests(draft=True)).report()
 
-        assert [milestone.identifier for milestone in report.milestones] == [
+        assert [milestone.milestone.identifier for milestone in report.milestones] == [
             milestone.identifier for milestone in MILESTONE_GOAL.milestones
         ]
 
@@ -260,3 +270,79 @@ class TestTheGoalFile:
         goal = Goal(identifier="plain", title="Plain", targets=["plan/item"])
 
         assert "milestones" not in goal.render()
+
+
+# %% the owner's turn
+
+
+class TestAMilestoneOnTheOwnersTurn:
+    """
+    A milestone whose step the owner performs is ready once it is the owner's turn.
+    """
+
+    def test_the_owners_turn_makes_it_ready(self):
+        """
+        With the pull request before it out of draft, the owner can store the token, so
+        the milestone bundling that step is ready.
+        """
+        goal = Goal.from_json(
+            {
+                "id": "token-stored",
+                "title": "The token is stored",
+                "milestones": [
+                    {
+                        "id": "token",
+                        "title": "The owner stores the token",
+                        "items": [owner_reference_of(OwnerStepId.OWNER).text],
+                    }
+                ],
+            }
+        )
+        path = owner_path_with(
+            PlanDirectory(DatasetLocation.OWNER_STEP_PLANS), draft=False, goal=goal
+        )
+
+        assert path.milestones[0].state is MilestoneState.READY
+
+
+# %% milestones in a circle
+
+
+class TestMilestonesInACircle:
+    """
+    Milestones whose items the plans make wait for each other have no order, and the
+    goal says so instead of failing somewhere deeper.
+    """
+
+    def test_the_circle_is_named(self):
+        """
+        The map names the milestones that wait for each other.
+        """
+        path = GoalPath.compute(
+            goal_with_milestones(CIRCULAR_MILESTONES),
+            PlanDirectory(DatasetLocation.GOAL_PLANS),
+            recorded_pull_requests(draft=True),
+        )
+
+        assert set(MilestoneMap.from_path(path).circle()) == set(CIRCULAR_MILESTONES)
+
+    def test_the_path_refuses_milestones_in_a_circle(self):
+        """
+        Asking for the milestones' progress raises the error that names the circle.
+        """
+        path = GoalPath.compute(
+            goal_with_milestones(CIRCULAR_MILESTONES),
+            PlanDirectory(DatasetLocation.GOAL_PLANS),
+            recorded_pull_requests(draft=True),
+        )
+
+        with pytest.raises(MilestoneCycleError):
+            path.milestones
+
+    def test_milestones_in_order_have_no_circle(self):
+        """
+        The dataset's milestone goal has none.
+        """
+        path = milestone_path_with(recorded_pull_requests(draft=True))
+
+        assert MilestoneMap.from_path(path).circle() == ()

@@ -1,0 +1,8 @@
+{
+  "state": "error",
+  "total_count": 2,
+  "statuses": [
+    {"context": "legacy-ci", "state": "error", "target_url": "https://ci.example.com/builds/17"},
+    {"context": "coverage", "state": "success", "target_url": "https://coverage.example.com/builds/17"}
+  ]
+}

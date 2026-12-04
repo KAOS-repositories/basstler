@@ -15,21 +15,17 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum, StrEnum
-from http import HTTPStatus
 from typing import Any
 
 from basstler.github.client import (
     GitHubFullClient,
-    GitHubResponse,
     GitHubRestClient,
 )
-from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.issue import ClosingReason, IssueClosing, IssueComment
 from basstler.github.post import GitHubPost
 from basstler.github.label import LabelReplacement, NewLabel, RepositoryLabel
 from basstler.github.pull_request import PullRequestDescription
 from basstler.github.pull_request_ends import PullRequestEnds
-from basstler.github.pull_request_models import CheckStatus
 from basstler.github.pull_request_record import (
     AccountField,
     CommitChecks,
@@ -42,7 +38,7 @@ from basstler.github.rest_models import (
     RestCheckRunPage,
     RestCombinedStatusPage,
 )
-from basstler.github.states import CombinedCheckState
+from basstler.github.states import CheckOutcome, CombinedCheckState
 from basstler.github.tooling_labels import GitHubLabel
 from basstler.github.web_page import WebPage
 
@@ -371,53 +367,44 @@ class GitHubRepository(
         )
 
     def check_state(self, commit: str) -> CombinedCheckState:
-        """
-        See :meth:`CommitChecks.check_state`: a credential refused the commit's check
-        runs, such as a fine-grained token, gets the verdict over its workflow runs.
-        """
-        check_run_pages = self.client.attempt_get_pages(
-            self._listing(self._commit_report(commit, CommitReport.CHECK_RUNS), {})
-        )
-        if self._is_refused(check_run_pages):
-            return self._workflow_run_state(commit)
-        runs = [
-            run
-            for page in check_run_pages.raise_if_failed()
-            for run in RestCheckRunPage.from_json(page).check_runs
-        ]
         statuses = [
-            status
+            status.outcome
             for page in self.client.get_pages(
                 self._listing(self._commit_report(commit, CommitReport.STATUS), {})
             )
             for status in RestCombinedStatusPage.from_json(page).statuses
         ]
-        checks = CheckStatus.over(runs + statuses)
-        return CombinedCheckState.NOT_REPORTED if checks is None else checks.state
+        outcomes = self._run_outcomes(commit) + statuses
+        if not outcomes:
+            return CombinedCheckState.NOT_REPORTED
+        return CombinedCheckState.over(outcomes)
 
-    def _workflow_run_state(self, commit: str) -> CombinedCheckState:
+    def _run_outcomes(self, commit: str) -> list[CheckOutcome]:
         """
         :param commit: The commit the runs ran on.
-        :return: The verdict over its workflow runs, not reported when the credential
-            is refused them too.
+        :return: The outcome of each check run on it, or of each workflow's latest run
+            when the credential is refused the check runs; none when refused both.
         """
+        check_run_pages = self.client.attempt_get_pages(
+            self._listing(self._commit_report(commit, CommitReport.CHECK_RUNS), {})
+        )
+        if not check_run_pages.is_forbidden:
+            return [
+                run.outcome
+                for page in check_run_pages.raise_if_failed()
+                for run in RestCheckRunPage.from_json(page).check_runs
+            ]
         listing = self.client.attempt_get(
             RunListing.commit_path(self.repository, commit)
         )
-        if self._is_refused(listing):
-            return CombinedCheckState.NOT_REPORTED
-        return RunListing.from_json(listing.raise_if_failed()).check_state()
-
-    @staticmethod
-    def _is_refused(response: GitHubResponse) -> bool:
-        """
-        :param response: GitHub's answer to a read.
-        :return: Whether the credential was refused the read.
-        """
-        return (
-            isinstance(response.failure, GitHubRequestFailed)
-            and response.failure.status == HTTPStatus.FORBIDDEN
-        )
+        if listing.is_forbidden:
+            return []
+        return [
+            run.outcome
+            for run in RunListing.from_json(
+                listing.raise_if_failed()
+            ).latest_run_of_each_workflow()
+        ]
 
     @staticmethod
     def _commit_report(commit: str, report: CommitReport) -> str:

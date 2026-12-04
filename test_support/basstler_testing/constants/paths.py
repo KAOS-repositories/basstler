@@ -734,6 +734,13 @@ class RecordedCommitChecks(PathEnumeration):
     Two workflow runs: ``Tests`` is still running and ``Docs`` succeeded.
     """
 
+    WORKFLOW_RUN_CANCELLED_THEN_PASSED = (
+        DIRECTORY / "workflow-runs-cancelled-then-passed.json"
+    )
+    """
+    Two runs of ``Tests``: the earlier was cancelled, the latest succeeded.
+    """
+
 
 class SkillDirectory(PathEnumeration):
     """

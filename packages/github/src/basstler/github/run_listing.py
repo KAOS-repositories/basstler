@@ -16,7 +16,7 @@ from basstler.github.client import (
     GitHubReader,
 )
 from basstler.github.repository import Repository
-from basstler.github.states import CheckOutcome, CombinedCheckState
+from basstler.github.states import CheckOutcome
 from basstler.github.web_page import WebPage
 from basstler.github.workflow_run import WorkflowRun
 from basstler.json_model import ValidatedJSONModel
@@ -54,7 +54,7 @@ class ListedRun(WorkflowRun, WebPage):
 
 class RunListing(ValidatedJSONModel):
     """
-    The latest runs on one branch of a repository, newest first.
+    The latest runs on one branch or one commit of a repository, newest first.
     """
 
     workflow_runs: list[ListedRun]
@@ -117,13 +117,14 @@ class RunListing(ValidatedJSONModel):
         """
         return cls.from_json(client.get(cls.path(repository, branch)))
 
-    def check_state(self) -> CombinedCheckState:
+    def latest_run_of_each_workflow(self) -> list[ListedRun]:
         """
-        :return: The verdict over every listed run, as GitHub gives it over check runs.
+        :return: The latest listed run of each workflow, newest first.
         """
-        if not self.workflow_runs:
-            return CombinedCheckState.NOT_REPORTED
-        return CombinedCheckState.over([run.outcome for run in self.workflow_runs])
+        latest: dict[Path, ListedRun] = {}
+        for run in self.workflow_runs:
+            latest.setdefault(run.workflow_file_path, run)
+        return list(latest.values())
 
     def run_for_commit(self, commit: str) -> ListedRun | None:
         """

@@ -188,6 +188,23 @@ def test_a_read_answered_with_a_server_error_is_asked_again(api_server, quick_cl
     assert len(api_server.requests) == 2
 
 
+def test_a_refused_later_page_is_returned_as_the_refusal(api_server, client):
+    """
+    A listing whose second page is refused answers with that refusal, not the pages
+    before it.
+    """
+    api_server.responses[str(LISTING.page(1))] = CannedResponse(
+        [{"number": 1}], next_page_link=True
+    )
+    api_server.responses[str(LISTING.page(2))] = CannedResponse(
+        None, status=HTTPStatus.FORBIDDEN
+    )
+
+    response = client.attempt_get_pages(LISTING.target)
+
+    assert (response.body, response.is_forbidden) == (None, True)
+
+
 def test_a_page_answered_with_a_server_error_is_asked_again(api_server, quick_client):
     page = [{"number": 1}]
     first_page = LISTING.page(1)

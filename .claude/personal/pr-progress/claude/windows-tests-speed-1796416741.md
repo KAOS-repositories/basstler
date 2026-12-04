@@ -1,12 +1,11 @@
 ### Plan
-- Answer `basstler --version` without reading the playbook (about 2 s a call, four calls a session start).
-- Keep the scratch layout's hook runs off the real network: read releases from the project, not GitHub.
-- Give browser pages a longer wait than Playwright's 30 s default: the Windows flake on #394 was a starved runner, not a hung page.
-- Measure each change on Linux and in the Windows run; open the draft PR.
+- Draft PR KAOS-repositories/basstler#395: `--version` skips the playbook, scratch runs read releases from the project, browser pages refuse unrouted web requests and wait up to 90 s.
 
 ### Done
-- `--version` speedup with its test (2 s to 0.25 s locally).
-- Found the flake's shape: both failures were each worker's first browser test, during a window where Chromium launches took 9-25 s.
+- All three changes, each with a test that failed first. Every distribution's suite passes locally at b5824d8d.
+- Setup tests about a third faster locally (37.4 s to 25.2 s for the slowest). Their real-network calls went from 72 to 0.
+- Pushed b5824d8d and opened #395 as a draft. Its CI is not read yet.
 
 ### Next
-- Finish the network survey of the suite, fix `runner_environment`, run the suites and pre-commit, push, open the draft PR.
+- Once it is out of draft, read the Windows run's timings and add them to the description.
+- Left for later: default_branch_sync `--help` runs the real sync; group test_distribution_build's tests onto one worker.

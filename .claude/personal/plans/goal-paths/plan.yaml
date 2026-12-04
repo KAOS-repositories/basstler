@@ -170,7 +170,10 @@ items:
   title: "Goals get pages of their own at hub level, listed beside the repositories"
   branch: null
   track: sandbox
-  depends_on: []
+  depends_on:
+  - cross-repository-goal-targets
+  - goal-milestones
+  notes: "Most goals span repositories, so a goal's page lives under the hub: the hub lists every goal with its progress, filterable by the repositories its items live in, and each repository's index links the goals touching it. The goal file keeps its home in one repository's notes. BasstlerHub serves the same pages privately and live later."
   status: not started
   recommended_model: sonnet
   kind: feature

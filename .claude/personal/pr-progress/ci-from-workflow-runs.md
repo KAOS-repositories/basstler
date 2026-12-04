@@ -1,11 +1,9 @@
 ## Plan
-- Test first: refused check runs read the workflow runs; refused both reads as not reported
-- `GitHubFullClient.attempt_get_pages`; `GitHubRepository.client` a `GitHubFullClient`
-- `RunListing` path by commit and its combined check state
-- `GitHubRepository.check_state` falls back on a 403
+- Workflow-run fallback for refused check runs, without try-except, on existing run models
 
 ## Done
-- Branch, draft PR #383
+- Fallback with tests (d705bcb9); review fixes: statuses kept, latest run per workflow, `is_forbidden`, paging-refusal test (4ce362aa)
+- github and stack suites pass; hub fails only its browser tests, which cannot find this container's Chromium (same on main)
 
 ## Next
-- Tests, then implementation
+- Owner review; open question: a rate-limit 403 reads as a refused permission

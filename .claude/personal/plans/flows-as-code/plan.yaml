@@ -33,8 +33,11 @@ items:
 - id: experiment
   title: "Build the use-case and flow construct end to end on one business_consulting flow"
   track: experiment
+  branch: experiment/flows-as-code
+  pull_request_number: 396
+  session: local session b7173524-6499-4d3f-8502-c2a760b60749
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: opus
   kind: feature
   notes: >

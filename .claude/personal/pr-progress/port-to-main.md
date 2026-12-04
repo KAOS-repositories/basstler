@@ -3,7 +3,7 @@
 - Experiment tests pass on the merged tree
 
 ## Done
-- Merge, wiring and skills build (1db679de); review fixes (e4418b16, 6af2a148)
+- Merge, wiring and skills build (1db679de); review fixes (e4418b16, 6af2a148); per-distribution CI fix (74c7da04)
 - Suites green: core, plan, github, hub, git, build, packaging, notes, review-triage, reviews, rules, stack, and the basstler plan/skills/session-start/save-plan tests
 
 ## Next

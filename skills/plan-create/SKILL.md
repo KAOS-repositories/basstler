@@ -109,7 +109,7 @@ drafted `plan.yaml` before the first save.
 
 Give every item the `sources` the conversation fetched and discussed that its
 implementation should be checked against - papers, documentation, other implementations -
-each with what to compare in its `relevance` ([`plan-schema.md`](./plan-schema.md)'s
+each with what to compare in its `note` ([`plan-schema.md`](./plan-schema.md)'s
 "Sources"). Never add a page that was not fetched and read.
 
 Write only what a future session needs to act, whether drafting fresh or

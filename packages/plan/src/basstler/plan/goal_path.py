@@ -836,10 +836,11 @@ class GoalPath:
         :return: The path as text: the goal, the next command, then each group's steps.
         """
         report = self.report()
-        lines = [
-            f"Goal {self.goal.identifier}: {self.goal.title}",
-            f"Next: {report.next_move or 'nothing can be acted on now'}",
-        ]
+        lines = [f"Goal {self.goal.identifier}: {self.goal.title}"]
+        if self.goal.description:
+            lines.append(self.goal.description)
+        lines += [f"See: {link.title} - {link.url}" for link in self.goal.links]
+        lines.append(f"Next: {report.next_move or 'nothing can be acted on now'}")
         for group, group_report in zip(self.groups, report.groups, strict=True):
             lines += ["", group.heading]
             for step in group_report.steps:
@@ -848,7 +849,10 @@ class GoalPath:
             lines += ["", "Finished: " + ", ".join(report.finished)]
         if report.milestones:
             lines += ["", "Milestones"]
-            lines += [self.milestone_line(milestone) for milestone in report.milestones]
+            for milestone in report.milestones:
+                lines.append(self.milestone_line(milestone))
+                if milestone.milestone.note:
+                    lines.append(f"      {milestone.milestone.note}")
         return "\n".join(lines)
 
     @staticmethod

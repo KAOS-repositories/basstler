@@ -195,6 +195,34 @@ def path_with(
     return GoalPath.compute(GOAL, plan_directory, pull_requests)
 
 
+GOAL_DESCRIPTION = "Mechanical files stop costing reviewers time."
+"""
+The description :func:`described_milestone_goal` carries.
+"""
+
+GOAL_LINK = {"title": "Research summary", "url": "https://example.org/research"}
+"""
+The one link :func:`described_milestone_goal` carries, as a goal file writes it.
+"""
+
+MILESTONE_NOTE = "Start from the move proofs already on the stack."
+"""
+The note on the first milestone of :func:`described_milestone_goal`.
+"""
+
+
+def described_milestone_goal() -> Goal:
+    """
+    :return: :data:`MILESTONE_GOAL` with :data:`GOAL_DESCRIPTION`, :data:`GOAL_LINK`
+        and :data:`MILESTONE_NOTE`.
+    """
+    written = MILESTONE_GOAL.to_json()
+    written["description"] = GOAL_DESCRIPTION
+    written["links"] = [GOAL_LINK]
+    written["milestones"][0]["note"] = MILESTONE_NOTE
+    return Goal.from_json(written)
+
+
 def goal_with_milestones(milestones: dict[str, list[str]]) -> Goal:
     """
     :param milestones: The items of each milestone, by milestone id.

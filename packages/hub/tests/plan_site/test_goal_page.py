@@ -40,9 +40,13 @@ from basstler_testing.constants.site import SiteRepository, SiteSampleText
 from basstler_testing.github.pull_request_api import api_pull_request
 from basstler_testing.plan.goal_path_fixtures import (
     GOAL,
+    GOAL_DESCRIPTION,
+    GOAL_LINK,
     CIRCULAR_MILESTONES,
     MILESTONE_GOAL,
     goal_with_milestones,
+    MILESTONE_NOTE,
+    described_milestone_goal,
     milestone_path_with,
     recorded_pull_requests,
 )
@@ -285,6 +289,28 @@ class TestTheMilestonesOnTheGoalPage:
         assert [link_to(f"#milestone-{name}") in page for name in awaited] == [
             True
         ] * len(awaited)
+
+    def test_the_description_links_and_notes_are_shown(self, tmp_path: Path):
+        """
+        The page shows the goal's description, links its pages, and shows each
+        milestone's note.
+        """
+        goal = described_milestone_goal()
+        build_site(
+            tmp_path,
+            goal_plan_files()
+            | {
+                Path(ProjectLocation.PLAN_GOALS.name)
+                / f"{goal.identifier}.yaml": goal.render()
+            },
+        )
+        page = page_at(tmp_path, MILESTONE_GOAL_URL)
+
+        assert (
+            html.escape(GOAL_DESCRIPTION) in page,
+            link_to(GOAL_LINK["url"]) in page,
+            html.escape(MILESTONE_NOTE) in page,
+        ) == (True, True, True)
 
     def test_milestones_in_a_circle_leave_the_goal_unpublished(self, tmp_path: Path):
         """

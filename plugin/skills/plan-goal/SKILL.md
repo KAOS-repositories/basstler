@@ -78,6 +78,10 @@ blocked, in progress, ready or waiting). `goal save` refuses milestones that wai
 other in a circle, naming the circle: regroup the items so each milestone waits only for
 milestones before it.
 
+A goal file may also carry a `description` (why the goal matters and how its work is
+shared out), `links` to the pages behind it (each a `title` and a `url`), and a `note` on
+each milestone for whoever takes it up. `goal path` and the goal page show them.
+
 ## 4. Read the path and judge it
 
 ```bash

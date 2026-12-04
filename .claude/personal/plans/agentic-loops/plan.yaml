@@ -133,6 +133,7 @@ items:
     per round, findings the user dismissed by hand (the false-positive rate), and cost. Shown on the plan
     site. Tests on sample comment streams. And the escape rate - blocking findings the user raised after
     the loop ended done, per item kind, read from the user's own threads at the loop's last commit.
+    The escape rate measures missing criteria, the not-useful rate wrong ones (research/agent-loops section 5).
 - id: loop-contract
   title: Let the user set the loop's checkpoints - goal, checks, intent, budgets, autonomy and acceptance
   track: whole-plan
@@ -186,7 +187,8 @@ items:
     blocks edits to a fixed list of protected paths - tests, CI config, linter config and rule files.
     The session then hands over instead of working around it. The review also marks any protected file
     the commits changed as blocking, unless the thread asked for that change. Tests on recorded hook calls
-    and sample diffs.
+    and sample diffs. Models pass contradictory tests and edit scoring code (ImpossibleBench
+    2025; METR, June 2025), research/agent-loops section 6.
 - id: scope-action-guard
   title: Hand over when a loop session adds dependencies, takes a risky action, or is refused a permission
   track: guardrail-hooks
@@ -212,7 +214,8 @@ items:
     code-rules violation, a failing check) or advisory; only blocking findings start a resolve. The deterministic
     checks are code-rules check and the head commit's CI runs. Done needs both - the checks pass and no
     blocking finding - and ends with its own LoopEnd. If they disagree, the loop hands over to the user
-    (guardrail 6). Write the tests first, on mocked check runs.
+    (guardrail 6). Write the tests first, on mocked check runs. It stops on constraints, never on a
+    weighted score (research/agent-loops section 6).
 
 - id: whole-plan-loop
   title: Run one loop over a whole plan instead of one item at a time
@@ -240,4 +243,6 @@ items:
   kind: feature
   notes: The user sets the limit in LoopSettings, beside the round limit. At the limit, a kickoff hands
     over with one pull request comment listing the waiting pull requests, lowest in the stack first.
+    At a fixed review rate more work in progress only adds waiting (Little's law, Reinertsen
+    2009; Faros AI and DORA 2025), research/agent-loops section 1.
     Tests on mocked GitHub.

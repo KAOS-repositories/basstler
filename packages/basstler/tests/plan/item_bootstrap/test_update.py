@@ -4,6 +4,8 @@ Tests for setting an item's recorded fields.
 
 from __future__ import annotations
 
+import dataclasses
+
 import pytest
 import yaml
 
@@ -17,11 +19,10 @@ from basstler.plan.model import (
     ManifestKey,
     PlanDocument,
     PlanItem,
-    ReferenceSource,
 )
 
 from basstler_testing.constants.paths import DatasetLocation
-from basstler_testing.manifest_builders import ITEM_SOURCE
+from basstler_testing.manifest_builders import ANOTHER_SOURCE, ITEM_SOURCE
 from basstler_testing.scratch_repository import ScratchRepository
 from basstler_testing.plan.concurrent_edits import (
     FIRST_ITEM,
@@ -180,36 +181,57 @@ def test_a_folded_entry_parses_back_as_the_text_it_was_given(
     ] == [blocker]
 
 
-def test_written_sources_read_back_as_the_sources_given(
+def test_added_sources_read_back_as_the_sources_given(
     bootstrap_repository: ScratchRepository,
 ):
-    untitled_relevance = ReferenceSource(title="A second page", url=ITEM_SOURCE.url)
-    sources = [ITEM_SOURCE, untitled_relevance]
+    sources = [ITEM_SOURCE, ANOTHER_SOURCE]
 
-    update_request(
-        values_by_key={
-            ManifestKey.SOURCES: [source.manifest_entry for source in sources]
-        }
-    ).update(bootstrap_repository.project_root)
+    update_request(sources_to_add=sources).update(bootstrap_repository.project_root)
 
     item = PlanItem(published_items(bootstrap_repository)[EXISTING_ITEM])
     assert item.sources == sources
 
 
-def test_writing_sources_replaces_every_source_the_item_had(
+def test_adding_sources_keeps_the_sources_the_item_had(
     bootstrap_repository: ScratchRepository,
 ):
-    replacement = ReferenceSource(title="The replacement", url=ITEM_SOURCE.url)
-    update_request(
-        values_by_key={ManifestKey.SOURCES: [ITEM_SOURCE.manifest_entry]}
-    ).update(bootstrap_repository.project_root)
+    update_request(sources_to_add=[ITEM_SOURCE]).update(
+        bootstrap_repository.project_root
+    )
 
-    update_request(
-        values_by_key={ManifestKey.SOURCES: [replacement.manifest_entry]}
-    ).update(bootstrap_repository.project_root)
+    update_request(sources_to_add=[ANOTHER_SOURCE]).update(
+        bootstrap_repository.project_root
+    )
 
     item = PlanItem(published_items(bootstrap_repository)[EXISTING_ITEM])
-    assert item.sources == [replacement]
+    assert item.sources == [ITEM_SOURCE, ANOTHER_SOURCE]
+
+
+def test_adding_a_source_at_a_recorded_address_replaces_that_source(
+    bootstrap_repository: ScratchRepository,
+):
+    retitled = dataclasses.replace(ITEM_SOURCE, title="The same page, retitled")
+    update_request(sources_to_add=[ITEM_SOURCE, ANOTHER_SOURCE]).update(
+        bootstrap_repository.project_root
+    )
+
+    update_request(sources_to_add=[retitled]).update(bootstrap_repository.project_root)
+
+    item = PlanItem(published_items(bootstrap_repository)[EXISTING_ITEM])
+    assert item.sources == [retitled, ANOTHER_SOURCE]
+
+
+def test_an_update_adding_no_sources_leaves_the_manifest_without_them(
+    bootstrap_repository: ScratchRepository,
+):
+    update_request(values_by_key={ManifestKey.STATUS: ItemStatus.BLOCKED.value}).update(
+        bootstrap_repository.project_root
+    )
+
+    assert (
+        ManifestKey.SOURCES.key
+        not in published_items(bootstrap_repository)[EXISTING_ITEM]
+    )
 
 
 def test_an_emptied_sequence_is_written_as_a_list_rather_than_as_nothing(

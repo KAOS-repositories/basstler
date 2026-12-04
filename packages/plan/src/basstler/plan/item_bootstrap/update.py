@@ -4,7 +4,7 @@ Setting an item's recorded fields.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +14,9 @@ from basstler.plan.item_bootstrap.report import BootstrapReport
 from basstler.plan.item_bootstrap.vocabulary import BlockScalarStyle
 from basstler.plan.model import (
     ManifestKey,
+    PlanItem,
     Prose,
+    ReferenceSource,
 )
 
 # %% updating an item
@@ -81,6 +83,11 @@ class ItemUpdateRequest:
     A further paragraph for the item's recorded note, rather than a replacement for it.
     """
 
+    sources_to_add: list[ReferenceSource] = field(default_factory=list)
+    """
+    Pages to add to the item's sources, each replacing the source at its address.
+    """
+
     def update(self, project_root: Path) -> BootstrapReport:
         """
         Set the item's fields and push the manifest, leaving the roadmap alone.
@@ -92,7 +99,12 @@ class ItemUpdateRequest:
         """
         documents = PlanDocuments.load(self.plan_identifier, project_root)
         manifest = ManifestText.from_text(documents.manifest_text)
-        values_by_key = dict(self.values_by_key)
+        values_by_key = {
+            **self.values_by_key,
+            **PlanItem(documents.item(self.item_identifier)).values_adding_sources(
+                self.sources_to_add
+            ),
+        }
         if self.notes_to_append is not None:
             recorded = RecordedNote(
                 text=documents.item(self.item_identifier).get(ManifestKey.NOTES.key),

@@ -17,7 +17,6 @@ from basstler.plan.model import (
     ManifestKey,
     PlanDocument,
     PlanItem,
-    ReferenceSource,
 )
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.work_classification import ItemKind
@@ -219,8 +218,7 @@ def test_recording_an_existing_item_sets_its_sources(
 def test_recording_without_sources_leaves_the_items_sources(
     bootstrap_repository: ScratchRepository,
 ):
-    recorded = ReferenceSource(title="Recorded earlier", url=ITEM_SOURCE.url)
-    record_request(bootstrap_repository, sources=[recorded]).record(
+    record_request(bootstrap_repository, sources=[ITEM_SOURCE]).record(
         project_root=bootstrap_repository.project_root
     )
 
@@ -229,7 +227,7 @@ def test_recording_without_sources_leaves_the_items_sources(
     )
 
     item = PlanItem(published_items(bootstrap_repository)[EXISTING_ITEM])
-    assert item.sources == [recorded]
+    assert item.sources == [ITEM_SOURCE]
 
 
 def test_recording_a_new_item_without_a_recommended_model_names_the_key_it_needs(

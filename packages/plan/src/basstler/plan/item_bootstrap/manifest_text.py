@@ -55,19 +55,26 @@ class ManifestText:
     def item_block_bounds(self) -> list[tuple[int, int]]:
         """
         :return: The half-open line range of every item block, in manifest order; the
-            entries of ``waves`` and ``tracks`` are not item blocks.
+            entries of ``waves`` and ``tracks`` are not item blocks, nor is an entry
+            nested in an item that opens as an item does.
         """
         section = self.top_level_section(ManifestKey.ITEMS.key)
         if section is None:
             return []
         section_start, section_end = section
-        starts = [
+        candidates = [
             index
             for index in range(section_start + 1, section_end)
             if ManifestLinePattern.ITEM_START.matches(self.lines[index])
         ]
-        if not starts:
+        if not candidates:
             return []
+        item_indent = self.indentation_width(self.lines[candidates[0]])
+        starts = [
+            index
+            for index in candidates
+            if self.indentation_width(self.lines[index]) == item_indent
+        ]
         end_of_items = next(
             (
                 index

@@ -592,8 +592,14 @@ class DatasetLocation(PathEnumeration):
 
     UNREADABLE_ITEM_SOURCES = DIRECTORY / "item-sources" / "unreadable-sources.yaml"
     """
-    Entries of an item's ``sources`` that are no titled web page, each under what is
-    wrong with it.
+    Entries of an item's ``sources`` that are no CSL item of a web page, each under what
+    is wrong with it.
+    """
+
+    PLAN_CITING_SOURCES = DIRECTORY / "item-sources" / "plan-citing-sources.yaml"
+    """
+    A plan whose first item lists CSL items as its sources, each opening with ``- id:``
+    as an item does.
     """
 
     REPOSITORY_RULES = DIRECTORY / "repository-rules.yaml"

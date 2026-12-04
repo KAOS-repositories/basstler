@@ -4,9 +4,8 @@ Recording an item in its plan.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
 
 from basstler.plan.item_bootstrap.documents import PlanDocuments
 from basstler.plan.item_bootstrap.exceptions import IncompleteNewItemError
@@ -16,6 +15,7 @@ from basstler.plan.model import (
     ItemIndentation,
     ItemStatus,
     ManifestKey,
+    PlanItem,
     ReferenceSource,
 )
 from basstler.plan.model_alias import ModelAlias
@@ -66,10 +66,9 @@ class ItemRecordRequest:
     What the item does to the code; ``None`` leaves an existing item's as it is.
     """
 
-    sources: list[ReferenceSource] | None = None
+    sources: list[ReferenceSource] = field(default_factory=list)
     """
-    The pages to read while implementing the item; ``None`` leaves an existing item's as
-    they are.
+    Pages to add to the item's sources, each replacing the source at its address.
     """
 
     roadmap_entry: str | None = None
@@ -96,16 +95,6 @@ class ItemRecordRequest:
         if self.kind is None:
             return {}
         return {ManifestKey.KIND: self.kind.value}
-
-    @property
-    def sources_value(self) -> dict[ManifestKey, list[dict[str, Any]]]:
-        """
-        :return: The manifest value to write for :attr:`sources`, empty when it is not
-            set.
-        """
-        if self.sources is None:
-            return {}
-        return {ManifestKey.SOURCES: [source.manifest_entry for source in self.sources]}
 
     def render_new_item(self, indentation: ItemIndentation) -> str:
         """
@@ -135,7 +124,7 @@ class ItemRecordRequest:
             ManifestKey.STATUS: self.status.value,
             **self.recommended_model_value,
             **self.kind_value,
-            **self.sources_value,
+            **PlanItem({}).values_adding_sources(self.sources),
         }
         return ManifestKey.IDENTIFIER.render(
             self.item_identifier, opening_the_item=True, indentation=indentation
@@ -180,7 +169,9 @@ class ItemRecordRequest:
                     ManifestKey.STATUS: self.status.value,
                     **self.recommended_model_value,
                     **self.kind_value,
-                    **self.sources_value,
+                    **PlanItem(
+                        documents.item(self.item_identifier)
+                    ).values_adding_sources(self.sources),
                 },
             )
         documents.save(

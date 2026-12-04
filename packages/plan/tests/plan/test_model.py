@@ -4,11 +4,13 @@ Tests for plan/model.py: the statuses a plan's items carry.
 
 from __future__ import annotations
 
-from pathlib import PureWindowsPath
+from pathlib import Path, PureWindowsPath
 from types import SimpleNamespace
 from typing import Any
 
+import pydantic
 import pytest
+import yaml
 
 from basstler.github.repository import Repository
 from basstler.locations import ProjectLocation
@@ -19,7 +21,9 @@ from basstler.plan.model import (
     PlanDocument,
     PlanItem,
     PlanManifest,
+    ReferenceSource,
 )
+from basstler.text_file import TextFile
 
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.fixture_plans import (
@@ -28,7 +32,12 @@ from basstler_testing.fixture_plans import (
     fixture_item,
     fixture_manifest,
 )
-from basstler_testing.manifest_builders import manifest_item, minimal_plan
+from basstler_testing.manifest_builders import (
+    ANOTHER_SOURCE,
+    ITEM_SOURCE,
+    manifest_item,
+    minimal_plan,
+)
 from basstler_testing.plan.concurrent_edits import PLAN_IDENTIFIER
 
 # %% stored spelling
@@ -214,3 +223,26 @@ def test_a_manifest_lists_the_items_that_carry_no_recommended_model():
     assert [item.identifier for item in manifest.items_without_recommended_model] == [
         "a"
     ]
+
+
+# %% a file of sources
+
+
+def test_a_sources_file_reads_as_the_sources_it_lists(tmp_path: Path):
+    path = tmp_path / "sources.yaml"
+    TextFile(path).write(
+        yaml.safe_dump([ITEM_SOURCE.manifest_entry, ANOTHER_SOURCE.manifest_entry])
+    )
+
+    assert ReferenceSource.read_list(path) == [ITEM_SOURCE, ANOTHER_SOURCE]
+
+
+def test_a_sources_file_spelling_a_key_otherwise_than_csl_is_refused(tmp_path: Path):
+    unreadable = yaml.safe_load(
+        TextFile(DatasetLocation.UNREADABLE_ITEM_SOURCES).read()
+    )
+    path = tmp_path / "sources.yaml"
+    TextFile(path).write(yaml.safe_dump([unreadable["the address in lower case"]]))
+
+    with pytest.raises(pydantic.ValidationError):
+        ReferenceSource.read_list(path)

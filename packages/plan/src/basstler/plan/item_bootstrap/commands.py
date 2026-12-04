@@ -71,10 +71,11 @@ class BootstrapCommand(Command):
         parser.add_argument(
             "--sources",
             type=lambda path: ReferenceSource.read_list(Path(path)),
+            default=[],
             help=(
-                "A YAML file listing the pages to read while implementing the item, "
-                "each with its title, url and optionally its relevance; replaces the "
-                "item's sources"
+                "A YAML file listing pages to read while implementing the item, as CSL "
+                "items with an id, type, title, URL and optionally a note; each is added "
+                "to the item's sources, replacing the one at its address"
             ),
         )
 
@@ -220,10 +221,6 @@ class UpdateCommand(BootstrapCommand):
             values_by_key[ManifestKey.BLOCKERS] = [
                 TextFile(blocker).read().strip() for blocker in arguments.blockers
             ]
-        if arguments.sources is not None:
-            values_by_key[ManifestKey.SOURCES] = [
-                source.manifest_entry for source in arguments.sources
-            ]
         return ItemUpdateRequest(
             plan_identifier=arguments.plan,
             item_identifier=arguments.item,
@@ -233,6 +230,7 @@ class UpdateCommand(BootstrapCommand):
                 if arguments.append_notes
                 else None
             ),
+            sources_to_add=arguments.sources,
         ).update(project_root)
 
 

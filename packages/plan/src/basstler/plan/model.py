@@ -12,11 +12,12 @@ import re
 import sys
 import textwrap
 import dataclasses
+from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum, StrEnum
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 import pydantic
 import yaml
@@ -24,6 +25,7 @@ from pydantic import TypeAdapter
 
 from basstler.class_property import classproperty
 from basstler.github.repository import Repository
+from basstler.plan.citation_type import CitationType
 from basstler.json_model import ValidatedJSONModel
 from basstler.locations import ProjectLocation
 from basstler.regular_expression import Anchor, RegularExpression, Separator, Wildcard
@@ -611,8 +613,22 @@ class ManifestKey(KeySpecification, Enum):
 # %% manifest reading
 
 
+class HasGuidance(ABC):
+    """
+    An entry of an item's list that comes with what the session working the item is told
+    to do with the list.
+    """
+
+    @classproperty
+    @abstractmethod
+    def guidance(cls) -> str:
+        """
+        What whoever works an item holding such entries is told to do with them.
+        """
+
+
 @dataclass(frozen=True)
-class ExternalDependency:
+class ExternalDependency(HasGuidance):
     """
     An item of a plan not kept alongside the plan whose item stacked on it, as it stood
     when that plan was handed over.
@@ -655,9 +671,6 @@ class ExternalDependency:
 
     @classproperty
     def guidance(cls) -> str:
-        """
-        What whoever continues an item stacked on external work is told to do with it.
-        """
         return (
             "This item stacked on work that was not handed over, described in "
             "external_dependencies. Whoever continues the item decides whether to "
@@ -727,10 +740,24 @@ class ExternalDependency:
         return {**fields, ManifestKey.STATUS.key: self.status.value}
 
 
-class ReferenceSource(ValidatedJSONModel, config=pydantic.ConfigDict(extra="forbid")):
+class ReferenceSource(
+    ValidatedJSONModel, HasGuidance, config=pydantic.ConfigDict(extra="forbid")
+):
     """
     A page discussed while planning an item, to read while implementing it and compare
-    the implementation with.
+    the implementation with, written as a Citation Style Language (CSL) item.
+
+    Only the CSL fields declared here are accepted, so every source is a valid CSL item.
+    """
+
+    citation_key: Annotated[str, pydantic.Field(alias="id")]
+    """
+    The key the page is cited by.
+    """
+
+    citation_type: Annotated[CitationType, pydantic.Field(alias="type")]
+    """
+    What kind of work the page is.
     """
 
     title: str
@@ -738,12 +765,12 @@ class ReferenceSource(ValidatedJSONModel, config=pydantic.ConfigDict(extra="forb
     What the page is, as its link reads.
     """
 
-    url: pydantic.HttpUrl
+    url: Annotated[pydantic.HttpUrl, pydantic.Field(alias="URL")]
     """
     Where the page is.
     """
 
-    relevance: str | None = None
+    relevance: Annotated[str | None, pydantic.Field(alias="note")] = None
     """
     What to look for in the page or compare with the implementation, ``None`` when the
     title says it.
@@ -751,9 +778,6 @@ class ReferenceSource(ValidatedJSONModel, config=pydantic.ConfigDict(extra="forb
 
     @classproperty
     def guidance(cls) -> str:
-        """
-        What whoever implements an item with sources is told to do with them.
-        """
         return (
             "Read each of the item's sources before planning the work, and compare the "
             "implementation with them before finishing; say in the pull request "
@@ -764,26 +788,28 @@ class ReferenceSource(ValidatedJSONModel, config=pydantic.ConfigDict(extra="forb
     def is_readable(cls, content: Any) -> bool:
         """
         :param content: One entry of an item's ``sources``, as parsed.
-        :return: Whether :meth:`from_json` can read it.
+        :return: Whether it is a CSL item :meth:`from_json` can read, every key spelled
+            as CSL spells it.
         """
-        return TypeAdapter(cls).validator.isinstance_python(content)
+        return TypeAdapter(cls).validator.isinstance_python(content, by_name=False)
 
     @classmethod
     def read_list(cls, path: Path) -> list[ReferenceSource]:
         """
         :param path: A YAML file listing sources as an item's ``sources`` lists them.
-        :raises pydantic.ValidationError: If the file lists anything but sources.
+        :raises pydantic.ValidationError: If the file lists anything but CSL items
+            whose keys are spelled as CSL spells them.
         :return: The sources the file lists, in its order.
         """
         return TypeAdapter(list[cls]).validate_python(
-            yaml.safe_load(TextFile(path).read())
+            yaml.safe_load(TextFile(path).read()), by_name=False
         )
 
     @property
     def manifest_entry(self) -> dict[str, Any]:
         """
-        The source as an item's ``sources`` writes it, without the fields that are
-        empty.
+        The source as an item's ``sources`` writes it, a CSL item without the fields
+        that are empty.
         """
         return {
             key: value for key, value in self.to_json().items() if value is not None
@@ -862,6 +888,21 @@ class PlanItem:
             ReferenceSource.from_json(entry)
             for entry in self.content.get(ManifestKey.SOURCES.key) or []
         ]
+
+    def values_adding_sources(
+        self, added: list[ReferenceSource]
+    ) -> dict[ManifestKey, list[dict[str, Any]]]:
+        """
+        :param added: Sources to add, each replacing the item's source at its address.
+        :return: The manifest value of the item's sources with *added* among them; none
+            when adding them changes nothing, so no source is ever dropped.
+        """
+        added_by_url = {source.url: source for source in added}
+        kept = [added_by_url.pop(source.url, source) for source in self.sources]
+        sources = [*kept, *added_by_url.values()]
+        if sources == self.sources:
+            return {}
+        return {ManifestKey.SOURCES: [source.manifest_entry for source in sources]}
 
     @property
     def dependencies(self) -> list[str]:

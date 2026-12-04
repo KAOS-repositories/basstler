@@ -94,10 +94,12 @@ items:                         # the actual trackable units of work - flat,
     session: <url or omitted>
     notes: "short, freeform"
     blockers: ["freeform reasons", ...]   # optional, defaults to []
-    sources:                     # optional: pages to read while implementing the item
-      - title: "What the page is"
-        url: https://...         # http or https only
-        relevance: "optional: what to look for or compare with the implementation"
+    sources:                     # optional CSL items, see "Sources"
+      - id: <citation-key>
+        type: webpage            # a CSL type
+        title: "What the page is"
+        URL: https://...
+        note: "optional: what to compare"
 ```
 
 Validation is not documentation-only: `plan/validation.py` enforces this
@@ -144,18 +146,16 @@ before the requirement may keep none.
 
 ### Sources
 
-`sources` lists the pages discussed while planning an item that are worth reading while
-implementing it: a paper, a library's documentation, another project's implementation of the
-same idea. Each has a `title`, a `url` and, unless the title says it, a `relevance`: what to
-look for in it or compare with the implementation. Record a page only once it has been
-fetched and read, never from memory.
+`sources` lists the pages discussed while planning an item to read while implementing it, as
+[CSL](https://citationstyles.org/) items (the format Zotero exports and pandoc reads): an `id`
+to cite it by, a `type`, a `title`, an http(s) `URL` and, unless the title says it, a `note` on
+what to compare. No other key, and no other spelling, is accepted. Record only pages that were
+fetched and read.
 
-The item's card on the plan site lists them under "Sources", and the item's brief tells the
-session implementing it to read them before planning and to compare its work with them before
-finishing. To set an item's sources, write them to a YAML file in the same shape and pass
-it as `--sources <file>` to `"${BASSTLER_PLUGIN_ROOT}/hooks/basstler.sh"
-plan.item_bootstrap record`, which writes a new item with them, or `update`; either replaces
-the item's list.
+The item's card lists them, and its brief tells the implementing session to read them and
+compare its work with them. To add sources, pass a YAML file of them as `--sources <file>` to
+`plan.item_bootstrap record` or `update`: each replaces the source at its `URL`, and none is
+ever dropped; remove one by editing `plan.yaml`.
 
 ### Why `status` is deliberately thin
 

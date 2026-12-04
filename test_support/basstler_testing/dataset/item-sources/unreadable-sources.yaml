@@ -1,14 +1,40 @@
-# Entries of an item's sources that are no titled web page, each under what is wrong
-# with it.
+# Entries of an item's sources that are no CSL item of a web page, each under what is
+# wrong with it.
 a bare address: https://example.org/reference-implementation
 a script address:
+  id: script
+  type: webpage
   title: A page that runs a script
-  url: "javascript:alert(1)"
+  URL: "javascript:alert(1)"
 no address:
+  id: nowhere
+  type: webpage
   title: A page with no address
 no title:
+  id: untitled
+  type: webpage
+  URL: https://example.org/reference-implementation
+no citation key:
+  type: webpage
+  title: A page with no key to cite it by
+  URL: https://example.org/reference-implementation
+no type:
+  id: untyped
+  title: A page of no kind
+  URL: https://example.org/reference-implementation
+a type CSL does not define:
+  id: blog
+  type: blog
+  title: A page of a kind CSL does not name
+  URL: https://example.org/reference-implementation
+the address in lower case:
+  id: lower-case
+  type: webpage
+  title: A page whose address key is not CSL's
   url: https://example.org/reference-implementation
-a misspelt key:
-  title: A page whose relevance is misspelt
-  url: https://example.org/reference-implementation
-  relevence: What to compare
+a field CSL does not define:
+  id: relevance
+  type: webpage
+  title: A page with a relevance field instead of a note
+  URL: https://example.org/reference-implementation
+  relevance: What to compare

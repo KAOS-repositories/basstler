@@ -30,10 +30,9 @@ from basstler.plan.check_dependency_readiness import DependencyReadiness
 from basstler.plan.dependencies import DependencyResolver
 from basstler.plan.item_bootstrap.documents import PlanDocuments, ProjectCheckout
 from basstler.plan.model import (
-    ExternalDependency,
+    HasGuidance,
     PlanItem,
     PlanManifest,
-    ReferenceSource,
 )
 from basstler.plan.repository_rules import RepositoryRules
 from basstler.plan.repository_rules_store import RepositoryRulesStore
@@ -207,6 +206,19 @@ class ItemBrief:
             ).read_fetched(),
         )
 
+    @property
+    def guided_entries(self) -> dict[ItemBriefKey, list[HasGuidance]]:
+        """
+        Each of the item's lists that comes with guidance, under the key the brief gives
+        that guidance.
+        """
+        return {
+            ItemBriefKey.EXTERNAL_DEPENDENCIES_GUIDANCE: [
+                *self.item.external_dependencies
+            ],
+            ItemBriefKey.SOURCES_GUIDANCE: [*self.item.sources],
+        }
+
     def render(self) -> str:
         """
         :return: The brief as YAML: the item's summary, then its dependencies, the
@@ -218,20 +230,11 @@ class ItemBrief:
                 ItemBriefKey.DEPENDENCIES.value: [
                     dependency.to_json() for dependency in self.dependencies
                 ],
-                **(
-                    {
-                        ItemBriefKey.EXTERNAL_DEPENDENCIES_GUIDANCE.value: (
-                            ExternalDependency.guidance
-                        )
-                    }
-                    if self.item.external_dependencies
-                    else {}
-                ),
-                **(
-                    {ItemBriefKey.SOURCES_GUIDANCE.value: ReferenceSource.guidance}
-                    if self.item.sources
-                    else {}
-                ),
+                **{
+                    key.value: entries[0].guidance
+                    for key, entries in self.guided_entries.items()
+                    if entries
+                },
                 ItemBriefKey.REPOSITORY_RULES.value: [
                     rule.to_json() for rule in self.repository_rules.rules
                 ],

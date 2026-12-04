@@ -186,8 +186,8 @@ UNREADABLE_SOURCES: dict[str, Any] = yaml.safe_load(
     TextFile(DatasetLocation.UNREADABLE_ITEM_SOURCES).read()
 )
 """
-Entries of an item's ``sources`` that are no titled web page, by what is wrong with
-each.
+Entries of an item's ``sources`` that are no CSL item of a web page, by what is wrong
+with each.
 """
 
 
@@ -209,7 +209,7 @@ def test_validation_rejects_sources_that_is_not_a_list():
 @pytest.mark.parametrize(
     "entry", list(UNREADABLE_SOURCES.values()), ids=list(UNREADABLE_SOURCES)
 )
-def test_validation_rejects_a_source_that_is_no_titled_web_page(entry: Any):
+def test_validation_rejects_a_source_that_is_no_csl_item_of_a_web_page(entry: Any):
     items = [manifest_item("a", sources=[ITEM_SOURCE.to_json(), entry])]
 
     assert PlanValidator(minimal_plan(items=items)).problems == [

@@ -28,8 +28,7 @@ items:
   branch: null
   pull_request_number: null
   track: templates
-  depends_on:
-  - tracking-issue-post
+  depends_on: []
   status: not started
   recommended_model: sonnet
   kind: feature
@@ -107,7 +106,6 @@ items:
   notes: 'GitHub has no template feature for review threads, so the templates are post classes:
     a fix reply (what changed, the commit), a disagreement (why, what is asked) and a question.
     Resolve and kickoff reply only through them.'
-
 - id: review-comment-sorting
   title: Review and resolve sort every comment and finding, registering out-of-scope problems
   branch: null
@@ -119,12 +117,12 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-  notes: 'Each review thread, comment and review-tool finding is sorted: in scope (fix it), out-of-scope
-    problem (register it, reply with its link and why, record it in PR progress, no code change),
-    question (answer; a revealed knowledge gap is registered), plan proposal (to /plan-propose)
-    or declined (reply why). Scope per scope-decision.md. pre_existing /code-review findings
-    take the same path. The item mode decides whether filing waits for one batched confirmation.'
-
+  notes: 'Each review thread, comment and review-tool finding is sorted: in scope (fix it),
+    out-of-scope problem (register it, reply with its link and why, record it in PR progress,
+    no code change), question (answer; a revealed knowledge gap is registered), plan proposal
+    (to /plan-propose) or declined (reply why). Scope per scope-decision.md. pre_existing
+    /code-review findings take the same path. The item mode decides whether filing waits for
+    one batched confirmation.'
 - id: unsorted-threads-at-merge
   title: Threads left unresolved when a pull request merges are offered for sorting
   branch: null
@@ -138,35 +136,19 @@ items:
   notes: 'When session start records a merged item done, it lists the pull request''s unresolved
     review threads and offers to sort them as review-comment-sorting does. No Actions workflow:
     a session does the sorting.'
-
-- id: tracking-issue-post
-  title: A plan's tracking issue is opened from a post class, by a command plan-create runs
-  branch: ccr-bc9372eb-y0eqxe
-  pull_request_number: 384
-  track: templates
-  session: https://claude.ai/code/session_018wfiv5wS93hPYfuPCGG7T1
-  depends_on: []
-  status: in progress
-  recommended_model: sonnet
-  kind: feature
-  notes: 'A PlanTrackingPost (GitHubPost) holds what the issue is for, the plan page and how to
-    propose a change. One command opens [plan-tracking] <plan-id> as a NewIssue built from it and
-    records the number as the plan''s tracking_issue; plan-create runs it instead of writing the
-    issue by hand. Split out of issue-forms. Tests on mocked GitHub.'
-
 - id: tracking-issue-checklist
-  title: A plan's tracking issue lists its items, links their pull requests and closes when the plan is done
+  title: A plan's tracking issue lists its items, links their pull requests and closes when
+    the plan is done
   branch: null
   pull_request_number: null
   track: templates
-  depends_on:
-  - tracking-issue-post
+  depends_on: []
   status: not started
   recommended_model: sonnet
   kind: feature
   notes: 'PlanTrackingPost gains an Items section rendered from the plan: one checkbox per
-    item, linking its pull request once opened, ticked when merged. Opening an item and
-    session start recording merged items rewrite the issue body from the post; the issue
-    closes once every item is done. Not GitHub closing keywords: which item merges last
-    is not known in advance. Tests on mocked GitHub.'
-landed_item_count: 1
+    item, linking its pull request once opened, ticked when merged. Opening an item and session
+    start recording merged items rewrite the issue body from the post; the issue closes once
+    every item is done. Not GitHub closing keywords: which item merges last is not known in
+    advance. Tests on mocked GitHub.'
+landed_item_count: 2

@@ -514,7 +514,7 @@ PLAN_MERGED_ITEMS_EVERY_PLAN_COMMAND="every-plan"
 # that this release no longer ships, and what replaced it.
 DOCUMENT_REFERENCES_MODULE="basstler.document_references"
 # basstler.personal_notes.progress_notes: deletes the progress notes of branches whose pull requests
-# have all merged or closed, or that are gone from the remote.
+# have all merged or closed.
 PROGRESS_NOTES_MODULE="basstler.personal_notes.progress_notes"
 # basstler.plan.updates_since_support: renders the plan-state delta
 # plan-updates-since.sh reports.

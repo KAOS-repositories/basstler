@@ -6,11 +6,21 @@ call tree.
 from __future__ import annotations
 
 import pkgutil
+import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
 
 import pytest
 
 from basstler.flows.exceptions import FlowRunNotTraced
-from basstler.flows.tracing import CallTracer, FlowTracing, TracedCall
+from basstler.flows.tracing import (
+    TOOL_NAME,
+    CallRecorder,
+    CallTracer,
+    FlowTracing,
+    TracedCall,
+)
 from basstler.python_source_file import PythonSourceFile
 from basstler_testing.constants.paths import FlowsSnippet
 from basstler_testing.flow_examples import ToyShopExample
@@ -140,3 +150,43 @@ def test_an_example_that_never_runs_its_flow_is_refused(toy_shop_importable):
 
     with pytest.raises(FlowRunNotTraced):
         tracer.trace(example, ToyShopExample.BASKET_NEVER_PLACED)
+
+
+# %% recording code outside the source roots
+
+
+@contextmanager
+def guarded() -> Iterator[None]:
+    """
+    A generator outside the source roots, which an exception raised in its block is
+    thrown into.
+    """
+    yield
+
+
+def test_an_exception_thrown_into_code_outside_the_source_roots_is_not_recorded(
+    tmp_path: Path,
+):
+    """
+    The exception reaches the caller as raised, and nothing outside the source roots is
+    recorded.
+    """
+    recorder = CallRecorder(source_roots=(tmp_path,))
+
+    with recorder.monitoring(), pytest.raises(LookupError), guarded():
+        raise LookupError
+
+    assert recorder.root.calls == []
+
+
+def test_monitoring_ends_when_the_recorded_block_raises(tmp_path: Path):
+    """
+    An exception leaving the recorded block frees the monitoring tool it used.
+    """
+    recorder = CallRecorder(source_roots=(tmp_path,))
+
+    with pytest.raises(LookupError), recorder.monitoring():
+        raise LookupError
+
+    tools_in_use = [sys.monitoring.get_tool(tool) for tool in range(6)]
+    assert TOOL_NAME not in tools_in_use

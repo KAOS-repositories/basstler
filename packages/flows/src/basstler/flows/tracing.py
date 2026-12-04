@@ -11,11 +11,11 @@ import pkgutil
 import subprocess
 import sys
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
-from types import CodeType
+from types import CodeType, FrameType
 from typing import Any
 
 from cyclopts import App
@@ -37,8 +37,8 @@ The name the tracer registers with :mod:`sys.monitoring`.
 
 GENERATED_CODE_OPENING = "<"
 """
-What opens the name of code Python generates rather than a definition: a module's
-body, a lambda, a generator expression.
+What opens the name of code Python generates rather than a definition: a module's body,
+a lambda, a generator expression.
 """
 
 INITIALISER = "__init__"
@@ -238,8 +238,8 @@ class CallRecorder:
 
     open_calls: list[CallRecord | None] = field(default_factory=list)
     """
-    The recorded calls still running, innermost last; ``None`` for generated code,
-    which records nothing of its own.
+    The recorded calls still running, innermost last; ``None`` for generated code, which
+    records nothing of its own.
     """
 
     is_project_file: dict[str, bool] = field(default_factory=dict)
@@ -259,19 +259,35 @@ class CallRecorder:
         self.is_project_file[code.co_filename] = found
         return found
 
-    def started(
-        self, code: CodeType, offset: int, exception: BaseException | None = None
-    ) -> object:
+    def started(self, code: CodeType, offset: int) -> object:
         """
-        Open a call of *code*, below the innermost open recorded call; a generator
-        resumed or thrown into opens a call again.
+        Open a call of *code* when it starts or a generator of it resumes.
         """
         if not self.is_project_code(code):
             return MONITORING.DISABLE
+        self.open_call(code, caller=sys._getframe(1).f_back)
+        return None
+
+    def thrown_into(
+        self, code: CodeType, offset: int, exception: BaseException
+    ) -> None:
+        """
+        Open a call of *code* again when an exception is thrown into a generator of it.
+
+        .. note:: The event cannot be disabled, so code outside the source roots is
+            skipped on every throw.
+        """
+        if self.is_project_code(code):
+            self.open_call(code, caller=sys._getframe(1).f_back)
+
+    def open_call(self, code: CodeType, caller: FrameType | None) -> None:
+        """
+        Open a call of *code* made from *caller*, below the innermost open recorded
+        call.
+        """
         if code.co_name.startswith(GENERATED_CODE_OPENING):
             self.open_calls.append(None)
-            return None
-        caller = sys._getframe(1).f_back
+            return
         record = CallRecord(
             code=code,
             caller_path=None if caller is None else Path(caller.f_code.co_filename),
@@ -279,24 +295,39 @@ class CallRecorder:
         )
         self.innermost().calls.append(record)
         self.open_calls.append(record)
-        return None
 
-    def ended(self, code: CodeType, offset: int, value: object = None) -> object:
+    def ended(self, code: CodeType, offset: int, value: object) -> object:
         """
-        Close the innermost open call of *code*, keeping what it returned when that is
-        a truth value.
+        Close the innermost open call of *code* when it returns or yields.
         """
         if not self.is_project_code(code):
             return MONITORING.DISABLE
+        self.close_call(code, value)
+        return None
+
+    def unwound(self, code: CodeType, offset: int, exception: BaseException) -> None:
+        """
+        Close the innermost open call of *code* when an exception leaves it.
+
+        .. note:: The event cannot be disabled, so code outside the source roots is
+            skipped on every exception leaving it.
+        """
+        if self.is_project_code(code):
+            self.close_call(code, None)
+
+    def close_call(self, code: CodeType, value: object) -> None:
+        """
+        Close the innermost open call of *code*, keeping what it returned when that is a
+        truth value.
+        """
         while self.open_calls:
             record = self.open_calls.pop()
             if record is None and code.co_name.startswith(GENERATED_CODE_OPENING):
-                return None
+                return
             if record is not None and record.code is code:
                 if isinstance(value, bool):
                     record.returned_truth = value
-                return None
-        return None
+                return
 
     def innermost(self) -> CallRecord:
         """
@@ -310,27 +341,31 @@ class CallRecorder:
     @contextmanager
     def monitoring(self) -> Iterator[None]:
         """
-        Record calls while the block runs.
+        Record calls while the block runs; the monitoring tool is freed however the
+        block ends.
         """
         tool = next(tool for tool in range(6) if MONITORING.get_tool(tool) is None)
         events = MONITORING.events
         MONITORING.use_tool_id(tool, TOOL_NAME)
-        for event in (events.PY_START, events.PY_RESUME, events.PY_THROW):
-            MONITORING.register_callback(tool, event, self.started)
-        for event in (events.PY_RETURN, events.PY_YIELD, events.PY_UNWIND):
-            MONITORING.register_callback(tool, event, self.ended)
-        MONITORING.set_events(
-            tool,
-            events.PY_START
-            | events.PY_RESUME
-            | events.PY_THROW
-            | events.PY_RETURN
-            | events.PY_YIELD
-            | events.PY_UNWIND,
-        )
-        yield
-        MONITORING.set_events(tool, events.NO_EVENTS)
-        MONITORING.free_tool_id(tool)
+        with ExitStack() as release:
+            release.callback(MONITORING.free_tool_id, tool)
+            release.callback(MONITORING.set_events, tool, events.NO_EVENTS)
+            for event in (events.PY_START, events.PY_RESUME):
+                MONITORING.register_callback(tool, event, self.started)
+            MONITORING.register_callback(tool, events.PY_THROW, self.thrown_into)
+            for event in (events.PY_RETURN, events.PY_YIELD):
+                MONITORING.register_callback(tool, event, self.ended)
+            MONITORING.register_callback(tool, events.PY_UNWIND, self.unwound)
+            MONITORING.set_events(
+                tool,
+                events.PY_START
+                | events.PY_RESUME
+                | events.PY_THROW
+                | events.PY_RETURN
+                | events.PY_YIELD
+                | events.PY_UNWIND,
+            )
+            yield
 
 
 # %% tracing an example

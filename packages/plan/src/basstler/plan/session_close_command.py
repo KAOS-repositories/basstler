@@ -111,7 +111,8 @@ def check() -> SessionCloseExitCode:
 @dataclass(frozen=True)
 class SessionCloseStep(TurnEndStep):
     """
-    Keeps the turn going once while the plans do not say what the session did.
+    Keeps the turn going, once for the same unrecorded work, while the plans do not say
+    what the session did.
     """
 
     @classproperty
@@ -121,4 +122,4 @@ class SessionCloseStep(TurnEndStep):
     def run(
         self, project_root: Path, turn: EndingTurn
     ) -> ContinuedTurn | LaterStepsHeld | None:
-        return SessionClose.in_checkout(GitCommandRunner(project_root)).answer(turn)
+        return SessionClose.in_checkout(GitCommandRunner(project_root)).answer()

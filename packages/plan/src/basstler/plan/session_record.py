@@ -15,7 +15,7 @@ from basstler.git.commands import GitCommandRunner
 from basstler.json_model import ValidatedJSONModel
 from basstler.locations import ProjectLocation
 from basstler.plan.locations import PlanPluginLocation, PlanStateLocation
-from basstler.playbook.turn_end import ContinuedTurn, EndingTurn
+from basstler.playbook.turn_end import ContinuedTurn
 from basstler.shell_configuration import FetchedBranchReference
 from basstler.text_file import TextFile
 
@@ -103,6 +103,12 @@ class SessionRecord(ValidatedJSONModel):
     branches_without_item: tuple[str, ...] = ()
     """
     The branches confirmed as work no plan item tracks.
+    """
+
+    reminded_work: tuple[str, ...] = ()
+    """
+    The descriptions of the unrecorded work a turn's end last kept the session going
+    for, so the same work keeps it going only once.
     """
 
 
@@ -363,7 +369,10 @@ class SessionClose:
         """
         self.store.write(
             replace(
-                self.record, settled_commit=self.work.commit, unrecorded_decisions=()
+                self.record,
+                settled_commit=self.work.commit,
+                unrecorded_decisions=(),
+                reminded_work=(),
             )
         )
 
@@ -385,16 +394,17 @@ class SessionClose:
             )
         )
 
-    def answer(self, turn: EndingTurn) -> ContinuedTurn | None:
+    def answer(self) -> ContinuedTurn | None:
         """
-        :param turn: The turn that is ending.
         :return: What keeps the turn going while the plans do not say what the session
-            did, once; ``None`` when nothing is unrecorded or a step already kept it.
+            did, once for the same unrecorded work; ``None`` when nothing is unrecorded.
         """
-        unrecorded = self.unrecorded_work
-        if turn.was_kept_going or not unrecorded:
+        reminded_work = tuple(work.description for work in self.unrecorded_work)
+        record = self.record
+        if not reminded_work or reminded_work == record.reminded_work:
             return None
+        self.store.write(replace(record, reminded_work=reminded_work))
         return ContinuedTurn(
             reason="Before stopping, record what this session did:\n"
-            + "\n".join(f"- {work.description}" for work in unrecorded)
+            + "\n".join(f"- {description}" for description in reminded_work)
         )

@@ -437,6 +437,7 @@ class RepositorySite(SiteSection[RepositorySummary]):
                 reference.item_identifier,
             ),
             built_at=self.built_at,
+            api_root=self.address.api_root,
         )
         self.write_page(
             repository_directory

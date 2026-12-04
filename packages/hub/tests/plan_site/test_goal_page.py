@@ -33,6 +33,7 @@ from basstler.plan_site.cards import (
 from basstler.plan_site.goal_page import GoalPage, GoalSummary
 from basstler.plan_site.hub import NotesBranch, SiteAddress
 from basstler.plan_site.hub_page import RepositorySummary
+from basstler.plan_site.local_server import LocalSiteServer
 from basstler.setup.steps import PersonalNotesSetting
 
 from basstler_testing.constants.paths import DatasetLocation
@@ -91,12 +92,14 @@ def build_site(
     tmp_path: Path,
     files: dict[Path, str],
     pull_request_source: PullRequestSource | None = None,
+    address: SiteAddress = ADDRESS,
 ) -> RepositorySummary:
     """
     :param tmp_path: A directory of the test's own.
     :param files: The notes branch's plans directory.
     :param pull_request_source: Where the build reads pull requests from; every dataset
         pull request a draft when not given.
+    :param address: Where the site is served, its pages reading GitHub at its API root.
     :return: The card of the repository built into ``tmp_path / "site"``.
     """
     publish_notes(tmp_path / "remotes", NOTES_REPOSITORY, files)
@@ -109,7 +112,7 @@ def build_site(
         scratch,
     )
     site = RepositorySite(
-        address=ADDRESS,
+        address=address,
         pull_request_source=pull_request_source or recorded_pull_requests(draft=True),
         notes=notes,
     )
@@ -158,6 +161,18 @@ class TestTheGoalPage:
         """
         build_site(tmp_path, goal_plan_files())
         assert f"<h1>{html.escape(GOAL.title)}</h1>" in page_at(tmp_path, GOAL_URL)
+
+    def test_the_goal_page_reads_github_at_the_site_s_api_address(self, tmp_path: Path):
+        """
+        A site whose pages read GitHub through another address gives the goal's page
+        that address too.
+        """
+        address = SiteAddress(
+            SiteSampleText.SITE_URL,
+            LocalSiteServer.api_root_under(SiteSampleText.SITE_URL),
+        )
+        build_site(tmp_path, goal_plan_files(), address=address)
+        assert json.dumps(address.api_root) in page_at(tmp_path, GOAL_URL)
 
     def test_every_step_links_to_its_item_card(
         self, tmp_path: Path, goal_path: GoalPath

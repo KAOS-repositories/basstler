@@ -68,11 +68,6 @@ class EndingTurn(ValidatedJSONModel):
     The work still running, which the session is paused waiting for.
     """
 
-    was_kept_going: Annotated[bool, Field(alias="stop_hook_active")] = False
-    """
-    Whether the turn goes on because a turn-end step kept it going.
-    """
-
     @property
     def awaits_subagent(self) -> bool:
         """

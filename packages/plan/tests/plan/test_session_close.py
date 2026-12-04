@@ -59,11 +59,6 @@ class HookInput(StrEnum):
     A session about to stop.
     """
 
-    STOPPING_AFTER_A_REFUSAL = "stop-hook-input-continuing.json"
-    """
-    A session about to stop after a refused stop made it continue.
-    """
-
     QUESTION_ANSWERED = "answered-question-input.json"
     """
     The user answered a question.
@@ -264,47 +259,58 @@ class TestADecisionOfTheUser:
 # %% the turn's end
 
 
-def ending_turn(hook_input: HookInput) -> EndingTurn:
-    """
-    :param hook_input: A recorded ``Stop`` hook input.
-    :return: The turn it ends.
-    """
-    return EndingTurn.from_json(json.loads(hook_input.text))
-
-
 class TestEndingTheTurn:
     """
-    A turn's end is kept going once while something is unrecorded.
+    A turn's end is kept going once for each state of the unrecorded work.
     """
 
     def test_a_session_with_nothing_unrecorded_may_stop(self, close: SessionClose):
-        assert close.answer(ending_turn(HookInput.STOPPING)) is None
+        assert close.answer() is None
 
     def test_a_turn_is_kept_going_naming_everything_unrecorded(
         self, scratch_repository: ScratchRepository, close: SessionClose
     ):
         close.record_decision(Decision.QUESTION_ANSWERED)
         moved = commit_more(scratch_repository)
-        answer = moved.answer(ending_turn(HookInput.STOPPING))
+        answer = moved.answer()
         assert isinstance(answer, ContinuedTurn)
         assert [line.removeprefix("- ") for line in answer.reason.splitlines()[1:]] == [
             work.description for work in moved.unrecorded_work
         ]
 
-    def test_a_kept_turn_is_not_kept_twice(
+    def test_the_same_unrecorded_work_keeps_the_turn_going_once(
         self, scratch_repository: ScratchRepository, close: SessionClose
     ):
         moved = commit_more(scratch_repository)
-        assert moved.answer(ending_turn(HookInput.STOPPING_AFTER_A_REFUSAL)) is None
+        moved.answer()
+        assert moved.answer() is None
+
+    def test_work_left_unrecorded_since_the_last_answer_keeps_the_turn_going(
+        self, scratch_repository: ScratchRepository, close: SessionClose
+    ):
+        moved = commit_more(scratch_repository)
+        moved.answer()
+        moved.record_decision(Decision.PLAN_APPROVED)
+        assert isinstance(moved.answer(), ContinuedTurn)
+
+    def test_a_save_lets_the_same_work_keep_the_turn_going_again(
+        self, scratch_repository: ScratchRepository, close: SessionClose
+    ):
+        moved = commit_more(scratch_repository)
+        moved.answer()
+        moved.settle()
+        assert isinstance(commit_more(scratch_repository).answer(), ContinuedTurn)
 
     def test_the_step_answers_for_the_checkout(
         self, scratch_repository: ScratchRepository, close: SessionClose
     ):
-        moved = commit_more(scratch_repository)
-        turn = ending_turn(HookInput.STOPPING)
-        assert SessionCloseStep().run(
-            scratch_repository.project_root, turn
-        ) == moved.answer(turn)
+        commit_more(scratch_repository)
+        turn = EndingTurn.from_json(json.loads(HookInput.STOPPING.text))
+        answer = SessionCloseStep().run(scratch_repository.project_root, turn)
+        assert isinstance(answer, ContinuedTurn)
+        assert answer.reason.splitlines()[1:] == [
+            f"- {ItemBehindBranch(ScratchBranch.WORK, PLAN_ID).description}"
+        ]
 
     @pytest.mark.parametrize(
         "work",
@@ -330,11 +336,12 @@ class TestThePlansPlaybook:
     def test_a_turn_s_end_runs_the_step(self):
         assert SessionCloseStep() in PlanContribution.playbook_components
 
-    def test_a_decision_is_recorded_after_the_tools_that_carry_one(self):
-        assert (
-            PostToolUseHook(
-                PackageModuleCommand(basstler.plan.decision_recording),
-                matcher="|".join(Decision),
-            )
-            in PlanContribution.playbook_components
-        )
+    def test_a_decision_is_recorded_after_every_tool_that_carries_one(self):
+        (hook,) = [
+            component
+            for component in PlanContribution.playbook_components
+            if isinstance(component, PostToolUseHook)
+            and component.command
+            == PackageModuleCommand(basstler.plan.decision_recording)
+        ]
+        assert set(hook.matcher.split("|")) == set(Decision)

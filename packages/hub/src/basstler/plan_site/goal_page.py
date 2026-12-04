@@ -8,6 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
+from basstler.github.repository import GitHubAddress
 from basstler.class_property import classproperty
 from basstler.plan_site.locations import SiteTemplate
 from basstler.plan.dependencies import DependencyReference
@@ -112,6 +113,11 @@ class GoalPage(TemplatePage):
     When the page is built.
     """
 
+    api_root: str = GitHubAddress.API
+    """
+    Where the page's script reads GitHub's REST API.
+    """
+
     @classproperty
     def template(cls) -> str:
         return SiteTemplate.GOAL.name
@@ -146,6 +152,6 @@ class GoalPage(TemplatePage):
             script_template=SiteTemplate.PLAN_SCRIPT.name,
             live_state_script_template=SiteTemplate.LIVE_STATE_SCRIPT.name,
             recheck_script_template=SiteTemplate.PLAN_PULL_REQUEST_RECHECK_SCRIPT.name,
-            vocabulary=PlanPageVocabulary(),
+            vocabulary=PlanPageVocabulary(self.api_root),
             available_models=list(ModelAlias),
         )

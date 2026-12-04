@@ -116,7 +116,8 @@ items:
     similarity (detected); two enums or literal sets holding the same values. A concept
     lattice over classes and their fields and signatures (Snelting and Tip) finds members
     shared by classes with no common ancestor; the fix is a mixin or base
-    (code-rule-fixes/field-to-mixin, knowledge-actions/structure-recipes).
+    (code-rule-fixes/field-to-mixin, knowledge-actions/structure-recipes). Clone types 1-3
+    after Roy and Cordy (2007); type 4 is not covered (research/agent-loops section 5).
 - id: type-precision-detectors
   title: "Find values typed less precisely than their uses: Any, strings for enum members, ints used as bools, concrete parameters"
   track: detectors

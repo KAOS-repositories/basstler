@@ -35,10 +35,10 @@ TOOL_NAME = "basstler-flows"
 The name the tracer registers with :mod:`sys.monitoring`.
 """
 
-GENERATED_CODE_OPENING = "<"
+UNADDRESSABLE_SCOPE_OPENING = "<"
 """
-What opens the name of code Python generates rather than a definition: a module's body,
-a lambda, a generator expression.
+What opens a part of a qualified name no dotted path reaches: a module's body, a lambda,
+a generator expression, or the scope of a function local to another (``<locals>``).
 """
 
 INITIALISER = "__init__"
@@ -241,8 +241,8 @@ class CallRecorder:
 
     open_calls: list[CallRecord | None] = field(default_factory=list)
     """
-    The recorded calls still running, innermost last; ``None`` for generated code, which
-    records nothing of its own.
+    The recorded calls still running, innermost last; ``None`` for code recorded as part
+    of its caller.
     """
 
     is_project_file: dict[str, bool] = field(default_factory=dict)
@@ -288,7 +288,7 @@ class CallRecorder:
         Open a call of *code* made from *caller*, below the innermost open recorded
         call; where the call was made is kept only for a caller in the project's code.
         """
-        if code.co_name.startswith(GENERATED_CODE_OPENING):
+        if self.is_part_of_caller(code):
             self.open_calls.append(None)
             return
         if caller is None or not self.is_project_code(caller.f_code):
@@ -328,12 +328,20 @@ class CallRecorder:
         """
         while self.open_calls:
             record = self.open_calls.pop()
-            if record is None and code.co_name.startswith(GENERATED_CODE_OPENING):
+            if record is None and self.is_part_of_caller(code):
                 return
             if record is not None and record.code is code:
                 if isinstance(value, bool):
                     record.returned_truth = value
                 return
+
+    @staticmethod
+    def is_part_of_caller(code: CodeType) -> bool:
+        """
+        :return: Whether *code* has no dotted path of its own, so its calls are recorded
+            below the call it runs in.
+        """
+        return UNADDRESSABLE_SCOPE_OPENING in code.co_qualname
 
     def innermost(self) -> CallRecord:
         """

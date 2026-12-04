@@ -224,3 +224,40 @@ def test_a_call_made_from_code_outside_the_source_roots_has_no_caller():
     assert [
         (call.code, call.caller_path, call.call_line) for call in recorder.root.calls
     ] == [(Parcel.__post_init__.__code__, None, None)]
+
+
+def weigh(parcel: Parcel) -> int:
+    """
+    :return: The weight of *parcel*.
+    """
+    return parcel.weight
+
+
+def heaviest(parcels: list[Parcel]) -> int:
+    """
+    :return: The weight of the heaviest of *parcels*, weighed by a function local to it.
+    """
+
+    def weighed(parcel: Parcel) -> int:
+        """
+        :return: The weight of *parcel*.
+        """
+        return weigh(parcel)
+
+    return max(weighed(parcel) for parcel in parcels)
+
+
+def test_a_function_local_to_another_is_recorded_as_part_of_it():
+    """
+    The calls a local function makes are recorded below the function it is local to.
+    """
+    parcels = [Parcel(weight=500)]
+    recorder = CallRecorder(source_roots=(Path(__file__).parent,))
+
+    with recorder.monitoring():
+        heaviest(parcels)
+
+    assert [
+        (call.code, [below.code for below in call.calls])
+        for call in recorder.root.calls
+    ] == [(heaviest.__code__, [weigh.__code__])]

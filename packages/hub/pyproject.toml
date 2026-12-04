@@ -59,9 +59,9 @@ packages = ["src/basstler"]
 # What this distribution's tests need besides itself.
 [dependency-groups]
 dev = [
-    "pytest",
-    "pytest-xdist",
-    "playwright",
+    "pytest>=8",
+    "pytest-xdist>=3.5",
+    "playwright>=1.50",
     "basstler-core",
     "basstler-git",
     "basstler-github",

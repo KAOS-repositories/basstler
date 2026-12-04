@@ -19,12 +19,15 @@ basstler-stack = { workspace = true }
 basstler-notes = { workspace = true }
 basstler-plan = { workspace = true }
 basstler-hub = { workspace = true }
+# krrood-core from a krrood checkout beside this one, for a change spanning both. The
+# lock is built with `uv lock --no-sources`, so it and every frozen sync take PyPI's.
+krrood-core = { path = "../cognitive_robot_abstract_machine/krrood/krrood-core", editable = true }
 
 [dependency-groups]
 dev = [
-    "playwright",
-    "pytest",
-    "pytest-xdist",
+    "playwright>=1.50",
+    "pytest>=8",
+    "pytest-xdist>=3.5",
     "ruff==0.17.3",
 ]
 # Docstrings are formatted by docformatter on top of ruff format - scripts/format_docstrings.py

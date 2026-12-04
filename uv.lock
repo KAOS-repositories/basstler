@@ -26,9 +26,9 @@ members = [
 
 [manifest.dependency-groups]
 dev = [
-    { name = "playwright" },
-    { name = "pytest" },
-    { name = "pytest-xdist" },
+    { name = "playwright", specifier = ">=1.50" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-xdist", specifier = ">=3.5" },
     { name = "ruff", specifier = "==0.17.3" },
 ]
 
@@ -86,34 +86,34 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
-    { name = "basstler-github", editable = "packages/github" },
-    { name = "basstler-hub", editable = "packages/hub" },
-    { name = "basstler-notes", editable = "packages/notes" },
-    { name = "basstler-plan", editable = "packages/plan" },
-    { name = "basstler-review-triage", editable = "packages/review-triage" },
-    { name = "basstler-reviews", editable = "packages/reviews" },
-    { name = "basstler-rules", editable = "packages/rules" },
-    { name = "basstler-stack", editable = "packages/stack" },
+    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-github", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-hub", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-notes", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-plan", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-review-triage", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-reviews", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-rules", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-stack", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
     { name = "cyclopts", specifier = ">=5.3" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "basstler-build", editable = "packages/build" },
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
-    { name = "basstler-github", editable = "packages/github" },
-    { name = "basstler-hub", editable = "packages/hub" },
-    { name = "basstler-notes", editable = "packages/notes" },
-    { name = "basstler-packaging", editable = "packages/packaging" },
-    { name = "basstler-plan", editable = "packages/plan" },
-    { name = "basstler-review-triage", editable = "packages/review-triage" },
-    { name = "basstler-reviews", editable = "packages/reviews" },
-    { name = "basstler-stack", editable = "packages/stack" },
-    { name = "pytest" },
-    { name = "pytest-xdist" },
+    { name = "basstler-build" },
+    { name = "basstler-core" },
+    { name = "basstler-git" },
+    { name = "basstler-github" },
+    { name = "basstler-hub" },
+    { name = "basstler-notes" },
+    { name = "basstler-packaging" },
+    { name = "basstler-plan" },
+    { name = "basstler-review-triage" },
+    { name = "basstler-reviews" },
+    { name = "basstler-stack" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
 [[package]]
@@ -138,8 +138,8 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "pytest" },
-    { name = "pytest-xdist" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
 [[package]]
@@ -174,8 +174,8 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "pytest" },
-    { name = "pytest-xdist" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
 [[package]]
@@ -193,13 +193,13 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "basstler-core", editable = "packages/core" }]
+requires-dist = [{ name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" }]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "pytest" },
-    { name = "pytest-xdist" },
+    { name = "basstler-core" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
 [[package]]
@@ -223,8 +223,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
+    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
     { name = "cyclopts", specifier = ">=5.3" },
     { name = "pydantic", specifier = ">=2.11" },
     { name = "pyyaml", specifier = ">=6" },
@@ -232,10 +232,10 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
-    { name = "pytest" },
-    { name = "pytest-xdist" },
+    { name = "basstler-core" },
+    { name = "basstler-git" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
 [[package]]
@@ -271,31 +271,31 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
-    { name = "basstler-github", editable = "packages/github" },
-    { name = "basstler-notes", editable = "packages/notes" },
-    { name = "basstler-plan", editable = "packages/plan" },
-    { name = "basstler-review-triage", editable = "packages/review-triage" },
-    { name = "basstler-reviews", editable = "packages/reviews" },
-    { name = "basstler-stack", editable = "packages/stack" },
+    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-github", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-notes", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-plan", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-review-triage", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-reviews", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-stack", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
     { name = "cyclopts", specifier = ">=5.3" },
     { name = "pyyaml", specifier = ">=6" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
-    { name = "basstler-github", editable = "packages/github" },
-    { name = "basstler-notes", editable = "packages/notes" },
-    { name = "basstler-plan", editable = "packages/plan" },
-    { name = "basstler-review-triage", editable = "packages/review-triage" },
-    { name = "basstler-reviews", editable = "packages/reviews" },
-    { name = "basstler-stack", editable = "packages/stack" },
-    { name = "playwright" },
-    { name = "pytest" },
-    { name = "pytest-xdist" },
+    { name = "basstler-core" },
+    { name = "basstler-git" },
+    { name = "basstler-github" },
+    { name = "basstler-notes" },
+    { name = "basstler-plan" },
+    { name = "basstler-review-triage" },
+    { name = "basstler-reviews" },
+    { name = "basstler-stack" },
+    { name = "playwright", specifier = ">=1.50" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
 [[package]]
@@ -321,21 +321,21 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
-    { name = "basstler-github", editable = "packages/github" },
-    { name = "basstler-reviews", editable = "packages/reviews" },
+    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-github", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-reviews", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
     { name = "cyclopts", specifier = ">=5.3" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
-    { name = "basstler-github", editable = "packages/github" },
-    { name = "basstler-reviews", editable = "packages/reviews" },
-    { name = "pytest" },
-    { name = "pytest-xdist" },
+    { name = "basstler-core" },
+    { name = "basstler-git" },
+    { name = "basstler-github" },
+    { name = "basstler-reviews" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
 [[package]]
@@ -360,20 +360,20 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-build", editable = "packages/build" },
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-github", editable = "packages/github" },
+    { name = "basstler-build", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-github", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
     { name = "packaging", specifier = ">=24" },
     { name = "pyyaml", specifier = ">=6" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "basstler-build", editable = "packages/build" },
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-github", editable = "packages/github" },
-    { name = "pytest" },
-    { name = "pytest-xdist" },
+    { name = "basstler-build" },
+    { name = "basstler-core" },
+    { name = "basstler-github" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
 [[package]]
@@ -403,10 +403,10 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
-    { name = "basstler-github", editable = "packages/github" },
-    { name = "basstler-notes", editable = "packages/notes" },
+    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-github", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-notes", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
     { name = "cyclopts", specifier = ">=5.3" },
     { name = "pydantic", specifier = ">=2.11" },
     { name = "pyyaml", specifier = ">=6" },
@@ -415,13 +415,13 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
-    { name = "basstler-github", editable = "packages/github" },
-    { name = "basstler-notes", editable = "packages/notes" },
-    { name = "basstler-reviews", editable = "packages/reviews" },
-    { name = "pytest" },
-    { name = "pytest-xdist" },
+    { name = "basstler-core" },
+    { name = "basstler-git" },
+    { name = "basstler-github" },
+    { name = "basstler-notes" },
+    { name = "basstler-reviews" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
 [[package]]
@@ -446,20 +446,20 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
-    { name = "basstler-github", editable = "packages/github" },
+    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-github", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
     { name = "cyclopts", specifier = ">=5.3" },
     { name = "pydantic", specifier = ">=2.11" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
-    { name = "basstler-github", editable = "packages/github" },
-    { name = "pytest" },
-    { name = "pytest-xdist" },
+    { name = "basstler-core" },
+    { name = "basstler-git" },
+    { name = "basstler-github" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
 [[package]]
@@ -482,18 +482,18 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
-    { name = "basstler-github", editable = "packages/github" },
+    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-github", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
-    { name = "basstler-github", editable = "packages/github" },
-    { name = "pytest" },
-    { name = "pytest-xdist" },
+    { name = "basstler-core" },
+    { name = "basstler-git" },
+    { name = "basstler-github" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
 [[package]]
@@ -516,18 +516,18 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
+    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
     { name = "cyclopts", specifier = ">=5.3" },
     { name = "libcst", specifier = ">=1.8" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
-    { name = "pytest" },
-    { name = "pytest-xdist" },
+    { name = "basstler-core" },
+    { name = "basstler-git" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
 [[package]]
@@ -553,21 +553,21 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
-    { name = "basstler-github", editable = "packages/github" },
-    { name = "basstler-reviews", editable = "packages/reviews" },
+    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-github", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-reviews", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
     { name = "cyclopts", specifier = ">=5.3" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "basstler-core", editable = "packages/core" },
-    { name = "basstler-git", editable = "packages/git" },
-    { name = "basstler-github", editable = "packages/github" },
-    { name = "basstler-reviews", editable = "packages/reviews" },
-    { name = "pytest" },
-    { name = "pytest-xdist" },
+    { name = "basstler-core" },
+    { name = "basstler-git" },
+    { name = "basstler-github" },
+    { name = "basstler-reviews" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
 [[package]]

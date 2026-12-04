@@ -76,8 +76,10 @@ jobs:
           UV_PROJECT_ENVIRONMENT="$(python -c 'import sys; print(sys.prefix)')" \
             uv sync --frozen --all-packages
 
+      # The lock is resolved without the krrood checkout pyproject.toml points to, so a
+      # frozen sync installs krrood from PyPI wherever it runs.
       - name: Check the lock is up to date
-        run: uv lock --check
+        run: uv lock --check --no-sources
 
       - name: Check the code rules
         run: ruff check .
@@ -101,7 +103,7 @@ jobs:
   # Past a daily ceiling a pull request's matrix is skipped, unless it carries the
   # budget-override label. A push to main always runs it, since its pass is what releases.
   test:
-    name: pytest on Python ${{ matrix.python-version }}
+    name: pytest on Python ${{ matrix.python-version }} (uv sync ${{ matrix.sync-options }})
     needs: usage
     if: >-
       (github.event_name != 'push' || !github.event.repository.fork) &&
@@ -112,8 +114,16 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
+      # From the lock, as every install of a release is; and at the lowest version every
+      # requirement allows, from PyPI alone, so a lower bound the code outgrew fails.
       matrix:
-        python-version: ["3.12", "3.13"]
+        include:
+          - python-version: "3.12"
+            sync-options: --frozen
+          - python-version: "3.13"
+            sync-options: --frozen
+          - python-version: "3.12"
+            sync-options: --no-sources --resolution lowest-direct
     steps:
       # The tags give the installed package its release version, which the tests read.
       - uses: actions/checkout@v4
@@ -140,8 +150,8 @@ jobs:
             name="$(sed -n 's/^name = "\(.*\)"$/\1/p' "${directory}pyproject.toml" | head -1)"
             environment="${RUNNER_TEMP}/environments/${part}"
             echo "::group::${name}"
-            UV_PROJECT_ENVIRONMENT="${environment}" uv sync --frozen --package "${name}" \
-              --python "${{ matrix.python-version }}"
+            UV_PROJECT_ENVIRONMENT="${environment}" uv sync ${{ matrix.sync-options }} \
+              --package "${name}" --python "${{ matrix.python-version }}"
             if [ -x "${environment}/bin/playwright" ]; then
               "${environment}/bin/python" -m playwright install --with-deps chromium
             fi

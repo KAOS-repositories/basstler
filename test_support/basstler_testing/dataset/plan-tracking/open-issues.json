@@ -1,0 +1,16 @@
+[
+  {
+    "number": 300,
+    "html_url": "https://github.com/an-owner/a-repository/issues/300",
+    "title": "[plan-tracking] another-plan",
+    "state": "open",
+    "labels": [{"name": "plan-tracking"}]
+  },
+  {
+    "number": 411,
+    "html_url": "https://github.com/an-owner/a-repository/issues/411",
+    "title": "[plan-tracking] test-plan",
+    "state": "open",
+    "labels": [{"name": "plan-tracking"}]
+  }
+]

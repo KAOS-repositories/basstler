@@ -66,6 +66,7 @@ query ReviewThreadsPage(
                 login
               }
               body
+              diffHunk
               createdAt
               url
             }

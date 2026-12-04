@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from enum import ReprEnum
+from enum import ReprEnum, StrEnum
 from pathlib import Path
 
 import basstler
@@ -427,6 +427,22 @@ class SkillLocation(PathEnumeration):
     INSTRUCTIONS = Path("SKILL.md")
     """
     The instructions Claude Code loads the skill from.
+    """
+
+
+class FileSuffix(StrEnum):
+    """
+    The extensions that say what kind of file a file is.
+    """
+
+    JSON = ".json"
+    """
+    A JSON document.
+    """
+
+    MARKDOWN = ".md"
+    """
+    A Markdown document.
     """
 
 

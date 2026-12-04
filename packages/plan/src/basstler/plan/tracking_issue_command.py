@@ -62,13 +62,13 @@ The ``plan-tracking-issue`` command group.
 @plan_tracking_issue_app.command(name=PlanTrackingIssueCommand.OPEN)
 def open_tracking_issue(plan: str) -> PlanTrackingIssueExitCode:
     """
-    Open ``[plan-tracking] <plan>`` on the plan's default repository, linking the plan's
-    page on the plan site, or take its open one; record its number as the plan's
-    ``tracking_issue`` on the notes branch, then print its address.
+    Open ``[plan-tracking] <plan>`` on the plan's default repository, linking the plan,
+    or take its open one; record its number as the plan's ``tracking_issue`` on the notes
+    branch, then print its address.
 
     :param plan: The plan's id.
     :raises TrackingIssueAlreadyRecordedError: If the plan already records one.
-    :raises PlanPageUnavailableError: If the plan site has no page for the plan.
+    :raises PlanAddressUnavailableError: If the plan has nowhere to be linked.
     """
     opened = NewPlanTrackingIssue.open_and_record(plan, GitHubRestClient(), Path.cwd())
     logger.info(opened.url)

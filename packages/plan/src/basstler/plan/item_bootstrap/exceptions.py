@@ -300,9 +300,10 @@ class NotesBranchUnavailableError(BootstrapError):
 
 
 @dataclass
-class PlanPageUnavailableError(DataclassException, LookupError):
+class PlanAddressUnavailableError(DataclassException, LookupError):
     """
-    Raised when the plan site has no page address for a plan.
+    Raised when a plan has nowhere to be linked: no page on the plan site, and a notes
+    remote that names no GitHub repository.
     """
 
     plan_identifier: str
@@ -310,16 +311,13 @@ class PlanPageUnavailableError(DataclassException, LookupError):
     The plan's id.
     """
 
-    detail: str
-    """
-    Why the lookup gave no address.
-    """
-
     def error_message(self) -> str:
-        return f"no plan site page for plan {self.plan_identifier!r}: {self.detail}"
+        return f"plan {self.plan_identifier!r} has no plan site page and no notes repository on GitHub"
 
     def suggest_correction(self) -> str:
-        return "Run /setup-personal-notes, which lists the repository on the plan site."
+        return (
+            "Run /setup-personal-notes, which keeps the notes on a GitHub repository."
+        )
 
 
 @dataclass

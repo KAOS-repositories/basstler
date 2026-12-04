@@ -15,13 +15,14 @@ from typing import Any
 import yaml
 
 from basstler.bash import Bash
+from basstler.git.branch import Branch
 from basstler.github.repository import Repository
 from basstler.locations import ProjectLocation
 from basstler.plan.locations import PlanPluginLocation
 from basstler.plan.dependencies import PlanDirectory
 from basstler.plan.item_bootstrap.exceptions import (
     NotesBranchUnavailableError,
-    PlanPageUnavailableError,
+    PlanAddressUnavailableError,
     PlanNotWrittenError,
     PlanSaveRefusedError,
     UnknownItemError,
@@ -35,6 +36,8 @@ from basstler.plan.model import (
     PlanItem,
     PlanManifest,
 )
+from basstler.personal_notes.access import NotesRepositoryAccess
+from basstler.personal_notes.branch import PersonalNotesLocation
 from basstler.plugin_root import PluginRoot
 from basstler.shell_configuration import (
     FetchedBranchReference,
@@ -137,26 +140,32 @@ class ProjectCheckout:
             )
         return PlanDirectory(destination)
 
-    def plan_page(self, plan_identifier: str) -> str:
+    def plan_address(self, plan_identifier: str) -> str:
         """
-        The address of a plan's page on the plan site, per the hub file on the fetched
-        notes branch.
+        Where a plan is read, per the fetched notes branch: its page on the plan site
+        when the hub file gives one, else its manifest on the notes branch.
 
         :param plan_identifier: The plan's id.
-        :raises PlanPageUnavailableError: If the hub file names no site or the lookup
-            fails.
-        :return: The page's address.
+        :raises PlanAddressUnavailableError: If there is no page and the notes remote
+            names no GitHub repository.
+        :return: The address.
         """
-        lookup = ShellConfigurationFunction.PLAN_SITE_PAGE_URL.run(
+        page = ShellConfigurationFunction.PLAN_SITE_PAGE_URL.run(
             self.project_root, plan_identifier
+        ).stdout.strip()
+        if page:
+            return page
+        access = NotesRepositoryAccess.of_clone(self.project_root, os.environ)
+        if access is None:
+            raise PlanAddressUnavailableError(plan_identifier=plan_identifier)
+        notes_repository = access.notes_repository
+        return notes_repository.file_url(
+            Branch(
+                notes_repository,
+                PersonalNotesLocation.resolve(self.project_root, os.environ).branch,
+            ),
+            PlanDocument.MANIFEST.path_within_notes_branch(plan_identifier),
         )
-        address = lookup.stdout.strip()
-        if lookup.returncode != 0 or not address:
-            raise PlanPageUnavailableError(
-                plan_identifier=plan_identifier,
-                detail=lookup.stderr.strip() or "the notes branch names no plan site",
-            )
-        return address
 
     def plan_tracking(self, branch: str) -> str | None:
         """

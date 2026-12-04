@@ -58,11 +58,11 @@ def test_the_post_reads_back_from_its_markdown():
     assert PlanTrackingPost.from_markdown(post.markdown) == post
 
 
-def test_the_post_links_the_plan_page():
+def test_the_post_links_the_plan_address():
     """
-    The post carries the plan page it was given.
+    The post carries the address of the plan it was given.
     """
-    assert TRACKING_ISSUE.body.plan_page == PLAN_PAGE
+    assert TRACKING_ISSUE.body.plan_address == PLAN_PAGE
 
 
 def test_the_title_is_the_bracketed_label_and_the_plan_id():

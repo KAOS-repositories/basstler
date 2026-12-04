@@ -5,13 +5,16 @@ Tests for opening a plan's tracking issue and recording it on the notes branch.
 from __future__ import annotations
 
 import json
+import os
 
 import pytest
 import yaml
 
+from basstler.git.branch import Branch
 from basstler.github.issue import Issue
+from basstler.personal_notes.branch import PersonalNotesLocation
 from basstler.plan.exceptions import TrackingIssueAlreadyRecordedError
-from basstler.plan.item_bootstrap.exceptions import PlanPageUnavailableError
+from basstler.plan.item_bootstrap.exceptions import PlanAddressUnavailableError
 from basstler.plan.model import ManifestKey, PlanDocument, PlanManifest
 from basstler.plan.tracking_issue import NewPlanTrackingIssue
 from basstler.plan_site.hub import SiteAddress
@@ -111,16 +114,41 @@ def test_a_plan_with_a_tracking_issue_is_refused_before_anything_is_sent(
     assert client.writes == []
 
 
-def test_a_plan_without_a_page_is_refused_before_anything_is_sent(
+def test_a_plan_without_a_page_links_its_manifest_on_the_notes_branch(
     untracked_plan_repository: ScratchRepository,
 ):
     """
-    With no plan site named on the notes branch, nothing is opened.
+    A plan the plan site has no page for, as a private repository's, links its manifest
+    on the notes branch instead.
     """
     untracked_plan_repository.update_notes_branch_file(SiteProjectLocation.PLAN_HUB, "")
     client = opening_client()
 
-    with pytest.raises(PlanPageUnavailableError):
+    NewPlanTrackingIssue.open_and_record(
+        PLAN_IDENTIFIER, client, untracked_plan_repository.project_root
+    )
+
+    notes_repository = SiteRepository.NOTES.value
+    notes_branch = PersonalNotesLocation.resolve(
+        untracked_plan_repository.project_root, os.environ
+    ).branch
+    assert client.writes[0].body.plan_address == notes_repository.file_url(
+        Branch(notes_repository, notes_branch),
+        PlanDocument.MANIFEST.path_within_notes_branch(PLAN_IDENTIFIER),
+    )
+
+
+def test_a_plan_with_nowhere_to_link_is_refused_before_anything_is_sent(
+    untracked_plan_repository: ScratchRepository,
+):
+    """
+    With no page and a notes remote naming no GitHub repository, nothing is opened.
+    """
+    untracked_plan_repository.update_notes_branch_file(SiteProjectLocation.PLAN_HUB, "")
+    untracked_plan_repository.resolve_notes_remote_to()
+    client = opening_client()
+
+    with pytest.raises(PlanAddressUnavailableError):
         NewPlanTrackingIssue.open_and_record(
             PLAN_IDENTIFIER, client, untracked_plan_repository.project_root
         )

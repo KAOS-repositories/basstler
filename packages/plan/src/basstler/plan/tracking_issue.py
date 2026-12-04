@@ -36,9 +36,10 @@ class PlanTrackingPost(GitHubPost):
     What the issue is for.
     """
 
-    plan_page: Annotated[str, PostSection("Plan page")]
+    plan_address: Annotated[str, PostSection("Plan")]
     """
-    The address of the plan's page on the plan site.
+    Where the plan is read: its page on the plan site, else its manifest on the notes
+    branch.
     """
 
     proposing_a_change: Annotated[str, PostSection("Proposing a change")]
@@ -58,13 +59,13 @@ class NewPlanTrackingIssue(NewIssue):
 
     @classmethod
     def for_plan(
-        cls, repository: Repository, plan_identifier: str, plan_page: str
+        cls, repository: Repository, plan_identifier: str, plan_address: str
     ) -> NewPlanTrackingIssue:
         """
         :param repository: The plan's default repository.
         :param plan_identifier: The plan's id.
-        :param plan_page: The address of the plan's page on the plan site.
-        :return: The plan's tracking issue, linking its page.
+        :param plan_address: Where the plan is read.
+        :return: The plan's tracking issue, linking the plan.
         """
         return cls(
             repository,
@@ -74,7 +75,7 @@ class NewPlanTrackingIssue(NewIssue):
                     f"The coordination record of the plan `{plan_identifier}`: every "
                     "structural change to it is announced here. It is not a work item."
                 ),
-                plan_page=plan_page,
+                plan_address=plan_address,
                 proposing_a_change=(
                     "Ask a session to add, split, move or defer items. Once you "
                     "confirm the change, the session edits the plan and comments here "
@@ -117,7 +118,7 @@ class NewPlanTrackingIssue(NewIssue):
         :param github: Lists and opens the issue.
         :param project_root: The repository to save the plan from.
         :raises TrackingIssueAlreadyRecordedError: If the plan already records one.
-        :raises PlanPageUnavailableError: If the plan site has no page for the plan.
+        :raises PlanAddressUnavailableError: If the plan has nowhere to be linked.
         :return: The recorded issue.
         """
         documents = PlanDocuments.load(plan_identifier, project_root)
@@ -130,7 +131,7 @@ class NewPlanTrackingIssue(NewIssue):
         issue = cls.for_plan(
             manifest.default_repository,
             plan_identifier,
-            ProjectCheckout(project_root).plan_page(plan_identifier),
+            ProjectCheckout(project_root).plan_address(plan_identifier),
         ).existing_or_opened(github)
         documents.save(
             ManifestText.from_text(documents.manifest_text).with_top_level_field(

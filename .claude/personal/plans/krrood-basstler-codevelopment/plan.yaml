@@ -77,8 +77,11 @@ items:
 - id: basstler-owns-rule-modules
   title: Make basstler the home of the agent-rule modules
   track: basstler-workflow
+  branch: ccr-6dcf1a7f-rmvcef
+  pull_request_number: 399
+  session: https://claude.ai/code/session_018wfiv9bkp9H4zHtRkJ9M7q
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: sonnet
   kind: maintenance
   notes: 'rule, rule_module and instructions in basstler.code_rules stop being copies of krrood.development_tools.agents:

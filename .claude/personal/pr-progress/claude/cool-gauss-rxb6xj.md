@@ -1,11 +1,11 @@
 ## Plan
-- Add the diff hunk to `ThreadComment` (GraphQL query, REST model, recordings)
-- `basstler.review_comments`: records, notes store, privacy guard, `save` and `collect` commands
-- Session-start hook for `collect`; `/plan-item-resolve` reads threads through `save`
-- Tests first, on recorded thread pages and a scratch notes remote
+- Review of #387 answered at f7b5c4b (merged main); wait for CI and the next review
 
 ## Done
-- Bootstrapped branch and draft PR #387
+- Records, notes store with privacy refusals, `save` for resolve, session-start collection
+- Review 1: IssueListing reuse, ReviewComment base + RenamedKeys, quoted_code, NotesEdit, FileSuffix, threads-only parallel collection; 9 threads replied and resolved
+- Local suites pass at f7b5c4b
 
 ## Next
-- Failing tests for the diff hunk and the records
+- Read CI at f7b5c4b
+- Open: backfill on the first collection; upstream threads of a fork; clock skew in the mark

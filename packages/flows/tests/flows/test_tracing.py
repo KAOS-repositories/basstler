@@ -9,6 +9,7 @@ import pkgutil
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -190,3 +191,36 @@ def test_monitoring_ends_when_the_recorded_block_raises(tmp_path: Path):
 
     tools_in_use = [sys.monitoring.get_tool(tool) for tool in range(6)]
     assert TOOL_NAME not in tools_in_use
+
+
+@dataclass
+class Parcel:
+    """
+    A dataclass whose generated initializer, code outside every file, calls its own
+    check.
+    """
+
+    weight: int
+    """
+    The parcel's weight in grams.
+    """
+
+    def __post_init__(self) -> None:
+        """
+        Accept any weight.
+        """
+
+
+def test_a_call_made_from_code_outside_the_source_roots_has_no_caller():
+    """
+    The check the generated initializer calls is recorded without the file and line it
+    was called from, since no reason can be read there.
+    """
+    recorder = CallRecorder(source_roots=(Path(__file__).parent,))
+
+    with recorder.monitoring():
+        Parcel(weight=500)
+
+    assert [
+        (call.code, call.caller_path, call.call_line) for call in recorder.root.calls
+    ] == [(Parcel.__post_init__.__code__, None, None)]

@@ -93,12 +93,13 @@ class TracedCall(ValidatedJSONModel):
 
     caller_path: Path | None = None
     """
-    The file of the code that made the call, ``None`` for the root.
+    The file of the code that made the call, ``None`` for the root and where that code
+    is not the project's.
     """
 
     call_line: int | None = None
     """
-    The line of that file the call was made on, ``None`` for the root.
+    The line of that file the call was made on, ``None`` wherever the file is.
     """
 
     returned_truth: bool | None = None
@@ -185,12 +186,14 @@ class CallRecord:
 
     caller_path: Path | None
     """
-    The file of the code that made the call.
+    The file of the code that made the call, ``None`` when that code is not the
+    project's.
     """
 
     call_line: int | None
     """
-    The line the call was made on.
+    The line the call was made on, ``None`` when the code making it is not the
+    project's.
     """
 
     returned_truth: bool | None = None
@@ -283,16 +286,19 @@ class CallRecorder:
     def open_call(self, code: CodeType, caller: FrameType | None) -> None:
         """
         Open a call of *code* made from *caller*, below the innermost open recorded
-        call.
+        call; where the call was made is kept only for a caller in the project's code.
         """
         if code.co_name.startswith(GENERATED_CODE_OPENING):
             self.open_calls.append(None)
             return
-        record = CallRecord(
-            code=code,
-            caller_path=None if caller is None else Path(caller.f_code.co_filename),
-            call_line=None if caller is None else caller.f_lineno,
-        )
+        if caller is None or not self.is_project_code(caller.f_code):
+            record = CallRecord(code=code, caller_path=None, call_line=None)
+        else:
+            record = CallRecord(
+                code=code,
+                caller_path=Path(caller.f_code.co_filename),
+                call_line=caller.f_lineno,
+            )
         self.innermost().calls.append(record)
         self.open_calls.append(record)
 

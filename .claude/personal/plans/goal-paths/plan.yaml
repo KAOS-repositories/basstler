@@ -138,12 +138,15 @@ items:
   session: https://claude.ai/code/session_018wfiv5BCMCFqvijusSC2oH
   depends_on:
   - goal-milestones
-  notes: 'From the parallel ''Finishing the plans'' checklist of 2026-12-03, which a goal
-    should be able to replace.
+  notes: >
+    From the parallel 'Finishing the plans' checklist of 2026-12-03, which a goal should be able to
+    replace.
 
     Draft #379 on #376: description, links and milestone notes; lane notes are in #378.
 
-    '
+    GoalLink overlaps ReferenceSource, the sources of a plan item (branch ccr-44042f9f-6wx7sc): both
+    are a title and an http(s) url. Once both land, make them one class; ReferenceSource adds an
+    optional relevance.
   status: in progress
   recommended_model: sonnet
   kind: feature

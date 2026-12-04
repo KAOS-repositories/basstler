@@ -297,3 +297,26 @@ class NotesBranchUnavailableError(BootstrapError):
 
     def suggest_correction(self) -> str:
         return f"Run {PluginLocation.PERSONAL_NOTES_BRANCH_CREATION_SCRIPT.path_under_exported_root} first."
+
+
+@dataclass
+class PlanPageUnavailableError(DataclassException, LookupError):
+    """
+    Raised when the plan site has no page address for a plan.
+    """
+
+    plan_identifier: str
+    """
+    The plan's id.
+    """
+
+    detail: str
+    """
+    Why the lookup gave no address.
+    """
+
+    def error_message(self) -> str:
+        return f"no plan site page for plan {self.plan_identifier!r}: {self.detail}"
+
+    def suggest_correction(self) -> str:
+        return "Run /setup-personal-notes, which lists the repository on the plan site."

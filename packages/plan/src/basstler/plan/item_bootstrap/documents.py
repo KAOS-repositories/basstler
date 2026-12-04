@@ -21,6 +21,7 @@ from basstler.plan.locations import PlanPluginLocation
 from basstler.plan.dependencies import PlanDirectory
 from basstler.plan.item_bootstrap.exceptions import (
     NotesBranchUnavailableError,
+    PlanPageUnavailableError,
     PlanNotWrittenError,
     PlanSaveRefusedError,
     UnknownItemError,
@@ -135,6 +136,27 @@ class ProjectCheckout:
                 + "\n"
             )
         return PlanDirectory(destination)
+
+    def plan_page(self, plan_identifier: str) -> str:
+        """
+        The address of a plan's page on the plan site, per the hub file on the fetched
+        notes branch.
+
+        :param plan_identifier: The plan's id.
+        :raises PlanPageUnavailableError: If the hub file names no site or the lookup
+            fails.
+        :return: The page's address.
+        """
+        lookup = ShellConfigurationFunction.PLAN_SITE_PAGE_URL.run(
+            self.project_root, plan_identifier
+        )
+        address = lookup.stdout.strip()
+        if lookup.returncode != 0 or not address:
+            raise PlanPageUnavailableError(
+                plan_identifier=plan_identifier,
+                detail=lookup.stderr.strip() or "the notes branch names no plan site",
+            )
+        return address
 
     def plan_tracking(self, branch: str) -> str | None:
         """

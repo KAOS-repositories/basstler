@@ -12,7 +12,7 @@ from basstler.basstler_command import BasstlerCommand
 from basstler.class_property import classproperty
 from basstler.exit_codes import ExitCode
 from basstler.github.client import GitHubRestClient
-from basstler.plan.tracking_issue import PlanTrackingIssue
+from basstler.plan.tracking_issue import NewPlanTrackingIssue
 from basstler.standard_streams import StandardStreamHandler
 
 logger = StandardStreamHandler.logger_for(__name__)
@@ -60,19 +60,17 @@ The ``plan-tracking-issue`` command group.
 
 
 @plan_tracking_issue_app.command(name=PlanTrackingIssueCommand.OPEN)
-def open_tracking_issue(plan: str, *, plan_page: str) -> PlanTrackingIssueExitCode:
+def open_tracking_issue(plan: str) -> PlanTrackingIssueExitCode:
     """
-    Open ``[plan-tracking] <plan>`` on the plan's default repository, or take its open
-    one, record its number as the plan's ``tracking_issue`` on the notes branch, then
-    print its address.
+    Open ``[plan-tracking] <plan>`` on the plan's default repository, linking the plan's
+    page on the plan site, or take its open one; record its number as the plan's
+    ``tracking_issue`` on the notes branch, then print its address.
 
     :param plan: The plan's id.
-    :param plan_page: The address of the plan's page on the plan site.
     :raises TrackingIssueAlreadyRecordedError: If the plan already records one.
+    :raises PlanPageUnavailableError: If the plan site has no page for the plan.
     """
-    opened = PlanTrackingIssue(
-        plan_identifier=plan, plan_page=plan_page
-    ).open_and_record(GitHubRestClient(), Path.cwd())
+    opened = NewPlanTrackingIssue.open_and_record(plan, GitHubRestClient(), Path.cwd())
     logger.info(opened.url)
     return PlanTrackingIssueExitCode.SUCCESS
 

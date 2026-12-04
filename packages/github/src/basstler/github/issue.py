@@ -65,28 +65,14 @@ class Issue(JSONModel):
     Its page on GitHub.
     """
 
-    @classmethod
-    def from_json(cls, data: dict[str, Any]) -> Issue:
-        return cls(data["number"], data["html_url"])
-
-
-@dataclass(frozen=True)
-class TitledIssue(Issue):
-    """
-    An issue read with its title, as GitHub lists it.
-    """
-
     title: str
     """
     Its title.
     """
 
     @classmethod
-    def from_json(cls, data: dict[str, Any]) -> TitledIssue:
-        """
-        Like :meth:`Issue.from_json`, also reading the title.
-        """
-        return cls(**asdict(Issue.from_json(data)), title=data["title"])
+    def from_json(cls, data: dict[str, Any]) -> Issue:
+        return cls(data["number"], data["html_url"], data["title"])
 
 
 # %% what is sent to GitHub

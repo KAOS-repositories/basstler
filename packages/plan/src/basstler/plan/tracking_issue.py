@@ -4,7 +4,6 @@ A plan's tracking issue: the issue every structural change to the plan is announ
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
 
@@ -15,13 +14,12 @@ from basstler.github.issue import (
     IssueListing,
     IssueState,
     NewIssue,
-    TitledIssue,
 )
 from basstler.github.post import GitHubPost, PostSection
 from basstler.github.repository import Repository
 from basstler.github.tooling_labels import GitHubLabel
 from basstler.plan.exceptions import TrackingIssueAlreadyRecordedError
-from basstler.plan.item_bootstrap.documents import PlanDocuments
+from basstler.plan.item_bootstrap.documents import PlanDocuments, ProjectCheckout
 from basstler.plan.item_bootstrap.manifest_text import ManifestText
 from basstler.plan.model import ManifestKey, PlanManifest
 
@@ -57,95 +55,88 @@ class PlanTrackingPost(GitHubPost):
 # %% opening the issue
 
 
-@dataclass(frozen=True)
-class PlanTrackingIssue:
+class NewPlanTrackingIssue(NewIssue):
     """
-    The tracking issue a plan is given, opened on the plan's default repository.
-    """
-
-    plan_identifier: str
-    """
-    The plan's id.
+    A plan's tracking issue to open, titled with the plan's id and labelled
+    :attr:`GitHubLabel.PLAN_TRACKING`.
     """
 
-    plan_page: str
-    """
-    The address of the plan's page on the plan site.
-    """
-
-    @property
-    def title(self) -> str:
+    @classmethod
+    def for_plan(
+        cls, repository: Repository, plan_identifier: str, plan_page: str
+    ) -> NewPlanTrackingIssue:
         """
-        The issue's title, which names the plan.
+        :param repository: The plan's default repository.
+        :param plan_identifier: The plan's id.
+        :param plan_page: The address of the plan's page on the plan site.
+        :return: The plan's tracking issue, linking its page.
         """
-        return f"{TRACKING_ISSUE_TITLE_PREFIX} {self.plan_identifier}"
-
-    @property
-    def post(self) -> PlanTrackingPost:
-        """
-        The body the issue is opened with.
-        """
-        return PlanTrackingPost(
-            purpose=(
-                f"The coordination record of the plan `{self.plan_identifier}`: every "
-                "structural change to it is announced here. It is not a work item."
+        return cls(
+            repository,
+            f"{TRACKING_ISSUE_TITLE_PREFIX} {plan_identifier}",
+            PlanTrackingPost(
+                purpose=(
+                    f"The coordination record of the plan `{plan_identifier}`: every "
+                    "structural change to it is announced here. It is not a work item."
+                ),
+                plan_page=plan_page,
+                proposing_a_change=(
+                    "Ask a session to add, split, move or defer items. Once you "
+                    "confirm the change, the session edits the plan and comments here "
+                    "with what changed and why."
+                ),
             ),
-            plan_page=self.plan_page,
-            proposing_a_change=(
-                "Ask a session to add, split, move or defer items. Once you confirm "
-                "the change, the session edits the plan and comments here with what "
-                "changed and why."
-            ),
+            [GitHubLabel.PLAN_TRACKING],
         )
 
-    def open_issues_path(self, repository: Repository) -> str:
+    @property
+    def open_issues_path(self) -> str:
         """
-        :param repository: The repository the plan's issues are on.
-        :return: The listing of every open tracking issue on it.
+        The listing of every open tracking issue on :attr:`repository`.
         """
         listing = IssueListing(
             GitHubLabel.PLAN_TRACKING, IssueState.OPEN, per_page=MAXIMUM_ISSUES_PER_PAGE
         )
-        return repository.issue_listing_path(listing.query)
+        return self.repository.issue_listing_path(listing.query)
 
-    def existing_or_opened(self, github: GitHubClient, repository: Repository) -> Issue:
+    def existing_or_opened(self, github: GitHubClient) -> Issue:
         """
         :param github: Lists and opens the issue.
-        :param repository: The repository the plan's issues are on.
-        :return: The plan's open tracking issue on *repository*, opened when there is
-            none.
+        :return: The open tracking issue titled as this one, opened when there is none.
         """
-        listed = map(
-            TitledIssue.from_json, github.get_entries(self.open_issues_path(repository))
-        )
+        listed = map(Issue.from_json, github.get_entries(self.open_issues_path))
         existing = next((issue for issue in listed if issue.title == self.title), None)
         if existing is not None:
             return existing
-        return Issue.from_json(
-            github.send(
-                NewIssue(repository, self.title, self.post, [GitHubLabel.PLAN_TRACKING])
-            )
-        )
+        return Issue.from_json(github.send(self))
 
-    def open_and_record(self, github: GitHubClient, project_root: Path) -> Issue:
+    @classmethod
+    def open_and_record(
+        cls, plan_identifier: str, github: GitHubClient, project_root: Path
+    ) -> Issue:
         """
-        Open the issue, or take the plan's open one, and record its number as the plan's
-        ``tracking_issue`` on the personal-notes branch.
+        Open a plan's tracking issue, or take its open one, and record its number as the
+        plan's ``tracking_issue`` on the personal-notes branch.
 
+        :param plan_identifier: The plan's id.
         :param github: Lists and opens the issue.
         :param project_root: The repository to save the plan from.
-        :raises TrackingIssueAlreadyRecordedError: If the plan already records one,
-            before anything is opened.
+        :raises TrackingIssueAlreadyRecordedError: If the plan already records one.
+        :raises PlanPageUnavailableError: If the plan site has no page for the plan.
         :return: The recorded issue.
         """
-        documents = PlanDocuments.load(self.plan_identifier, project_root)
+        documents = PlanDocuments.load(plan_identifier, project_root)
         manifest = PlanManifest(documents.manifest)
         recorded = manifest.content.get(ManifestKey.TRACKING_ISSUE.key)
         if recorded is not None:
             raise TrackingIssueAlreadyRecordedError(
-                plan_identifier=self.plan_identifier, tracking_issue=recorded
+                plan_identifier=plan_identifier, tracking_issue=recorded
             )
-        issue = self.existing_or_opened(github, manifest.default_repository)
+        issue = cls.for_plan(
+            manifest.default_repository,
+            plan_identifier,
+            ProjectCheckout(project_root).plan_page(plan_identifier),
+        ).existing_or_opened(github)
         documents.save(
             ManifestText.from_text(documents.manifest_text).with_top_level_field(
                 ManifestKey.TRACKING_ISSUE,

@@ -235,21 +235,15 @@ repository's page and publishes its own. Its address is
 If step 5 decided on a tracking issue, open it now:
 
 ```bash
-source "${CLAUDE_PLUGIN_ROOT}/hooks/resolve-personal-notes-config.sh"
-fetch_personal_notes_branch
-plan_site_page_url <plan-id> > /dev/null \
-  && "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh" plan.tracking_issue_command open <plan-id> \
-    --plan-page "$(plan_site_page_url <plan-id>)"
+"${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh" plan.tracking_issue_command open <plan-id>
 ```
 
-If the plan's page cannot be looked up, nothing is opened: the plan site lists
-no page for it yet, so run `/setup-personal-notes` first, then this again.
-
 It opens `[plan-tracking] <plan-id>` on the plan's `default_repository`, labelled
-`plan-tracking`, its body rendered from `PlanTrackingPost`, records the issue's
-number as the plan's `tracking_issue` on the notes branch, and prints the issue's
-address. If the save fails, run it again: it takes the plan's open tracking issue
-instead of opening a second one.
+`plan-tracking`, its body rendered from `PlanTrackingPost` with a link to the plan's
+page, records the issue's number as the plan's `tracking_issue` on the notes branch,
+and prints the issue's address. It opens nothing when the plan site has no page for
+the plan: run `/setup-personal-notes` first, then this again. If the save fails, run
+it again: it takes the plan's open tracking issue instead of opening a second one.
 
 If this was a migration from an existing freeform doc, offer — don't do it
 unprompted — to replace that old doc with a short pointer stub at its

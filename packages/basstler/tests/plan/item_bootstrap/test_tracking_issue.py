@@ -9,30 +9,40 @@ import json
 import pytest
 import yaml
 
-from basstler.github.issue import Issue, NewIssue
-from basstler.github.tooling_labels import GitHubLabel
+from basstler.github.issue import Issue
 from basstler.plan.exceptions import TrackingIssueAlreadyRecordedError
+from basstler.plan.item_bootstrap.exceptions import PlanPageUnavailableError
 from basstler.plan.model import ManifestKey, PlanDocument, PlanManifest
-from basstler.plan.tracking_issue import PlanTrackingIssue
+from basstler.plan.tracking_issue import NewPlanTrackingIssue
+from basstler.plan_site.hub import SiteAddress
+from basstler.plan_site.locations import SiteProjectLocation
 from basstler.text_file import TextFile
 
 from basstler_testing.constants.paths import DatasetLocation
+from basstler_testing.constants.site import SiteRepository, SiteSampleText
 from basstler_testing.github.issue_opening_client import IssueOpeningClient
 from basstler_testing.scratch_repository import ScratchRepository
 from .bootstrap_scenario import PLAN_IDENTIFIER, PLAN_MANIFEST, published_plan
 
 # %% opening the issue
 
-PLAN_PAGE = "https://example.invalid/stack-board/an-owner/a-repository/test-plan/"
-"""
-The address of the plan's page the caller hands in.
-"""
-
-TRACKING_ISSUE = PlanTrackingIssue(plan_identifier=PLAN_IDENTIFIER, plan_page=PLAN_PAGE)
-
 PLAN_REPOSITORY = PlanManifest(yaml.safe_load(PLAN_MANIFEST)).default_repository
 """
-The repository the fixture plan's issues are on.
+The fixture plan's repository.
+"""
+
+PLAN_PAGE = SiteAddress(SiteSampleText.SITE_URL.value).plan_url(
+    SiteRepository.NOTES.value, PLAN_IDENTIFIER
+)
+"""
+The plan's page on the site the fixture's hub file names.
+"""
+
+TRACKING_ISSUE = NewPlanTrackingIssue.for_plan(
+    PLAN_REPOSITORY, PLAN_IDENTIFIER, PLAN_PAGE
+)
+"""
+The tracking issue the fixture plan is to be given.
 """
 
 OPENED_ISSUE = json.loads(TextFile(DatasetLocation.PLAN_TRACKING_OPENED_ISSUE).read())
@@ -43,32 +53,29 @@ The issue GitHub answers the opening with.
 
 def opening_client() -> IssueOpeningClient:
     """
-    :return: A client answering the opening with :data:`OPENED_ISSUE`.
+    :return: A client listing no open tracking issue and answering the opening with
+        :data:`OPENED_ISSUE`.
     """
     return IssueOpeningClient(
         opened_issue=OPENED_ISSUE,
-        pages={TRACKING_ISSUE.open_issues_path(PLAN_REPOSITORY): [[]]},
+        pages={TRACKING_ISSUE.open_issues_path: [[]]},
     )
 
 
-def test_opening_sends_the_post_to_the_plan_repository(
+def test_opening_sends_the_issue_linking_the_plan_page(
     untracked_plan_repository: ScratchRepository,
 ):
     """
-    The issue is opened once, on the plan's default repository, from the post.
+    The issue is opened once, on the plan's default repository, linking the page the hub
+    file gives the plan.
     """
     client = opening_client()
 
-    TRACKING_ISSUE.open_and_record(client, untracked_plan_repository.project_root)
+    NewPlanTrackingIssue.open_and_record(
+        PLAN_IDENTIFIER, client, untracked_plan_repository.project_root
+    )
 
-    assert client.writes == [
-        NewIssue(
-            PLAN_REPOSITORY,
-            TRACKING_ISSUE.title,
-            TRACKING_ISSUE.post,
-            [GitHubLabel.PLAN_TRACKING],
-        )
-    ]
+    assert client.writes == [TRACKING_ISSUE]
 
 
 def test_opening_records_the_issue_number_on_the_notes_branch(
@@ -77,8 +84,8 @@ def test_opening_records_the_issue_number_on_the_notes_branch(
     """
     The opened issue's number is the plan's tracking issue on the notes branch.
     """
-    opened = TRACKING_ISSUE.open_and_record(
-        opening_client(), untracked_plan_repository.project_root
+    opened = NewPlanTrackingIssue.open_and_record(
+        PLAN_IDENTIFIER, opening_client(), untracked_plan_repository.project_root
     )
 
     published = yaml.safe_load(
@@ -97,6 +104,25 @@ def test_a_plan_with_a_tracking_issue_is_refused_before_anything_is_sent(
     client = opening_client()
 
     with pytest.raises(TrackingIssueAlreadyRecordedError):
-        TRACKING_ISSUE.open_and_record(client, bootstrap_repository.project_root)
+        NewPlanTrackingIssue.open_and_record(
+            PLAN_IDENTIFIER, client, bootstrap_repository.project_root
+        )
+
+    assert client.writes == []
+
+
+def test_a_plan_without_a_page_is_refused_before_anything_is_sent(
+    untracked_plan_repository: ScratchRepository,
+):
+    """
+    With no plan site named on the notes branch, nothing is opened.
+    """
+    untracked_plan_repository.update_notes_branch_file(SiteProjectLocation.PLAN_HUB, "")
+    client = opening_client()
+
+    with pytest.raises(PlanPageUnavailableError):
+        NewPlanTrackingIssue.open_and_record(
+            PLAN_IDENTIFIER, client, untracked_plan_repository.project_root
+        )
 
     assert client.writes == []

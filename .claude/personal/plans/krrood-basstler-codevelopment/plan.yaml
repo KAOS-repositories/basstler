@@ -1,0 +1,116 @@
+schema_version: 1
+id: krrood-basstler-codevelopment
+title: "Develop basstler and krrood together"
+description: >
+  basstler-core depends on krrood-core, and krrood-development-tools will depend on
+  basstler. Import released code instead of copying it in either direction, test each
+  repository against the other's checkout and its PyPI release, and keep the chain
+  krrood-core, basstler, krrood-development-tools free of cycles.
+default_repository: KAOS-repositories/basstler
+
+waves:
+  - id: krrood-core-dependency
+    name: "Depend on krrood-core"
+    description: "basstler imports what krrood-core ships, and krrood fixes what basstler needs."
+  - id: co-development
+    name: "Develop across both repositories"
+    description: "Source overrides, release checks, and one home for the agent-rule modules."
+
+tracks:
+  - id: basstler-imports-krrood
+    name: "basstler imports krrood-core"
+    wave: krrood-core-dependency
+  - id: krrood-fixes
+    name: "Fixes in krrood for basstler"
+    wave: krrood-core-dependency
+  - id: basstler-workflow
+    name: "basstler side"
+    wave: co-development
+  - id: krrood-workflow
+    name: "krrood side"
+    wave: co-development
+
+items:
+  - id: krrood-core-dependency
+    title: "Depend on krrood-core instead of copying it"
+    branch: claude/krrood-core-dependency-1796417724
+    pull_request_number: 397
+    track: basstler-imports-krrood
+    depends_on: []
+    status: in progress
+    recommended_model: sonnet
+    kind: maintenance
+    notes: >
+      Draft PR #397, stacked on #386 (item sources, no plan item); retarget it to main once
+      #386 merges. Imports DataclassException and Mixin from krrood-core; keeps
+      class_property, ValidatedJSONModel and the rule modules as copies. krrood-core is a
+      lower bound (>=26.11), never a pin. Cost measured: 614 kB, +11 ms import.
+
+  - id: krrood-classproperty-fix
+    title: "Keep an inherited abstract classproperty abstract in krrood"
+    repository: cram2/cognitive_robot_abstract_machine
+    track: krrood-fixes
+    depends_on: []
+    status: not started
+    recommended_model: haiku
+    kind: bug
+    notes: >
+      krrood-core's classproperty calls an abstract accessor on class access, so a subclass
+      that supplies no value can be instantiated (26.11.0 and main b48f5d6). The fix: return
+      the descriptor while the accessor is abstract, and carry its docstring. A patch with
+      two failing-first tests exists (commit 94a6d160 against b48f5d6); the owner opens it
+      from their fork.
+
+  - id: classproperty-from-krrood
+    title: "Import classproperty from krrood-core and drop basstler's copy"
+    track: basstler-imports-krrood
+    depends_on: [krrood-core-dependency, krrood-classproperty-fix]
+    status: not started
+    recommended_model: haiku
+    kind: maintenance
+    notes: >
+      Switch every import of basstler.class_property to krrood.patterns.classproperty, delete
+      the copy, raise the krrood-core lower bound to the release carrying the fix, and keep
+      test_a_subclass_that_names_no_value_stays_abstract passing.
+    blockers: ["A krrood-core release carrying krrood-classproperty-fix, from krrood's maintainers."]
+
+  - id: krrood-source-and-release-check
+    title: "Develop basstler against a krrood checkout and check against PyPI"
+    track: basstler-workflow
+    depends_on: [krrood-core-dependency]
+    status: not started
+    recommended_model: sonnet
+    kind: maintenance
+    notes: >
+      A [tool.uv.sources] override points krrood-core at a krrood checkout beside basstler;
+      published wheels are unaffected. A CI job runs the suites with
+      uv sync --no-sources --resolution lowest-direct, so code needing unreleased krrood
+      cannot ship. A scheduled job tests against krrood main.
+
+  - id: basstler-owns-rule-modules
+    title: "Make basstler the home of the agent-rule modules"
+    track: basstler-workflow
+    depends_on: []
+    status: not started
+    recommended_model: sonnet
+    kind: maintenance
+    notes: >
+      rule, rule_module and instructions in basstler.code_rules stop being copies of
+      krrood.development_tools.agents: drop the copy notes and their NOTICE entry. Add the
+      rule, with a code-rules checker, that no basstler distribution depends on
+      krrood-development-tools, which will depend on basstler.
+
+  - id: development-tools-import-basstler
+    title: "Import the agent-rule modules from basstler in krrood-development-tools"
+    repository: cram2/cognitive_robot_abstract_machine
+    track: krrood-workflow
+    depends_on: [basstler-owns-rule-modules]
+    status: not started
+    recommended_model: opus
+    kind: maintenance
+    notes: >
+      krrood-development-tools requires basstler-rules (lower bound) and imports rule,
+      rule_module and instructions from it, deleting its own. Add the matching
+      [tool.uv.sources] override to a basstler checkout, a CI job against basstler's PyPI
+      release, and a scheduled job against basstler main.
+    blockers: ["A basstler release carrying basstler-owns-rule-modules."]

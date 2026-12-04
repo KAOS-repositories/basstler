@@ -1073,3 +1073,33 @@ class InvalidExternalDependencies(ValidationProblem):
             f"item {self.item_identifier!r} external_dependencies must be a list of "
             f"records of the items stacked on, got {self.actual!r}"
         )
+
+
+@dataclass
+class MilestoneCycleError(DataclassException, ValueError):
+    """
+    Raised when a goal's milestones wait for each other in a circle, so no milestone of
+    the circle can come first.
+    """
+
+    goal_identifier: str
+    """
+    The goal whose milestones they are.
+    """
+
+    milestone_identifiers: tuple[str, ...]
+    """
+    The milestones of the circle, each waiting for the next and the last for the first.
+    """
+
+    def error_message(self) -> str:
+        circle = " -> ".join(
+            self.milestone_identifiers + self.milestone_identifiers[:1]
+        )
+        return f"goal {self.goal_identifier}'s milestones wait in a circle: {circle}"
+
+    def suggest_correction(self) -> str:
+        return (
+            "Move the items that close the circle into one milestone, or split a "
+            "milestone so that each waits only for milestones before it."
+        )

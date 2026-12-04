@@ -4,12 +4,11 @@ Tests for the waits a goal declares between its milestones beyond its plans' dep
 
 from __future__ import annotations
 
-import graphlib
-
 import pydantic
 import pytest
 
 from basstler.plan.dependencies import PlanDirectory
+from basstler.plan.exceptions import MilestoneCycleError
 from basstler.plan.goal import Goal
 from basstler.plan.goal_path import GoalPath, MilestoneState
 from basstler_testing.constants.paths import DatasetLocation
@@ -100,7 +99,7 @@ class TestWavesWithTheGoalsWaits:
             draft=True,
         )
 
-        with pytest.raises(graphlib.CycleError):
+        with pytest.raises(MilestoneCycleError):
             path.milestones
 
 

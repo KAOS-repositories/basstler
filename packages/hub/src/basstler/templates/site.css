@@ -233,6 +233,8 @@ a.chip:hover { border-color: currentColor; }
 .drift, .access-warning { color: var(--warn); font-size: 0.8rem; }
 .blocker { color: var(--bad); font-size: 0.8rem; }
 .notes { font-size: 0.82rem; color: var(--text-muted); white-space: pre-wrap; margin-top: var(--space-1); }
+.sources { font-size: 0.82rem; margin: var(--space-1) 0 0; padding-left: var(--space-3); }
+.source-relevance { display: block; color: var(--text-muted); }
 
 .action-group { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
 .action-group[hidden] { display: none; }

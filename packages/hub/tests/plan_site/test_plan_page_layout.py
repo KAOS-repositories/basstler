@@ -14,7 +14,7 @@ from basstler.github.pull_request_state import (
 from basstler.github.repository import Repository
 from basstler.plan.model import ItemStatus
 from basstler.plan_site.cards import TrackSection
-from basstler.plan.structure import Plan, Track, Wave
+from basstler.plan.structure import Item, Plan, Track, Wave
 from basstler.plan_site.plan_page import PlanPage
 
 from basstler_testing.fixture_plans import (
@@ -22,6 +22,7 @@ from basstler_testing.fixture_plans import (
     ForeignItemId,
     foreign_reference,
 )
+from basstler_testing.manifest_builders import ITEM_SOURCE
 from .plan_page_builders import (
     STYLESHEET_URL,
     a_renderer_carding_one_item,
@@ -176,6 +177,51 @@ def test_render_hides_done_items_by_default_with_a_sidebar_toggle():
     assert 'id="plan-page"' in output
     assert 'class="page hide-done"' in output
     assert 'id="show-done-toggle"' in output
+
+
+# %% sources on the item card
+
+
+def page_carding(card_item: Item) -> str:
+    """
+    :param card_item: The one item of the plan.
+    :return: The page of a plan showing that item as a card in its track.
+    """
+    plan = Plan(
+        id=PLAN_UNDER_TEST_ID,
+        title="Test Plan",
+        description="desc",
+        default_repository="owner/repo",
+        waves=[Wave(id="wave-1", name="Wave One")],
+        tracks=[Track(id="track-1", name="Track One", wave="wave-1")],
+        items=[card_item],
+    )
+    return (
+        PlanPage(
+            stylesheet_url=STYLESHEET_URL,
+            plan=plan,
+            roadmap_text="",
+            live_pull_requests=LivePullRequests(),
+        )
+        .render()
+        .html
+    )
+
+
+def test_the_item_card_links_each_source_with_its_title_and_relevance():
+    output = page_carding(item("a", ItemStatus.NOT_STARTED, sources=[ITEM_SOURCE]))
+
+    assert (
+        f'<a href="{ITEM_SOURCE.web_url}" target="_blank" rel="noopener">'
+        f"{ITEM_SOURCE.title} ↗</a>"
+        f'<span class="source-relevance">{ITEM_SOURCE.relevance}</span>'
+    ) in output
+
+
+def test_the_card_of_an_item_without_sources_has_no_sources_section():
+    output = page_carding(item("a", ItemStatus.NOT_STARTED))
+
+    assert 'class="sources"' not in output
 
 
 # %% sidebar next-step links

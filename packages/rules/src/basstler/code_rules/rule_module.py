@@ -1,8 +1,7 @@
 """
 The modules that declare sections of ``AGENTS.md``.
 
-Copied from krrood :cite:`krrood` (``krrood.development_tools.agents.rule_module``)
-until krrood's light core is released.
+Copied from krrood :cite:`krrood` (``krrood.development_tools.agents.rule_module``).
 """
 
 from __future__ import annotations

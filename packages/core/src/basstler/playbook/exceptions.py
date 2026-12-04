@@ -7,7 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from basstler.exceptions import DataclassException
+from krrood.exceptions import DataclassException
+
 from basstler.playbook.component import PlaybookComponent
 
 

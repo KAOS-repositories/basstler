@@ -7,8 +7,11 @@ from __future__ import annotations
 
 from typing import Any
 
+import pydantic
+
+from basstler.plan.citation_type import CitationType
 from basstler.plan.exceptions import InvalidSchemaVersion
-from basstler.plan.model import ItemStatus, ManifestKey
+from basstler.plan.model import ItemStatus, ManifestKey, ReferenceSource
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.work_classification import ItemKind
 
@@ -17,6 +20,27 @@ from .fixture_plans import (
 )
 
 # %% manifests
+
+ITEM_SOURCE = ReferenceSource(
+    citation_key="reference-implementation",
+    citation_type=CitationType.SOFTWARE,
+    title="A reference implementation",
+    web_url=pydantic.HttpUrl("https://example.org/reference-implementation"),
+    relevance="How it orders the work, to compare with ours",
+)
+"""
+A page an item names to read while implementing it.
+"""
+
+ANOTHER_SOURCE = ReferenceSource(
+    citation_key="design-notes",
+    citation_type=CitationType.WEBPAGE,
+    title="The design notes",
+    web_url=pydantic.HttpUrl("https://example.org/design-notes"),
+)
+"""
+A second page, at another address than :data:`ITEM_SOURCE` and with no note.
+"""
 
 
 def minimal_plan(**overrides: Any) -> dict[str, Any]:

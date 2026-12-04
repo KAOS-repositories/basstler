@@ -12,7 +12,12 @@ from typing import Any
 
 from basstler.github.pull_request_state import LiveState, PullRequestRecord
 from basstler.github.repository import GitHubAddress, PullRequestReference
-from basstler.plan.model import ExternalDependency, ItemStatus, ManifestKey
+from basstler.plan.model import (
+    ExternalDependency,
+    ItemStatus,
+    ManifestKey,
+    ReferenceSource,
+)
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.work_classification import ItemKind
 from basstler.render_common import sanitize_http_url
@@ -196,6 +201,11 @@ class Item:
     Free-text descriptions of what's currently blocking this item.
     """
 
+    sources: list[ReferenceSource] = field(default_factory=list)
+    """
+    The pages to read while implementing this item.
+    """
+
     live_state: LiveState = field(default=LiveState.NO_PULL_REQUEST, init=False)
     """
     This item's live GitHub state.
@@ -349,6 +359,10 @@ class Item:
                 for entry in data.get(ManifestKey.EXTERNAL_DEPENDENCIES.key) or []
             ],
             blockers=list(data.get(ManifestKey.BLOCKERS.key) or []),
+            sources=[
+                ReferenceSource.from_json(entry)
+                for entry in data.get(ManifestKey.SOURCES.key) or []
+            ],
         )
 
     def is_effectively_done(self) -> bool:

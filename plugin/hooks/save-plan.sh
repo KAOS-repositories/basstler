@@ -249,7 +249,7 @@ while :; do
     exit 0
   fi
 
-  git -C "${SCRATCH_DIR}" commit --quiet -m "Update plan manifest for ${PLAN_ID}"
+  commit_personal_notes "${SCRATCH_DIR}" "Update plan manifest for ${PLAN_ID}"
   if git -C "${SCRATCH_DIR}" push "${ACTIVE_NOTES_REMOTE}" "HEAD:${NOTES_BRANCH}"; then
     break
   fi

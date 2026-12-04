@@ -97,7 +97,7 @@ if git -C "${SCRATCH_DIR}" diff --cached --quiet; then
   exit 0
 fi
 
-git -C "${SCRATCH_DIR}" commit --quiet -m "${COMMIT_MESSAGE}"
+commit_personal_notes "${SCRATCH_DIR}" "${COMMIT_MESSAGE}"
 git -C "${SCRATCH_DIR}" push "${ACTIVE_NOTES_REMOTE}" "HEAD:${NOTES_BRANCH}"
 
 echo "Wrote '${DESTINATION_PATH}' back to '${NOTES_BRANCH}' on '${ACTIVE_NOTES_REMOTE}'."

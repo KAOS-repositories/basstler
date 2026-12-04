@@ -210,3 +210,22 @@ def test_without_a_credential_the_save_goes_ahead_unpruned(
     )
     assert (checkout / other_notes).exists()
     assert str(NoGitHubCredentialError()) in result.stderr
+
+
+# %% the project's commit hooks
+
+
+def test_the_projects_commit_hooks_do_not_stop_the_save(
+    progress_repository: ScratchRepository,
+):
+    """
+    The project's pre-commit checks do not run on the notes branch, which carries none of
+    the files they check.
+    """
+    progress_repository.reject_every_commit()
+    progress = "- Next: write the tests.\n"
+
+    result = save_progress(progress_repository, progress)
+
+    assert result.returncode == 0, result.stderr
+    assert saved_progress(progress_repository) == progress

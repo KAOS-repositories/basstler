@@ -1020,6 +1020,37 @@ class GitHubCommandLinePostSnippet(PathEnumeration):
     """
 
 
+class StructuralChangeProposalSnippet(PathEnumeration):
+    """
+    Structural change proposals as GitHub stores their comments.
+    """
+
+    DIRECTORY = DatasetLocation.DIRECTORY / "structural-change-proposal"
+    """
+    The directory holding them.
+    """
+
+    POSTED = DIRECTORY / "posted-proposal.md"
+    """
+    A proposal making one edit of every kind.
+    """
+
+    PROSE_EDITS = DIRECTORY / "prose-edits.md"
+    """
+    A proposal whose plan edits are written as prose instead of a code block.
+    """
+
+    TWO_CODE_BLOCKS = DIRECTORY / "two-code-blocks.md"
+    """
+    A proposal whose plan edits are split over two code blocks.
+    """
+
+    UNKNOWN_KEY = DIRECTORY / "unknown-key.md"
+    """
+    A proposal adding an item under a key no edit reads.
+    """
+
+
 class BashByNameSnippet(PathEnumeration):
     """
     Source files the check for bash started by its name reads.

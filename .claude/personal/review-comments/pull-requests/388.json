@@ -1,13 +1,13 @@
 {
   "number": 388,
-  "read_at": "2026-12-04T22:12:48.726919Z",
+  "read_at": "2026-12-04T22:43:51.799189Z",
   "threads": {
     "4804928466": {
       "id": "4804928466",
       "isResolved": false,
-      "isOutdated": false,
+      "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 28,
+      "line": null,
       "comments": [
         {
           "databaseId": 4804928466,
@@ -24,9 +24,9 @@
     "4804933142": {
       "id": "4804933142",
       "isResolved": false,
-      "isOutdated": false,
+      "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 70,
+      "line": null,
       "comments": [
         {
           "databaseId": 4804933142,
@@ -43,9 +43,9 @@
     "4804947478": {
       "id": "4804947478",
       "isResolved": false,
-      "isOutdated": false,
+      "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 120,
+      "line": null,
       "comments": [
         {
           "databaseId": 4804947478,
@@ -62,9 +62,9 @@
     "4804980768": {
       "id": "4804980768",
       "isResolved": false,
-      "isOutdated": false,
+      "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 163,
+      "line": null,
       "comments": [
         {
           "databaseId": 4804980768,
@@ -81,9 +81,9 @@
     "4804991492": {
       "id": "4804991492",
       "isResolved": false,
-      "isOutdated": false,
+      "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 168,
+      "line": null,
       "comments": [
         {
           "databaseId": 4804991492,
@@ -102,7 +102,7 @@
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 183,
+      "line": 141,
       "comments": [
         {
           "databaseId": 4805006747,
@@ -119,9 +119,9 @@
     "4805016970": {
       "id": "4805016970",
       "isResolved": false,
-      "isOutdated": false,
+      "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 140,
+      "line": null,
       "comments": [
         {
           "databaseId": 4805016970,
@@ -138,9 +138,9 @@
     "4805030858": {
       "id": "4805030858",
       "isResolved": false,
-      "isOutdated": false,
+      "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 115,
+      "line": null,
       "comments": [
         {
           "databaseId": 4805030858,
@@ -159,7 +159,7 @@
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 212,
+      "line": 172,
       "comments": [
         {
           "databaseId": 4805061642,
@@ -178,7 +178,7 @@
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 222,
+      "line": 182,
       "comments": [
         {
           "databaseId": 4805070442,
@@ -217,7 +217,7 @@
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 207,
+      "line": 165,
       "comments": [
         {
           "databaseId": 4805101132,
@@ -236,7 +236,7 @@
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 272,
+      "line": 231,
       "comments": [
         {
           "databaseId": 4805295937,
@@ -255,7 +255,7 @@
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 304,
+      "line": 263,
       "comments": [
         {
           "databaseId": 4805312633,
@@ -274,7 +274,7 @@
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 351,
+      "line": 306,
       "comments": [
         {
           "databaseId": 4805336343,
@@ -291,9 +291,9 @@
     "4805343456": {
       "id": "4805343456",
       "isResolved": false,
-      "isOutdated": false,
+      "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 363,
+      "line": null,
       "comments": [
         {
           "databaseId": 4805343456,

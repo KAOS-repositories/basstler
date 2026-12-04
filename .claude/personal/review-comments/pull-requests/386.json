@@ -1,6 +1,6 @@
 {
   "number": 386,
-  "read_at": "2026-12-04T22:14:55.344544Z",
+  "read_at": "2026-12-04T22:43:51.799189Z",
   "threads": {
     "4804334954": {
       "id": "4804334954",
@@ -373,9 +373,9 @@
     "4805685355": {
       "id": "4805685355",
       "isResolved": false,
-      "isOutdated": false,
+      "isOutdated": true,
       "path": "packages/core/src/basstler/mixin.py",
-      "line": 13,
+      "line": null,
       "comments": [
         {
           "databaseId": 4805685355,

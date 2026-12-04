@@ -14,6 +14,7 @@ goal-waits	goal-paths
 goal-lanes	goal-paths
 goal-description	goal-paths
 port-to-main	goal-paths-split
+ci-from-workflow-runs	goal-paths-split
 claude/awesome-faraday-fgukrz	issue-work
 claude/awesome-faraday-fgukrz-kickoff-split	issue-work
 claude/awesome-faraday-fgukrz-work-on	issue-work

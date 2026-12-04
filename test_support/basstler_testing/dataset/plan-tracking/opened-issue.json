@@ -3,5 +3,5 @@
   "html_url": "https://github.com/an-owner/a-repository/issues/412",
   "title": "[plan-tracking] test-plan",
   "state": "open",
-  "labels": []
+  "labels": [{"name": "plan-tracking"}]
 }

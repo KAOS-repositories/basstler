@@ -156,7 +156,7 @@ class TrackingIssueAlreadyRecordedError(DataclassException, RuntimeError):
 
     plan_identifier: str
     """
-    The plan.
+    The plan's id.
     """
 
     tracking_issue: int

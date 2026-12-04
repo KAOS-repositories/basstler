@@ -10,6 +10,7 @@ import pytest
 import yaml
 
 from basstler.github.issue import Issue, NewIssue
+from basstler.github.tooling_labels import GitHubLabel
 from basstler.plan.exceptions import TrackingIssueAlreadyRecordedError
 from basstler.plan.model import ManifestKey, PlanDocument, PlanManifest
 from basstler.plan.tracking_issue import PlanTrackingIssue
@@ -29,6 +30,11 @@ The address of the plan's page the caller hands in.
 
 TRACKING_ISSUE = PlanTrackingIssue(plan_identifier=PLAN_IDENTIFIER, plan_page=PLAN_PAGE)
 
+PLAN_REPOSITORY = PlanManifest(yaml.safe_load(PLAN_MANIFEST)).default_repository
+"""
+The repository the fixture plan's issues are on.
+"""
+
 OPENED_ISSUE = json.loads(TextFile(DatasetLocation.PLAN_TRACKING_OPENED_ISSUE).read())
 """
 The issue GitHub answers the opening with.
@@ -39,7 +45,10 @@ def opening_client() -> IssueOpeningClient:
     """
     :return: A client answering the opening with :data:`OPENED_ISSUE`.
     """
-    return IssueOpeningClient(opened_issue=OPENED_ISSUE)
+    return IssueOpeningClient(
+        opened_issue=OPENED_ISSUE,
+        pages={TRACKING_ISSUE.open_issues_path(PLAN_REPOSITORY): [[]]},
+    )
 
 
 def test_opening_sends_the_post_to_the_plan_repository(
@@ -54,10 +63,10 @@ def test_opening_sends_the_post_to_the_plan_repository(
 
     assert client.writes == [
         NewIssue(
-            PlanManifest(yaml.safe_load(PLAN_MANIFEST)).default_repository,
+            PLAN_REPOSITORY,
             TRACKING_ISSUE.title,
             TRACKING_ISSUE.post,
-            [],
+            [GitHubLabel.PLAN_TRACKING],
         )
     ]
 

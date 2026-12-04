@@ -337,6 +337,13 @@ class Repository(GitRepository):
         """
         return f"{self.api_path}/issues"
 
+    def issue_listing_path(self, query: str) -> str:
+        """
+        :param query: The query string narrowing the listing.
+        :return: The REST path listing the repository's issues that match it.
+        """
+        return f"{self.issues_path}?{query}"
+
     def issue_path(self, number: int) -> str:
         """
         :param number: The issue's number.

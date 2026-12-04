@@ -187,7 +187,7 @@ class MainFailureTracker(HasRepository):
         The listing of the open issue, if there is one.
         """
         listing = IssueListing(GitHubLabel.MAIN_RED, IssueState.OPEN, per_page=1)
-        return f"{self.repository.issues_path}?{listing.query}"
+        return self.repository.issue_listing_path(listing.query)
 
     def open_issue(self, github: GitHubReader) -> Issue | None:
         """

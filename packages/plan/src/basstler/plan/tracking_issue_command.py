@@ -62,8 +62,9 @@ The ``plan-tracking-issue`` command group.
 @plan_tracking_issue_app.command(name=PlanTrackingIssueCommand.OPEN)
 def open_tracking_issue(plan: str, *, plan_page: str) -> PlanTrackingIssueExitCode:
     """
-    Open ``[plan-tracking] <plan>`` on the plan's default repository and record its
-    number as the plan's ``tracking_issue`` on the notes branch, then print its address.
+    Open ``[plan-tracking] <plan>`` on the plan's default repository, or take its open
+    one, record its number as the plan's ``tracking_issue`` on the notes branch, then
+    print its address.
 
     :param plan: The plan's id.
     :param plan_page: The address of the plan's page on the plan site.

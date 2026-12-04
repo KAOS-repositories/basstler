@@ -8,9 +8,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
 
-from basstler.github.client import GitHubWriter
-from basstler.github.issue import Issue, NewIssue
+from basstler.github.client import GitHubClient
+from basstler.github.issue import (
+    MAXIMUM_ISSUES_PER_PAGE,
+    Issue,
+    IssueListing,
+    IssueState,
+    NewIssue,
+    TitledIssue,
+)
 from basstler.github.post import GitHubPost, PostSection
+from basstler.github.repository import Repository
+from basstler.github.tooling_labels import GitHubLabel
 from basstler.plan.exceptions import TrackingIssueAlreadyRecordedError
 from basstler.plan.item_bootstrap.documents import PlanDocuments
 from basstler.plan.item_bootstrap.manifest_text import ManifestText
@@ -89,16 +98,45 @@ class PlanTrackingIssue:
             ),
         )
 
-    def open_and_record(self, github: GitHubWriter, project_root: Path) -> Issue:
+    def open_issues_path(self, repository: Repository) -> str:
         """
-        Open the issue and record its number as the plan's ``tracking_issue`` on the
-        personal-notes branch.
+        :param repository: The repository the plan's issues are on.
+        :return: The listing of every open tracking issue on it.
+        """
+        listing = IssueListing(
+            GitHubLabel.PLAN_TRACKING, IssueState.OPEN, per_page=MAXIMUM_ISSUES_PER_PAGE
+        )
+        return repository.issue_listing_path(listing.query)
 
-        :param github: Opens the issue.
+    def existing_or_opened(self, github: GitHubClient, repository: Repository) -> Issue:
+        """
+        :param github: Lists and opens the issue.
+        :param repository: The repository the plan's issues are on.
+        :return: The plan's open tracking issue on *repository*, opened when there is
+            none.
+        """
+        listed = map(
+            TitledIssue.from_json, github.get_entries(self.open_issues_path(repository))
+        )
+        existing = next((issue for issue in listed if issue.title == self.title), None)
+        if existing is not None:
+            return existing
+        return Issue.from_json(
+            github.send(
+                NewIssue(repository, self.title, self.post, [GitHubLabel.PLAN_TRACKING])
+            )
+        )
+
+    def open_and_record(self, github: GitHubClient, project_root: Path) -> Issue:
+        """
+        Open the issue, or take the plan's open one, and record its number as the plan's
+        ``tracking_issue`` on the personal-notes branch.
+
+        :param github: Lists and opens the issue.
         :param project_root: The repository to save the plan from.
         :raises TrackingIssueAlreadyRecordedError: If the plan already records one,
             before anything is opened.
-        :return: The opened issue.
+        :return: The recorded issue.
         """
         documents = PlanDocuments.load(self.plan_identifier, project_root)
         manifest = PlanManifest(documents.manifest)
@@ -107,18 +145,14 @@ class PlanTrackingIssue:
             raise TrackingIssueAlreadyRecordedError(
                 plan_identifier=self.plan_identifier, tracking_issue=recorded
             )
-        opened = Issue.from_json(
-            github.send(
-                NewIssue(manifest.default_repository, self.title, self.post, [])
-            )
-        )
+        issue = self.existing_or_opened(github, manifest.default_repository)
         documents.save(
             ManifestText.from_text(documents.manifest_text).with_top_level_field(
                 ManifestKey.TRACKING_ISSUE,
-                opened.number,
+                issue.number,
                 following=ManifestKey.DEFAULT_REPOSITORY,
             ),
             documents.roadmap_text,
             project_root,
         )
-        return opened
+        return issue

@@ -4,7 +4,7 @@ A recorded GitHub client that answers the opening of an issue as GitHub does.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from basstler.github.client import GitHubResponse, GitHubWrite
@@ -21,7 +21,7 @@ class IssueOpeningClient(RecordedGitHubClient):
     Records every write, and answers the opening of an issue with :attr:`opened_issue`.
     """
 
-    opened_issue: Any = None
+    opened_issue: Any = field(kw_only=True)
     """
     The issue GitHub answers an opening with, as its API returns it.
     """

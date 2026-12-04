@@ -123,7 +123,7 @@ def page_at(tmp_path: Path, url: str) -> str:
     :return: That page's HTML.
     """
     relative = url.removeprefix(ADDRESS.hub_url)
-    return TextFile((tmp_path / "site" / relative / SiteFile.PAGE)).read()
+    return TextFile(tmp_path / "site" / relative / SiteFile.PAGE).read()
 
 
 @pytest.fixture

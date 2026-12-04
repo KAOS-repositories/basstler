@@ -85,7 +85,9 @@ class TestDeclaringAnOwnersStep:
         """
         The plan the path tests read passes validation.
         """
-        manifest = TextFile((DatasetLocation.OWNER_STEP_PLANS / PLAN_ID / "plan.yaml")).read()
+        manifest = TextFile(
+            DatasetLocation.OWNER_STEP_PLANS / PLAN_ID / "plan.yaml"
+        ).read()
         assert ManifestKey.PERFORMED_BY.key in manifest
         PlanValidator(yaml.safe_load(manifest)).validate()
 

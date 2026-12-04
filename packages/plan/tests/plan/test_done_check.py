@@ -55,7 +55,7 @@ class TestDeclaringADoneCheck:
         The manifest's arguments are read onto the item.
         """
         manifest = yaml.safe_load(
-            TextFile((DatasetLocation.OWNER_STEP_PLANS / PLAN_ID / "plan.yaml")).read()
+            TextFile(DatasetLocation.OWNER_STEP_PLANS / PLAN_ID / "plan.yaml").read()
         )
         (declared,) = [
             entry["done_when"] for entry in manifest["items"] if "done_when" in entry

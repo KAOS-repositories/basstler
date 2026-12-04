@@ -48,11 +48,13 @@ def write_plan(directory: Path, plan_id: str, items: list[dict]) -> None:
     """
     manifest = directory / plan_id / PlanDocument.MANIFEST
     manifest.parent.mkdir(parents=True)
-    TextFile(manifest).write(yaml.safe_dump(
+    TextFile(manifest).write(
+        yaml.safe_dump(
             minimal_plan(
                 **{ManifestKey.IDENTIFIER.key: plan_id, ManifestKey.ITEMS.key: items}
             )
-        ))
+        )
+    )
 
 
 @pytest.fixture

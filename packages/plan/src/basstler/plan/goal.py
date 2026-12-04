@@ -102,7 +102,8 @@ class Goal(ValidatedJSONModel):
         :return: The goals under its goals directory, in file-name order.
         """
         return [
-            cls.from_yaml(TextFile(path).read()) for path in cls.files_in(plans_directory)
+            cls.from_yaml(TextFile(path).read())
+            for path in cls.files_in(plans_directory)
         ]
 
     @property

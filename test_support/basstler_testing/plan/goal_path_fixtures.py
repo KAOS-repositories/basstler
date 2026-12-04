@@ -79,11 +79,11 @@ class StepId(StrEnum):
 
 
 GOAL = Goal.from_yaml(
-    TextFile((
+    TextFile(
         DatasetLocation.GOAL_PLANS
         / ProjectLocation.PLAN_GOALS.name
         / "mechanical-files-viewed.yaml"
-    )).read()
+    ).read()
 )
 
 

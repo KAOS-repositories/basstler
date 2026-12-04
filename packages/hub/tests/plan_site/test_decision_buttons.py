@@ -34,7 +34,9 @@ The dataset plan whose one item asks for a verdict.
 """
 
 GOAL = Goal.from_yaml(
-    TextFile((DatasetLocation.DECISION_PLANS / "_goals" / "experiment-decided.yaml")).read()
+    TextFile(
+        DatasetLocation.DECISION_PLANS / "_goals" / "experiment-decided.yaml"
+    ).read()
 )
 """
 The goal behind the verdict.

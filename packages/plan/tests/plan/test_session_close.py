@@ -79,7 +79,7 @@ class HookInput(StrEnum):
         """
         :return: The recorded input.
         """
-        return TextFile((DatasetLocation.SESSION_CLOSE / self)).read()
+        return TextFile(DatasetLocation.SESSION_CLOSE / self).read()
 
 
 @pytest.fixture

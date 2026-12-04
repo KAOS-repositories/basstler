@@ -51,10 +51,12 @@ FINAL_COMMIT = "a" * 40
 """
 The commit the base's session recorded as its last push.
 """
+
 LATER_COMMIT = "b" * 40
 """
 A commit pushed to the base after its pushes were recorded as done.
 """
+
 GOAL = Goal(
     identifier="dependent-lands",
     title="The dependent lands",
@@ -147,7 +149,9 @@ def path_with(
     """
     plan_file = tmp_path / PLAN_UNDER_TEST_ID / PlanDocument.MANIFEST
     plan_file.parent.mkdir()
-    TextFile(plan_file).write(yaml.safe_dump(manifest(dependent_performer=dependent_performer)))
+    TextFile(plan_file).write(
+        yaml.safe_dump(manifest(dependent_performer=dependent_performer))
+    )
     return GoalPath.compute(
         GOAL,
         PlanDirectory(tmp_path),

@@ -111,7 +111,7 @@ def goal_page(output: Path) -> str:
     :return: The home repository's goal page.
     """
     relative = ADDRESS.goal_url(HOME, GOAL_ID).removeprefix(ADDRESS.hub_url)
-    return TextFile((output / relative / SiteFile.PAGE)).read()
+    return TextFile(output / relative / SiteFile.PAGE).read()
 
 
 @pytest.mark.parametrize(

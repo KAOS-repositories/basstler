@@ -28,14 +28,14 @@ items:
   branch: null
   pull_request_number: null
   track: templates
-  depends_on: []
+  depends_on:
+  - tracking-issue-post
   status: not started
   recommended_model: sonnet
   kind: feature
   notes: '.github/ISSUE_TEMPLATE/*.yml generated from the same classes (krrood issue-forms:
     a generated header, never edited, a check that the file is current). Forms: plan tracking
-    issue and structural change proposal. Setup installs them on each repository; plan-create
-    opens tracking issues from the template.'
+    issue and structural change proposal. Setup installs them on each repository.'
 - id: proposal-template
   title: A structural change proposal is a template that names each change to the plan and
     its effects
@@ -138,4 +138,18 @@ items:
   notes: 'When session start records a merged item done, it lists the pull request''s unresolved
     review threads and offers to sort them as review-comment-sorting does. No Actions workflow:
     a session does the sorting.'
+
+- id: tracking-issue-post
+  title: A plan's tracking issue is opened from a post class, by a command plan-create runs
+  branch: null
+  pull_request_number: null
+  track: templates
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'A PlanTrackingPost (GitHubPost) holds what the issue is for, the plan page and how to
+    propose a change. One command opens [plan-tracking] <plan-id> as a NewIssue built from it and
+    records the number as the plan''s tracking_issue; plan-create runs it instead of writing the
+    issue by hand. Split out of issue-forms. Tests on mocked GitHub.'
 landed_item_count: 1

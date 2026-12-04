@@ -153,4 +153,20 @@ items:
     propose a change. One command opens [plan-tracking] <plan-id> as a NewIssue built from it and
     records the number as the plan''s tracking_issue; plan-create runs it instead of writing the
     issue by hand. Split out of issue-forms. Tests on mocked GitHub.'
+
+- id: tracking-issue-checklist
+  title: A plan's tracking issue lists its items, links their pull requests and closes when the plan is done
+  branch: null
+  pull_request_number: null
+  track: templates
+  depends_on:
+  - tracking-issue-post
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'PlanTrackingPost gains an Items section rendered from the plan: one checkbox per
+    item, linking its pull request once opened, ticked when merged. Opening an item and
+    session start recording merged items rewrite the issue body from the post; the issue
+    closes once every item is done. Not GitHub closing keywords: which item merges last
+    is not known in advance. Tests on mocked GitHub.'
 landed_item_count: 1

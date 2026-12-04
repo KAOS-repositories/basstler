@@ -152,9 +152,10 @@ fetched and read, never from memory.
 
 The item's card on the plan site lists them under "Sources", and the item's brief tells the
 session implementing it to read them before planning and to compare its work with them before
-finishing. To set an item's sources, write them to a YAML file in the same shape and run
-`"${BASSTLER_PLUGIN_ROOT}/hooks/basstler.sh" plan.item_bootstrap update --plan <plan-id>
---item <item-id> --sources <file>`, which replaces the item's list.
+finishing. To set an item's sources, write them to a YAML file in the same shape and pass
+it as `--sources <file>` to `"${BASSTLER_PLUGIN_ROOT}/hooks/basstler.sh"
+plan.item_bootstrap record`, which writes a new item with them, or `update`; either replaces
+the item's list.
 
 ### Why `status` is deliberately thin
 

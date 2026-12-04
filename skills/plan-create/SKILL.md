@@ -139,40 +139,33 @@ GitHub disagree, that disagreement itself is worth a line in the item's
 `notes` — it's exactly the kind of drift this system exists to catch, and
 noting it once at creation time is cheaper than rediscovering it later.
 
-## 5. Create the tracking issue (coordination mailbox for structural changes)
+## 5. Decide on the tracking issue (coordination mailbox for structural changes)
 
 Ask whether the plan wants one (default yes for anything with more than one
 session/track likely to touch it — skip only for something so small a
-single session will obviously own it end to end). If yes:
+single session will obviously own it end to end). If yes, step 9 opens it
+once the plan is saved, and records its number as `tracking_issue` on the
+saved plan. Do not subscribe to it:
+`mcp__claude-code-remote__subscribe_pr_activity` takes pull requests only.
+Sessions read its comments instead, as `plan-item-gathering.md` describes.
 
-1. Create a GitHub **issue** titled `[plan-tracking] <plan-id>`, with a body
-   explaining its purpose (not a work item — here's how proposals/replies
-   work; see `plan-schema.md`'s "Proposing structural changes" section for
-   the convention to describe).
-2. Do not subscribe to it: `mcp__claude-code-remote__subscribe_pr_activity`
-   takes pull requests only. Sessions read its comments instead, as
-   `plan-item-gathering.md` describes.
-3. Record its number as `tracking_issue` in the manifest you're about to
-   write in step 6.
-
-**Fallback if issue creation fails with a `410`** (Issues disabled on this
+**Fallback if opening it fails with a `410`** (Issues disabled on this
 repo — check by trying, don't assume): cut a branch off `main` named
 `plan-tracking-<plan-id>`, make a single **empty commit**
 (`git commit --allow-empty` — the branch carries no file changes, ever),
-open it as a **draft** PR (base `main`, same title, a body noting *why* it's
-a PR and not an issue), subscribe to that with
-`mcp__claude-code-remote__subscribe_pr_activity`, and still record its
-number as `tracking_issue` — the field names the mailbox's role, not the
-literal GitHub object type, since which one applies is a per-repo fact
-that can change if Issues get enabled later. Whoever later builds a link
-to it should check which kind it actually is rather than assuming
-`/issues/`.
+open it as a **draft** PR (base `main`, title `[plan-tracking] <plan-id>`,
+a body noting *why* it's a PR and not an issue), subscribe to that with
+`mcp__claude-code-remote__subscribe_pr_activity`, and record its number as
+`tracking_issue` in `plan.yaml` and save the plan again — the field names
+the mailbox's role, not the literal GitHub object type, since which one
+applies is a per-repo fact that can change if Issues get enabled later.
+Whoever later builds a link to it should check which kind it actually is
+rather than assuming `/issues/`.
 
 ## 6. Write and validate `plan.yaml` + `roadmap.md`
 
 Follow the schema in `plan-schema.md` exactly: `schema_version: 1`, `id`,
-`title`, `description`, `default_repository`, `tracking_issue` (if step 5 created
-one), `waves[]`, `tracks[]` (each tagged with a `wave`), `items[]` (flat,
+`title`, `description`, `default_repository`, `waves[]`, `tracks[]` (each tagged with a `wave`), `items[]` (flat,
 each tagged with a `track`, `status` from the thin enum `not started |
 in progress | blocked | deferred | done`, `depends_on` — a *list* of item
 ids, so an item can depend on more than one prerequisite (e.g. a track that
@@ -238,6 +231,19 @@ commit.
 The save's push rebuilds the plan site, which lists the new plan on its
 repository's page and publishes its own. Its address is
 `plan_site_page_url <plan-id>`.
+
+If step 5 decided on a tracking issue, open it now:
+
+```bash
+source "${CLAUDE_PLUGIN_ROOT}/hooks/resolve-personal-notes-config.sh"
+fetch_personal_notes_branch
+"${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh" plan.tracking_issue_command open <plan-id> \
+    --plan-page "$(plan_site_page_url <plan-id>)"
+```
+
+It opens `[plan-tracking] <plan-id>` on the plan's `default_repository`, its body
+rendered from `PlanTrackingPost`, records the issue's number as the plan's
+`tracking_issue` on the notes branch, and prints the issue's address.
 
 If this was a migration from an existing freeform doc, offer — don't do it
 unprompted — to replace that old doc with a short pointer stub at its

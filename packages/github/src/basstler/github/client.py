@@ -164,6 +164,16 @@ class GitHubFullClient(GitHubClient, GitHubAttemptClient, ABC):
     as the caller chooses.
     """
 
+    @abstractmethod
+    def attempt_get_pages(self, path: str) -> GitHubResponse:
+        """
+        Like :meth:`GitHubReader.get_pages`, but a refusal of any page is returned on the
+        answer instead of raised.
+
+        :param path: The listing's path, without a page number.
+        :return: An answer whose body is each page's parsed response, first page first.
+        """
+
 
 # %% the implementation
 
@@ -294,6 +304,16 @@ class GitHubResponse:
             and self.failure.status == HTTPStatus.NOT_FOUND
         )
 
+    @property
+    def is_forbidden(self) -> bool:
+        """
+        :return: Whether GitHub answered 403: the credential may not make this call.
+        """
+        return (
+            isinstance(self.failure, GitHubRequestFailed)
+            and self.failure.status == HTTPStatus.FORBIDDEN
+        )
+
     def raise_if_failed(self) -> Any:
         """
         :return: :attr:`body`.
@@ -350,13 +370,18 @@ class GitHubHttpClient(GitHubFullClient, ABC):
         return self._read(path)
 
     def get_pages(self, path: str) -> list[Any]:
+        return self.attempt_get_pages(path).raise_if_failed()
+
+    def attempt_get_pages(self, path: str) -> GitHubResponse:
         pages: list[Any] = []
         for page_number in itertools.count(1):
             response = self._read(self._page_path(path, page_number))
-            pages.append(response.raise_if_failed())
+            if response.failure is not None:
+                return response
+            pages.append(response.body)
             if not response.has_next_page:
                 break
-        return pages
+        return GitHubResponse(pages)
 
     def attempt_send(self, write: GitHubWrite) -> GitHubResponse:
         return self._exchange(write.method, write.path, write.to_json())

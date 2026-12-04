@@ -14,10 +14,10 @@ from basstler.github.repository_access import (
     GitHubPath,
     GitHubRepository,
     GitHubRepositoryPath,
-    ListingParameter,
 )
 from basstler.github.states import CombinedCheckState
 
+from basstler_testing.github.commit_reports import commit_report_path
 from basstler_testing.github.recorded_client import RecordedGitHubClient
 from basstler_testing.upstream_reviews.replay import RecordedRestResponse
 from basstler_testing.upstream_reviews.recorded_rest_pull_request import (
@@ -29,18 +29,6 @@ from basstler_testing.upstream_reviews.recorded_rest_pull_request import (
 from basstler_testing.github.pull_request_samples import PullRequestHeadRepository
 
 # %% a client answering from recorded pages
-
-
-def commit_report_path(repository: GitHubRepository, report: CommitReport) -> str:
-    """
-    :param repository: The repository client the listing is read through.
-    :param report: Which listing of the recorded head commit to read.
-    :return: The path it is listed from.
-    """
-    return (
-        f"/{repository.repository.api_path}{GitHubRepositoryPath.COMMITS}/{HEAD_SHA}/{report}"
-        f"?{ListingParameter.PAGE_SIZE}={repository.page_size}"
-    )
 
 
 def a_repository_reporting(
@@ -55,8 +43,10 @@ def a_repository_reporting(
     client = RecordedGitHubClient()
     repository = GitHubRepository(PullRequestHeadRepository.FORK.value, client)
     client.pages = {
-        commit_report_path(repository, CommitReport.CHECK_RUNS): check_runs.load(),
-        commit_report_path(repository, CommitReport.STATUS): status.load(),
+        commit_report_path(
+            repository, HEAD_SHA, CommitReport.CHECK_RUNS
+        ): check_runs.load(),
+        commit_report_path(repository, HEAD_SHA, CommitReport.STATUS): status.load(),
     }
     return repository
 

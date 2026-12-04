@@ -1,0 +1,7 @@
+{
+  "total_count": 2,
+  "workflow_runs": [
+    {"id": 5008, "head_sha": "5885cc06f4c9408bb3bb0bb5e8d7abd976856b9c", "created_at": "2026-11-22T10:05:00Z", "html_url": "https://github.com/an-owner/a-repository/actions/runs/5008", "name": "Tests", "path": ".github/workflows/tests.yml", "status": "completed", "conclusion": "success"},
+    {"id": 5007, "head_sha": "5885cc06f4c9408bb3bb0bb5e8d7abd976856b9c", "created_at": "2026-11-22T10:00:00Z", "html_url": "https://github.com/an-owner/a-repository/actions/runs/5007", "name": "Tests", "path": ".github/workflows/tests.yml", "status": "completed", "conclusion": "cancelled"}
+  ]
+}

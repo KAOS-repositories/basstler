@@ -43,6 +43,11 @@ class RecordedGitHubClient(GitHubFullClient):
     The status a path with no recording is refused with.
     """
 
+    path_refusals: Mapping[str, HTTPStatus] = field(default_factory=dict)
+    """
+    The status each path with no recording is refused with, where not :attr:`refusal`.
+    """
+
     writes: list[GitHubWrite] = field(default_factory=list)
     """
     Every write sent, oldest first.
@@ -63,10 +68,13 @@ class RecordedGitHubClient(GitHubFullClient):
         return GitHubResponse(self.responses[path])
 
     def get_pages(self, path: str) -> list[Any]:
+        return self.attempt_get_pages(path).raise_if_failed()
+
+    def attempt_get_pages(self, path: str) -> GitHubResponse:
         self.reads.append(path)
         if path not in self.pages:
-            raise self._refusal_of(HttpMethod.GET, path)
-        return self.pages[path]
+            return GitHubResponse(None, failure=self._refusal_of(HttpMethod.GET, path))
+        return GitHubResponse(self.pages[path])
 
     def attempt_send(self, write: GitHubWrite) -> GitHubResponse:
         self.writes.append(write)
@@ -74,10 +82,11 @@ class RecordedGitHubClient(GitHubFullClient):
 
     def _refusal_of(self, method: HttpMethod, path: str) -> GitHubRequestFailed:
         """
-        :return: The refusal of a call with no recording, with :attr:`refusal`.
+        :return: The refusal of a call with no recording, with its
+            :attr:`path_refusals` status or else :attr:`refusal`.
         """
         return GitHubRequestFailed(
-            status=self.refusal,
+            status=self.path_refusals.get(path, self.refusal),
             detail="",
             method=method,
             path=path,

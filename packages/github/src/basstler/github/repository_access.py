@@ -17,13 +17,15 @@ from dataclasses import dataclass
 from enum import Enum, StrEnum
 from typing import Any
 
-from basstler.github.client import GitHubClient, GitHubRestClient
+from basstler.github.client import (
+    GitHubFullClient,
+    GitHubRestClient,
+)
 from basstler.github.issue import ClosingReason, IssueClosing, IssueComment
 from basstler.github.post import GitHubPost
 from basstler.github.label import LabelReplacement, NewLabel, RepositoryLabel
 from basstler.github.pull_request import PullRequestDescription
 from basstler.github.pull_request_ends import PullRequestEnds
-from basstler.github.pull_request_models import CheckStatus
 from basstler.github.pull_request_record import (
     AccountField,
     CommitChecks,
@@ -31,11 +33,12 @@ from basstler.github.pull_request_record import (
 )
 from basstler.github.pull_request_state import PullRequestState
 from basstler.github.repository import HasRepository, Repository
+from basstler.github.run_listing import RunListing
 from basstler.github.rest_models import (
     RestCheckRunPage,
     RestCombinedStatusPage,
 )
-from basstler.github.states import CombinedCheckState
+from basstler.github.states import CheckOutcome, CombinedCheckState
 from basstler.github.tooling_labels import GitHubLabel
 from basstler.github.web_page import WebPage
 
@@ -306,7 +309,7 @@ class GitHubRepository(
     Every pull-request and label call this tooling makes, against one repository.
     """
 
-    client: GitHubClient
+    client: GitHubFullClient
     """
     How the calls reach GitHub.
     """
@@ -364,22 +367,44 @@ class GitHubRepository(
         )
 
     def check_state(self, commit: str) -> CombinedCheckState:
-        runs = [
-            run
-            for page in self.client.get_pages(
-                self._listing(self._commit_report(commit, CommitReport.CHECK_RUNS), {})
-            )
-            for run in RestCheckRunPage.from_json(page).check_runs
-        ]
         statuses = [
-            status
+            status.outcome
             for page in self.client.get_pages(
                 self._listing(self._commit_report(commit, CommitReport.STATUS), {})
             )
             for status in RestCombinedStatusPage.from_json(page).statuses
         ]
-        checks = CheckStatus.over(runs + statuses)
-        return CombinedCheckState.NOT_REPORTED if checks is None else checks.state
+        outcomes = self._run_outcomes(commit) + statuses
+        if not outcomes:
+            return CombinedCheckState.NOT_REPORTED
+        return CombinedCheckState.over(outcomes)
+
+    def _run_outcomes(self, commit: str) -> list[CheckOutcome]:
+        """
+        :param commit: The commit the runs ran on.
+        :return: The outcome of each check run on it, or of each workflow's latest run
+            when the credential is refused the check runs; none when refused both.
+        """
+        check_run_pages = self.client.attempt_get_pages(
+            self._listing(self._commit_report(commit, CommitReport.CHECK_RUNS), {})
+        )
+        if not check_run_pages.is_forbidden:
+            return [
+                run.outcome
+                for page in check_run_pages.raise_if_failed()
+                for run in RestCheckRunPage.from_json(page).check_runs
+            ]
+        listing = self.client.attempt_get(
+            RunListing.commit_path(self.repository, commit)
+        )
+        if listing.is_forbidden:
+            return []
+        return [
+            run.outcome
+            for run in RunListing.from_json(
+                listing.raise_if_failed()
+            ).latest_run_of_each_workflow()
+        ]
 
     @staticmethod
     def _commit_report(commit: str, report: CommitReport) -> str:

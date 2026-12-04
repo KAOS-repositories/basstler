@@ -44,3 +44,12 @@ items:
   - 'The CRAM ci.yml half: CRAM #523 (merged 2026-10-20) removed basstler from CRAM, so first
     decide how CRAM''s CI gets the plugin; then it needs a real run to confirm the run-time
     exclude and the all-excluded skip on GitHub.'
+
+- id: plan-site-conditional-reads
+  title: "Plan site builds read GitHub only for what changed since the last build"
+  branch: null
+  track: monitor
+  depends_on: []
+  status: in progress
+  recommended_model: sonnet
+  kind: bug

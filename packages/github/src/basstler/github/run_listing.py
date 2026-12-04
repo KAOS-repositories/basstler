@@ -4,6 +4,7 @@ The workflow runs a repository's branch has had, read from GitHub.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated
@@ -15,7 +16,7 @@ from basstler.github.client import (
     GitHubReader,
 )
 from basstler.github.repository import Repository
-from basstler.github.states import CheckOutcome
+from basstler.github.states import CheckOutcome, CombinedCheckState
 from basstler.github.web_page import WebPage
 from basstler.github.workflow_run import WorkflowRun
 from basstler.json_model import ValidatedJSONModel
@@ -61,9 +62,12 @@ class RunListing(ValidatedJSONModel):
     The runs.
     """
 
-    @staticmethod
+    @classmethod
     def path(
-        repository: Repository, branch: str, runs_per_page: int = MAXIMUM_RUNS_PER_PAGE
+        cls,
+        repository: Repository,
+        branch: str,
+        runs_per_page: int = MAXIMUM_RUNS_PER_PAGE,
     ) -> str:
         """
         :param repository: The repository.
@@ -71,12 +75,34 @@ class RunListing(ValidatedJSONModel):
         :param runs_per_page: How many of the latest runs to list.
         :return: The REST path listing them.
         """
-        query = urlencode(
-            {
-                "branch": branch,
-                "per_page": runs_per_page,
-            }
-        )
+        return cls._filtered_path(repository, {"branch": branch}, runs_per_page)
+
+    @classmethod
+    def commit_path(
+        cls,
+        repository: Repository,
+        commit: str,
+        runs_per_page: int = MAXIMUM_RUNS_PER_PAGE,
+    ) -> str:
+        """
+        :param repository: The repository.
+        :param commit: The commit the runs ran on.
+        :param runs_per_page: How many of the latest runs to list.
+        :return: The REST path listing them.
+        """
+        return cls._filtered_path(repository, {"head_sha": commit}, runs_per_page)
+
+    @staticmethod
+    def _filtered_path(
+        repository: Repository, filters: Mapping[str, str], runs_per_page: int
+    ) -> str:
+        """
+        :param repository: The repository.
+        :param filters: The query parameters narrowing the listing.
+        :param runs_per_page: How many of the latest runs to list.
+        :return: The REST path listing the runs they let through.
+        """
+        query = urlencode({**filters, "per_page": runs_per_page})
         return f"{repository.api_path}/actions/runs?{query}"
 
     @classmethod
@@ -90,6 +116,14 @@ class RunListing(ValidatedJSONModel):
         :return: The listing.
         """
         return cls.from_json(client.get(cls.path(repository, branch)))
+
+    def check_state(self) -> CombinedCheckState:
+        """
+        :return: The verdict over every listed run, as GitHub gives it over check runs.
+        """
+        if not self.workflow_runs:
+            return CombinedCheckState.NOT_REPORTED
+        return CombinedCheckState.over([run.outcome for run in self.workflow_runs])
 
     def run_for_commit(self, commit: str) -> ListedRun | None:
         """

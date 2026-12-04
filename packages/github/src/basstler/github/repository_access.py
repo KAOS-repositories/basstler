@@ -15,9 +15,15 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum, StrEnum
+from http import HTTPStatus
 from typing import Any
 
-from basstler.github.client import GitHubClient, GitHubRestClient
+from basstler.github.client import (
+    GitHubFullClient,
+    GitHubResponse,
+    GitHubRestClient,
+)
+from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.issue import ClosingReason, IssueClosing, IssueComment
 from basstler.github.post import GitHubPost
 from basstler.github.label import LabelReplacement, NewLabel, RepositoryLabel
@@ -31,6 +37,7 @@ from basstler.github.pull_request_record import (
 )
 from basstler.github.pull_request_state import PullRequestState
 from basstler.github.repository import HasRepository, Repository
+from basstler.github.run_listing import RunListing
 from basstler.github.rest_models import (
     RestCheckRunPage,
     RestCombinedStatusPage,
@@ -306,7 +313,7 @@ class GitHubRepository(
     Every pull-request and label call this tooling makes, against one repository.
     """
 
-    client: GitHubClient
+    client: GitHubFullClient
     """
     How the calls reach GitHub.
     """
@@ -364,11 +371,18 @@ class GitHubRepository(
         )
 
     def check_state(self, commit: str) -> CombinedCheckState:
+        """
+        See :meth:`CommitChecks.check_state`: a credential refused the commit's check
+        runs, such as a fine-grained token, gets the verdict over its workflow runs.
+        """
+        check_run_pages = self.client.attempt_get_pages(
+            self._listing(self._commit_report(commit, CommitReport.CHECK_RUNS), {})
+        )
+        if self._is_refused(check_run_pages):
+            return self._workflow_run_state(commit)
         runs = [
             run
-            for page in self.client.get_pages(
-                self._listing(self._commit_report(commit, CommitReport.CHECK_RUNS), {})
-            )
+            for page in check_run_pages.raise_if_failed()
             for run in RestCheckRunPage.from_json(page).check_runs
         ]
         statuses = [
@@ -380,6 +394,30 @@ class GitHubRepository(
         ]
         checks = CheckStatus.over(runs + statuses)
         return CombinedCheckState.NOT_REPORTED if checks is None else checks.state
+
+    def _workflow_run_state(self, commit: str) -> CombinedCheckState:
+        """
+        :param commit: The commit the runs ran on.
+        :return: The verdict over its workflow runs, not reported when the credential
+            is refused them too.
+        """
+        listing = self.client.attempt_get(
+            RunListing.commit_path(self.repository, commit)
+        )
+        if self._is_refused(listing):
+            return CombinedCheckState.NOT_REPORTED
+        return RunListing.from_json(listing.raise_if_failed()).check_state()
+
+    @staticmethod
+    def _is_refused(response: GitHubResponse) -> bool:
+        """
+        :param response: GitHub's answer to a read.
+        :return: Whether the credential was refused the read.
+        """
+        return (
+            isinstance(response.failure, GitHubRequestFailed)
+            and response.failure.status == HTTPStatus.FORBIDDEN
+        )
 
     @staticmethod
     def _commit_report(commit: str, report: CommitReport) -> str:

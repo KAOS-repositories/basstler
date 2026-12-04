@@ -719,6 +719,21 @@ class RecordedCommitChecks(PathEnumeration):
     Two statuses: ``legacy-ci`` errored and ``coverage`` succeeded.
     """
 
+    EVERY_WORKFLOW_RUN_PASSED = DIRECTORY / "workflow-runs-passed.json"
+    """
+    Two finished workflow runs: ``Tests`` succeeded and ``Docs`` was skipped.
+    """
+
+    ONE_WORKFLOW_RUN_FAILING = DIRECTORY / "workflow-runs-one-failing.json"
+    """
+    Two finished workflow runs: ``Tests`` failed and ``Docs`` succeeded.
+    """
+
+    ONE_WORKFLOW_RUN_RUNNING = DIRECTORY / "workflow-runs-one-running.json"
+    """
+    Two workflow runs: ``Tests`` is still running and ``Docs`` succeeded.
+    """
+
 
 class SkillDirectory(PathEnumeration):
     """

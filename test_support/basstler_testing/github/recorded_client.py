@@ -63,10 +63,13 @@ class RecordedGitHubClient(GitHubFullClient):
         return GitHubResponse(self.responses[path])
 
     def get_pages(self, path: str) -> list[Any]:
+        return self.attempt_get_pages(path).raise_if_failed()
+
+    def attempt_get_pages(self, path: str) -> GitHubResponse:
         self.reads.append(path)
         if path not in self.pages:
-            raise self._refusal_of(HttpMethod.GET, path)
-        return self.pages[path]
+            return GitHubResponse(None, failure=self._refusal_of(HttpMethod.GET, path))
+        return GitHubResponse(self.pages[path])
 
     def attempt_send(self, write: GitHubWrite) -> GitHubResponse:
         self.writes.append(write)

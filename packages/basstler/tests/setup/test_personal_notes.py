@@ -20,7 +20,7 @@ import pytest
 
 from basstler.exceptions import MalformedEmailAddressError
 from basstler.exit_codes import PersonalNotesSetupExitCode
-from basstler.github.client import GitHubClient, GitHubResponse, GitHubWrite
+from basstler.github.client import GitHubFullClient, GitHubResponse, GitHubWrite
 from basstler.github.label import NewLabel, RepositoryLabel
 from basstler.github.pull_request_record import (
     AccountField,
@@ -89,7 +89,7 @@ A repository owned by anybody but the credential's owner, which must be refused.
 
 
 @dataclass
-class GitHubAnsweringFromMemory(GitHubClient):
+class GitHubAnsweringFromMemory(GitHubFullClient):
     """
     A client whose account and labels live in memory, recording every label it is asked
     to create.
@@ -135,6 +135,12 @@ class GitHubAnsweringFromMemory(GitHubClient):
         return [
             [RepositoryLabel(label).to_json() for label in sorted(self.present_labels)]
         ]
+
+    def attempt_get(self, path: str) -> GitHubResponse:
+        return GitHubResponse(self.get(path))
+
+    def attempt_get_pages(self, path: str) -> GitHubResponse:
+        return GitHubResponse(self.get_pages(path))
 
     def attempt_send(self, write: GitHubWrite) -> GitHubResponse:
         self.created_labels.append(write)

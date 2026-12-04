@@ -243,8 +243,9 @@ items:
     must not reach other contributors through the project root''s basstler_playbook.py. A
     playbook module on the personal-notes branch adds its components to the project''s playbook
     wherever basstler reads one (CLI, hooks, plan validation, show-policy). Until it lands,
-    _priorities.yaml''s phd weekly target is refused as undeclared. Ask before running code read
-    from the notes branch.'
+    _priorities.yaml''s phd weekly target is refused as undeclared. A component moves to the root
+    playbook only once it proves reusable by others; the owner decides. Ask before running code
+    read from the notes branch.'
   status: not started
   recommended_model: opus
   kind: feature

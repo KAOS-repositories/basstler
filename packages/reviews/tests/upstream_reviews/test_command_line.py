@@ -15,10 +15,11 @@ from enum import StrEnum
 from pathlib import Path
 
 import pytest
+from krrood.exceptions import DataclassException
 from pydantic import ValidationError
 
+from basstler.github.exceptions import GraphQLErrorsReturned, UpstreamReadError
 from basstler.github.graphql import GraphQLRequest
-from basstler.exceptions import DataclassException
 from basstler.github.pull_request_models import (
     CheckResult,
     CheckStatus,
@@ -32,10 +33,10 @@ from basstler.github.review_models import (
     ReviewThread,
     ThreadMarker,
 )
+from basstler.github.stack_configuration import CommittedStackConfiguration
 from basstler.github.states import CheckOutcome, CombinedCheckState, ReviewState
 from basstler.json_model import JSONModel
 from basstler.locations import ProjectLocation
-from basstler.github.stack_configuration import CommittedStackConfiguration
 from basstler.upstream_reviews.__main__ import (
     main,
     resolve_upstream_repository,
@@ -47,7 +48,6 @@ from basstler.upstream_reviews.exceptions import (
     GitHubCommandFailed,
     UpstreamPullRequestNotFound,
 )
-from basstler.github.exceptions import GraphQLErrorsReturned, UpstreamReadError
 from basstler.upstream_reviews.failure_logs import (
     FailedJob,
     FailureLog,
@@ -63,9 +63,8 @@ from basstler.upstream_reviews.report import (
     ReportText,
     UpstreamPullRequestReport,
 )
-
-from basstler_testing.executable_stubs import NEEDS_SCRIPT_AS_EXECUTABLE
 from basstler_testing.constants.paths import DatasetLocation
+from basstler_testing.executable_stubs import NEEDS_SCRIPT_AS_EXECUTABLE
 from basstler_testing.upstream_reviews.replay import (
     RecordedCall,
     RecordedJobLog,

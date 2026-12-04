@@ -1,8 +1,8 @@
 """
 The rules agents follow and the sections of ``AGENTS.md`` that list them.
 
-Copied from krrood :cite:`krrood` (``krrood.development_tools.agents.rule``) until krrood's
-light core is released, with :attr:`AgentRule.checker` added.
+Copied from krrood :cite:`krrood` (``krrood.development_tools.agents.rule``), with
+:attr:`AgentRule.checker` added.
 """
 
 from __future__ import annotations

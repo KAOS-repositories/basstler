@@ -68,8 +68,7 @@ class ValidatedJSONModel(JSONModel, JSONSerializable):
     A frozen pydantic dataclass by subclassing alone, whose fields are the object's
     keys, each spelled as its field name or alias.
 
-    Copied from krrood's ``ValidatedDataclass`` :cite:`krrood` until krrood's light core
-    is released.
+    Copied from krrood's ``ValidatedDataclass`` :cite:`krrood`.
     """
 
     __pydantic_config__ = ConfigDict(validate_by_name=True, validate_by_alias=True)

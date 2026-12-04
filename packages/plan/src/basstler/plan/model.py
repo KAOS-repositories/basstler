@@ -8,11 +8,11 @@ The dependency runs one way only.
 
 from __future__ import annotations
 
+import dataclasses
 import re
 import sys
 import textwrap
-import dataclasses
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum, StrEnum
@@ -21,14 +21,14 @@ from typing import Annotated, Any
 
 import pydantic
 import yaml
+from krrood.patterns.mixin import Mixin
 from pydantic import TypeAdapter
 
 from basstler.class_property import classproperty
 from basstler.github.repository import Repository
-from basstler.plan.citation_type import CitationType
 from basstler.json_model import ValidatedJSONModel
 from basstler.locations import ProjectLocation
-from basstler.mixin import Mixin
+from basstler.plan.citation_type import CitationType
 from basstler.regular_expression import Anchor, RegularExpression, Separator, Wildcard
 from basstler.text_file import TextFile
 
@@ -614,7 +614,7 @@ class ManifestKey(KeySpecification, Enum):
 # %% manifest reading
 
 
-class HasGuidance(Mixin, ABC):
+class HasGuidance(Mixin):
     """
     An entry of an item's list that comes with what the session working the item is told
     to do with the list.

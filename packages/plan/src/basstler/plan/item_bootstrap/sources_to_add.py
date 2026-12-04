@@ -6,7 +6,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from basstler.mixin import Mixin
+from krrood.patterns.mixin import Mixin
+
 from basstler.plan.model import ReferenceSource
 
 # %% sources a request adds

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from basstler.exceptions import DataclassException
+from krrood.exceptions import DataclassException
 
 
 @dataclass

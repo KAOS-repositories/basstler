@@ -16,7 +16,9 @@ class ThreeArticlesBought(FlowExample[PlaceOrder]):
     """
 
     def flow(self) -> PlaceOrder:
-        return PlaceOrder(pricing=Pricing(prices={"apple": 30, "pear": 45}), mailbox=Mailbox())
+        return PlaceOrder(
+            pricing=Pricing(prices={"apple": 30, "pear": 45}), mailbox=Mailbox()
+        )
 
     def run(self, flow: PlaceOrder) -> str | None:
         return flow.run(["apple", "apple", "pear"])

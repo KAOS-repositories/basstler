@@ -216,4 +216,20 @@ items:
     to GitHub: a range thread over the symbol, else its header line, else a file comment
     naming it, with a hidden marker so a synced thread maps back.
 
+- id: change-reasons
+  title: "Record why each changed class and function was changed, as the agent's stated reason a reviewer can comment on"
+  track: document
+  depends_on:
+  - entity-changes
+  - review-graph-model
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    A reason record per changed class or function per commit: why it changed, what it matters
+    for, and the comment or item it answers. The agent writes it with the commit; a commit
+    check refuses a changed definition without one. Not in the docstring (AGENTS.md). The
+    review document carries it with basis declared, reusing plan-graph's declared-claims
+    intent. Comments attach through comment-anchors; BasstlerHub and the_reviewer show it
+    behind a Why control. Raised in #387's second review (4 of 7 threads asked why).
 tracking_issue: 359

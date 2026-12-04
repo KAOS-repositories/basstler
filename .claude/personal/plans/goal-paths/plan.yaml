@@ -165,3 +165,12 @@ items:
   status: in progress
   recommended_model: sonnet
   kind: feature
+
+- id: hub-goals-index
+  title: "Goals get pages of their own at hub level, listed beside the repositories"
+  branch: null
+  track: sandbox
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: feature

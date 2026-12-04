@@ -6,6 +6,7 @@
         "login": "first-reviewer"
       },
       "body": "doc formatting",
+      "diff_hunk": "@@ -1028,4 +1028,6 @@ def summarize(board):\n     lines = []\n+    # one line per branch\n+    lines.append(board.title)",
       "created_at": "2026-08-06T09:15:10Z",
       "html_url": "https://github.com/example-upstream/example-repo/pull/513#discussion_r3728009027"
     },
@@ -15,6 +16,7 @@
         "login": "first-reviewer"
       },
       "body": "i think its a bit weird to have this randomly in the middle of the file. please provide some way to easily discover this again and extend it if needed",
+      "diff_hunk": "@@ -503,3 +503,8 @@ def restack(branch):\n     base = branch.base\n+SKIPPED_LABELS = (\"wip\", \"blocked\")",
       "created_at": "2026-08-06T09:16:00Z",
       "html_url": "https://github.com/example-upstream/example-repo/pull/513#discussion_r3727247950"
     }
@@ -26,6 +28,7 @@
         "login": "pull-request-author"
       },
       "body": "Yeah me too but idk a better way",
+      "diff_hunk": "@@ -503,3 +503,8 @@ def restack(branch):\n     base = branch.base\n+SKIPPED_LABELS = (\"wip\", \"blocked\")",
       "created_at": "2026-08-06T10:00:00Z",
       "html_url": "https://github.com/example-upstream/example-repo/pull/513#discussion_r3727247999"
     },
@@ -35,6 +38,7 @@
         "login": "second-reviewer"
       },
       "body": "does quit mean here it is not printing it?",
+      "diff_hunk": "@@ -880,4 +880,5 @@ def report(run):\n     if run.quiet:\n+        quit()",
       "created_at": "2026-08-06T11:02:30Z",
       "html_url": "https://github.com/example-upstream/example-repo/pull/513#discussion_r3728039105"
     }

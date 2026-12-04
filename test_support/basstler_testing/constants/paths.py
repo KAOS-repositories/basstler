@@ -573,6 +573,12 @@ class DatasetLocation(PathEnumeration):
     The recorded GraphQL responses the upstream review reader is replayed against.
     """
 
+    ISSUES_UPDATED_SINCE = DIRECTORY / "review-comments" / "issues_updated_since.json"
+    """
+    The issues and pull requests the recorded upstream lists as updated since its last
+    review-comment collection, as ``gh api --slurp`` pages them.
+    """
+
     BRIEF_PLAN = DIRECTORY / "brief-plan.yaml"
     """
     A plan whose one item depends on a merged item, a draft item and an item of

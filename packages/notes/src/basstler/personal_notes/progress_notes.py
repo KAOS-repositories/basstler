@@ -23,23 +23,13 @@ from basstler.github.pull_request_record import (
 from basstler.github.pull_request_state import PullRequestState
 from basstler.github.repository import Repository
 from basstler.github.repository_access import GitHubRepository
+from basstler.locations import FileSuffix
 from basstler.standard_streams import StandardStreamHandler
 
 logger = StandardStreamHandler.logger_for(__name__)
 """
 This module's logger, which is also what its command prints through.
 """
-
-
-class ProgressNotesFile(StrEnum):
-    """
-    How a branch's progress notes are named within their directory.
-    """
-
-    SUFFIX = ".md"
-    """
-    The extension every progress-notes file carries.
-    """
 
 
 @dataclass(frozen=True)
@@ -105,8 +95,8 @@ class ProgressNotesDirectory:
         :return: The branch every progress-notes file in the directory belongs to.
         """
         return sorted(
-            file.relative_to(self.path).as_posix()[: -len(ProgressNotesFile.SUFFIX)]
-            for file in self.path.rglob(f"*{ProgressNotesFile.SUFFIX}")
+            file.relative_to(self.path).as_posix()[: -len(FileSuffix.MARKDOWN)]
+            for file in self.path.rglob(f"*{FileSuffix.MARKDOWN}")
         )
 
     def remove_finished(
@@ -129,7 +119,7 @@ class ProgressNotesDirectory:
             if branch != kept_branch and branch in pull_requests.finished_branches
         ]
         for branch in removed:
-            (self.path / f"{branch}{ProgressNotesFile.SUFFIX}").unlink()
+            (self.path / f"{branch}{FileSuffix.MARKDOWN}").unlink()
         return removed
 
 

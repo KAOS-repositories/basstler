@@ -12,8 +12,10 @@ from __future__ import annotations
 
 import pytest
 
+from basstler.github.pull_request_models import UpstreamPullRequestSnapshot
 from basstler.github.rest_models import (
     RestPullRequestSummary,
+    RestReviewComment,
 )
 from basstler.github.states import CheckOutcome, CombinedCheckState, PullRequestState
 from basstler.locations import ClaudeCodeVariable
@@ -34,12 +36,13 @@ from basstler_testing.upstream_reviews.recorded_rest_pull_request import (
     UPSTREAM,
     Example,
     make_reader,
+    graphql_reader,
     pull_request_responses,
+    read_over_graphql,
 )
 from basstler_testing.upstream_reviews.replay import (
-    RecordedResponse,
     RecordedRestResponse,
-    ReplayingClient,
+    ReplayingRestClient,
 )
 
 
@@ -48,18 +51,8 @@ def graphql_report(include_resolved: bool) -> str:
     :param include_resolved: Whether to list resolved threads too.
     :return: The report the GraphQL reader renders for the recorded pull request.
     """
-    snapshot = UpstreamPullRequestReader(
-        ReplayingClient(
-            [
-                RecordedResponse.PULL_REQUEST_PAGE_ONE.load(),
-                RecordedResponse.PULL_REQUEST_PAGE_TWO.load(),
-            ]
-        ),
-        UPSTREAM,
-        Example.FORK_OWNER,
-    ).read_current_state(NUMBER)
     return UpstreamPullRequestReport(
-        snapshot, include_resolved=include_resolved
+        read_over_graphql(), include_resolved=include_resolved
     ).render()
 
 
@@ -102,6 +95,61 @@ def test_a_thread_carries_its_resolved_and_outdated_state():
         (False, False),
         (False, True),
     ]
+
+
+def quoted_code(snapshot: UpstreamPullRequestSnapshot) -> list[str]:
+    """
+    :param snapshot: A read of the recorded pull request.
+    :return: The diff hunk each comment quotes, thread by thread.
+    """
+    return [
+        comment.quoted_code
+        for thread in snapshot.threads
+        for comment in thread.comments
+    ]
+
+
+@pytest.mark.parametrize(
+    "snapshot",
+    [
+        pytest.param(
+            lambda: make_reader(pull_request_responses()).read_current_state(NUMBER),
+            id="rest",
+        ),
+        pytest.param(read_over_graphql, id="graphql"),
+    ],
+)
+def test_a_comment_quotes_the_code_it_was_written_on(snapshot):
+    """
+    The recorded comments are listed in the order their threads hold them.
+    """
+    assert quoted_code(snapshot()) == [
+        RestReviewComment.from_json(entry).quoted_code
+        for page in RecordedRestResponse.REVIEW_COMMENTS.load()
+        for entry in page
+    ]
+
+
+def test_the_threads_alone_are_read_from_their_two_routes():
+    """
+    Reading the threads alone skips the pull request, its reviews and its checks.
+    """
+    client = ReplayingRestClient(pull_request_responses())
+    reader = RestPullRequestReader(client, UPSTREAM, Example.FORK_OWNER)
+
+    threads = reader.read_review_threads(NUMBER)
+
+    assert (threads, client.calls) == (
+        make_reader(pull_request_responses()).read_current_state(NUMBER).threads,
+        [ROUTE.review_comments(NUMBER), ROUTE.review_threads(NUMBER)],
+    )
+
+
+def test_the_graphql_read_of_the_threads_alone_is_its_full_read_s():
+    """
+    GraphQL reads the threads in the same query as the rest.
+    """
+    assert graphql_reader().read_review_threads(NUMBER) == read_over_graphql().threads
 
 
 def test_a_comment_no_longer_listed_is_left_out_of_its_thread():

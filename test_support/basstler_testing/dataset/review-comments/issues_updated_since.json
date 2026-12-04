@@ -1,0 +1,25 @@
+[
+  [
+    {
+      "number": 514,
+      "html_url": "https://github.com/example-upstream/example-repo/issues/514",
+      "updated_at": "2026-08-06T11:40:00Z"
+    },
+    {
+      "number": 513,
+      "html_url": "https://github.com/example-upstream/example-repo/pull/513",
+      "updated_at": "2026-08-06T11:02:30Z",
+      "pull_request": {
+        "html_url": "https://github.com/example-upstream/example-repo/pull/513"
+      }
+    },
+    {
+      "number": 512,
+      "html_url": "https://github.com/example-upstream/example-repo/pull/512",
+      "updated_at": "2026-08-06T10:30:00Z",
+      "pull_request": {
+        "html_url": "https://github.com/example-upstream/example-repo/pull/512"
+      }
+    }
+  ]
+]

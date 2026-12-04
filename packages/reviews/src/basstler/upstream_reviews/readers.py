@@ -84,6 +84,15 @@ class PullRequestSource(ABC):
         :return: The assembled snapshot.
         """
 
+    @abstractmethod
+    def read_review_threads(self, pull_request_number: int) -> list[ReviewThread]:
+        """
+        Read the review threads on one upstream pull request, and nothing else of it.
+
+        :param pull_request_number: The upstream pull request's number.
+        :return: Every review thread, in the order GitHub lists them.
+        """
+
     def choose(self, branch: str, pull_requests: list[BranchPullRequest]) -> int:
         """
         Pick the fork's own pull request out of those a branch search matched.
@@ -181,6 +190,9 @@ class UpstreamPullRequestReader(PullRequestSource):
         reviews = [review for page in pages for review in page.reviews.reviews]
         pull_request = pages[-1]
         return UpstreamPullRequestSnapshot.assemble(pull_request, threads, reviews)
+
+    def read_review_threads(self, pull_request_number: int) -> list[ReviewThread]:
+        return self.read_current_state(pull_request_number).threads
 
 
 @dataclass(frozen=True)
@@ -317,7 +329,7 @@ class RestPullRequestReader(PullRequestSource):
             reference=PullRequestReference(self.route.repository, pull_request.number),
             title=pull_request.title,
             reviews=self._reviews(pull_request_number),
-            threads=self._threads(pull_request_number),
+            threads=self.read_review_threads(pull_request_number),
             checks=self._checks(pull_request.head.commit),
         )
 
@@ -332,13 +344,7 @@ class RestPullRequestReader(PullRequestSource):
             for entry in page
         ]
 
-    def _threads(self, pull_request_number: int) -> list[ReviewThread]:
-        """
-        Read the threads, then fill each in from the comments listed separately.
-
-        :param pull_request_number: The pull request's number.
-        :return: Every review thread, in the order the route returned them.
-        """
+    def read_review_threads(self, pull_request_number: int) -> list[ReviewThread]:
         comments = {
             comment.database_identifier: comment
             for comment in (

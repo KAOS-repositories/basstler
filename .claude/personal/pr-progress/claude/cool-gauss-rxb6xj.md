@@ -1,11 +1,11 @@
 ## Plan
-- Review of #387 answered at f7b5c4b (merged main); wait for CI and the next review
+- Review 2 of #387 answered at f7b5c4b; place the field-metadata item in krrood, then link it in the two open threads
 
 ## Done
 - Records, notes store with privacy refusals, `save` for resolve, session-start collection
-- Review 1: IssueListing reuse, ReviewComment base + RenamedKeys, quoted_code, NotesEdit, FileSuffix, threads-only parallel collection; 9 threads replied and resolved
-- Local suites pass at f7b5c4b
+- Review 1 fixed and resolved; review 2: five question threads answered and resolved
+- CI green and merge probe clean at f7b5c4b
 
 ## Next
-- Read CI at f7b5c4b
+- /add-plan-item: field metadata (keys, constraints, mappings) in krrood; link it in threads 4802882629 and 4802681981, then resolve them
 - Open: backfill on the first collection; upstream threads of a fork; clock skew in the mark

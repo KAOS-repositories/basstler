@@ -4,19 +4,19 @@ Setting an item's recorded fields.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from basstler.plan.item_bootstrap.documents import PlanDocuments
 from basstler.plan.item_bootstrap.manifest_text import ManifestText
 from basstler.plan.item_bootstrap.report import BootstrapReport
+from basstler.plan.item_bootstrap.sources_to_add import HasSourcesToAdd
 from basstler.plan.item_bootstrap.vocabulary import BlockScalarStyle
 from basstler.plan.model import (
     ManifestKey,
     PlanItem,
     Prose,
-    ReferenceSource,
 )
 
 # %% updating an item
@@ -58,7 +58,7 @@ class RecordedNote:
 
 
 @dataclass(frozen=True)
-class ItemUpdateRequest:
+class ItemUpdateRequest(HasSourcesToAdd):
     """
     What updating one item needs: which item, and which fields to set on it.
     """
@@ -81,11 +81,6 @@ class ItemUpdateRequest:
     notes_to_append: str | None = None
     """
     A further paragraph for the item's recorded note, rather than a replacement for it.
-    """
-
-    sources_to_add: list[ReferenceSource] = field(default_factory=list)
-    """
-    Pages to add to the item's sources, each replacing the source at its address.
     """
 
     def update(self, project_root: Path) -> BootstrapReport:

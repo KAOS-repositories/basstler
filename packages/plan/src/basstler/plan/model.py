@@ -28,6 +28,7 @@ from basstler.github.repository import Repository
 from basstler.plan.citation_type import CitationType
 from basstler.json_model import ValidatedJSONModel
 from basstler.locations import ProjectLocation
+from basstler.mixin import Mixin
 from basstler.regular_expression import Anchor, RegularExpression, Separator, Wildcard
 from basstler.text_file import TextFile
 
@@ -613,7 +614,7 @@ class ManifestKey(KeySpecification, Enum):
 # %% manifest reading
 
 
-class HasGuidance(ABC):
+class HasGuidance(Mixin, ABC):
     """
     An entry of an item's list that comes with what the session working the item is told
     to do with the list.
@@ -765,7 +766,7 @@ class ReferenceSource(
     What the page is, as its link reads.
     """
 
-    url: Annotated[pydantic.HttpUrl, pydantic.Field(alias="URL")]
+    web_url: Annotated[pydantic.HttpUrl, pydantic.Field(alias="URL")]
     """
     Where the page is.
     """
@@ -897,9 +898,9 @@ class PlanItem:
         :return: The manifest value of the item's sources with *added* among them; none
             when adding them changes nothing, so no source is ever dropped.
         """
-        added_by_url = {source.url: source for source in added}
-        kept = [added_by_url.pop(source.url, source) for source in self.sources]
-        sources = [*kept, *added_by_url.values()]
+        added_by_web_url = {source.web_url: source for source in added}
+        kept = [added_by_web_url.pop(source.web_url, source) for source in self.sources]
+        sources = [*kept, *added_by_web_url.values()]
         if sources == self.sources:
             return {}
         return {ManifestKey.SOURCES: [source.manifest_entry for source in sources]}

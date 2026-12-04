@@ -197,7 +197,7 @@ def test_recording_a_new_item_writes_its_sources(
         track="a-track",
         status=ItemStatus.NOT_STARTED,
         kind=ItemKind.FEATURE,
-        sources=[ITEM_SOURCE],
+        sources_to_add=[ITEM_SOURCE],
     ).record(project_root=bootstrap_repository.project_root)
 
     item = PlanItem(published_items(bootstrap_repository)[NEW_ITEM])
@@ -207,7 +207,7 @@ def test_recording_a_new_item_writes_its_sources(
 def test_recording_an_existing_item_sets_its_sources(
     bootstrap_repository: ScratchRepository,
 ):
-    record_request(bootstrap_repository, sources=[ITEM_SOURCE]).record(
+    record_request(bootstrap_repository, sources_to_add=[ITEM_SOURCE]).record(
         project_root=bootstrap_repository.project_root
     )
 
@@ -218,7 +218,7 @@ def test_recording_an_existing_item_sets_its_sources(
 def test_recording_without_sources_leaves_the_items_sources(
     bootstrap_repository: ScratchRepository,
 ):
-    record_request(bootstrap_repository, sources=[ITEM_SOURCE]).record(
+    record_request(bootstrap_repository, sources_to_add=[ITEM_SOURCE]).record(
         project_root=bootstrap_repository.project_root
     )
 

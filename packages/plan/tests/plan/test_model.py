@@ -244,5 +244,11 @@ def test_a_sources_file_spelling_a_key_otherwise_than_csl_is_refused(tmp_path: P
     path = tmp_path / "sources.yaml"
     TextFile(path).write(yaml.safe_dump([unreadable["the address in lower case"]]))
 
-    with pytest.raises(pydantic.ValidationError):
+    with pytest.raises(pydantic.ValidationError) as refusal:
         ReferenceSource.read_list(path)
+
+    address_key = ReferenceSource.__pydantic_fields__["web_url"].alias
+    assert {(error["type"], error["loc"][-1]) for error in refusal.value.errors()} == {
+        ("missing", address_key),
+        ("unexpected_keyword_argument", address_key.lower()),
+    }

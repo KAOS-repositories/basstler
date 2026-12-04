@@ -212,7 +212,7 @@ def test_the_item_card_links_each_source_with_its_title_and_relevance():
     output = page_carding(item("a", ItemStatus.NOT_STARTED, sources=[ITEM_SOURCE]))
 
     assert (
-        f'<a href="{ITEM_SOURCE.url}" target="_blank" rel="noopener">'
+        f'<a href="{ITEM_SOURCE.web_url}" target="_blank" rel="noopener">'
         f"{ITEM_SOURCE.title} ↗</a>"
         f'<span class="source-relevance">{ITEM_SOURCE.relevance}</span>'
     ) in output

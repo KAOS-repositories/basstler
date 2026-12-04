@@ -25,7 +25,7 @@ ITEM_SOURCE = ReferenceSource(
     citation_key="reference-implementation",
     citation_type=CitationType.SOFTWARE,
     title="A reference implementation",
-    url=pydantic.HttpUrl("https://example.org/reference-implementation"),
+    web_url=pydantic.HttpUrl("https://example.org/reference-implementation"),
     relevance="How it orders the work, to compare with ours",
 )
 """
@@ -36,7 +36,7 @@ ANOTHER_SOURCE = ReferenceSource(
     citation_key="design-notes",
     citation_type=CitationType.WEBPAGE,
     title="The design notes",
-    url=pydantic.HttpUrl("https://example.org/design-notes"),
+    web_url=pydantic.HttpUrl("https://example.org/design-notes"),
 )
 """
 A second page, at another address than :data:`ITEM_SOURCE` and with no note.

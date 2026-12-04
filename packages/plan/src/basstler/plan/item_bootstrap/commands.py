@@ -111,7 +111,7 @@ class RecordCommand(BootstrapCommand):
             track=arguments.track,
             recommended_model=arguments.recommended_model,
             kind=arguments.kind,
-            sources=arguments.sources,
+            sources_to_add=arguments.sources,
         ).record(project_root)
 
 

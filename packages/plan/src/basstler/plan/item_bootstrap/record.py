@@ -4,19 +4,19 @@ Recording an item in its plan.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from basstler.plan.item_bootstrap.documents import PlanDocuments
 from basstler.plan.item_bootstrap.exceptions import IncompleteNewItemError
 from basstler.plan.item_bootstrap.manifest_text import ManifestText
 from basstler.plan.item_bootstrap.report import BootstrapReport
+from basstler.plan.item_bootstrap.sources_to_add import HasSourcesToAdd
 from basstler.plan.model import (
     ItemIndentation,
     ItemStatus,
     ManifestKey,
     PlanItem,
-    ReferenceSource,
 )
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.work_classification import ItemKind
@@ -25,7 +25,7 @@ from basstler.plan.work_classification import ItemKind
 
 
 @dataclass(frozen=True)
-class ItemRecordRequest:
+class ItemRecordRequest(HasSourcesToAdd):
     """
     What recording one item needs: where it goes, what it is, and what to say about it.
     """
@@ -64,11 +64,6 @@ class ItemRecordRequest:
     kind: ItemKind | None = None
     """
     What the item does to the code; ``None`` leaves an existing item's as it is.
-    """
-
-    sources: list[ReferenceSource] = field(default_factory=list)
-    """
-    Pages to add to the item's sources, each replacing the source at its address.
     """
 
     roadmap_entry: str | None = None
@@ -124,7 +119,7 @@ class ItemRecordRequest:
             ManifestKey.STATUS: self.status.value,
             **self.recommended_model_value,
             **self.kind_value,
-            **PlanItem({}).values_adding_sources(self.sources),
+            **PlanItem({}).values_adding_sources(self.sources_to_add),
         }
         return ManifestKey.IDENTIFIER.render(
             self.item_identifier, opening_the_item=True, indentation=indentation
@@ -171,7 +166,7 @@ class ItemRecordRequest:
                     **self.kind_value,
                     **PlanItem(
                         documents.item(self.item_identifier)
-                    ).values_adding_sources(self.sources),
+                    ).values_adding_sources(self.sources_to_add),
                 },
             )
         documents.save(

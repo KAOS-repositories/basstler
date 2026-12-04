@@ -58,7 +58,7 @@
           <summary>Sources ({{ item.sources | length }})</summary>
           <ul class="sources">
             {% for source in item.sources %}
-            <li><a href="{{ source.url }}" target="_blank" rel="noopener">{{ source.title }} ↗</a>{% if source.relevance %}<span class="source-relevance">{{ source.relevance }}</span>{% endif %}</li>
+            <li><a href="{{ source.web_url }}" target="_blank" rel="noopener">{{ source.title }} ↗</a>{% if source.relevance %}<span class="source-relevance">{{ source.relevance }}</span>{% endif %}</li>
             {% endfor %}
           </ul>
         </details>

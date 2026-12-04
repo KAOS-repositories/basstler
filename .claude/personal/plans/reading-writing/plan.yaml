@@ -43,19 +43,20 @@ items:
     when a personal setting enables it: committed default off, layered like plan-item-modes.toml.
     The item card shows an activity chip.'
 - id: thesis-repository
-  title: A thesis repository holds the thesis, the review paper, reading notes and references.bib
+  title: Create the thesis repository for the thesis, the review paper, reading notes and references.bib
   branch: null
   pull_request_number: null
   track: thesis
-  depends_on:
-  - work-recommender/priority-policy
+  depends_on: []
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: 'priorities.yaml names the thesis repository. Layout: the thesis and the review paper
-    (LaTeX), literature/ with one note per source, references.bib as the one source of citation
-    keys. Zotero with Better BibTeX auto-export into references.bib is optional. Read and
-    write items are pull requests there. Ask before adding a BibTeX parsing dependency.'
+  notes: 'Start first: writing should begin as soon as possible. Create the private repository
+    (ask the owner its name and account), with the thesis and the review paper as LaTeX,
+    literature/ with one note per source, and references.bib as the one source of citation
+    keys; Zotero with Better BibTeX auto-export is optional. Then add it to _priorities.yaml''s
+    writing_projects (150 pages, references.bib). Read and write items are pull requests there.
+    Ask before adding a BibTeX parsing dependency.'
 - id: problem-gate
   title: A read or write item addresses a problem, and starts only once one is proven
   branch: null

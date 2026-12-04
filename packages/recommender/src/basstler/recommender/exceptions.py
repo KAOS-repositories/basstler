@@ -7,7 +7,8 @@ from __future__ import annotations
 from abc import ABC
 from dataclasses import dataclass
 
-from basstler.exceptions import DataclassException
+from krrood.exceptions import DataclassException
+
 from basstler.plan.work_classification import ItemKind
 
 # %% the violations

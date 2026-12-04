@@ -141,11 +141,12 @@ items:
 
 - id: tracking-issue-post
   title: A plan's tracking issue is opened from a post class, by a command plan-create runs
-  branch: null
-  pull_request_number: null
+  branch: ccr-bc9372eb-y0eqxe
+  pull_request_number: 384
   track: templates
+  session: https://claude.ai/code/session_018wfiv5wS93hPYfuPCGG7T1
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: sonnet
   kind: feature
   notes: 'A PlanTrackingPost (GitHubPost) holds what the issue is for, the plan page and how to

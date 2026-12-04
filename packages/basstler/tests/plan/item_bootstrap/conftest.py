@@ -10,7 +10,8 @@ import yaml
 
 from basstler.locations import PluginLocation
 from basstler.plan.locations import PlanPluginLocation
-from basstler.plan.model import PlanDocument, PlanManifest
+from basstler.plan.item_bootstrap.manifest_text import ManifestText
+from basstler.plan.model import ManifestKey, PlanDocument, PlanManifest
 
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.scratch_repository import ScratchRepository
@@ -62,6 +63,23 @@ def bootstrap_repository(scratch_repository: ScratchRepository) -> ScratchReposi
     :return: A scratch repository with the fixture plan published.
     """
     return repository_publishing(scratch_repository, PLAN_MANIFEST)
+
+
+@pytest.fixture
+def untracked_plan_repository(
+    scratch_repository: ScratchRepository,
+) -> ScratchRepository:
+    """
+    :return: A scratch repository with the fixture plan published without its tracking
+        issue.
+    """
+    manifest = ManifestText.from_text(PLAN_MANIFEST)
+    return repository_publishing(
+        scratch_repository,
+        manifest.with_lines_replaced(
+            manifest.top_level_section(ManifestKey.TRACKING_ISSUE.key), []
+        ),
+    )
 
 
 @pytest.fixture

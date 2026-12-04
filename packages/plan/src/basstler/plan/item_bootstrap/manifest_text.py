@@ -141,6 +141,27 @@ class ManifestText:
         start, end = bounds
         return "\n".join(self.lines[:start] + replacement + self.lines[end:])
 
+    def with_top_level_field(
+        self, manifest_key: ManifestKey, value: Any, following: ManifestKey
+    ) -> str:
+        """
+        Set a top-level scalar key, replacing its line where the manifest sets it and
+        otherwise inserting it after the section of *following*.
+
+        :param manifest_key: The key to set.
+        :param value: Its value.
+        :param following: A key the manifest sets, which the new line follows.
+        :return: The patched manifest text.
+        """
+        line = manifest_key.render_scalar(value)
+        existing = self.top_level_section(manifest_key.key)
+        if existing is not None:
+            start, _ = existing
+            return self.with_lines_replaced((start, start + 1), [line])
+        start, end = self.top_level_section(following.key)
+        insertion = self.last_populated_line(start, end) + 1
+        return self.with_lines_replaced((insertion, insertion), [line])
+
     def with_empty_items_written_out(self) -> str:
         """
         :return: The manifest text, where a bare ``items:`` key that no item block

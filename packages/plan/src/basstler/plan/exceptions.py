@@ -145,6 +145,38 @@ class UnknownRepositoryRuleError(DataclassException, LookupError):
         return f"Use one of: {', '.join(self.known_identifiers) or 'none yet'}."
 
 
+# %% the plan's tracking issue
+
+
+@dataclass
+class TrackingIssueAlreadyRecordedError(DataclassException, RuntimeError):
+    """
+    Raised when a tracking issue is to be opened for a plan that already records one.
+    """
+
+    plan_identifier: str
+    """
+    The plan.
+    """
+
+    tracking_issue: int
+    """
+    The number of the tracking issue the plan records.
+    """
+
+    def error_message(self) -> str:
+        return (
+            f"plan {self.plan_identifier!r} already records tracking issue "
+            f"#{self.tracking_issue}"
+        )
+
+    def suggest_correction(self) -> str:
+        return (
+            "Use the recorded issue, or remove tracking_issue from the plan first if "
+            "that issue is gone."
+        )
+
+
 # %% plan validation
 
 

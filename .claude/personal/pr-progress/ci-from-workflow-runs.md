@@ -3,7 +3,7 @@
 
 ## Done
 - Fallback with tests (d705bcb9); review fixes: statuses kept, latest run per workflow, `is_forbidden`, paging-refusal test (4ce362aa)
-- github and stack suites pass; hub fails only its browser tests, which cannot find this container's Chromium (same on main)
+- CI green at 4ce362aa; merges cleanly into main at 4c7b767d (merge-probe)
 
 ## Next
 - Owner review; open question: a rate-limit 403 reads as a refused permission

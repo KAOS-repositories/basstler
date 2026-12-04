@@ -1,0 +1,121 @@
+schema_version: 1
+id: recurring-concerns
+title: 'Recurring concerns: what reviewers keep asking for becomes a check, a recipe and a note'
+description: >
+  Every review comment the user writes, and every one others leave on the user's pull requests, is
+  saved in the notes of the repository it was written in and labelled with its concern. A script counts
+  confirmed concerns per author across every hub repository; past the user's threshold, the agent drafts
+  a bundle - a code-rules checker and fix, a recipe, the rule text and a personal-notes line - and
+  proposes it as a plan item, an issue or both. A concern stays covered while its criterion catches it;
+  a later comment of that concern counts as an escape.
+default_repository: KAOS-repositories/basstler
+waves:
+- id: collect
+  name: Collect and measure
+  description: Review comments saved, labelled by concern, and a first count over existing threads
+- id: propose
+  name: Propose
+  description: Recurring concerns reported, and a criterion drafted and proposed for each
+- id: close-loop
+  name: Close the loop
+  description: Which concerns a criterion covers, and what it still misses
+tracks:
+- id: record
+  name: Comments and concerns
+  wave: collect
+- id: proposals
+  name: Reports and proposals
+  wave: propose
+- id: coverage
+  name: Coverage
+  wave: close-loop
+items:
+- id: comment-record
+  title: Save each review comment in the notes of the repository it was written in
+  track: record
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    A validated record per comment - thread link, author (the user or another reviewer), pull request,
+    path, quoted code, text and date - keyed by thread id. Session start collects the pull requests
+    updated since the last run. Reuses basstler.github.review_models.ReviewThread and the upstream-reviews
+    readers. A private repository's comments go only to its own notes. Tests on recorded thread pages.
+- id: concern-labels
+  title: Label each saved comment with its concern from a catalogue kept in the notes
+  track: record
+  depends_on:
+  - comment-record
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Deterministic first - a comment citing a code rule, or on a line that rule's checker flags, gets
+    that rule's concern. Otherwise the session proposes a label, recorded as an opinion, and the user
+    confirms the batch. design-review's DesignMove labels map into the catalogue. Only confirmed labels
+    are counted. Tests on sample comments.
+- id: recurrence-experiment
+  title: Count concerns over existing threads, and set the default threshold from what the user accepts
+  track: record
+  depends_on:
+  - concern-labels
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    Throwaway scripts over basstler's own pull requests, cram2#346 and cram2#1019: which concerns
+    recur, how often, per author, and which proposals the user would have accepted. Its numbers set
+    the default threshold and the catalogue's first concerns; the user decides which wave 2 items
+    keep their scope.
+- id: recurrence-report
+  title: Report the concerns past the threshold at session start and at kickoff
+  track: proposals
+  depends_on:
+  - recurrence-experiment
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    Counts confirmed concerns per author across every hub repository against the user's threshold
+    (a personal setting). One line at session start; at kickoff, the recurring concerns that touch
+    the item's paths. A concern already covered by a criterion is not reported. Tests on sample records.
+- id: criterion-bundle
+  title: Draft a checker, fix, recipe, rule text and personal note for a recurring concern
+  track: proposals
+  depends_on:
+  - recurrence-report
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: >
+    With the threads as evidence, drafts what would have caught the concern - a CodeRuleChecker, a
+    FixableChecker with before.py and after.py where one fix is right, a recipe through
+    knowledge-actions/recipe-mining where a structural change answers it, the rule text and a
+    personal-notes line. A draft only; nothing applies until the user accepts it.
+- id: bundle-proposal
+  title: Propose the bundle as a plan item, an issue or both
+  track: proposals
+  depends_on:
+  - criterion-bundle
+  - plan-feedback/plan-propose-skill
+  - problems/problem-post
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    The user picks per proposal - a structural-change proposal on the covering plan's tracking issue
+    (/plan-propose, placed as /add-plan-item decides), a problem post, or both. Each links the other
+    and the threads. Tests on mocked GitHub.
+- id: coverage-ledger
+  title: Mark a concern covered once its criterion lands, and count what it still misses
+  track: coverage
+  depends_on:
+  - bundle-proposal
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >
+    A landed criterion covers its concern. A later comment of that concern is an escape, fed to
+    agentic-loops/loop-metrics' escape rate; a concern whose criterion keeps missing it is reopened
+    and reported again. Tests on sample records and pull request merges.

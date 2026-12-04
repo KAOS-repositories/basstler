@@ -12,6 +12,9 @@ from basstler.plan.model import (
     ManifestKey,
 )
 
+from basstler.text_file import TextFile
+
+from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.scratch_repository import ScratchRepository
 from .bootstrap_scenario import (
     EXISTING_ITEM,
@@ -122,3 +125,20 @@ def test_recording_a_new_item_in_an_indentless_plan_publishes_it(
     assert item[ManifestKey.TITLE.key] == "A brand new item"
     assert item[ManifestKey.TRACK.key] == "a-track"
     assert item[ManifestKey.STATUS.key] == ItemStatus.NOT_STARTED
+
+
+# %% entries nested in an item that open as an item does
+
+
+def test_a_source_opening_with_an_id_stays_inside_its_item():
+    """
+    A CSL item in ``sources`` opens with ``- id:``, as an item does, but deeper.
+    """
+    manifest = ManifestText.from_text(
+        TextFile(DatasetLocation.PLAN_CITING_SOURCES).read()
+    )
+
+    assert [manifest.lines[start] for start, _ in manifest.item_block_bounds()] == [
+        "  - id: cited-item",
+        "  - id: next-item",
+    ]

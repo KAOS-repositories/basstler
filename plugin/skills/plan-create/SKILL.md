@@ -107,6 +107,11 @@ same decision on its own and is the lighter-weight way in.
 Give every item its `recommended_model` by invoking the `plan-recommend-models` skill (`Skill` tool, `<plan-id>`) on the
 drafted `plan.yaml` before the first save.
 
+Give every item the `sources` the conversation fetched and discussed that its
+implementation should be checked against - papers, documentation, other implementations -
+each with what to compare in its `note` ([`plan-schema.md`](./plan-schema.md)'s
+"Sources"). Never add a page that was not fetched and read.
+
 Write only what a future session needs to act, whether drafting fresh or
 migrating a source doc. Structured facts (branch, PR, status, blockers)
 become `plan.yaml` items, with each item's scope and binding decisions in its

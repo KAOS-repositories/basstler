@@ -6,15 +6,16 @@ from __future__ import annotations
 
 from typing import override
 
+from krrood.exceptions import DataclassException
+
+from basstler import regular_expression
 from basstler.class_property import classproperty
 from basstler.code_rules.address_building import HandBuiltAddressChecker
 from basstler.code_rules.docstring_presence import MissingDocstringChecker
 from basstler.code_rules.pattern_building import HandWrittenPatternChecker
 from basstler.code_rules.prose_length import ProseLengthChecker
 from basstler.code_rules.rule import CodeReference, Section
-from basstler.exceptions import DataclassException
 from basstler.locations import PathEnumeration
-from basstler import regular_expression
 from basstler.regular_expression import EnclosedPattern, RegularExpression, Separator
 
 

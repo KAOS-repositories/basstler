@@ -94,6 +94,12 @@ items:                         # the actual trackable units of work - flat,
     session: <url or omitted>
     notes: "short, freeform"
     blockers: ["freeform reasons", ...]   # optional, defaults to []
+    sources:                     # optional CSL items, see "Sources"
+      - id: <citation-key>
+        type: webpage            # a CSL type
+        title: "What the page is"
+        URL: https://...
+        note: "optional: what to compare"
 ```
 
 Validation is not documentation-only: `plan/validation.py` enforces this
@@ -137,6 +143,19 @@ Every value is validated on save. A save refuses a new item without a `kind` whi
 playbook holds a `NewItemRequirement` for it, which the default playbook does; a project
 that leaves the component out of its own playbook makes `kind` optional. Items saved
 before the requirement may keep none.
+
+### Sources
+
+`sources` lists the pages discussed while planning an item to read while implementing it, as
+[CSL](https://citationstyles.org/) items (the format Zotero exports and pandoc reads): an `id`
+to cite it by, a `type`, a `title`, an http(s) `URL` and, unless the title says it, a `note` on
+what to compare. No other key, and no other spelling, is accepted. Record only pages that were
+fetched and read.
+
+The item's card lists them, and its brief tells the implementing session to read them and
+compare its work with them. To add sources, pass a YAML file of them as `--sources <file>` to
+`plan.item_bootstrap record` or `update`: each replaces the source at its `URL`, and none is
+ever dropped; remove one by editing `plan.yaml`.
 
 ### Why `status` is deliberately thin
 

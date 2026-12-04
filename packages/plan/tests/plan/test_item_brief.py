@@ -36,6 +36,7 @@ from basstler.plan.model import (
     PlanDocument,
     PlanItem,
     PlanManifest,
+    ReferenceSource,
 )
 from basstler.plan.repository_rules import RepositoryRules
 from basstler.plan.size_limits import Roadmap
@@ -43,6 +44,7 @@ from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.fixture_plans import FixturePlanId, ForeignItemId
 from basstler_testing.github.pull_request_api import listing_path
 from basstler_testing.github.recorded_client import RecordedGitHubClient
+from basstler_testing.manifest_builders import ITEM_SOURCE
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
 from basstler_testing.scratch_repository import ScratchRepository
 
@@ -372,3 +374,33 @@ def test_the_brief_of_an_item_without_external_dependencies_has_no_such_guidance
     brief = read_brief(briefed_repository, pull_request_source)
 
     assert ItemBriefKey.EXTERNAL_DEPENDENCIES_GUIDANCE not in brief
+
+
+# %% pages to read while implementing the item
+
+
+def test_the_brief_of_an_item_with_sources_says_to_read_and_compare_with_them():
+    item = PlanItem(
+        {**BRIEFED_ITEM.content, ManifestKey.SOURCES.key: [ITEM_SOURCE.to_json()]}
+    )
+
+    brief = yaml.safe_load(
+        ItemBrief(
+            manifest=BRIEFED_MANIFEST,
+            item=item,
+            dependencies=[],
+            standing_rules=[],
+            repository_rules=RepositoryRules(),
+        ).render()
+    )
+
+    assert brief[ItemBriefKey.SOURCES_GUIDANCE] == ReferenceSource.guidance
+
+
+def test_the_brief_of_an_item_without_sources_has_no_such_guidance(
+    briefed_repository: ScratchRepository,
+    pull_request_source: RecordedPullRequestSource,
+):
+    brief = read_brief(briefed_repository, pull_request_source)
+
+    assert ItemBriefKey.SOURCES_GUIDANCE not in brief

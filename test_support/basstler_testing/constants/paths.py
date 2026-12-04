@@ -590,6 +590,18 @@ class DatasetLocation(PathEnumeration):
     The standing rules of :attr:`BRIEF_PLAN`, one of them wrapped across two lines.
     """
 
+    UNREADABLE_ITEM_SOURCES = DIRECTORY / "item-sources" / "unreadable-sources.yaml"
+    """
+    Entries of an item's ``sources`` that are no CSL item of a web page, each under what
+    is wrong with it.
+    """
+
+    PLAN_CITING_SOURCES = DIRECTORY / "item-sources" / "plan-citing-sources.yaml"
+    """
+    A plan whose first item lists CSL items as its sources, each opening with ``- id:``
+    as an item does.
+    """
+
     REPOSITORY_RULES = DIRECTORY / "repository-rules.yaml"
     """
     A repository's plan rules file holding two rules.

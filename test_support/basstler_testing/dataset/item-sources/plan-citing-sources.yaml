@@ -1,0 +1,34 @@
+schema_version: 1
+id: test-plan
+title: "A plan whose first item cites sources"
+description: "Two items, the first listing CSL items, which open with the same key items do."
+default_repository: an-owner/a-repository
+waves:
+  - id: a-wave
+    name: "A wave"
+tracks:
+  - id: a-track
+    name: "A track"
+    wave: a-wave
+items:
+  - id: cited-item
+    title: "An item citing two pages"
+    branch: null
+    track: a-track
+    depends_on: []
+    status: not started
+    sources:
+    - id: reference-implementation
+      type: software
+      title: A reference implementation
+      URL: https://example.org/reference-implementation
+    - id: design-notes
+      type: webpage
+      title: The design notes
+      URL: https://example.org/design-notes
+  - id: next-item
+    title: "The item after it"
+    branch: null
+    track: a-track
+    depends_on: []
+    status: not started

@@ -46,6 +46,7 @@ from basstler.plan.item_checks import (
     KindCheck,
     NewItemRequirementCheck,
     RecommendedModelCheck,
+    SourcesCheck,
     StatusCheck,
     TrackCheck,
 )
@@ -113,6 +114,7 @@ class PlanValidator:
                 DependsOnCheck,
                 ExternalDependenciesCheck,
                 BlockersCheck,
+                SourcesCheck,
             )
         )
 

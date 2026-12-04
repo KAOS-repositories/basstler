@@ -578,16 +578,26 @@ class ScratchRepository:
         manifest_path.parent.mkdir(parents=True, exist_ok=True)
         manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
+    @property
+    def layout_variables(self) -> dict[str, str]:
+        """
+        :return: The variables that keep a run inside the scratch layout: the package's
+            home in it, and the project itself as the repository releases are read from.
+        """
+        return {
+            ConfigurationVariable.HOME: str(self.basstler_home),
+            ConfigurationVariable.REPOSITORY_URL: str(self.project_root),
+        }
+
     def runner_environment(self, **overrides: str) -> dict[str, str]:
         """
         :param overrides: Variables a run sets.
         :return: The environment a hook runs with here: this process's own, scrubbed of
             everything that could change what a test asserts (see
-            :class:`ScrubbedEnvironmentPrefix`), with the package's home in the scratch
-            layout.
+            :class:`ScrubbedEnvironmentPrefix`), with :attr:`layout_variables` set.
         """
         return self.hook_runner(Path()).environment(
-            {ConfigurationVariable.HOME: str(self.basstler_home), **overrides}
+            {**self.layout_variables, **overrides}
         )
 
     def hook_runner(self, script_path: Path) -> BashScriptRunner:
@@ -611,8 +621,7 @@ class ScratchRepository:
         """
         Run one of the installed hook scripts from the project root, against an
         environment scrubbed of everything that could change what a test asserts (see
-        :class:`ScrubbedEnvironmentPrefix`), reading the package's releases from the
-        project itself rather than basstler's own repository.
+        :class:`ScrubbedEnvironmentPrefix`), with :attr:`layout_variables` set.
 
         Returns the finished process rather than asserting on it, since a hook's exit
         code and stderr are often what a test is about.
@@ -625,14 +634,7 @@ class ScratchRepository:
         """
         return self.hook_runner(
             self.plugin_root / PluginLocation.HOOKS.value.name / script_name
-        ).run(
-            *arguments,
-            **{
-                ConfigurationVariable.HOME: str(self.basstler_home),
-                ConfigurationVariable.REPOSITORY_URL: str(self.project_root),
-                **environment_overrides,
-            },
-        )
+        ).run(*arguments, **{**self.layout_variables, **environment_overrides})
 
     def write(self, relative_path: str | os.PathLike[str], content: str) -> Path:
         """

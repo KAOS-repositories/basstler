@@ -4,3 +4,4 @@
 - Every stage change is recorded on the experiment's entry in the same turn.
 - The moves offered at a stage come only from the model's declared transitions, in the session and on the hub alike.
 - A loop runs an experiment unattended only when the experiment declares the measurement that decides it.
+- The loop and criteria research behind this plan: https://claude.ai/artifact/RAaDwupvLXBY4A4fn7kqcd (summary and recommendations) and https://github.com/KAOS-repositories/basstler/tree/claude/personal-notes/.claude/personal/research/agent-loops (a copy with its sources, and which item each source supports).

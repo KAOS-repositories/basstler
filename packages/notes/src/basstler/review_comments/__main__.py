@@ -19,6 +19,7 @@ from cyclopts import App
 
 from basstler.exit_codes import CommandFailure, ExitCode, StackExitCode
 from basstler.github.client import GitHubRestClient
+from basstler.github.repository import PullRequestReference
 from basstler.locations import ClaudeCodeVariable
 from basstler.review_comments.collection import ReviewCommentCollection
 from basstler.review_comments.notes import ReviewCommentNotes, ReviewCommentWrite
@@ -73,7 +74,10 @@ def collect() -> StackExitCode:
         return StackExitCode.SUCCESS
     if collected:
         numbers = ", ".join(f"#{pull_request.number}" for pull_request in collected)
-        logger.info(f"Saved the review comments of {numbers} in the personal notes.")
+        logger.info(
+            f"Collected the review comments of {numbers} and pushed them to the "
+            "personal-notes branch."
+        )
     return StackExitCode.SUCCESS
 
 
@@ -87,8 +91,10 @@ def save(*, pull_request: int) -> StackExitCode:
     """
     notes = clone_notes(GitHubRestClient())
     reader = ReadSource.detect().reader(notes.repository, notes.repository.owner)
-    record = PullRequestReviewRecord.from_snapshot(
-        reader.read_current_state(pull_request), datetime.now(UTC)
+    record = PullRequestReviewRecord.from_threads(
+        PullRequestReference(notes.repository, pull_request),
+        reader.read_review_threads(pull_request),
+        datetime.now(UTC),
     )
     notes.save(ReviewCommentWrite(records=(record,)))
     logger.info(json.dumps(record.to_json(), indent=2))

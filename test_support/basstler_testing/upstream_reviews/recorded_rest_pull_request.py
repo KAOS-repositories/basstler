@@ -7,7 +7,7 @@ from __future__ import annotations
 from enum import StrEnum
 
 from basstler.github.pull_request_models import UpstreamPullRequestSnapshot
-from basstler.github.repository import Repository
+from basstler.github.repository import PullRequestReference, Repository
 from basstler.github.rest_models import RestPullRequestSummary
 from basstler.upstream_reviews.readers import (
     RestPullRequestReader,
@@ -39,6 +39,7 @@ class Example(StrEnum):
 UPSTREAM = Repository(Example.UPSTREAM_OWNER, Example.UPSTREAM_NAME)
 ROUTE = UpstreamRestRoute(UPSTREAM)
 NUMBER = 513
+PULL_REQUEST = PullRequestReference(UPSTREAM, NUMBER)
 HEAD_SHA = RestPullRequestSummary.from_json(
     RecordedRestResponse.PULL_REQUEST.load()
 ).head.commit
@@ -76,9 +77,10 @@ def make_reader(responses: dict[str, object]) -> RestPullRequestReader:
     )
 
 
-def read_over_graphql() -> UpstreamPullRequestSnapshot:
+def graphql_reader() -> UpstreamPullRequestReader:
     """
-    :return: The recorded pull request, as the GraphQL reader reads its recorded pages.
+    :return: A GraphQL reader answering from the recorded pages, for the recorded
+        upstream and fork.
     """
     return UpstreamPullRequestReader(
         ReplayingClient(
@@ -89,4 +91,11 @@ def read_over_graphql() -> UpstreamPullRequestSnapshot:
         ),
         UPSTREAM,
         Example.FORK_OWNER,
-    ).read_current_state(NUMBER)
+    )
+
+
+def read_over_graphql() -> UpstreamPullRequestSnapshot:
+    """
+    :return: The recorded pull request, as the GraphQL reader reads its recorded pages.
+    """
+    return graphql_reader().read_current_state(NUMBER)

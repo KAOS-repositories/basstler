@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 import pytest
 
 from basstler.git.commands import GitCommandRunner
+from basstler.github.issue import IssueListing, IssueState
 from basstler.github.repository import PullRequestReference
 from basstler.personal_notes.branch import PersonalNotesBranch, PersonalNotesLocation
 from basstler.review_comments.collection import ReviewCommentCollection
@@ -18,10 +19,13 @@ from basstler.review_comments.notes import ReviewCommentNotes, ReviewCommentWrit
 from basstler.review_comments.records import PullRequestReviewRecord
 from basstler.text_file import TextFile
 
+from basstler_testing.constants.notes import ScratchBranch
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.github.recorded_client import RecordedGitHubClient
+from basstler_testing.scratch_repository import ScratchRepository
 from basstler_testing.upstream_reviews.recorded_rest_pull_request import (
     NUMBER,
+    PULL_REQUEST,
     UPSTREAM,
     make_reader,
     pull_request_responses,
@@ -48,6 +52,18 @@ When that resolve read it, after its update at half past ten.
 """
 
 
+def notes_commit_count(repository: ScratchRepository) -> int:
+    """
+    :param repository: The scratch clone whose notes remote to count.
+    :return: How many commits the notes remote's branch holds.
+    """
+    return int(
+        GitCommandRunner(repository.notes_remote_path).run(
+            "rev-list", "--count", ScratchBranch.PERSONAL_NOTES
+        )
+    )
+
+
 def collection(notes: ReviewCommentNotes) -> ReviewCommentCollection:
     """
     :param notes: The notes collected into.
@@ -56,9 +72,9 @@ def collection(notes: ReviewCommentNotes) -> ReviewCommentCollection:
     """
     github = RecordedGitHubClient(
         pages={
-            UPSTREAM.issues_updated_since_path(LAST_COLLECTION): json.loads(
-                TextFile(DatasetLocation.ISSUES_UPDATED_SINCE).read()
-            )
+            UPSTREAM.issue_listing_path(
+                IssueListing(state=IssueState.ALL, since=LAST_COLLECTION).query
+            ): json.loads(TextFile(DatasetLocation.ISSUES_UPDATED_SINCE).read())
         }
     )
     return ReviewCommentCollection(notes, make_reader(pull_request_responses()), github)
@@ -120,8 +136,10 @@ def test_a_collected_pull_request_s_comments_are_saved(collected_before):
     collection(collected_before).collect(NOW)
     collected_before.branch.fetch()
 
-    assert collected_before.saved(NUMBER) == PullRequestReviewRecord.from_snapshot(
-        make_reader(pull_request_responses()).read_current_state(NUMBER), NOW
+    assert collected_before.saved(NUMBER) == PullRequestReviewRecord.from_threads(
+        PULL_REQUEST,
+        make_reader(pull_request_responses()).read_review_threads(NUMBER),
+        NOW,
     )
 
 
@@ -133,6 +151,23 @@ def test_a_collection_moves_the_last_collection_to_now(collected_before):
     collected_before.branch.fetch()
 
     assert collected_before.last_collection() == NOW
+
+
+def test_a_collection_finding_nothing_unread_pushes_nothing(
+    collected_before, scratch_repository
+):
+    """
+    With every updated pull request read since, the notes branch is left as it is.
+    """
+    read_since = PullRequestReviewRecord(
+        pull_request=PULL_REQUEST, read_at=NOW, threads={}
+    )
+    collected_before.save(ReviewCommentWrite(records=(read_since,)))
+    commits = notes_commit_count(scratch_repository)
+
+    collected = collection(collected_before).collect(NOW)
+
+    assert (collected, notes_commit_count(scratch_repository)) == ([], commits)
 
 
 def test_without_a_notes_branch_nothing_is_collected(scratch_repository):

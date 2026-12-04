@@ -9,7 +9,6 @@ from typing import Annotated
 
 from pydantic import Field
 
-from basstler.github.pull_request_models import UpstreamPullRequestSnapshot
 from basstler.github.repository import PullRequestReference
 from basstler.github.review_models import ReviewThread
 from basstler.github.wire_form import PullRequestNumber
@@ -42,20 +41,24 @@ class PullRequestReviewRecord(ValidatedJSONModel):
     """
 
     @classmethod
-    def from_snapshot(
-        cls, snapshot: UpstreamPullRequestSnapshot, read_at: datetime
+    def from_threads(
+        cls,
+        pull_request: PullRequestReference,
+        threads: list[ReviewThread],
+        read_at: datetime,
     ) -> PullRequestReviewRecord:
         """
-        :param snapshot: A read of the pull request.
-        :param read_at: When it was read.
+        :param pull_request: The pull request read.
+        :param threads: Its review threads, as read.
+        :param read_at: When they were read.
         :return: Its threads, as saved.
         """
         return cls(
-            pull_request=snapshot.reference,
+            pull_request=pull_request,
             read_at=read_at,
             threads={
                 thread.comments[0].database_identifier: thread
-                for thread in snapshot.threads
+                for thread in threads
                 if thread.comments
             },
         )

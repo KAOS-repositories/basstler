@@ -8,12 +8,12 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, Any
 
-from pydantic import Field, model_validator
+from pydantic import ConfigDict, Field, model_validator
 
 from basstler.class_property import classproperty
 from basstler.github.graphql import GraphQLConnection
 from basstler.github.states import PullRequestState, ReviewState
-from basstler.json_model import ValidatedJSONModel
+from basstler.json_model import RenamedKeys, ValidatedJSONModel
 
 # %% the report's thread markers
 
@@ -60,12 +60,15 @@ class Author(ValidatedJSONModel):
         return data
 
 
-class ThreadComment(ValidatedJSONModel):
+class ReviewComment(ValidatedJSONModel):
     """
-    One comment inside a review thread.
+    One comment inside a review thread, read under its field names.
+
+    Each shape GitHub reports a comment in is a subclass renaming the keys it spells
+    its own way.
     """
 
-    database_identifier: Annotated[int, Field(alias="databaseId")]
+    database_identifier: int
     """
     GitHub's numeric identifier, the one that appears in comment permalinks.
     """
@@ -80,20 +83,37 @@ class ThreadComment(ValidatedJSONModel):
     The comment text, exactly as written.
     """
 
-    diff_hunk: Annotated[str, Field(alias="diffHunk")]
+    quoted_code: str
     """
-    The code the comment quotes: the diff hunk it was written on, empty for a comment on
-    a whole file.
+    The diff hunk the comment was written on, empty for a comment on a whole file.
     """
 
-    created_at: Annotated[str, Field(alias="createdAt")]
+    created_at: str
     """
     When the comment was posted, as an ISO 8601 timestamp.
     """
 
-    page_url: Annotated[str, Field(alias="url")]
+    page_url: str
     """
     The permalink to this comment.
+    """
+
+
+class ThreadComment(
+    ReviewComment,
+    config=ConfigDict(
+        alias_generator=RenamedKeys(
+            {
+                "database_identifier": "databaseId",
+                "quoted_code": "diffHunk",
+                "created_at": "createdAt",
+                "page_url": "url",
+            }
+        )
+    ),
+):
+    """
+    A review comment, as GraphQL lists it in its thread.
     """
 
 

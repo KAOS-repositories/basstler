@@ -8,11 +8,17 @@ from __future__ import annotations
 import pytest
 import yaml
 
-from basstler.locations import PluginLocation
+from basstler.locations import ClaudeCodeVariable, PluginLocation
 from basstler.plan.locations import PlanPluginLocation
-from basstler.plan.model import PlanDocument, PlanManifest
+from basstler.plan.item_bootstrap.manifest_text import ManifestText
+from basstler.plan.merged_items import __main__ as merged_items_command
+from basstler.plan.model import ManifestKey, PlanDocument, PlanManifest
+from basstler.plan_site import build_start
+from basstler.plan_site.hub import PlanHub
+from basstler.plan_site.locations import SiteProjectLocation
 
 from basstler_testing.constants.paths import DatasetLocation
+from basstler_testing.constants.site import SiteRepository, SiteSampleText
 from basstler_testing.scratch_repository import ScratchRepository
 from .bootstrap_scenario import (
     INDENTLESS_PLAN_MANIFEST,
@@ -62,6 +68,38 @@ def bootstrap_repository(scratch_repository: ScratchRepository) -> ScratchReposi
     :return: A scratch repository with the fixture plan published.
     """
     return repository_publishing(scratch_repository, PLAN_MANIFEST)
+
+
+@pytest.fixture
+def untracked_plan_repository(
+    scratch_repository: ScratchRepository, monkeypatch: pytest.MonkeyPatch
+) -> ScratchRepository:
+    """
+    :return: A scratch repository with the fixture plan published without its tracking
+        issue, on a notes branch the plan site lists, saved to outside a cloud session
+        and without starting the site's build.
+    """
+    manifest = ManifestText.from_text(PLAN_MANIFEST)
+    repository = repository_publishing(
+        scratch_repository,
+        manifest.with_lines_replaced(
+            manifest.top_level_section(ManifestKey.TRACKING_ISSUE.key), []
+        ),
+    )
+    repository.replace_package_module(build_start, DatasetLocation.BUILD_START_STUB)
+    repository.replace_package_module(
+        merged_items_command, DatasetLocation.MERGED_ITEMS_STUB
+    )
+    monkeypatch.delenv(ClaudeCodeVariable.REMOTE, raising=False)
+    repository.serve_notes_remote_as(SiteRepository.NOTES.value.clone_url)
+    repository.update_notes_branch_file(
+        SiteProjectLocation.PLAN_HUB,
+        PlanHub(
+            registry=str(SiteRepository.NOTES.value),
+            site_url=SiteSampleText.SITE_URL.value,
+        ).to_text(),
+    )
+    return repository
 
 
 @pytest.fixture

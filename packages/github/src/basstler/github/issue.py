@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from abc import ABC
 from dataclasses import asdict, dataclass
+from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Any, Literal
 from urllib.parse import urlencode
@@ -18,6 +19,11 @@ from basstler.github.client import HttpMethod, RepositoryWrite
 from basstler.github.post import GitHubPost, PostMarkdown
 from basstler.json_model import JSONModel
 
+MAXIMUM_ISSUES_PER_PAGE = 100
+"""
+The most issues GitHub lists on one page.
+"""
+
 # %% the values an issue's state is written in
 
 
@@ -28,6 +34,11 @@ class IssueState(StrEnum):
 
     OPEN = "open"
     CLOSED = "closed"
+
+    ALL = "all"
+    """
+    Every issue, open or closed: a listing's filter, never a state to set.
+    """
 
 
 class ClosingReason(StrEnum):
@@ -60,9 +71,14 @@ class Issue(JSONModel):
     Its page on GitHub.
     """
 
+    title: str
+    """
+    Its title.
+    """
+
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Issue:
-        return cls(data["number"], data["html_url"])
+        return cls(data["number"], data["html_url"], data["title"])
 
 
 # %% what is sent to GitHub
@@ -199,24 +215,35 @@ class IssueListing:
     The query narrowing a listing of a repository's issues.
     """
 
-    labels: str
+    labels: str | None = None
     """
-    The label every listed issue carries.
+    The label every listed issue carries, ``None`` for issues with any labels.
     """
 
-    state: IssueState
+    state: IssueState = IssueState.OPEN
     """
     The state every listed issue is in.
     """
 
-    per_page: int
+    per_page: int = MAXIMUM_ISSUES_PER_PAGE
     """
     How many issues the listing holds.
+    """
+
+    since: datetime | None = None
+    """
+    The earliest last update a listed issue has, ``None`` for any.
     """
 
     @property
     def query(self) -> str:
         """
-        The listing's query string.
+        The listing's query string, leaving out every filter not set.
         """
-        return urlencode(asdict(self))
+        parameters = {
+            **asdict(self),
+            "since": None if self.since is None else self.since.isoformat(),
+        }
+        return urlencode(
+            {key: value for key, value in parameters.items() if value is not None}
+        )

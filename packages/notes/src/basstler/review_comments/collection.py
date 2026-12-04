@@ -5,10 +5,12 @@ collection that no resolve read since.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
 
 from basstler.github.client import GitHubReader
+from basstler.github.issue import IssueListing, IssueState
 from basstler.github.repository import PullRequestReference
 from basstler.github.rest_models import IssueUpdate
 from basstler.review_comments.notes import ReviewCommentNotes, ReviewCommentWrite
@@ -40,8 +42,9 @@ class ReviewCommentCollection:
     def collect(self, now: datetime) -> list[PullRequestReference] | None:
         """
         Save the comments of every pull request updated since the last collection whose
-        record was read before that update, and mark *now* as the last collection; the
-        first collection only marks.
+        record was read before that update, reading them side by side, and mark *now* as
+        the last collection; the first collection only marks, and one finding nothing to
+        read pushes nothing.
 
         :param now: When the collection runs.
         :return: The pull requests whose comments were saved, ``None`` when the
@@ -50,15 +53,26 @@ class ReviewCommentCollection:
         if self.notes.branch.fetch_if_present() is None:
             return None
         last_collection = self.notes.last_collection()
-        numbers = [] if last_collection is None else self.unread_since(last_collection)
-        records = tuple(
-            PullRequestReviewRecord.from_snapshot(
-                self.pull_request_source.read_current_state(number), now
+        if last_collection is None:
+            self.notes.save(ReviewCommentWrite(collected_at=now))
+            return []
+        pull_requests = [
+            PullRequestReference(self.notes.repository, number)
+            for number in self.unread_since(last_collection)
+        ]
+        if not pull_requests:
+            return []
+        with ThreadPoolExecutor() as executor:
+            threads = executor.map(
+                self.pull_request_source.read_review_threads,
+                [pull_request.number for pull_request in pull_requests],
             )
-            for number in numbers
-        )
+            records = tuple(
+                PullRequestReviewRecord.from_threads(pull_request, read, now)
+                for pull_request, read in zip(pull_requests, threads, strict=True)
+            )
         self.notes.save(ReviewCommentWrite(records, collected_at=now))
-        return [record.pull_request for record in records]
+        return pull_requests
 
     def unread_since(self, last_collection: datetime) -> list[int]:
         """
@@ -66,16 +80,17 @@ class ReviewCommentCollection:
         :return: The pull requests updated since then whose saved record, if any, was
             read before their last update.
         """
+        listing = IssueListing(state=IssueState.ALL, since=last_collection)
         updates = [
             IssueUpdate.from_json(entry)
             for entry in self.github.get_entries(
-                self.notes.repository.issues_updated_since_path(last_collection)
+                self.notes.repository.issue_listing_path(listing.query)
             )
         ]
         return [
             update.number
             for update in updates
-            if update.pull_request is not None
+            if update.pull_request_web_page is not None
             and not self._read_since(update.number, update.updated_at)
         ]
 

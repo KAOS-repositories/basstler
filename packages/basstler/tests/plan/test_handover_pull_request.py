@@ -143,6 +143,7 @@ class PullRequestHostingClient(GitHubClient):
             "number": number,
             "node_id": f"PR_{number}",
             "html_url": opening.base.repository.pull_request_url(number),
+            "title": opening.title,
             "state": "open",
             "body": opening.body,
             "base": {

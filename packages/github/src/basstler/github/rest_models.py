@@ -5,12 +5,12 @@ read builds.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Any
 
-from pydantic import Field
+from pydantic import ConfigDict, Field
 
 from basstler.github.pull_request_models import (
     CheckResult,
@@ -19,6 +19,7 @@ from basstler.github.review_models import (
     Author,
     BranchPullRequest,
     Review,
+    ReviewComment,
     ReviewThread,
     ThreadComment,
 )
@@ -28,7 +29,7 @@ from basstler.github.wire_form import WireForm
 from basstler.github.exceptions import RepositoryUnknown
 from basstler.github.repository import HasRepository, Repository
 from basstler.github.web_page import AbsentAsEmpty, WebPage
-from basstler.json_model import ObjectReader, ValidatedJSONModel
+from basstler.json_model import ObjectReader, RenamedKeys, ValidatedJSONModel
 
 # %% models mirroring the REST data
 
@@ -182,9 +183,9 @@ class IssueUpdate(RestResponse, ValidatedJSONModel):
     When anything about it last changed.
     """
 
-    pull_request: WebPage | None = None
+    pull_request_web_page: Annotated[WebPage | None, Field(alias="pull_request")] = None
     """
-    The pull request it is, ``None`` for a plain issue.
+    The page of the pull request it is, ``None`` for a plain issue.
     """
 
 
@@ -225,48 +226,28 @@ class RestReview(RestResponse, ValidatedJSONModel):
         )
 
 
-class RestReviewComment(RestResponse, WebPage):
+class RestReviewComment(
+    RestResponse,
+    ReviewComment,
+    config=ConfigDict(
+        alias_generator=RenamedKeys(
+            {
+                "database_identifier": "id",
+                "author": "user",
+                "quoted_code": "diff_hunk",
+                "page_url": "html_url",
+            }
+        )
+    ),
+):
     """
     One review comment, as REST lists every comment on a pull request.
     """
 
-    identifier: Annotated[int, Field(alias="id")]
-    """
-    GitHub's numeric identifier, the one that appears in comment permalinks.
-    """
-
-    author: Annotated[Author, Field(alias="user")]
-    """
-    Whoever wrote the comment.
-    """
-
-    body: str
-    """
-    The comment text, exactly as written.
-    """
-
-    diff_hunk: str
-    """
-    The code the comment quotes: the diff hunk it was written on, empty for a comment on
-    a whole file.
-    """
-
-    created_at: str
-    """
-    When the comment was posted, as an ISO 8601 timestamp.
-    """
-
     @property
     def comment(self) -> ThreadComment:
-        """:return: The comment, as the report reads it."""
-        return ThreadComment(
-            database_identifier=self.identifier,
-            author=self.author,
-            body=self.body,
-            diff_hunk=self.diff_hunk,
-            created_at=self.created_at,
-            page_url=self.page_url,
-        )
+        """:return: The comment, as its thread holds it."""
+        return ThreadComment(**asdict(self))
 
 
 class RestReviewThread(RestResponse, ValidatedJSONModel):

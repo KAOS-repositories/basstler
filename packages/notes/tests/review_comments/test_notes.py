@@ -20,6 +20,7 @@ from basstler.review_comments.records import PullRequestReviewRecord
 from basstler_testing.github.visibility_client import visibility_client
 from basstler_testing.upstream_reviews.recorded_rest_pull_request import (
     NUMBER,
+    PULL_REQUEST,
     UPSTREAM,
     make_reader,
     pull_request_responses,
@@ -46,8 +47,10 @@ def record() -> PullRequestReviewRecord:
     """
     The recorded pull request's review threads, read at :data:`READ_AT`.
     """
-    return PullRequestReviewRecord.from_snapshot(
-        make_reader(pull_request_responses()).read_current_state(NUMBER), READ_AT
+    return PullRequestReviewRecord.from_threads(
+        PULL_REQUEST,
+        make_reader(pull_request_responses()).read_review_threads(NUMBER),
+        READ_AT,
     )
 
 
@@ -62,6 +65,23 @@ def test_a_saved_record_reads_back_from_the_notes(notes, record):
     notes.branch.fetch()
 
     assert notes.saved(record.pull_request.number) == record
+
+
+def test_saving_a_pull_request_again_replaces_its_record(notes, record):
+    """
+    Reading a pull request again keeps one record of it, holding each thread once.
+    """
+    read_again = PullRequestReviewRecord(
+        pull_request=record.pull_request,
+        read_at=datetime(2026, 8, 6, 13, tzinfo=UTC),
+        threads=record.threads,
+    )
+
+    notes.save(ReviewCommentWrite(records=(record,)))
+    notes.save(ReviewCommentWrite(records=(read_again,)))
+    notes.branch.fetch()
+
+    assert notes.saved(record.pull_request.number) == read_again
 
 
 def test_a_pull_request_never_saved_has_no_record(notes, record):

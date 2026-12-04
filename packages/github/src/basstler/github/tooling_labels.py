@@ -61,6 +61,13 @@ class GitHubLabel(StrEnum):
     Applied by the test workflow to the one issue open while the default branch's tests
     fail, and read back to find it.
     """
+    PLAN_TRACKING = (
+        "plan-tracking",
+        "A plan's tracking issue, where every structural change to the plan is announced",
+    )
+    """
+    Applied to every plan's tracking issue when it is opened, and read back to find it.
+    """
     PROMOTION_LINK_SENT = (
         "promotion-link-sent",
         "A maintenance pass has written this branch's upstream create-link",

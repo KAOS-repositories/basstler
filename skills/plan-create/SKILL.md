@@ -239,11 +239,13 @@ If step 5 decided on a tracking issue, open it now:
 ```
 
 It opens `[plan-tracking] <plan-id>` on the plan's `default_repository`, labelled
-`plan-tracking`, its body rendered from `PlanTrackingPost` with a link to the plan's
-page, records the issue's number as the plan's `tracking_issue` on the notes branch,
-and prints the issue's address. It opens nothing when the plan site has no page for
-the plan: run `/setup-personal-notes` first, then this again. If the save fails, run
-it again: it takes the plan's open tracking issue instead of opening a second one.
+`plan-tracking`, its body rendered from `PlanTrackingPost` with a link to the plan:
+its page on the plan site, or, when the site has none (a private repository's plan),
+its `plan.yaml` on the notes branch. It records the issue's number as the plan's
+`tracking_issue` on the notes branch and prints the issue's address. It opens nothing
+only when the notes remote is not on GitHub either: run `/setup-personal-notes` first,
+then this again. If the save fails, run it again: it takes the plan's open tracking
+issue instead of opening a second one.
 
 If this was a migration from an existing freeform doc, offer — don't do it
 unprompted — to replace that old doc with a short pointer stub at its

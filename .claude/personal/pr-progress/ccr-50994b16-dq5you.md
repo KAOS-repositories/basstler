@@ -1,11 +1,13 @@
 ## Plan
-- Repository annotation in basstler-github; registry file read extracted onto NotesBranch
-- basstler-recommender distribution (opt-in) with PriorityPolicy and its tests
-- `basstler recommender show-policy`
-- Register the distribution: package map, workspace sources, uv.lock
+- Policy model, registry read, `basstler recommender show-policy`, opt-in distribution
+- Kickoff code review, then fixes
 
 ## Done
-- Branch, draft PR #388, item recorded in progress
+- RepositoryFullName wire form; NotesBranch.read_registry_file
+- basstler-recommender: PriorityPolicy (_priorities.yaml), PolicyViolation, show-policy, RecommenderContribution (no entry point)
+- Registered in package map, workspace and uv.lock; test_affected_tests updated (owner agreed)
+- Suites pass locally except hub browser tests (Chromium mismatch in this container)
 
 ## Next
-- Tests for the policy model from dataset files
+- Run the kickoff code review and push its fixes
+- Owner: write their _priorities.yaml; add a PyPI pending publisher for basstler-recommender

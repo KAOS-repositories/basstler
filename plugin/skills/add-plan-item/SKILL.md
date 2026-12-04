@@ -149,9 +149,9 @@ its difficulty calls for, and pass it as
 `"${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh" plan.item_bootstrap` writes its `plan.yaml` entry and `roadmap.md` section and runs the save
 for you — `record` only, never `open`, which creates the branch and pull request
 this skill does not. When the conversation fetched and discussed pages the work should be
-checked against, give the item its `sources` with `update --sources <file>` once `record`
-has written it ([`plan-schema.md`](../plan-create/plan-schema.md)'s "Sources"); never
-add a page that was not fetched and read.
+checked against, pass them as `--sources <file>` to the same `record`
+([`plan-schema.md`](../plan-create/plan-schema.md)'s "Sources"); never add a page that
+was not fetched and read.
 
 Flag explicitly, never silently paper over:
 

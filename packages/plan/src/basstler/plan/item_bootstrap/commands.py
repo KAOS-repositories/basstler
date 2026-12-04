@@ -61,6 +61,23 @@ class BootstrapCommand(Command):
             )
         return parser
 
+    @staticmethod
+    def declare_sources_argument(parser: argparse.ArgumentParser) -> None:
+        """
+        Let the command set the pages to read while implementing the item.
+
+        :param parser: The command's own parser.
+        """
+        parser.add_argument(
+            "--sources",
+            type=lambda path: ReferenceSource.read_list(Path(path)),
+            help=(
+                "A YAML file listing the pages to read while implementing the item, "
+                "each with its title, url and optionally its relevance; replaces the "
+                "item's sources"
+            ),
+        )
+
 
 @dataclass(frozen=True)
 class RecordCommand(BootstrapCommand):
@@ -81,6 +98,7 @@ class RecordCommand(BootstrapCommand):
         parser.add_argument("--track")
         parser.add_argument("--recommended-model", type=ModelAlias)
         parser.add_argument("--kind", type=ItemKind)
+        self.declare_sources_argument(parser)
 
     def run(self, arguments: argparse.Namespace, project_root: Path) -> BootstrapReport:
         return ItemRecordRequest(
@@ -92,6 +110,7 @@ class RecordCommand(BootstrapCommand):
             track=arguments.track,
             recommended_model=arguments.recommended_model,
             kind=arguments.kind,
+            sources=arguments.sources,
         ).record(project_root)
 
 
@@ -180,15 +199,7 @@ class UpdateCommand(BootstrapCommand):
             action="append",
             help="A file whose text becomes one blocker; repeat for each",
         )
-        parser.add_argument(
-            "--sources",
-            type=Path,
-            help=(
-                "A YAML file listing the pages to read while implementing the item, "
-                "each with its title, url and optionally its relevance; replaces the "
-                "item's sources"
-            ),
-        )
+        self.declare_sources_argument(parser)
 
     def run(self, arguments: argparse.Namespace, project_root: Path) -> BootstrapReport:
         values_by_key: dict[ManifestKey, Any] = {
@@ -209,10 +220,9 @@ class UpdateCommand(BootstrapCommand):
             values_by_key[ManifestKey.BLOCKERS] = [
                 TextFile(blocker).read().strip() for blocker in arguments.blockers
             ]
-        if arguments.sources:
+        if arguments.sources is not None:
             values_by_key[ManifestKey.SOURCES] = [
-                source.manifest_entry
-                for source in ReferenceSource.read_list(arguments.sources)
+                source.manifest_entry for source in arguments.sources
             ]
         return ItemUpdateRequest(
             plan_identifier=arguments.plan,

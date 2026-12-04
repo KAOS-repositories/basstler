@@ -126,6 +126,23 @@ def test_the_record_subcommand_writes_the_kind_it_is_given(
     )
 
 
+def test_the_record_subcommand_writes_the_sources_a_file_lists(
+    bootstrap_repository: ScratchRepository,
+):
+    sources = bootstrap_repository.write(
+        "sources.yaml", yaml.safe_dump([ITEM_SOURCE.manifest_entry])
+    )
+
+    result = run_bootstrap(
+        bootstrap_repository,
+        *record_arguments(PLAN_IDENTIFIER, "--sources", str(sources)),
+    )
+
+    assert result.returncode == PlanItemBootstrapExitCode.SUCCESS, result.stderr
+    item = PlanItem(published_items(bootstrap_repository)[EXISTING_ITEM])
+    assert item.sources == [ITEM_SOURCE]
+
+
 def test_the_record_subcommand_refuses_a_kind_that_is_no_member(
     bootstrap_repository: ScratchRepository,
 ):

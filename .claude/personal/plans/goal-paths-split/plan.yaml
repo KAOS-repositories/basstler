@@ -28,8 +28,11 @@ items:
 - id: port-to-main
   title: Bring experiment/goal-paths onto current main and its playbook wiring
   track: port
+  branch: port-to-main
+  pull_request_number: 382
+  session: https://claude.ai/code/session_018wfiv6KpYPvPS36fFWqFhR
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: opus
   kind: feature
   notes: 'Branch from experiment/goal-paths (#235, 181 commits behind main) and merge main; register

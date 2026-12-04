@@ -5,3 +5,4 @@
 - Requirements across the two repositories are lower bounds, never pins, so a release of either side installs without a matching release of the other.
 - A change spanning both repositories is developed through [tool.uv.sources] overrides to the other's checkout and lands only once the other side's release carries what it needs.
 - A fix basstler needs in krrood goes to krrood with a test that fails first, and basstler keeps its copy until a krrood release carries the fix.
+- Lock the workspace with uv lock --no-sources, so uv.lock pins krrood from PyPI and never records the krrood checkout override.

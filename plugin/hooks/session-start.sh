@@ -497,7 +497,7 @@ fi
 # Goals: how far each goal on the notes branch is and the command that comes next, so a
 # session starts from the path instead of rediscovering it. Never fatal.
 SUMMARY_GOALS="$(goals_line_not_checked)"
-if GOALS_REPORT="$("${BASSTLER_PYTHON}" -m basstler goal summary 2>/dev/null)"; then
+if GOALS_REPORT="$("${BASSTLER_PYTHON}" -m "${GOAL_MODULE}" summary 2>/dev/null)"; then
   if [ -z "${GOALS_REPORT}" ]; then
     SUMMARY_GOALS="$(goals_line_none)"
   else
@@ -507,7 +507,7 @@ fi
 
 # The session record the stop hook reads starts here, at the checked-out commit; a
 # clone that already has one keeps it. Never fatal.
-"${BASSTLER_PYTHON}" -m basstler session-close begin \
+"${BASSTLER_PYTHON}" -m "${SESSION_CLOSE_MODULE}" begin \
   || echo "Starting the session record failed; the error is above." >&2
 
 # Setup verdict from check-setup.sh, run last so it sees what this run wrote.

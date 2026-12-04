@@ -304,8 +304,8 @@ Any other label is preserved but not interpreted.
 ## Stopping with the plans up to date
 
 A turn's end keeps the session going, once for the same unrecorded work, while it did
-something the plans do not say
-yet (the plan package's `SessionCloseStep`, run by `hooks.json`'s `Stop` hook); a
+something the plans do not say yet (the plan package's `SessionCloseStep`, run by
+`hooks.json`'s `Stop` hook); a
 `PostToolUse` hook (`basstler.plan.decision_recording`) records each question the user
 answered and plan they approved:
 

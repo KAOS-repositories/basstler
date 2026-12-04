@@ -123,3 +123,7 @@ class SessionCloseStep(TurnEndStep):
         self, project_root: Path, turn: EndingTurn
     ) -> ContinuedTurn | LaterStepsHeld | None:
         return SessionClose.in_checkout(GitCommandRunner(project_root)).answer()
+
+
+if __name__ == "__main__":
+    session_close_app()

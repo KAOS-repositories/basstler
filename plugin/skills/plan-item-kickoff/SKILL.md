@@ -9,11 +9,11 @@ allowed-tools: Bash, Read, Grep, Glob, Edit, Write, AskUserQuestion, Skill, Ente
 Run commands as [`running-commands.md`](../running-commands.md) says, with
 `${CLAUDE_PLUGIN_ROOT}` as the `${BASSTLER_PLUGIN_ROOT}` it and every linked document name.
 
-Plan-agnostic: never hardcode a plan id, item or branch. Step 1 creates nothing.
+Plan-agnostic: hardcode no a plan id, item or branch. Step 1 creates nothing.
 
 ## 1. Gather
 
-Save text given after the ids to the item's `notes` first.
+First save text after the ids to the item's `notes`.
 Follow [`plan-item-gathering.md`](../plan-item-kickoff/plan-item-gathering.md), with this setup gate:
 
 ```bash
@@ -82,7 +82,7 @@ In `plan` mode the skill ends here.
 Work the plan with tests first, committing in the user's own identity. Keep the pull
 request a draft and its description and progress note true to the work; record
 decisions as they are made, and stop to ask only past the bar in
-[`execution-modes.md`](../plan-item-mode/execution-modes.md). Work that needs more than
-this pull request goes to the plan's tracking issue and the user. Finish by pushing the
+[`execution-modes.md`](../plan-item-mode/execution-modes.md). Work beyond this pull
+request goes to the plan's tracking issue and the user. Finish by pushing the
 work, then at once run `"${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh" plan.kickoff_review`
 and run the code review it prints; push its fixes, then report what was built and decided.

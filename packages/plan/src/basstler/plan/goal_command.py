@@ -290,3 +290,7 @@ def step_reference_from(step: str) -> DependencyReference:
     if not reference.is_well_formed or not reference.names_another_plan:
         raise StepReferenceWithoutPlanError(step)
     return reference
+
+
+if __name__ == "__main__":
+    goal_app()

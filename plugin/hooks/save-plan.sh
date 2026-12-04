@@ -29,7 +29,7 @@ require_basstler_python
 # A save is the moment the plans say what the session did: the session record keeps the
 # commit it happened at, so the stop hook asks for nothing the save already covered.
 settle_session_record() {
-  "${BASSTLER_PYTHON}" -m basstler session-close settle \
+  "${BASSTLER_PYTHON}" -m "${SESSION_CLOSE_MODULE}" settle \
     || echo "Recording this save in the session record failed; the error is above." >&2
 }
 

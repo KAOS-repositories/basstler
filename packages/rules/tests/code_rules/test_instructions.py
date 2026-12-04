@@ -7,6 +7,7 @@ from __future__ import annotations
 from pathlib import Path, PurePosixPath
 
 import pytest
+from krrood.exceptions import DataclassException
 
 from basstler import locations
 from basstler.code_rules import rules
@@ -21,8 +22,6 @@ from basstler.code_rules.rules.project import (
     PortabilityRules,
     TemplatedPostsRules,
 )
-from basstler.exceptions import DataclassException
-
 from basstler_testing.constants.paths import RepositoryLocation, RuleSectionsFile
 from basstler_testing.dataset.code_rules.rule_sections import (
     DesignPrinciplesRules,

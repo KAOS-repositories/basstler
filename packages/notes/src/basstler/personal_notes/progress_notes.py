@@ -11,8 +11,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
+from krrood.exceptions import DataclassException
+
 from basstler.environment import GitHubCredentialVariable
-from basstler.exceptions import DataclassException
 from basstler.git.commands import GitCommandRunner
 from basstler.github.client import GitHubRestClient
 from basstler.github.pull_request_record import (

@@ -1,7 +1,8 @@
 """
 A property that answers on the class rather than on an instance.
 
-Copied from krrood :cite:`krrood` until krrood's light core is released.
+Copied from krrood :cite:`krrood` (``krrood.patterns.classproperty``), whose release
+26.11.0 lets a subclass that supplies no value for an abstract one be instantiated.
 """
 
 from __future__ import annotations
@@ -14,15 +15,9 @@ class classproperty:
     """
     Reads a value off the class itself, and stays abstract until one is supplied.
 
-    ``property`` answers only on instances, and chaining ``classmethod`` with it was
-    removed in Python 3.13, so a value that belongs to the class rather than to any
-    instance needs a descriptor of its own. Written in this repository rather than taken
-    from ``krrood`` because this package's first version is deliberately independent of
-    it, which is the boundary decision 12 records for this tooling.
-
-    An abstract accessor answers with the descriptor instead of calling it, which is what
-    lets :class:`abc.ABCMeta` still see it as abstract on a subclass that supplied
-    nothing - the refusal then lands where every other missing abstract member's does.
+    An abstract accessor answers with the descriptor instead of calling it, so
+    :class:`abc.ABCMeta` still counts it as abstract on a subclass that supplies
+    nothing.
     """
 
     def __init__(self, accessor: Callable[[type], Any]) -> None:

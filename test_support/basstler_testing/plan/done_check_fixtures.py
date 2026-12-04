@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 import pytest
 from basstler.locations import PluginLocation, ProjectLocation
+from basstler.plan.locations import PlanPluginLocation
 from basstler.plan.done_check import (
     BasstlerCommandRunner,
 )
@@ -48,7 +49,7 @@ def owner_step_repository(
     """
     scratch_repository.install_hook_scripts(
         PluginLocation.PERSONAL_NOTES_CONFIGURATION_SCRIPT.name,
-        PluginLocation.PLAN_SAVING_SCRIPT.name,
+        PlanPluginLocation.PLAN_SAVING_SCRIPT.name,
     )
     scratch_repository.install_package()
     scratch_repository.write("README.md", "scratch repo\n")
@@ -65,7 +66,7 @@ def owner_step_repository(
     scratch_repository.serve_origin_as(
         PlanManifest.from_file(
             DatasetLocation.OWNER_STEP_PLANS / PLAN_ID / PlanDocument.MANIFEST
-        ).default_repository
+        ).default_repository.clone_url
     )
     monkeypatch.chdir(scratch_repository.project_root)
     return scratch_repository

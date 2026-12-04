@@ -14,6 +14,7 @@ from basstler.locations import ProjectLocation
 from basstler.plan.model import ManifestKey, PlanDocument
 from basstler.plan_site.__main__ import HubSite, SiteFile
 from basstler.plan_site.hub import PlanHub, SiteAddress
+from basstler.plan_site.publication_scope import EveryRepository
 from basstler_testing.constants.site import SiteSampleText
 from basstler_testing.manifest_builders import manifest_item, minimal_plan
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
@@ -101,6 +102,7 @@ def build(tmp_path: Path, goal_targets: list[str], listed: list[Repository]) -> 
             site_url=SiteSampleText.SITE_URL.value,
         ),
         remote_root=str(remotes),
+        publication_scope=EveryRepository(),
     ).build(output)
     return output
 

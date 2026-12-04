@@ -1,6 +1,6 @@
 {
   "number": 388,
-  "read_at": "2026-12-04T22:56:11.582144Z",
+  "read_at": "2026-12-04T23:04:42.802010Z",
   "threads": {
     "4804928466": {
       "id": "4804928466",
@@ -152,7 +152,7 @@
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 141,
+      "line": 145,
       "comments": [
         {
           "databaseId": 4805006747,
@@ -239,7 +239,7 @@
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 172,
+      "line": 176,
       "comments": [
         {
           "databaseId": 4805061642,
@@ -268,7 +268,7 @@
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 182,
+      "line": 186,
       "comments": [
         {
           "databaseId": 4805070442,
@@ -317,7 +317,7 @@
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 165,
+      "line": 169,
       "comments": [
         {
           "databaseId": 4805101132,
@@ -346,7 +346,7 @@
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 231,
+      "line": 235,
       "comments": [
         {
           "databaseId": 4805295937,
@@ -375,7 +375,7 @@
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 263,
+      "line": 267,
       "comments": [
         {
           "databaseId": 4805312633,
@@ -414,7 +414,7 @@
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 306,
+      "line": 311,
       "comments": [
         {
           "databaseId": 4805336343,

@@ -21,7 +21,13 @@ from basstler.plan.dependencies import DependencyReference, PlanDirectory
 from basstler.plan.exceptions import UnresolvedGoalReferenceError
 from basstler.plan.goal import Goal
 from basstler.github.repository import PullRequestReference
-from basstler.plan.goal_path import GoalCommandName, GoalPath, NeededItems, PathStep
+from basstler.plan.goal_path import (
+    GoalCommandName,
+    GoalPath,
+    MilestoneState,
+    NeededItems,
+    PathStep,
+)
 from basstler.plan.model import PlanDocument
 from basstler.plan_site.__main__ import RepositorySite, SiteFile
 from basstler.plan_site.cards import (
@@ -38,7 +44,23 @@ from basstler.setup.steps import PersonalNotesSetting
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.constants.site import SiteRepository, SiteSampleText
 from basstler_testing.github.pull_request_api import api_pull_request
-from basstler_testing.plan.goal_path_fixtures import GOAL, recorded_pull_requests
+from basstler_testing.plan.goal_path_fixtures import (
+    GOAL,
+    LANE_OWNER,
+    GOAL_DESCRIPTION,
+    GOAL_LINK,
+    CIRCULAR_MILESTONES,
+    MILESTONE_GOAL,
+    goal_with_milestones,
+    MILESTONE_NOTE,
+    described_milestone_goal,
+    milestone_goal_waiting,
+    LaneId,
+    MilestoneId,
+    milestone_goal_in_lanes,
+    milestone_path_with,
+    recorded_pull_requests,
+)
 from basstler_testing.plan import merged_dependencies_fixtures as merged_dependency_plan
 from basstler_testing.plan import pushes_done_dependencies_fixtures as pushes_done_plan
 from basstler_testing.plan.owner_steps_fixtures import GOAL as OWNER_STEP_GOAL
@@ -225,6 +247,160 @@ class TestTheGoalPage:
         assert GoalPage.anchor_of(waiting.awaited[0]) == (
             f"step-{waiting.awaited[0].plan_id}-{waiting.awaited[0].item_identifier}"
         )
+
+
+# %% milestones on the goal's page
+
+MILESTONE_GOAL_URL = ADDRESS.goal_url(NOTES_REPOSITORY, MILESTONE_GOAL.identifier)
+"""
+Where the dataset's milestone goal's page is served from.
+"""
+
+
+def milestone_goal_plan_files() -> dict[Path, str]:
+    """
+    :return: The goal plans' files, with the milestone goal beside the plain one.
+    """
+    return goal_plan_files() | {
+        Path(ProjectLocation.PLAN_GOALS.name)
+        / f"{MILESTONE_GOAL.identifier}.yaml": MILESTONE_GOAL.render()
+    }
+
+
+class TestTheMilestonesOnTheGoalPage:
+    """
+    A goal with milestones shows each in its wave, with its state, before the steps.
+    """
+
+    def test_every_milestone_has_a_card_with_its_state_and_wave(self, tmp_path: Path):
+        """
+        Each milestone's card carries the state and wave its path computes.
+        """
+        build_site(tmp_path, milestone_goal_plan_files())
+        page = page_at(tmp_path, MILESTONE_GOAL_URL)
+        path = milestone_path_with(recorded_pull_requests(draft=True))
+
+        assert [
+            f'id="milestone-{progress.milestone.identifier}" class="milestone" '
+            f'data-milestone-state="{progress.state.value}" '
+            f'data-milestone-wave="{progress.wave}"' in page
+            for progress in path.milestones
+        ] == [True] * len(MILESTONE_GOAL.milestones)
+
+    def test_a_milestone_links_the_milestones_it_waits_for(self, tmp_path: Path):
+        """
+        A waiting milestone links each milestone it waits for.
+        """
+        build_site(tmp_path, milestone_goal_plan_files())
+        page = page_at(tmp_path, MILESTONE_GOAL_URL)
+        path = milestone_path_with(recorded_pull_requests(draft=True))
+        awaited = {name for progress in path.milestones for name in progress.awaited}
+
+        assert awaited
+        assert [link_to(f"#milestone-{name}") in page for name in awaited] == [
+            True
+        ] * len(awaited)
+
+    def test_a_wait_of_the_goals_own_is_marked_as_the_goals(self, tmp_path: Path):
+        """
+        A wait the goal declares links its milestone as a goal's wait.
+        """
+        goal = milestone_goal_waiting(
+            {MilestoneId.MOVES_TRIAGED: [MilestoneId.RULE_FIXES_LANDED]}
+        )
+        files = goal_plan_files() | {
+            Path(ProjectLocation.PLAN_GOALS.name)
+            / f"{goal.identifier}.yaml": goal.render()
+        }
+        build_site(tmp_path, files)
+
+        assert (
+            f'class="chip chip-goal-wait" href="#milestone-'
+            f'{MilestoneId.RULE_FIXES_LANDED}"' in page_at(tmp_path, MILESTONE_GOAL_URL)
+        )
+
+    def test_every_lane_shows_its_progress_and_owner(self, tmp_path: Path):
+        """
+        Each lane's card counts its done milestones and names who carries it.
+        """
+        goal = milestone_goal_in_lanes()
+        build_site(
+            tmp_path,
+            goal_plan_files()
+            | {
+                Path(ProjectLocation.PLAN_GOALS.name)
+                / f"{goal.identifier}.yaml": goal.render()
+            },
+        )
+        page = page_at(tmp_path, MILESTONE_GOAL_URL)
+        path = GoalPath.compute(
+            goal,
+            PlanDirectory(DatasetLocation.GOAL_PLANS),
+            recorded_pull_requests(draft=True),
+        )
+        triage = next(
+            lane for lane in path.lanes if lane.lane.identifier == LaneId.TRIAGE
+        ).report()
+
+        assert (
+            f'id="lane-{LaneId.TRIAGE}" '
+            f'data-lane-done="{len(triage.done_milestones)}" '
+            f'data-lane-milestones="{len(triage.milestones)}"' in page,
+            f"@{LANE_OWNER}" in page,
+        ) == (True, True)
+
+    def test_the_description_links_and_notes_are_shown(self, tmp_path: Path):
+        """
+        The page shows the goal's description, links its pages, and shows each
+        milestone's note.
+        """
+        goal = described_milestone_goal()
+        build_site(
+            tmp_path,
+            goal_plan_files()
+            | {
+                Path(ProjectLocation.PLAN_GOALS.name)
+                / f"{goal.identifier}.yaml": goal.render()
+            },
+        )
+        page = page_at(tmp_path, MILESTONE_GOAL_URL)
+
+        assert (
+            html.escape(GOAL_DESCRIPTION) in page,
+            link_to(GOAL_LINK["url"]) in page,
+            html.escape(MILESTONE_NOTE) in page,
+        ) == (True, True, True)
+
+    def test_milestones_in_a_circle_leave_the_goal_unpublished(self, tmp_path: Path):
+        """
+        A goal whose milestones wait in a circle is left off the site with the circle as
+        its reason, and the rest of the site still builds.
+        """
+        circular = goal_with_milestones(CIRCULAR_MILESTONES)
+        build_site(
+            tmp_path,
+            goal_plan_files()
+            | {
+                Path(ProjectLocation.PLAN_GOALS.name)
+                / f"{circular.identifier}.yaml": circular.render()
+            },
+        )
+        circle_url = ADDRESS.goal_url(NOTES_REPOSITORY, circular.identifier)
+
+        assert (
+            (tmp_path / "site" / circle_url.removeprefix(ADDRESS.hub_url)).exists(),
+            "wait in a circle"
+            in page_at(tmp_path, ADDRESS.repository_url(NOTES_REPOSITORY)),
+            (tmp_path / "site" / GOAL_URL.removeprefix(ADDRESS.hub_url)).exists(),
+        ) == (False, True, True)
+
+    def test_a_goal_without_milestones_shows_none(self, tmp_path: Path):
+        """
+        The milestones section is left out when the goal has none.
+        """
+        build_site(tmp_path, milestone_goal_plan_files())
+
+        assert 'id="goal-milestones"' not in page_at(tmp_path, GOAL_URL)
 
 
 # %% the repository's index
@@ -582,3 +758,120 @@ class TestTheGoalPagesRefresh:
         expect(
             browser_page.locator(f"[{LiveStateAttribute.CHANGED_SINCE_BUILD}]")
         ).to_be_visible()
+
+
+# %% the milestone filters
+
+
+def open_lane_goal_page(page: Page, tmp_path: Path) -> GoalPath:
+    """
+    Build the site with the lane goal and open its page, GitHub answering nothing.
+
+    :param page: The browser page to open it in.
+    :param tmp_path: A directory of the test's own.
+    :return: The lane goal's path, as the build computed it.
+    """
+    goal = milestone_goal_in_lanes()
+    build_site(
+        tmp_path,
+        goal_plan_files()
+        | {
+            Path(ProjectLocation.PLAN_GOALS.name)
+            / f"{goal.identifier}.yaml": goal.render()
+        },
+    )
+    page.route("https://api.github.com/**", lambda route: route.abort())
+    relative = MILESTONE_GOAL_URL.removeprefix(ADDRESS.hub_url)
+    page.goto((tmp_path / "site" / relative / SiteFile.PAGE).as_uri())
+    return GoalPath.compute(
+        goal,
+        PlanDirectory(DatasetLocation.GOAL_PLANS),
+        recorded_pull_requests(draft=True),
+    )
+
+
+def shown_milestones(page: Page) -> list[str]:
+    """
+    :param page: An open goal page.
+    :return: The ids of the milestones it shows, in page order.
+    """
+    return [
+        identifier.removeprefix("milestone-")
+        for identifier in page.locator(".milestone:visible").evaluate_all(
+            "cards => cards.map(card => card.id)"
+        )
+    ]
+
+
+def choose(page: Page, kind: str, value: str) -> None:
+    """
+    :param page: An open goal page.
+    :param kind: The filter's kind: state, lane, repository or wave.
+    :param value: The value to choose.
+    """
+    page.locator(f'[data-filter-kind="{kind}"][data-filter-value="{value}"]').click()
+
+
+class TestTheMilestoneFilters:
+    """
+    The goal page's filters show only the milestones that match every choice, and are
+    remembered for the next visit.
+    """
+
+    def test_choosing_a_lane_shows_its_milestones(
+        self, tmp_path: Path, browser_page: Page
+    ):
+        """
+        The triage lane shows the moves and the reduced review diff alone.
+        """
+        open_lane_goal_page(browser_page, tmp_path)
+        choose(browser_page, "lane", LaneId.TRIAGE)
+
+        assert shown_milestones(browser_page) == [
+            MilestoneId.MOVES_TRIAGED,
+            MilestoneId.REVIEW_DIFF_REDUCED,
+        ]
+
+    def test_choices_of_two_kinds_combine(self, tmp_path: Path, browser_page: Page):
+        """
+        The triage lane's second wave holds the reduced review diff alone.
+        """
+        path = open_lane_goal_page(browser_page, tmp_path)
+        reduced = next(
+            progress
+            for progress in path.milestones
+            if progress.milestone.identifier == MilestoneId.REVIEW_DIFF_REDUCED
+        )
+        choose(browser_page, "lane", LaneId.TRIAGE)
+        choose(browser_page, "wave", str(reduced.wave))
+
+        assert shown_milestones(browser_page) == [MilestoneId.REVIEW_DIFF_REDUCED]
+
+    def test_the_choice_is_remembered(self, tmp_path: Path, browser_page: Page):
+        """
+        Reloading the page keeps the lane chosen.
+        """
+        open_lane_goal_page(browser_page, tmp_path)
+        choose(browser_page, "lane", LaneId.FIXES)
+        browser_page.reload()
+
+        assert shown_milestones(browser_page) == [MilestoneId.RULE_FIXES_LANDED]
+
+    def test_the_counts_match_the_path(self, tmp_path: Path, browser_page: Page):
+        """
+        Each state's count is the number of milestones the path puts in it.
+        """
+        path = open_lane_goal_page(browser_page, tmp_path)
+        shown = {
+            state.value: browser_page.locator(
+                f'[data-count-state="{state.value}"] dd'
+            ).inner_text()
+            for state in MilestoneState
+        }
+
+        assert shown == {
+            state.value: str(
+                sum(progress.state is state for progress in path.milestones)
+            )
+            for state in MilestoneState
+        }

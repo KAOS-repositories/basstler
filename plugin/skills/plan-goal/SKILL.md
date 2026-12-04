@@ -52,6 +52,47 @@ and pick the fewest items that, once done, make the outcome true.
 It refuses a target that names no item, or whose repository's notes it cannot fetch, and
 replaces a goal that already has the id.
 
+A goal that spans many plans can group its items into **milestones**: named stages, each
+bundling the items whose completion reaches it. Milestones cannot be given as flags, so
+write the goal as a file and save it with `goal save`:
+
+```yaml
+id: <id>
+title: <the outcome, true once reached>
+milestones:
+- id: <milestone-id>
+  title: <what is true once this stage is reached>
+  items:
+  - <plan-id>/<item-id>
+```
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh" __main__ goal save <file>
+```
+
+Every milestone's items are targets; `targets` stays for items no milestone bundles. Do
+not list an item no milestone needs as its own milestone just to show it: an item that no
+milestone names but one needs is folded into the first milestone that reaches it. The path
+orders milestones into waves by the plans' `depends_on`, and gives each a state (done,
+blocked, in progress, ready or waiting). `goal save` refuses milestones that wait for each
+other in a circle, naming the circle: regroup the items so each milestone waits only for
+milestones before it.
+
+When a milestone must wait for another for the goal's sake alone - a rule the plans do not
+record as a dependency, such as every engine item waiting for the review loop - list that
+milestone under its `after:`. The path layers by both, marks which waits are the goal's,
+and keeps the milestone from being ready until the milestones it waits for are done. Add a
+real dependency between items to their plans instead.
+
+When several people carry the goal side by side, list its **lanes** - lines of work, each
+with the GitHub login of the person carrying it (`owner`) and an optional `note` - and
+put each milestone in one with `lane: <lane-id>`. The path reports each lane's done and
+ready milestones, and the goal page shows them as a progress strip.
+
+A goal file may also carry a `description` (why the goal matters and how its work is
+shared out), `links` to the pages behind it (each a `title` and a `url`), and a `note` on
+each milestone for whoever takes it up. `goal path` and the goal page show them.
+
 ## 4. Read the path and judge it
 
 ```bash

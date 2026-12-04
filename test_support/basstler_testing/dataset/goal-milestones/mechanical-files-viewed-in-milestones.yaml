@@ -1,0 +1,22 @@
+id: mechanical-files-viewed-in-milestones
+title: "The mechanical files of #220 and #223 are marked viewed, milestone by milestone"
+targets:
+- review-triage/windows-suite
+milestones:
+- id: moves-triaged
+  title: Moves are proven mechanical
+  items:
+  - review-triage/move-triage
+- id: rule-fixes-landed
+  title: The rule fixes land
+  items:
+  - review-triage/rule-fixes
+- id: review-diff-reduced
+  title: A pull request's review diff leaves out its proven rule fixes
+  items:
+  - review-triage/reduced-review-diff
+- id: actions-mark-viewed
+  title: Actions mark files viewed, and action plans are triaged
+  items:
+  - review-triage/actions-marking
+  - review-triage/action-plan-triage

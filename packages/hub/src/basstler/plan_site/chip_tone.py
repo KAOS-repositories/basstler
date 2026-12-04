@@ -8,6 +8,7 @@ from enum import StrEnum
 
 from basstler.github.pull_request_state import LiveState
 from basstler.github.states import CombinedCheckState
+from basstler.plan.goal_path import MilestoneState
 from basstler.plan.model import ItemStatus
 
 # %% chip colours
@@ -99,4 +100,22 @@ class ChipTone(StrEnum):
             case CombinedCheckState.PENDING | CombinedCheckState.EXPECTED:
                 return cls.WARNING
             case _:
+                return cls.IDLE
+
+    @classmethod
+    def of_milestone_state(cls, state: MilestoneState) -> ChipTone:
+        """
+        :param state: How far a goal's milestone is.
+        :return: The tone its state chip carries.
+        """
+        match state:
+            case MilestoneState.DONE:
+                return cls.GOOD
+            case MilestoneState.BLOCKED:
+                return cls.BAD
+            case MilestoneState.IN_PROGRESS:
+                return cls.ACTIVE
+            case MilestoneState.READY:
+                return cls.READY
+            case MilestoneState.WAITING:
                 return cls.IDLE

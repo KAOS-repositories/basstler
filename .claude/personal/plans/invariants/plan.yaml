@@ -95,7 +95,8 @@ items:
     Queryability, receiver resolution, duplication, extension cost and flow consistency,
     recorded per commit with the direction that is better. Never a gate unless a team
     declares one a ratchet. The history shows whether a series of cleanups made the code's
-    knowledge more accessible.
+    knowledge more accessible. Coupling and cohesion (Chidamber and Kemerer 1994) count only
+    with their better direction stated (research/agent-loops section 6).
 - id: safety-net-first
   title: "A refactoring item declares its invariants before its first change"
   track: loop
@@ -155,5 +156,6 @@ items:
     An item declares the questions its code must answer as EQL queries over the static
     catalogue, for example which rules read a field. The questions are kept in the reviewed
     repository like golden outputs. The invariant holds when each query gets a definite answer
-    at head. A question unanswered at kickoff is the design's failing test. Tests on sample
+    at head. A question unanswered at kickoff is the design's failing test. After Grüninger
+    and Fox (1995), research/agent-loops section 5. Tests on sample
     catalogues.

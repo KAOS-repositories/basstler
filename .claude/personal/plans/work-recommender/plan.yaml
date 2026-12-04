@@ -24,8 +24,9 @@ items:
   session: https://claude.ai/code/session_018wfiv95GWjXyAAv6MBrxsr
   blockers:
     - >-
-      15 unresolved review threads from the owner on priority_policy.py, read at 9bbf06bf: exception
-      modelling, field and class names, topic matching, size buckets.
+      3 review threads from the owner left open, read at 2a936f2a: size-bucket
+      names as an enum and CSL or BibTeX (both answered, for the owner to close), and HasName
+      (waits for adopt-krrood-has-name).
   depends_on: []
   status: in progress
   recommended_model: sonnet

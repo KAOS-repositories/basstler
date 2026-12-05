@@ -30,6 +30,7 @@ from basstler.plan.item_live_state import (
     ConflictSource,
     ItemLiveState,
     LiveStateKey,
+    LiveStateSection,
     LiveStateSources,
     MAXIMUM_FINDING_LENGTH,
     MAXIMUM_SHOWN_FINDINGS,
@@ -209,10 +210,9 @@ def test_a_section_shows_its_first_findings_and_counts_the_rest():
 
     shown = CheckedSection(findings, findings_need_attention=True).to_json()
 
-    assert shown == [
-        *findings[:MAXIMUM_SHOWN_FINDINGS],
-        CheckedSection.hidden_count(2),
-    ]
+    assert shown == {
+        "found": [*findings[:MAXIMUM_SHOWN_FINDINGS], CheckedSection.hidden_count(2)]
+    }
 
 
 def test_a_finding_is_shown_as_its_first_line_cut_short():
@@ -225,7 +225,7 @@ def test_a_finding_is_shown_as_its_first_line_cut_short():
         [f"{first_line}\nsecond line"], findings_need_attention=True
     ).to_json()
 
-    assert shown == [first_line[: MAXIMUM_FINDING_LENGTH - 1] + "…"]
+    assert shown == {"found": [first_line[: MAXIMUM_FINDING_LENGTH - 1] + "…"]}
 
 
 def test_an_unchecked_section_says_why():
@@ -245,7 +245,8 @@ def test_the_verdict_is_never_clean_while_a_section_is_unchecked():
     One unchecked section keeps an otherwise clean verdict from clean.
     """
     live_state = ItemLiveState(
-        pull_request="",
+        pull_request_state=LiveState.NO_PULL_REQUEST,
+        pull_request=None,
         readings={
             LiveStateKey.CHECKS: CheckedSection([], findings_need_attention=True),
             LiveStateKey.UPSTREAM: UncheckedSection(
@@ -262,7 +263,8 @@ def test_the_verdict_needs_attention_when_any_section_found_something_to_act_on(
     A finding to act on outweighs an unchecked section.
     """
     live_state = ItemLiveState(
-        pull_request="",
+        pull_request_state=LiveState.NO_PULL_REQUEST,
+        pull_request=None,
         readings={
             LiveStateKey.CONFLICTS: CheckedSection(["a.py"], True),
             LiveStateKey.UPSTREAM: UncheckedSection(
@@ -279,7 +281,8 @@ def test_every_section_checked_and_empty_is_clean():
     Every section checked with nothing found is clean.
     """
     live_state = ItemLiveState(
-        pull_request="",
+        pull_request_state=LiveState.NO_PULL_REQUEST,
+        pull_request=None,
         readings={LiveStateKey.CONFLICTS: CheckedSection([], True)},
     )
 
@@ -348,12 +351,27 @@ def test_an_unreadable_repository_is_named_with_its_refusal():
     )
 
 
+def test_every_concrete_section_is_read_once_in_the_order_printed():
+    """
+    A section is read by defining it: every key but the verdict and the pull request
+    names one.
+    """
+    assert [section.key for section in LiveStateSection.every_section()] == [
+        key
+        for key in LiveStateKey
+        if key not in {LiveStateKey.VERDICT, LiveStateKey.PULL_REQUEST}
+    ]
+
+
 def test_the_live_state_says_where_the_pull_request_stands():
     """
-    The pull request's state is printed with its page.
+    The live state holds the item's pull request and where it stands.
     """
-    assert read().pull_request == (
-        f"{LiveState.OPEN_READY.display_label}, {PULL_REQUEST.url}"
+    live_state = read()
+
+    assert (live_state.pull_request_state, live_state.pull_request) == (
+        LiveState.OPEN_READY,
+        PULL_REQUEST,
     )
 
 
@@ -605,6 +623,6 @@ def test_the_live_state_prints_its_verdict_and_every_section():
 
     assert live_state.to_json() == {
         LiveStateKey.VERDICT: live_state.verdict,
-        LiveStateKey.PULL_REQUEST: live_state.pull_request,
+        LiveStateKey.PULL_REQUEST: live_state.pull_request_summary,
         **{key: reading.to_json() for key, reading in live_state.readings.items()},
     }

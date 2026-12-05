@@ -90,7 +90,9 @@ FOREIGN_MANIFEST = PlanManifest.from_file(
 The other plan one of the briefed item's dependencies belongs to.
 """
 
-UNREAD_LIVE_STATE = ItemLiveState(pull_request="", readings={})
+UNREAD_LIVE_STATE = ItemLiveState(
+    pull_request_state=LiveState.NO_PULL_REQUEST, pull_request=None, readings={}
+)
 """
 The live state of a brief built directly, whose tests are not about it.
 """
@@ -332,10 +334,8 @@ def test_a_brief_with_a_busy_pull_request_fits_its_size_limit(
     """
     long_finding = "x" * MAXIMUM_FINDING_LENGTH * 2
     busy = ItemLiveState(
-        pull_request=(
-            f"{LiveState.OPEN_DRAFT.display_label}, "
-            f"{pull_request_of(BRIEFED_MANIFEST, 'draft-dependency').url}"
-        ),
+        pull_request_state=LiveState.OPEN_DRAFT,
+        pull_request=pull_request_of(BRIEFED_MANIFEST, "draft-dependency"),
         readings={
             key: CheckedSection([long_finding] * 20, findings_need_attention=True)
             for key in (

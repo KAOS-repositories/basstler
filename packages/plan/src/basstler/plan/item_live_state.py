@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 from functools import cached_property
+from inspect import isabstract
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +35,7 @@ from basstler.github.pull_request_state import (
 )
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.github.review_models import ReviewThread
+from basstler.json_model import JSONSerializable
 from basstler.locations import ClaudeCodeVariable
 from basstler.plan.model import ManifestKey, PlanItem, PlanManifest
 from basstler.regular_expression import (
@@ -97,7 +99,7 @@ class BriefVerdict(StrEnum):
 # %% what one section found
 
 
-class SectionReading(ABC):
+class SectionReading(JSONSerializable, ABC):
     """
     What reading one section of an item's live state gave.
     """
@@ -107,12 +109,6 @@ class SectionReading(ABC):
     def verdict(self) -> BriefVerdict:
         """
         What this section comes to.
-        """
-
-    @abstractmethod
-    def to_json(self) -> Any:
-        """
-        :return: The section as the brief prints it.
         """
 
 
@@ -138,10 +134,10 @@ class CheckedSection(SectionReading):
             return BriefVerdict.NEEDS_ATTENTION
         return BriefVerdict.CLEAN
 
-    def to_json(self) -> list[str]:
+    def to_json(self) -> dict[str, Any]:
         """
         :return: The first :data:`MAXIMUM_SHOWN_FINDINGS` findings, each cut to one
-            line, then how many more there are.
+            line, then how many more there are, under ``found``.
         """
         shown = [
             self.shortened(finding)
@@ -150,7 +146,7 @@ class CheckedSection(SectionReading):
         hidden = len(self.findings) - len(shown)
         if hidden:
             shown.append(self.hidden_count(hidden))
-        return shown
+        return {"found": shown}
 
     @staticmethod
     def hidden_count(hidden: int) -> str:
@@ -511,6 +507,20 @@ class LiveStateSection(ABC):
         :return: What the section found, most relevant first.
         """
 
+    @classmethod
+    def every_section(cls) -> list[LiveStateSection]:
+        """
+        :return: One of every concrete section below this class, in the order they are
+            defined.
+        """
+        if not isabstract(cls):
+            return [cls()]
+        return [
+            section
+            for subclass in cls.__subclasses__()
+            for section in subclass.every_section()
+        ]
+
     def read(self, context: ItemLiveContext) -> SectionReading:
         """
         :param context: The item.
@@ -734,9 +744,14 @@ class ItemLiveState:
     Every section of one item's live state, as read.
     """
 
-    pull_request: str
+    pull_request_state: LiveState
     """
-    Where the item's pull request stands, and its page when it has one.
+    Where the item's pull request stands.
+    """
+
+    pull_request: PullRequestReference | None
+    """
+    The item's pull request, if it has one.
     """
 
     readings: dict[LiveStateKey, SectionReading]
@@ -755,19 +770,13 @@ class ItemLiveState:
         :return: Every section, read.
         """
         context = ItemLiveContext(manifest, item, sources)
-        sections: list[LiveStateSection] = [
-            ChecksSection(),
-            UnresolvedThreadsSection(),
-            ConflictsSection(),
-            TrackingIssueMentionsSection(),
-            UpstreamSection(),
-        ]
-        pull_request = context.live_state.display_label
-        if context.pull_request_reference is not None:
-            pull_request = f"{pull_request}, {context.pull_request_reference.url}"
         return cls(
-            pull_request=pull_request,
-            readings={section.key: section.read(context) for section in sections},
+            pull_request_state=context.live_state,
+            pull_request=context.pull_request_reference,
+            readings={
+                section.key: section.read(context)
+                for section in LiveStateSection.every_section()
+            },
         )
 
     @property
@@ -779,12 +788,21 @@ class ItemLiveState:
             reading.verdict for reading in self.readings.values()
         )
 
+    @property
+    def pull_request_summary(self) -> str:
+        """
+        Where the item's pull request stands, then its page when it has one.
+        """
+        if self.pull_request is None:
+            return self.pull_request_state.display_label
+        return f"{self.pull_request_state.display_label}, {self.pull_request.url}"
+
     def to_json(self) -> dict[str, Any]:
         """
         :return: The verdict, the pull request's state, then every section.
         """
         return {
             LiveStateKey.VERDICT.value: self.verdict.value,
-            LiveStateKey.PULL_REQUEST.value: self.pull_request,
+            LiveStateKey.PULL_REQUEST.value: self.pull_request_summary,
             **{key.value: reading.to_json() for key, reading in self.readings.items()},
         }

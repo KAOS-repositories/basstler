@@ -36,6 +36,7 @@ items:
   branch: claude/blissful-shannon-iizucd
   pull_request_number: 417
   session: https://claude.ai/code/session_018wfiv8NXZDzyckPrXy7pfy
+  difficulty: routine
   depends_on: []
   status: in progress
   recommended_model: sonnet
@@ -80,6 +81,7 @@ items:
 - id: pages-deployment
   title: Build the site on every pull request and deploy it to GitHub Pages from main
   track: site-foundation
+  difficulty: routine
   depends_on:
   - site-scaffold
   status: not started
@@ -113,6 +115,7 @@ items:
 - id: documentation-rules
   title: 'Documentation rules: page kinds, their templates, voice and chunk size'
   track: site-foundation
+  difficulty: design
   depends_on:
   - site-scaffold
   status: not started
@@ -127,6 +130,7 @@ items:
 - id: distribution-facts
   title: Generate what the code declares about a distribution onto its page
   track: site-foundation
+  difficulty: design
   depends_on:
   - site-scaffold
   status: not started
@@ -141,6 +145,7 @@ items:
 - id: interactive-overview
   title: 'The front page: all of basstler in one short, visual, interactive tour'
   track: overview
+  difficulty: design
   depends_on:
   - site-scaffold
   - distribution-facts
@@ -159,6 +164,7 @@ items:
 - id: origin-story
   title: 'Why basstler: the story from big agent pull requests to reviewable work'
   track: overview
+  difficulty: routine
   depends_on:
   - site-scaffold
   - documentation-rules
@@ -174,6 +180,7 @@ items:
 - id: vision
   title: 'The vision: understanding and control stay with the developer'
   track: overview
+  difficulty: routine
   depends_on:
   - site-scaffold
   - documentation-rules
@@ -189,6 +196,7 @@ items:
 - id: contributing-invitation
   title: A Contribute page that invites people in, smallest step first
   track: overview
+  difficulty: routine
   depends_on:
   - site-scaffold
   - documentation-rules
@@ -203,6 +211,7 @@ items:
 - id: getting-started
   title: 'Get started: from install to a first reviewed plan item'
   track: overview
+  difficulty: routine
   depends_on:
   - site-scaffold
   - documentation-rules
@@ -217,6 +226,7 @@ items:
 - id: readme-entry
   title: README becomes the pitch, and its reference sections move to the site
   track: overview
+  difficulty: mechanical
   depends_on:
   - pages-deployment
   - contributing-invitation
@@ -230,6 +240,7 @@ items:
 - id: documentation-checkers
   title: Checkers for every documentation rule a script can decide
   track: style-enforcement
+  difficulty: intricate
   depends_on:
   - documentation-rules
   status: not started
@@ -243,6 +254,7 @@ items:
 - id: docs-review-skill
   title: '/docs-review: review pages for comprehension and style'
   track: style-enforcement
+  difficulty: design
   depends_on:
   - documentation-rules
   status: not started
@@ -256,6 +268,7 @@ items:
 - id: api-reference
   title: An API reference generated from every distribution's docstrings
   track: reference
+  difficulty: routine
   depends_on:
   - site-scaffold
   status: not started

@@ -16,6 +16,7 @@ from basstler.plan.model import (
     ItemStatus,
     ManifestKey,
     PlanDocument,
+    PlanItem,
 )
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.work_classification import ItemKind
@@ -23,13 +24,16 @@ from basstler.plan.size_limits import (
     Roadmap,
 )
 
+from basstler_testing.manifest_builders import ITEM_SOURCE
 from basstler_testing.scratch_repository import ScratchRepository
 from .bootstrap_scenario import (
+    EXISTING_ITEM,
     NEW_ITEM,
     PLAN_MANIFEST,
     PLAN_ROADMAP,
     an_entry_over_the_length_limit,
     manifest_line,
+    published_items,
     published_plan,
     record_request,
     the_length_violation_of,
@@ -181,6 +185,49 @@ def test_recording_an_existing_item_sets_its_recommended_model(
         manifest_line(ManifestKey.RECOMMENDED_MODEL, ModelAlias.HAIKU.value)
         in published_plan(bootstrap_repository)[PlanDocument.MANIFEST]
     )
+
+
+def test_recording_a_new_item_writes_its_sources(
+    bootstrap_repository: ScratchRepository,
+):
+    record_request(
+        bootstrap_repository,
+        item_identifier=NEW_ITEM,
+        title="A brand new item",
+        track="a-track",
+        status=ItemStatus.NOT_STARTED,
+        kind=ItemKind.FEATURE,
+        sources_to_add=[ITEM_SOURCE],
+    ).record(project_root=bootstrap_repository.project_root)
+
+    item = PlanItem(published_items(bootstrap_repository)[NEW_ITEM])
+    assert item.sources == [ITEM_SOURCE]
+
+
+def test_recording_an_existing_item_sets_its_sources(
+    bootstrap_repository: ScratchRepository,
+):
+    record_request(bootstrap_repository, sources_to_add=[ITEM_SOURCE]).record(
+        project_root=bootstrap_repository.project_root
+    )
+
+    item = PlanItem(published_items(bootstrap_repository)[EXISTING_ITEM])
+    assert item.sources == [ITEM_SOURCE]
+
+
+def test_recording_without_sources_leaves_the_items_sources(
+    bootstrap_repository: ScratchRepository,
+):
+    record_request(bootstrap_repository, sources_to_add=[ITEM_SOURCE]).record(
+        project_root=bootstrap_repository.project_root
+    )
+
+    record_request(bootstrap_repository).record(
+        project_root=bootstrap_repository.project_root
+    )
+
+    item = PlanItem(published_items(bootstrap_repository)[EXISTING_ITEM])
+    assert item.sources == [ITEM_SOURCE]
 
 
 def test_recording_a_new_item_without_a_recommended_model_names_the_key_it_needs(

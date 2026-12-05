@@ -154,6 +154,11 @@ class Distribution(StrEnum):
     """
     The plan site.
     """
+    RECOMMENDER = "basstler-recommender", Layer.USER_FACING
+    """
+    Ranking what to work on next by the owner's priority policy, which a playbook opts
+    into.
+    """
     META_PACKAGE = "basstler", Layer.META_PACKAGE
     """
     The command tree every command is mounted on, installing every default distribution.
@@ -362,6 +367,25 @@ The distribution name a requirement specifier starts with.
 """
 
 
+@dataclass(frozen=True)
+class RequirementSpecifier:
+    """
+    One requirement a distribution's metadata states.
+    """
+
+    text: str
+    """
+    The specifier as the metadata spells it, such as ``pydantic>=2``.
+    """
+
+    @property
+    def distribution_name(self) -> str:
+        """
+        The name of the distribution required, as :attr:`text` spells it.
+        """
+        return REQUIREMENT_NAME.match(self.text).group()
+
+
 class SiblingPinsSettings(ValidatedJSONModel):
     """
     The settings of the hatch hook pinning a distribution's basstler requirements.
@@ -456,18 +480,26 @@ class DistributionMetadata(ValidatedJSONModel):
     """
 
     @property
-    def requirement_names(self) -> tuple[str, ...]:
+    def requirements(self) -> tuple[RequirementSpecifier, ...]:
         """
-        The names of the distributions it requires, whether stated in ``[project]`` or
-        through the sibling-pins hook.
+        The requirements it states, in ``[project]`` or through the sibling-pins hook.
         """
         return tuple(
-            REQUIREMENT_NAME.match(specifier).group()
-            for specifier in (
-                *self.project.dependencies,
-                *self.tool.hatch.metadata.hooks.sibling_pins.dependencies,
+            map(
+                RequirementSpecifier,
+                (
+                    *self.project.dependencies,
+                    *self.tool.hatch.metadata.hooks.sibling_pins.dependencies,
+                ),
             )
         )
+
+    @property
+    def requirement_names(self) -> tuple[str, ...]:
+        """
+        The names of the distributions in :attr:`requirements`.
+        """
+        return tuple(requirement.distribution_name for requirement in self.requirements)
 
 
 # %% the workspace

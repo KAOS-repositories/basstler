@@ -57,10 +57,10 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from cyclopts import App, Parameter
+from krrood.exceptions import DataclassException
 
 from basstler.bash import Bash
 from basstler.class_property import classproperty
-from basstler.exceptions import DataclassException
 from basstler.exit_codes import CommandFailure, ExitCode
 from basstler.locations import (
     ClaudeCodeVariable,

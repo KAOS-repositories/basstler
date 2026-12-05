@@ -8,8 +8,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from krrood.exceptions import DataclassException
+
 from basstler.class_property import classproperty
-from basstler.exceptions import DataclassException
 from basstler.exit_codes import CommandFailure, ManifestToolsExitCode
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.plan.handover_options import PlanHandoverOption
@@ -593,6 +594,30 @@ class InvalidExternalDependencies(ValidationProblem):
         return (
             f"item {self.item_identifier!r} external_dependencies must be a list of "
             f"records of the items stacked on, got {self.actual!r}"
+        )
+
+
+@dataclass
+class InvalidSources(ValidationProblem):
+    """
+    An item's ``sources`` isn't a list of pages, each with a title and a web address.
+    """
+
+    item_identifier: str
+    """
+    The offending item's effective id.
+    """
+
+    actual: Any
+    """
+    The list, or the entry of it, that is not what ``sources`` holds.
+    """
+
+    def error_message(self) -> str:
+        return (
+            f"item {self.item_identifier!r} sources must be a list of pages, each with "
+            f"a title, an http or https url and optionally its relevance, got "
+            f"{self.actual!r}"
         )
 
 

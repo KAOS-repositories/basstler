@@ -31,9 +31,10 @@ family = "basstler"
 dependencies = [
     "cyclopts>=5.3",
     "jinja2>=3",
-    "markdown>=3",
-    "nh3>=0.2",
-    "pydantic>=2.11",
+    "krrood-core>=26.11",
+    "markdown>=3.4.1",
+    "nh3>=0.2.3",
+    "pydantic>=2.12",
     "rustworkx>=0.15",
 ]
 
@@ -49,6 +50,6 @@ packages = ["src/basstler"]
 # What this distribution's tests need besides itself.
 [dependency-groups]
 dev = [
-    "pytest",
-    "pytest-xdist",
+    "pytest>=9.1",
+    "pytest-xdist>=3.5",
 ]

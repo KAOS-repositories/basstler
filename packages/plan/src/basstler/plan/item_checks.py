@@ -13,6 +13,7 @@ from basstler.plan.exceptions import (
     InvalidDependsOn,
     InvalidExternalDependencies,
     InvalidFocus,
+    InvalidSources,
     ItemServesSeveralAreas,
     MissingRecommendedModel,
     MissingRequiredKey,
@@ -22,7 +23,12 @@ from basstler.plan.exceptions import (
     UnknownTrack,
     ValidationProblem,
 )
-from basstler.plan.model import ExternalDependency, ItemStatus, ManifestKey
+from basstler.plan.model import (
+    ExternalDependency,
+    ItemStatus,
+    ManifestKey,
+    ReferenceSource,
+)
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.work_classification import ItemKind
 
@@ -211,3 +217,22 @@ class BlockersCheck(ItemCheck):
         if blockers is None or isinstance(blockers, list):
             return []
         return [InvalidBlockers(item_identifier, type(blockers))]
+
+
+@dataclass(frozen=True)
+class SourcesCheck(ItemCheck):
+    """
+    An item's ``sources`` is a list of readable pages.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        sources = item.get(ManifestKey.SOURCES.key)
+        if sources is not None and not isinstance(sources, list):
+            return [InvalidSources(item_identifier, sources)]
+        return [
+            InvalidSources(item_identifier, entry)
+            for entry in sources or []
+            if not ReferenceSource.is_readable(entry)
+        ]

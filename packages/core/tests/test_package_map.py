@@ -5,13 +5,10 @@ modules each one claims.
 
 from __future__ import annotations
 
-import tomllib
 from pathlib import Path
-from typing import Annotated
 
 import pytest
 import rustworkx
-from pydantic import Field
 
 from basstler.exceptions import (
     InconsistentPackageMap,
@@ -28,9 +25,8 @@ from basstler.package_map import (
     PackageMap,
     Workspace,
 )
-from basstler.json_model import ValidatedJSONModel
-from basstler.locations import WorkspaceLocation
 
+from basstler_testing.development_requirements import DevelopmentRequirements
 from basstler_testing.constants.paths import (
     PackageBoundarySnippet,
     ThirdPartyImportSnippet,
@@ -77,42 +73,6 @@ def test_a_distribution_ships_its_part_and_lists_what_its_metadata_requires():
 
 
 # %% what each distribution's tests need
-
-
-class DependencyGroups(ValidatedJSONModel):
-    """
-    A distribution's ``[dependency-groups]`` table.
-    """
-
-    development: Annotated[tuple[str, ...], Field(alias="dev")] = ()
-    """
-    The requirement specifiers its tests need besides the distribution itself.
-    """
-
-
-class DevelopmentRequirements(ValidatedJSONModel):
-    """
-    The part of a distribution's ``pyproject.toml`` that says what its tests need.
-    """
-
-    dependency_groups: Annotated[DependencyGroups, Field(alias="dependency-groups")] = (
-        DependencyGroups()
-    )
-    """
-    Its dependency groups.
-    """
-
-    @classmethod
-    def read(cls, directory: Path) -> DevelopmentRequirements:
-        """
-        :param directory: A distribution's directory in the workspace.
-        :return: What its ``pyproject.toml`` lists for its tests.
-        """
-        return cls.from_json(
-            tomllib.loads(
-                (directory / WorkspaceLocation.METADATA).read_text(encoding="utf-8")
-            )
-        )
 
 
 WORKSPACE = Workspace(PackageLocation.SOURCE_TREE.value)

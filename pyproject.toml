@@ -20,12 +20,13 @@ basstler-notes = { workspace = true }
 basstler-plan = { workspace = true }
 basstler-hub = { workspace = true }
 basstler-flows = { workspace = true }
+basstler-recommender = { workspace = true }
 
 [dependency-groups]
 dev = [
-    "playwright",
-    "pytest",
-    "pytest-xdist",
+    "playwright>=1.61",
+    "pytest>=9.1",
+    "pytest-xdist>=3.5",
     "ruff==0.17.3",
 ]
 # Docstrings are formatted by docformatter on top of ruff format - scripts/format_docstrings.py

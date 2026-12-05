@@ -1,21 +1,31 @@
 """
-Tests for :mod:`basstler.code_rules.checker`: running checkers over the code a staged
-change touches.
+Tests for :mod:`basstler.code_rules.checker`: running checkers over the files of the
+kind each reads and the code a staged change touches.
 """
 
 from __future__ import annotations
 
 import shutil
 import subprocess
+from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
+from typing import override
 
 import pytest
 
-from basstler.code_rules.checker import CodeRulesCheck, StagedLines
+from basstler.class_property import classproperty
+from basstler.code_rules.checker import (
+    CheckedFile,
+    CodeRuleChecker,
+    CodeRulesCheck,
+    CodeRuleViolation,
+    StagedLines,
+)
 from basstler.code_rules.prose_length import ProseLengthChecker
 from basstler.git.commands import GitCommandRunner
 
-from basstler_testing.constants.paths import ProseSnippet
+from basstler_testing.constants.paths import DownstreamRequirementSnippet, ProseSnippet
 
 # %% the staged change
 
@@ -72,3 +82,51 @@ def test_code_a_staged_move_carries_over_unchanged_is_not_reported(repository):
     violations = check.violations([repository / "moved.py"])
 
     assert violations == []
+
+
+# %% the kind of file each checker reads
+
+
+@dataclass(frozen=True)
+class EveryFileReportingChecker(CodeRuleChecker):
+    """
+    Reports the first line of every file it is given.
+    """
+
+    def violations(self, path: Path) -> Iterator[CodeRuleViolation]:
+        yield CodeRuleViolation(path, 1, 1, "given")
+
+
+@dataclass(frozen=True)
+class EveryMetadataReportingChecker(EveryFileReportingChecker):
+    """
+    Reads distribution metadata, reporting the first line of every file it is given.
+    """
+
+    @classproperty
+    @override
+    def checked_file(cls) -> CheckedFile:
+        return CheckedFile.DISTRIBUTION_METADATA
+
+
+def test_each_file_is_given_only_to_the_checkers_reading_its_kind():
+    """
+    A Python file goes to the checker reading Python sources, a ``pyproject.toml`` to
+    the one reading distribution metadata.
+    """
+    python_checker = EveryFileReportingChecker()
+    metadata_checker = EveryMetadataReportingChecker()
+    python_source = ProseSnippet.OVERLONG_MODULE_DOCSTRING.value
+    metadata = DownstreamRequirementSnippet.SIBLING_PINS.value
+
+    given = {
+        checker: [
+            violation.path
+            for violation in CodeRulesCheck((checker,)).violations(
+                [python_source, metadata]
+            )
+        ]
+        for checker in (python_checker, metadata_checker)
+    }
+
+    assert given == {python_checker: [python_source], metadata_checker: [metadata]}

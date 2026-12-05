@@ -6,12 +6,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from krrood.exceptions import DataclassException
+
 from basstler.class_property import classproperty
-from basstler.exceptions import DataclassException
-from basstler.review_triage.locations import ReviewTriageRepositoryLocation
 from basstler.github.basstler_project import BasstlerProject
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.review_triage.command_names import ReviewTriageCommand
+from basstler.review_triage.locations import ReviewTriageRepositoryLocation
 
 # %% the routes a correction offers
 

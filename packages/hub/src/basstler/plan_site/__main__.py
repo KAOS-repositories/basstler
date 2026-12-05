@@ -1,22 +1,17 @@
 #!/usr/bin/env python3
 """
-Build the plan site: the hub, each repository's plans, and each plan's page.
-
-Reads the hub file, fetches every repository it lists, and renders that repository's
-plans with the live state of every pull request they reference. Nothing here needs a
-Claude session or belongs to an account, so the site is the same for everyone:
+Build the plan site from the registry's hub file: the hub, each listed repository's
+plans, and each plan's page with the live state of its pull requests. A plan or
+repository that cannot be read is reported and left out. It writes::
 
     <site>/                          the hub, one card per repository
     <site>/<owner>/<repo>/           that repository's plans
     <site>/<owner>/<repo>/<plan>/    a plan's page
 
-Usage:
-    python3 -m basstler.plan_site --registry <owner/repo> --output _site \\
-        [--site-url <url>] [--remote-root <url or directory>]
+Usage::
 
-The hub file is read off the registry's notes branch. A plan whose manifest fails
-validation, or a repository whose notes cannot be fetched, is reported and left out;
-everything else is still published.
+    python3 -m basstler.plan_site --registry <owner/repo> --output _site \\
+        [--site-url <url>] [--remote-root <url or directory>] [--response-store <file>]
 """
 
 from __future__ import annotations
@@ -37,6 +32,7 @@ import yaml
 
 from basstler.class_property import classproperty
 
+from basstler.github.client import GitHubRestClient, ResponseStore
 from basstler.github.pull_request_source import (
     GitHubPullRequestSource,
     PullRequestSource,
@@ -555,7 +551,18 @@ def main() -> int:
         default=GitHubAddress.WEB.value,
         help="Where repositories are fetched from, as <root>/<owner>/<repo>.git",
     )
+    parser.add_argument(
+        "--response-store",
+        type=Path,
+        default=None,
+        help="The file keeping GitHub's answers between builds",
+    )
     arguments = parser.parse_args()
+    response_store = (
+        None
+        if arguments.response_store is None
+        else ResponseStore.from_file(arguments.response_store)
+    )
 
     hub = PlanHub.from_registry(
         Repository.parse(arguments.registry), arguments.remote_root
@@ -569,8 +576,9 @@ def main() -> int:
         return 1
     site = HubSite(
         address=SiteAddress(site_url),
-        pull_request_source=GitHubPullRequestSource.from_environment(
-            reads_mergeable_states=True
+        pull_request_source=GitHubPullRequestSource(
+            client=GitHubRestClient(response_store=response_store),
+            reads_mergeable_states=True,
         ),
         hub=hub,
         publication_scope=PublicRepositoriesOnly(),
@@ -578,6 +586,12 @@ def main() -> int:
     )
     summary = site.build(arguments.output)
     logger.info(f"published {summary.progress_label} to {arguments.output}")
+    if response_store is not None:
+        response_store.write_to(arguments.response_store)
+        logger.info(
+            f"{len(response_store.unchanged_reads)} GitHub reads were answered as "
+            f"unchanged; {len(response_store.responses)} answers kept"
+        )
     return 0
 
 

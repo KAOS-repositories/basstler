@@ -10,9 +10,11 @@ from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
 
+from krrood.exceptions import DataclassException
+
 from basstler.class_property import classproperty
 from basstler.credential_origin import CredentialOrigin
-from basstler.exceptions import DataclassException, ExternalCallFailed
+from basstler.exceptions import ExternalCallFailed
 from basstler.exit_codes import CommandFailure, StackExitCode
 
 REDIRECTION_STATUSES = range(HTTPStatus.MULTIPLE_CHOICES, HTTPStatus.BAD_REQUEST)

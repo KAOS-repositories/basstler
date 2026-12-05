@@ -431,22 +431,28 @@ class DefaultBranchSync:
                 "checked_out_branch": branch,
                 "checked_out_branch_fast_forwarded": behind,
                 "dropped_tracking_reference": self.drop_stale_tracking_reference(
-                    branch, head
+                    branch, head, base_tip
                 ),
             }
         return {"checked_out_branch": branch, "checked_out_branch_behind": behind}
 
-    def drop_stale_tracking_reference(self, branch: str, previous_tip: str) -> str:
+    def drop_stale_tracking_reference(
+        self, branch: str, previous_tip: str, base_tip: str
+    ) -> str:
         """
         Delete the fork's tracking ref of a fast-forwarded branch when it still points
-        at the branch's previous tip and the fork has no such branch.
+        at the branch's previous tip, that tip has no commit the base lacks, and the
+        fork has no such branch.
 
         :param branch: The branch that was fast-forwarded.
         :param previous_tip: The commit the branch pointed at before.
+        :param base_tip: The commit the base points at.
         :return: The deleted ref, empty when it was kept.
         """
         tracking_reference = f"refs/remotes/{self.source.fork_remote}/{branch}"
         if self.git.commit_or_none(tracking_reference) != previous_tip:
+            return ""
+        if not self.git.contains(previous_tip, base_tip):
             return ""
         listed = self.git.attempt(
             "ls-remote",

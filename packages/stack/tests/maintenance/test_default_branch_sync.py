@@ -13,12 +13,14 @@ from basstler.github.client import GitHubAttemptReader
 from basstler.github.repository import Repository
 from basstler.maintenance.default_branch_sync import (
     BaseOutcome,
+    BaseSource,
     DefaultBranchReport,
     DefaultBranchSync,
 )
 from basstler.maintenance.fast_forward import FastForwardOutcome
 from basstler.github.repository_visibility import ReaderWithoutCredential
 from basstler.shell_configuration import FetchedBranchReference
+from basstler.stack.settings import Configuration
 
 from basstler_testing.constants.notes import ScratchBranch
 from basstler_testing.github.path_answering_client import PathAnsweringClient
@@ -134,6 +136,46 @@ def test_keeps_the_tracking_ref_of_a_session_branch_the_fork_has(
     assert report.checked_out_branch_fast_forwarded == 2
     assert forked.commit_at(forked.session_branch_tracking_reference) == published_tip
     assert report.dropped_tracking_reference == ""
+
+
+def test_keeps_the_tracking_ref_of_a_session_branch_with_commits_of_its_own(
+    forked: ForkedScratchRepository,
+):
+    """
+    The ref is the only one naming unpushed work besides the branch itself, so it stays.
+    """
+    forked.advance_upstream(1)
+    forked.start_a_session_branch()
+    work = forked.commit_on_the_session_branch()
+    forked.track_the_session_branch_without_publishing_it()
+
+    report = sync(forked)
+
+    assert forked.commit_at(forked.session_branch_tracking_reference) == work
+    assert report.dropped_tracking_reference == ""
+
+
+def test_never_drops_a_tracking_ref_naming_commits_the_base_does_not_have(
+    forked: ForkedScratchRepository,
+):
+    """
+    The guard holds on its own, whatever the caller checked before.
+    """
+    forked.start_a_session_branch()
+    work = forked.commit_on_the_session_branch()
+    forked.track_the_session_branch_without_publishing_it()
+    synchronizer = DefaultBranchSync(
+        BaseSource.from_configuration(Configuration.load()),
+        forked.repository.git,
+        visibility_client(public=[UPSTREAM_REPOSITORY]),
+    )
+
+    dropped = synchronizer.drop_stale_tracking_reference(
+        SESSION_BRANCH, work, forked.local_default_branch_tip()
+    )
+
+    assert dropped == ""
+    assert forked.commit_at(forked.session_branch_tracking_reference) == work
 
 
 def test_leaves_a_session_branch_alone_when_its_uncommitted_changes_are_in_the_way(

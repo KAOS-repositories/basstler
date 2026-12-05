@@ -271,6 +271,17 @@ class ForkedScratchRepository:
             "update-ref", self.session_branch_tracking_reference, "HEAD"
         )
 
+    def commit_on_the_session_branch(self) -> str:
+        """
+        Commit work onto the checked-out session branch that neither the base nor the
+        fork has.
+
+        :return: The commit.
+        """
+        self.repository.write("a-session-change.txt", "unpushed work\n")
+        self.repository.commit_everything("work only this session has")
+        return self.commit_at("HEAD")
+
     def publish_the_session_branch(self) -> None:
         """
         Push the session branch to the fork, which records its tracking ref too.

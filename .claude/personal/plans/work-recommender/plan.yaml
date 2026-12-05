@@ -214,8 +214,10 @@ items:
 - id: personal-playbook
   title: Keep the owner's own playbook components on their notes branch, layered over the
     project's
-  branch: null
+  branch: claude/determined-goldberg-fx7g3u
   track: recommender
+  pull_request_number: 403
+  session: https://claude.ai/code/session_018wfiv7oqYTr8z2332m41hY
   depends_on: []
   notes: 'From the owner, on #388: the owner''s focus areas, PhdArea first, are theirs alone
     and must not reach other contributors through the project root''s basstler_playbook.py.
@@ -224,7 +226,7 @@ items:
     _priorities.yaml''s phd weekly target is refused as undeclared. A component moves to the
     root playbook only once it proves reusable by others; the owner decides. Ask before running
     code read from the notes branch.'
-  status: not started
+  status: in progress
   recommended_model: opus
   kind: feature
 landed_item_count: 2

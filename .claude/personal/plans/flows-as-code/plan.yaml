@@ -36,6 +36,7 @@ items:
   branch: experiment/flows-as-code
   pull_request_number: 396
   session: local session b7173524-6499-4d3f-8502-c2a760b60749
+  difficulty: open-ended
   depends_on: []
   status: in progress
   recommended_model: opus
@@ -51,6 +52,7 @@ items:
 - id: verdict
   title: "Decide the flows-as-code experiment: accept and split, drop, or keep iterating"
   track: experiment
+  difficulty: design
   depends_on:
   - experiment
   status: not started
@@ -64,6 +66,7 @@ items:
 - id: flow-construct
   title: "The basstler-flows distribution: UseCase, Flow, step, condition, FlowExample and targets"
   track: construct
+  difficulty: design
   depends_on:
   - verdict
   status: not started
@@ -78,6 +81,7 @@ items:
 - id: static-flow-reader
   title: "Read use cases, flows, steps, conditions, scenarios and docstrings from the syntax tree"
   track: construct
+  difficulty: intricate
   depends_on:
   - flow-construct
   - review-model/review-graph-model
@@ -92,6 +96,7 @@ items:
 - id: flow-tracer
   title: "Trace every FlowExample into a deterministic call tree of the project's own code"
   track: construct
+  difficulty: intricate
   depends_on:
   - flow-construct
   status: not started
@@ -106,6 +111,7 @@ items:
 - id: call-alternatives
   title: "Show the callees each call site could reach statically, and the ones nothing resolves"
   track: construct
+  difficulty: routine
   depends_on:
   - flow-tracer
   status: not started
@@ -119,6 +125,7 @@ items:
 - id: generated-reviewer-files
   title: "Generate the .reviewer flow files from the code, kept in the repository and proven by regenerating"
   track: flow-diff
+  difficulty: routine
   depends_on:
   - static-flow-reader
   - flow-tracer
@@ -134,6 +141,7 @@ items:
 - id: flow-diff
   title: "Diff each flow's call tree between base and head, marking where every change lands"
   track: flow-diff
+  difficulty: intricate
   depends_on:
   - flow-tracer
   - review-model/entity-changes
@@ -149,6 +157,7 @@ items:
 - id: change-coverage-rule
   title: "Every changed line outside a proven mechanical entity is run by at least one flow example"
   track: rules
+  difficulty: intricate
   depends_on:
   - flow-tracer
   - review-model/entity-verdicts
@@ -163,6 +172,7 @@ items:
 - id: scenario-coverage-rule
   title: "Every scenario of a flow has an example, and every targets marker names code its test runs"
   track: rules
+  difficulty: routine
   depends_on:
   - static-flow-reader
   - flow-tracer
@@ -177,6 +187,7 @@ items:
 - id: flow-shape-rules
   title: "Code rules for flows: shape, ports, entry points and description lengths"
   track: rules
+  difficulty: routine
   depends_on:
   - static-flow-reader
   - operator-workspaces/every-hook-event
@@ -191,6 +202,7 @@ items:
 - id: authoring-guide
   title: "Port the_reviewer's authoring guide to flows written as code"
   track: rules
+  difficulty: routine
   depends_on:
   - flow-construct
   status: not started
@@ -204,6 +216,7 @@ items:
 - id: golden-flows-experiment
   title: "Trace the verbalization refactor's golden queries at every phase commit, taking existing tests as flows"
   track: experiment
+  difficulty: open-ended
   depends_on: []
   status: not started
   recommended_model: opus
@@ -218,6 +231,7 @@ items:
 - id: cross-flow-consistency
   title: "Measure how uniformly different use cases run through the code, base against head"
   track: flow-diff
+  difficulty: design
   depends_on:
   - flow-diff
   status: not started

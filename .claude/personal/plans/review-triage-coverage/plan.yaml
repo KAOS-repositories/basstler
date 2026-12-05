@@ -19,6 +19,7 @@ items:
   branch: review-triage-identity-decorator-imports
   pull_request_number: 317
   session: https://claude.ai/code/session_01JxHGiN7cZrpnejRYWSnZZz
+  difficulty: routine
   depends_on:
   - review-triage-stack/reexported-imports
   status: in progress
@@ -33,6 +34,7 @@ items:
   branch: review-triage-rejection-reasons
   pull_request_number: 318
   session: https://claude.ai/code/session_01JxHGiN7cZrpnejRYWSnZZz
+  difficulty: intricate
   depends_on:
   - identity-decorator-imports
   status: in progress
@@ -49,6 +51,7 @@ items:
   branch: review-triage-raises-forwarding
   pull_request_number: 319
   session: https://claude.ai/code/session_01JxHGiN7cZrpnejRYWSnZZz
+  difficulty: routine
   depends_on:
   - rejection-reasons
   status: in progress
@@ -64,6 +67,7 @@ items:
   branch: review-triage-docstring-examples
   pull_request_number: 320
   session: https://claude.ai/code/session_01JxHGiN7cZrpnejRYWSnZZz
+  difficulty: intricate
   depends_on:
   - rejection-reasons
   status: in progress
@@ -80,6 +84,7 @@ items:
   branch: review-triage-identity-decorated-signatures
   pull_request_number: 322
   session: https://claude.ai/code/session_01JxHGiN7cZrpnejRYWSnZZz
+  difficulty: routine
   depends_on:
   - rejection-reasons
   status: in progress
@@ -96,6 +101,7 @@ items:
   branch: review-triage-added-docstrings
   pull_request_number: 323
   session: https://claude.ai/code/session_01JxHGiN7cZrpnejRYWSnZZz
+  difficulty: routine
   depends_on:
   - rejection-reasons
   status: in progress
@@ -113,6 +119,7 @@ items:
   branch: ccr-123fbb7a-bz5oar
   pull_request_number: 324
   session: https://claude.ai/code/session_018wfiv9ZFzysgsxwB2TDyv8
+  difficulty: intricate
   depends_on:
   - identity-decorated-signatures
   status: in progress

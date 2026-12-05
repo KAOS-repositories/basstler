@@ -13,7 +13,8 @@ Plan-agnostic: never hardcode a plan id, item or branch. Step 1 creates nothing.
 
 ## 1. Gather
 
-Follow [`plan-item-gathering.md`](../plan-item-kickoff/plan-item-gathering.md), with this setup gate:
+Follow [`pull-request-gathering.md`](../pull-request-gathering.md), then
+[`plan-item-gathering.md`](../plan-item-gathering.md), with this setup gate:
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh" setup.gate --skill plan-item-kickoff; echo "setup gate exit status: $?"

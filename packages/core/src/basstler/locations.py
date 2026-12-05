@@ -604,6 +604,12 @@ class ClaudeCodeVariable(EnvironmentVariable):
     not its GraphQL API.
     """
 
+    EFFORT = "CLAUDE_EFFORT"
+    """
+    The effort level the current turn runs at, such as ``high``, after any lowering
+    its model needs.
+    """
+
     SESSION_IDENTIFIER = "CLAUDE_CODE_SESSION_ID"
     """
     The session's own identifier, which names its transcript file.

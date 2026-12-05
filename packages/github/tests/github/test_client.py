@@ -163,7 +163,7 @@ def test_a_read_resends_the_entity_tag_of_its_stored_answer(api_server, storing_
     storing_client.get(USER.target)
     storing_client.get(USER.target)
 
-    assert [request.if_none_match for request in api_server.requests] == [
+    assert [request.entity_tag for request in api_server.requests] == [
         None,
         ENTITY_TAG,
     ]
@@ -206,9 +206,9 @@ def test_a_page_answered_not_modified_still_links_its_next_page(
     assert storing_client.get_pages(LISTING.target) == [first, second]
 
 
-def test_the_store_counts_the_reads_answered_as_unchanged(api_server, storing_client):
+def test_the_store_records_the_reads_answered_as_unchanged(api_server, storing_client):
     """
-    Only the reads GitHub answered with 304 are counted.
+    Only the reads GitHub answered with 304 are recorded.
     """
     api_server.queued_responses[str(USER)] = [
         CannedResponse({"login": "example-login"}, entity_tag=ENTITY_TAG)
@@ -218,7 +218,7 @@ def test_the_store_counts_the_reads_answered_as_unchanged(api_server, storing_cl
     for _ in range(3):
         storing_client.get(USER.target)
 
-    assert storing_client.response_store.unchanged_read_count == 2
+    assert storing_client.response_store.unchanged_reads == [USER.target, USER.target]
 
 
 def test_a_client_without_a_response_store_never_reads_conditionally(
@@ -234,7 +234,7 @@ def test_a_client_without_a_response_store_never_reads_conditionally(
     client.get(USER.target)
     client.get(USER.target)
 
-    assert [request.if_none_match for request in api_server.requests] == [None, None]
+    assert [request.entity_tag for request in api_server.requests] == [None, None]
 
 
 def test_a_response_store_read_back_from_its_file_answers_an_unchanged_read(

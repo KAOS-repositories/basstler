@@ -23,8 +23,9 @@ from functools import cached_property
 from http import HTTPStatus
 from http.client import HTTPResponse
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
+from pydantic import Field
 
 from basstler.class_property import classproperty
 from basstler.credential_origin import CredentialOrigin
@@ -276,8 +277,21 @@ class RetryPolicy:
         ]
 
 
+@dataclass(frozen=True, kw_only=True)
+class HasEntityTag:
+    """
+    Something that carries the entity tag GitHub tags a version of a resource with,
+    which a read sends back to be answered 304 while that version is current.
+    """
+
+    entity_tag: str | None = None
+    """
+    The tag of one version of the resource, ``None`` when none is carried.
+    """
+
+
 @dataclass(frozen=True)
-class GitHubResponse:
+class GitHubResponse(HasEntityTag):
     """
     One answer from the API.
     """
@@ -300,11 +314,6 @@ class GitHubResponse:
     waits: tuple[timedelta, ...] = ()
     """
     The wait before each time the call was asked again, first first.
-    """
-
-    entity_tag: str | None = None
-    """
-    The tag of the answered version of the resource, ``None`` when GitHub sent none.
     """
 
     unchanged: bool = False
@@ -347,19 +356,14 @@ class GitHubResponse:
 # %% answers kept between runs
 
 
-class StoredResponse(ValidatedJSONModel):
+class StoredResponse(HasEntityTag, ValidatedJSONModel):
     """
-    An answer to a read, kept with the entity tag GitHub tagged it with.
-    """
-
-    entity_tag: str
-    """
-    The tag of the version of the resource the answer holds.
+    A successful answer to a read, kept with the entity tag GitHub tagged it with.
     """
 
-    body: Any
+    body: dict[str, Any] | list[Any]
     """
-    The parsed JSON body.
+    The parsed JSON body: an object, or a page of a listing.
     """
 
     has_next_page: bool
@@ -368,8 +372,7 @@ class StoredResponse(ValidatedJSONModel):
     """
 
 
-@dataclass
-class ResponseStore:
+class ResponseStore(ValidatedJSONModel):
     """
     The tagged answers to earlier reads, by path, so a read of an unchanged resource is
     answered by GitHub with 304, which does not count against the rate limit.
@@ -380,9 +383,12 @@ class ResponseStore:
     The latest tagged answer to each path read.
     """
 
-    unchanged_read_count: int = 0
+    unchanged_reads: Annotated[list[str], Field(exclude=True)] = field(
+        default_factory=list
+    )
     """
-    How many reads GitHub answered as unchanged since this store was read in.
+    The path of each read GitHub answered as unchanged since this store was read in,
+    which a written store leaves out.
     """
 
     @classmethod
@@ -393,20 +399,13 @@ class ResponseStore:
         """
         if not file.exists():
             return cls()
-        stored = json.loads(TextFile(file).read())
-        return cls(
-            {path: StoredResponse.from_json(answer) for path, answer in stored.items()}
-        )
+        return cls.from_json(json.loads(TextFile(file).read()))
 
     def write_to(self, file: Path) -> None:
         """
         :param file: Where to write the store, replacing what is there.
         """
-        TextFile(file).write(
-            json.dumps(
-                {path: answer.to_json() for path, answer in self.responses.items()}
-            )
-        )
+        TextFile(file).write(json.dumps(self.to_json()))
 
     def conditional_headers(self, path: str) -> dict[str, str]:
         """
@@ -415,7 +414,7 @@ class ResponseStore:
             current, none when no answer is stored.
         """
         stored = self.responses.get(path)
-        if stored is None:
+        if stored is None or stored.entity_tag is None:
             return {}
         return {RequestHeader.IF_NONE_MATCH: stored.entity_tag}
 
@@ -430,7 +429,7 @@ class ResponseStore:
         """
         stored = self.responses.get(path)
         if response.unchanged and stored is not None:
-            self.unchanged_read_count += 1
+            self.unchanged_reads.append(path)
             return GitHubResponse(
                 stored.body, stored.has_next_page, waits=response.waits
             )

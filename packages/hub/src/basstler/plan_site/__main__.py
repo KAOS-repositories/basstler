@@ -589,7 +589,7 @@ def main() -> int:
     if response_store is not None:
         response_store.write_to(arguments.response_store)
         logger.info(
-            f"{response_store.unchanged_read_count} GitHub reads were answered as "
+            f"{len(response_store.unchanged_reads)} GitHub reads were answered as "
             f"unchanged; {len(response_store.responses)} answers kept"
         )
     return 0

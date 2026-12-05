@@ -19,10 +19,10 @@ Fixes agreed for the view, built only when the user says so:
 - Test recommendations list only branches no test of the whole suite runs
 - `:return:` that only points elsewhere shows the text pointed to (a `MandateQuestion`'s question)
 - `if`s of kept functions read from source, both branches; a branch no example ran is flagged and gets a test recommendation (own tab)
-- Fakes shown as the outside service they stand for; unreached functions reported as missing tests
+- A call out of src into an override shows as the src method, never traced inside; one with no src parent shows from its call site, marked outside
+- Unreached functions reported as missing tests
 - Toggle, hover and tab change the_reviewer, not to be changed: the user decides
 
 Next:
-- Ask: how to show the answers an example gives in tests/ (untraced today)
 - CI: #396 pytest 3.13 pending; #242 `test` failing, log not read
 - With the user: Findings in #396, #238 judgement, kickoff_review

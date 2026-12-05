@@ -4,8 +4,8 @@
 - No scheduled krrood-main job (owner's decision); recorded in the item's notes
 
 ## Done
-- Tests, tests.yml matrix, budget, README section; raised floors for pyyaml, markdown, nh3, pydantic, pytest
-- Kickoff review: the --no-sources lock could never pass its check; owner chose the opt-in override; standing rule corrected
+- Implementation, kickoff review fixes, raised floors (incl. main's new recommender distribution)
+- main merged in at 6c5db415; pushed 09a80d4f; watching the PR
 
 ## Next
-- Read this PR's first CI run (three pytest jobs, lint's lock check)
+- Read CI at 09a80d4f (lint's lock check, three pytest jobs, Windows) and fix what fails

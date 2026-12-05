@@ -27,9 +27,12 @@ items:
   session: https://claude.ai/code/session_018wfiv8xBsWn831kNpaTY32
   blockers:
     - >-
-      Review at 47b090bc: two threads await the user - whether basstler skills build should raise
-      instead of reporting, and whether /pull-request-resolve should itself route plan items (item
-      work-on-router routes /work-on).
+      Four review threads at 88622411 await the user: raise or report in skills build; routing
+      inside /pull-request-resolve; deriving PartStep's step number; whether linking the base
+      SKILL.md breaks the one-level-deep reference guidance.
+    - >-
+      At 88622411 the merge probe is clean against main 7e285b05; CI was still running, so it is not
+      checked.
   depends_on: []
   status: in progress
   recommended_model: opus

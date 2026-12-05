@@ -28,9 +28,11 @@ from basstler.plan_site.hub import (
 from basstler.plan.structure import Item
 from basstler.plan_site.workflows import PlanSiteSecret
 from basstler.shell_configuration import PersonalNotesSetting
+from basstler.text_file import TextFile
 
 from basstler_testing.constants.site import SitePlan, SiteRepository, SiteSampleText
 from basstler_testing.fixture_plans import ForeignItemId
+from basstler_testing.plan_site.notes_remote import publish_notes
 
 REGISTRY = SiteRepository.NOTES.value
 """
@@ -41,45 +43,6 @@ PLAN_MANIFEST = SitePlan.FIRST.directory / PlanDocument.MANIFEST
 """
 The manifest a published notes branch carries.
 """
-
-
-def publish_notes(remote_root: Path, repository: Repository, files: dict[Path, str]):
-    """
-    Create a bare repository standing in for one on GitHub, whose notes branch holds
-    ``files``.
-
-    :param remote_root: The directory standing in for GitHub, as
-        :meth:`Repository.clone_url_under` takes it.
-    :param repository: The repository to create under it.
-    :param files: File contents, keyed by their path inside the plans directory.
-    """
-    remote = Path(repository.clone_url_under(str(remote_root)))
-    work = remote.with_suffix(".work")
-    for directory in (remote, work):
-        directory.mkdir(parents=True)
-        GitCommandRunner(directory).run("init", "--quiet")
-    GitCommandRunner(remote).run("config", "core.bare", "true")
-    for relative_path, content in files.items():
-        path = work / ProjectLocation.PLANS / relative_path
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
-    git = GitCommandRunner(work)
-    git.run("add", "--all")
-    git.run(
-        "-c",
-        "user.name=t",
-        "-c",
-        "user.email=t@t",
-        "commit",
-        "--quiet",
-        "--allow-empty",
-        "-m",
-        "n",
-    )
-    git.run(
-        "push", "--quiet", str(remote), f"HEAD:{PersonalNotesSetting.BRANCH.default}"
-    )
-
 
 # %% the hub file
 
@@ -167,7 +130,40 @@ def test_a_fetched_notes_branch_reads_and_checks_out_its_plans(tmp_path: Path):
     ) == PLAN_MANIFEST.read_text(encoding="utf-8")
 
 
+def test_a_file_is_read_off_the_registry_notes_branch(tmp_path: Path):
+    """
+    Any file of the notes branch, not only the hub file, as git prints it.
+    """
+    manifest_path = Path(SitePlan.FIRST) / PlanDocument.MANIFEST
+    manifest = TextFile(PLAN_MANIFEST).read()
+    publish_notes(tmp_path, REGISTRY, {manifest_path: manifest})
+
+    assert (
+        NotesBranch.read_registry_file(
+            REGISTRY, ProjectLocation.PLANS / manifest_path, str(tmp_path)
+        )
+        == manifest.strip()
+    )
+
+
+def test_a_file_the_registry_notes_branch_lacks_reads_as_none(tmp_path: Path):
+    """
+    A registry whose notes branch is there but holds no such file.
+    """
+    publish_notes(tmp_path, REGISTRY, {})
+
+    assert (
+        NotesBranch.read_registry_file(
+            REGISTRY, ProjectLocation.PLANS / PlanDocument.MANIFEST, str(tmp_path)
+        )
+        is None
+    )
+
+
 def test_a_repository_that_cannot_be_fetched_reads_as_none(tmp_path: Path):
+    """
+    A repository with no notes branch to fetch gives no branch to read.
+    """
     notes = NotesBranch.fetch(
         SiteRepository.MISSING.value,
         PersonalNotesSetting.BRANCH.default,

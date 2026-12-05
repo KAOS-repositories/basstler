@@ -525,7 +525,7 @@ class MissingDifficulty(ValidationProblem):
         """
         return (
             f"judge how hard the item is ({', '.join(ItemDifficulty)}; see "
-            "plugin/skills/plan-create/plan-schema.md, 'Choosing the difficulty'): set "
+            "plugin/skills/plan-recommend-models/difficulty.md): set "
             "difficulty in plan.yaml, or pass --difficulty to "
             "basstler.plan.item_bootstrap's record or update"
         )

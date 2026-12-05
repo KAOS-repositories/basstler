@@ -67,6 +67,8 @@ def _run_ruff_format(file_path: Path) -> bool:
     """
     result = subprocess.run(
         [
+            sys.executable,
+            "-m",
             "ruff",
             "format",
             "--quiet",
@@ -89,6 +91,8 @@ def _run_docformatter(file_path: Path) -> bool:
     """
     result = subprocess.run(
         [
+            sys.executable,
+            "-m",
             "docformatter",
             "--in-place",
             "--config",

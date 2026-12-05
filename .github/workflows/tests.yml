@@ -85,6 +85,10 @@ jobs:
       - name: Check the formatting
         run: ruff format --check .
 
+      # The formatter exits non-zero when it fails to start or changes the file.
+      - name: Check the docstring formatter runs from the development tools
+        run: python scripts/format_docstrings.py scripts/format_docstrings.py
+
       # Which files of the pull request need review, in the run's summary.
       - name: Triage the files for review
         if: github.event_name == 'pull_request'

@@ -771,8 +771,11 @@ class DocumentationRules(Section):
 
     OVERRIDES_INHERIT_DOCSTRINGS = (
         "An implementation of an abstract method has no docstring and inherits the "
-        "base one. An override of an implemented method documents only what differs "
-        "from the base and references the overridden method with `:meth:`"
+        "base one, unless its own parameters or result mean something the base "
+        "cannot describe: then its docstring holds only the `:param:` and "
+        "`:return:` fields that describe them. An override of an implemented "
+        "method documents only what differs from the base and references the "
+        "overridden method with `:meth:`"
     )
 
     DOCSTRINGS_STATE_THE_CONTRACT = (

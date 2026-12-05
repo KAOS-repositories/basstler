@@ -26,17 +26,14 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-  notes: 'Ranks deterministically by the policy what is actionable now across hub repositories:
-    startable items, each open PR''s next stage that needs the owner (self-review, review
-    threads, CI, conflicts), and each external issue''s next stage that needs the owner, ranked
-    as a bug, with placing it first. Each stage is its own task, sized by what it acts on;
-    waiting on someone else is shown, never queued. Each entry gives its reason, size and
-    a kickoff or resolve link; untracked open PRs join as ''track this''.
-
-    Also ranks by leverage, moved here from #353: define its criteria and how conflicts settle
-    first.
-
-    '
+  notes: 'The ranker lives in basstler-recommender; the site build runs it. Ranks by the
+    policy what is actionable now across hub repositories: startable items, each open
+    PR''s next stage needing the owner (self-review, threads, CI, conflicts) and each
+    external issue''s, ranked as a bug. Each stage is its own task, sized by what it acts
+    on; waiting is shown, never queued. Each entry gives its reason, size and a kickoff or
+    resolve link, and a focus the policy does not declare as a finding. Task sources are
+    the engine''s own classes, which a slot names. Leverage (#353): define its criteria
+    first.'
 - id: hub-recommendation-panel
   title: Show the ranked list on the hub page as a sidebar and a full tab
   branch: null
@@ -47,13 +44,13 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: 'The hub page leads with Today: one ''Do this now'' card, then the daily queue; a
-    Recommended tab holds the whole ranked list by kind. Each card shows reason chips and
-    at most three actions: Do (kickoff or resolve link), Decide (finish, close, postpone),
-    Why. A strip shows work in progress against the limit and added against closed this week;
-    at the limit Start now reads ''finish or park one first''. Usable at phone width. Reads
-    recommendations.json without cache and shows when it was built; Refresh waits for a newer
-    one.'
+  notes: 'A plain part of the hub page, rendered when the registry''s notes hold a policy;
+    no playbook component. Leads with Today: a ''Do this now'' card, then the daily queue;
+    a Recommended tab holds the ranked list by kind. Each card shows reason chips and at
+    most three actions: Do, Decide (finish, close, postpone), Why. A strip shows work in
+    progress against the limit and added against closed this week; at the limit Start now
+    reads ''finish or park one first''. Phone width. Reads recommendations.json uncached,
+    shows its build time; Refresh waits for a newer one.'
 - id: external-review-candidates
   title: Recommend other people's open PRs to review, related and small first
   branch: null
@@ -175,17 +172,13 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-  notes: 'Each FocusArea declares the repositories and packages its work lives in (cram, krrood
-    and eql for the PhD area) as #388''s WorkMatcher, moved to basstler-plan. An item''s focus
-    is inferred from what it changes and a declared focus that disagrees is reported. Needs
-    plans to record which repositories and paths an item targets first. From the owner''s
-    review of #353.
-
-    Once the owner''s playbook declares its areas, re-tag every plan with its focus: all 35
-    plans had focus: [tooling], removed in the review of #353 because focus must name a declared
-    area and none is declared yet.
-
-    '
+  notes: 'A focus area of the priority policy (basstler-recommender''s FocusArea) declares
+    the repositories and packages its work lives in (cram, krrood and eql for phd) as an
+    optional work_matcher, the WorkMatcher topics use; nothing moves to basstler-plan. The
+    recommender infers an item''s focus from what it changes and reports a declared focus
+    that disagrees. Needs plans to record the repositories and paths an item targets
+    first. Then re-tag every plan with its focus (the owner''s policy declares phd,
+    tooling, startup, side) and run recommender check-focus.'
 - id: model-routed-queues
   title: Keep opus items in the owner's queue and offer sonnet and haiku items to teammates
   branch: null
@@ -205,7 +198,7 @@ items:
   track: recommender
   depends_on:
   - recommender-redesign
-  notes: 'From the owner''s review of #388: SizeBucket.name and Topic.name, and NamedPolicyEntry''s
+  notes: 'From the owner''s review of #388: SizeBucket.name, Topic.name and FocusArea.name, and NamedPolicyEntry''s
     distinguishing_name, become krrood.patterns.identifier_and_name.HasName[str]. krrood-core
     26.11.0''s SubClassSafeGeneric makes every subclass a non-frozen dataclass, so a frozen
     ValidatedJSONModel cannot inherit it (TypeError at import).'
@@ -231,6 +224,21 @@ items:
     and of FocusArea as a playbook component behind plan focus validation (#353, #388). Agree
     the new items with the owner on #58 before any item below starts.'
   status: in progress
+  recommended_model: opus
+  kind: feature
+
+- id: shared-focus-areas
+  title: A personal policy adopts the focus areas a team keeps on its shared registry
+  branch: null
+  track: recommender
+  depends_on:
+  - recommender-redesign
+  notes: 'Agreed with the owner in #412: project focus areas are declared once, in the priority
+    policy on the registry a team shares, and kept by the team together. A person''s own
+    policy names the registries whose focus areas it adopts; adopted areas read as if declared
+    in it, and a name declared in both is refused. Decide at kickoff how the team''s registry
+    is found (team-repository''s store) and whether weekly targets are adopted too.'
+  status: not started
   recommended_model: opus
   kind: feature
 landed_item_count: 2

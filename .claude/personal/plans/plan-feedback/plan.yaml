@@ -28,6 +28,7 @@ items:
   branch: null
   pull_request_number: null
   track: templates
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -42,6 +43,7 @@ items:
   pull_request_number: 347
   track: templates
   session: local:4f3cfcd3-82f2-4548-928a-2333e5aaa293
+  difficulty: design
   depends_on: []
   status: in progress
   recommended_model: opus
@@ -55,6 +57,7 @@ items:
   branch: null
   pull_request_number: null
   track: intake
+  difficulty: intricate
   depends_on:
   - proposal-template
   status: not started
@@ -72,6 +75,7 @@ items:
   branch: null
   pull_request_number: null
   track: intake
+  difficulty: intricate
   depends_on:
   - feedback-intake
   status: not started
@@ -87,6 +91,7 @@ items:
   branch: null
   pull_request_number: null
   track: intake
+  difficulty: routine
   depends_on:
   - plan-propose-skill
   status: not started
@@ -99,6 +104,7 @@ items:
   branch: null
   pull_request_number: null
   track: templates
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -111,6 +117,7 @@ items:
   branch: null
   pull_request_number: null
   track: intake
+  difficulty: intricate
   depends_on:
   - thread-templates
   - problems/session-registers-findings
@@ -128,6 +135,7 @@ items:
   branch: null
   pull_request_number: null
   track: intake
+  difficulty: routine
   depends_on:
   - review-comment-sorting
   status: not started
@@ -142,6 +150,7 @@ items:
   branch: null
   pull_request_number: null
   track: templates
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet

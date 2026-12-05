@@ -15,8 +15,7 @@ from basstler.exceptions import DataclassException
 @dataclass
 class FlowNotDefined(DataclassException):
     """
-    Raised when a file defines no flow class of the name asked for, or one without a
-    run.
+    Raised when a file defines no flow class of the name asked for.
     """
 
     class_name: str
@@ -30,12 +29,42 @@ class FlowNotDefined(DataclassException):
     """
 
     def error_message(self) -> str:
-        return f"{self.path} defines no flow {self.class_name} with a run method."
+        return f"{self.path} defines no flow {self.class_name}."
 
     def suggest_correction(self) -> str:
         return (
-            "Name a class that subclasses basstler.flows.construct.Flow and defines "
-            "run, as Python qualifies it, in the file its example's flow is defined in."
+            "Name a class that subclasses basstler.flows.construct.Flow, as Python "
+            "qualifies it, in the file its example's flow is defined in."
+        )
+
+
+@dataclass
+class FlowRunInherited(DataclassException):
+    """
+    Raised when a flow class takes its run from a class it extends instead of defining
+    its own.
+    """
+
+    class_name: str
+    """
+    The flow class's qualified name.
+    """
+
+    path: Path
+    """
+    The file defining the flow class.
+    """
+
+    def error_message(self) -> str:
+        return (
+            f"The flow {self.class_name} in {self.path} does not define run itself; "
+            "a flow's steps are read from its own run."
+        )
+
+    def suggest_correction(self) -> str:
+        return (
+            f"Define run in {self.class_name}, calling the steps in the order the flow "
+            "takes them, or trace the flow that defines the run instead."
         )
 
 

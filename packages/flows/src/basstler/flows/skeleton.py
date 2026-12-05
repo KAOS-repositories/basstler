@@ -12,7 +12,7 @@ from typing import Self
 
 from basstler.flows.construct import Flow, condition, step
 from basstler.flows.docstring import Docstring
-from basstler.flows.exceptions import FlowNotDefined
+from basstler.flows.exceptions import FlowNotDefined, FlowRunInherited
 from basstler.flows.source_definitions import SourceDefinitions
 
 SELF = "self"
@@ -149,6 +149,7 @@ class FlowSkeleton:
         :param definitions: The definitions of the file defining the flow.
         :param class_name: The flow class's qualified name.
         :raises FlowNotDefined: If the file defines no such flow.
+        :raises FlowRunInherited: If the flow does not define its own run.
         """
         flow_class = definitions.by_qualified_name.get(class_name)
         if not isinstance(flow_class, ast.ClassDef):
@@ -160,7 +161,7 @@ class FlowSkeleton:
         }
         run = methods.get(Flow.run.__name__)
         if run is None:
-            raise FlowNotDefined(class_name=class_name, path=definitions.source.path)
+            raise FlowRunInherited(class_name=class_name, path=definitions.source.path)
         called = cls.called_method_names(run)
         order = called + [name for name in methods if name not in called]
         marked = {

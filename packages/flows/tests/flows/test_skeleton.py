@@ -9,7 +9,7 @@ import sys
 import pytest
 
 from basstler.flows.docstring import Docstring
-from basstler.flows.exceptions import FlowNotDefined
+from basstler.flows.exceptions import FlowNotDefined, FlowRunInherited
 from basstler.flows.skeleton import FlowField, FlowMethod, FlowSkeleton
 from basstler.flows.source_definitions import SourceDefinitions
 from basstler.python_source_file import PythonSourceFile
@@ -94,6 +94,16 @@ def test_a_class_the_file_does_not_define_is_refused():
 
     with pytest.raises(FlowNotDefined):
         FlowSkeleton.from_source(definitions, "ReturnOrder")
+
+
+def test_a_flow_inheriting_its_run_is_refused():
+    """
+    A flow that takes its run from the flow it extends raises :class:`FlowRunInherited`.
+    """
+    definitions = SourceDefinitions(PythonSourceFile(FlowsSnippet.INHERITED_RUN))
+
+    with pytest.raises(FlowRunInherited):
+        FlowSkeleton.from_source(definitions, "ShipExpressOrder")
 
 
 def test_a_step_identifier_is_lower_case():

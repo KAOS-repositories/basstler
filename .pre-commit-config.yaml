@@ -15,10 +15,11 @@ repos:
         name: Check the code the staged change touches against the rules
         description: >
           Fails when code the staged change touches breaks a rule a checker in
-          packages/rules/src/basstler/code_rules enforces, such as a missing or overlong docstring.
+          packages/rules/src/basstler/code_rules enforces, such as a missing or overlong docstring
+          or a distribution's requirement of one that requires basstler.
         entry: .venv/bin/python -m basstler code-rules check
         language: unsupported
-        files: \.py$
+        files: (\.py|(^|/)pyproject\.toml)$
         exclude: ^test_support/basstler_testing/dataset/
       - id: agents-md
         name: Generate AGENTS.md from the rules

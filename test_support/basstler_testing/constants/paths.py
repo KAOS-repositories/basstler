@@ -1462,6 +1462,36 @@ class ThirdPartyImportSnippet(PathEnumeration):
     """
 
 
+class DownstreamRequirementSnippet(PathEnumeration):
+    """
+    A workspace whose distributions' metadata require distributions that require
+    basstler.
+    """
+
+    DIRECTORY = DatasetLocation.DIRECTORY / "downstream-requirements"
+    """
+    The workspace's root.
+    """
+
+    WORKSPACE_METADATA = DIRECTORY / "pyproject.toml"
+    """
+    The workspace's own metadata, declaring no distribution, requiring one in a
+    dependency group.
+    """
+
+    SIBLING_PINS = DIRECTORY / "packages" / "pinned" / "pyproject.toml"
+    """
+    A distribution requiring one through the sibling-pins hook, beside
+    ``krrood-core``.
+    """
+
+    PROJECT_DEPENDENCIES = DIRECTORY / "packages" / "stated" / "pyproject.toml"
+    """
+    A distribution requiring one in ``[project]``, spelled in another case and with
+    other separators.
+    """
+
+
 class PriorityPolicyFile(PathEnumeration):
     """
     Priority policy files: valid ones, and one breaking each rule the policy holds to.

@@ -14,6 +14,7 @@ from pathlib import Path
 
 from basstler.class_property import classproperty
 from basstler.git.commands import GitCommandRunner
+from basstler.locations import WorkspaceLocation
 from basstler.regular_expression import (
     Anchor,
     CharacterClass,
@@ -68,15 +69,38 @@ class CodeRuleViolation:
 # %% checkers
 
 
+class CheckedFile(StrEnum):
+    """
+    A kind of file a checker reads, as the pattern its path matches.
+    """
+
+    PYTHON_SOURCE = "*.py"
+    """
+    A Python source file.
+    """
+
+    DISTRIBUTION_METADATA = WorkspaceLocation.METADATA.name
+    """
+    The ``pyproject.toml`` of a distribution or of the workspace.
+    """
+
+
 class CodeRuleChecker(ABC):
     """
     Finds the code that breaks one agent rule, the rule that names this checker.
     """
 
+    @classproperty
+    def checked_file(cls) -> CheckedFile:
+        """
+        The kind of file the checker reads.
+        """
+        return CheckedFile.PYTHON_SOURCE
+
     @abstractmethod
     def violations(self, path: Path) -> Iterator[CodeRuleViolation]:
         """
-        :param path: A Python source file.
+        :param path: A file of the kind :attr:`checked_file` names.
         :return: Every place in it that breaks the rule.
         """
 
@@ -211,7 +235,7 @@ class CodeRulesCheck:
 
     def violations(self, paths: Sequence[Path]) -> list[CodeRuleViolation]:
         """
-        :param paths: The Python files to check.
+        :param paths: The files to check, each by the checkers reading its kind.
         :return: Their violations, file by file, top to bottom.
         """
         violations: list[CodeRuleViolation] = []
@@ -220,6 +244,7 @@ class CodeRulesCheck:
             found = [
                 violation
                 for checker in self.checkers
+                if path.match(checker.checked_file)
                 for violation in checker.violations(path)
                 if changed is None or violation.touches(changed)
             ]

@@ -66,7 +66,7 @@ def check(
     """
     Report the code in *paths* that breaks a rule a checker enforces.
 
-    :param paths: The Python files to check.
+    :param paths: The Python files and ``pyproject.toml`` files to check.
     :param all_lines: Check every line, not only those the staged change touches.
     """
     code_rules_check = CodeRulesCheck(

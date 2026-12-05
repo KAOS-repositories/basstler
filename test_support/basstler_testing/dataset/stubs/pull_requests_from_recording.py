@@ -1,31 +1,22 @@
 """
-Stands in for :mod:`basstler.plan.merged_items`'s command, reading the pull requests
-from the ``pr_data.json``-shaped file ``STUB_PULL_REQUESTS`` names instead of from
-GitHub.
+Stands in for :mod:`basstler.plan.merged_items.pull_requests`, reading pull requests
+from the ``pr_data.json``-shaped file ``STUB_PULL_REQUESTS`` names instead of GitHub:
 
-With the variable unset, no pull request exists; naming a missing file, every read gets
-no answer. ``every-plan`` records on the notes branch of the working directory.
+unset, no pull request exists; naming a missing file, every read gets no answer.
 """
 
 from __future__ import annotations
 
 import json
 import os
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from basstler.github.client import HttpMethod
+from basstler.github.exceptions import GitHubUnreachableError
 from basstler.github.pull_request_source import PullRequestSource
 from basstler.github.pull_request_state import PullRequestRecord
 from basstler.github.repository import PullRequestReference, Repository
-
-from basstler.github.client import HttpMethod
-from basstler.github.exceptions import GitHubUnreachableError
-from basstler.plan.merged_items.every_plan import (
-    MergedItemsCommand,
-    MergedItemsInEveryPlan,
-)
-from basstler.plan.merged_items.plan_items import MergedItems, logger
 
 # %% recorded pull requests
 
@@ -57,13 +48,12 @@ class RecordingPullRequestSource(PullRequestSource):
         return None
 
 
-# %% the command
+# %% the stand-in
 
-recording = os.environ.get("STUB_PULL_REQUESTS")
-source = RecordingPullRequestSource(recording and Path(recording))
-if sys.argv[1] == MergedItemsCommand.EVERY_PLAN:
-    logger.info(
-        MergedItemsInEveryPlan(source).record_on_notes_branch(Path(), push_attempts=1)
-    )
-    sys.exit(0)
-sys.exit(MergedItems.record(Path(sys.argv[1]), source))
+
+def pull_request_source() -> PullRequestSource:
+    """
+    :return: The recording ``STUB_PULL_REQUESTS`` names.
+    """
+    recording = os.environ.get("STUB_PULL_REQUESTS")
+    return RecordingPullRequestSource(recording and Path(recording))

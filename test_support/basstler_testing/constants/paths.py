@@ -546,10 +546,10 @@ class DatasetLocation(PathEnumeration):
     What the real command prints once it proposed the current merge workflow.
     """
 
-    MERGED_ITEMS_STUB = STUBS / "merged_items_from_recording.py"
+    PULL_REQUESTS_STUB = STUBS / "pull_requests_from_recording.py"
     """
-    A module standing in for :mod:`basstler.plan.merged_items`'s command, reading the
-    pull requests from a recording.
+    A module standing in for :mod:`basstler.plan.merged_items.pull_requests`, reading
+    the pull requests from a recording.
     """
 
     IN_PROGRESS_ITEM_MERGED = DIRECTORY / "pull-requests-in-progress-item-merged.json"

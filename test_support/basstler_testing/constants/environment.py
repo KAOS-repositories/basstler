@@ -275,7 +275,7 @@ class InterpreterStubVariable(StrEnum):
 
 class PullRequestStubVariable(StrEnum):
     """
-    The variables ``dataset/stubs/merged_items_from_recording.py`` reads.
+    The variables ``dataset/stubs/pull_requests_from_recording.py`` reads.
     """
 
     RECORDING = "STUB_PULL_REQUESTS"

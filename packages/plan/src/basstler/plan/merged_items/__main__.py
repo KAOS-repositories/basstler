@@ -15,12 +15,12 @@ from cyclopts import App
 from cyclopts.types import ExistingDirectory, ExistingFile
 
 from basstler.exit_codes import ExitCode
-from basstler.github.pull_request_source import GitHubPullRequestSource
 from basstler.plan.merged_items.every_plan import (
     MergedItemsCommand,
     MergedItemsInEveryPlan,
 )
 from basstler.plan.merged_items.plan_items import MergedItems
+from basstler.plan.merged_items.pull_requests import pull_request_source
 from basstler.standard_streams import StandardStreamHandler
 
 logger = StandardStreamHandler.logger_for(__name__)
@@ -45,9 +45,7 @@ def record_merged_items(manifest: ExistingFile) -> ExitCode:
     :param manifest: The ``plan.yaml`` to record them in, rewritten in place.
     :return: The status :meth:`MergedItems.record` ended with.
     """
-    return MergedItems.record(
-        manifest, GitHubPullRequestSource.from_environment(reads_check_states=False)
-    )
+    return MergedItems.record(manifest, pull_request_source())
 
 
 @app.command(name=MergedItemsCommand.EVERY_PLAN.value)
@@ -62,9 +60,7 @@ def record_merged_items_in_every_plan(
     :param push_attempts: How many pushes to make before giving up on a branch that
         keeps moving.
     """
-    recording = MergedItemsInEveryPlan(
-        GitHubPullRequestSource.from_environment(reads_check_states=False)
-    )
+    recording = MergedItemsInEveryPlan(pull_request_source())
     logger.info(
         recording.record_on_notes_branch(project_root, push_attempts=push_attempts)
     )

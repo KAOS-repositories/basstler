@@ -11,7 +11,6 @@ from typing import Any
 
 import pytest
 
-from basstler.github.client import ResponseStore
 from basstler.github.comparison import ComparisonStatus
 from basstler.github.constants import MergeableState
 from basstler.github.exceptions import GitHubRequestFailed
@@ -492,17 +491,3 @@ def test_github_source_finds_no_upstream_for_a_repository_that_is_not_a_fork():
         RecordedGitHubClient(responses=details_of(UPSTREAM_REPOSITORY))
     )
     assert source.fork_lineage_of(UPSTREAM_REPOSITORY) is None
-
-
-# %% the source the site build reads with
-
-
-def test_a_source_from_the_environment_reads_through_the_response_store_given():
-    """
-    The site build's source reads GitHub through the store it was given.
-    """
-    response_store = ResponseStore()
-
-    source = GitHubPullRequestSource.from_environment(response_store=response_store)
-
-    assert source.client.response_store is response_store

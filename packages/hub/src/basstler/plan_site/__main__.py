@@ -32,7 +32,7 @@ import yaml
 
 from basstler.class_property import classproperty
 
-from basstler.github.client import ResponseStore
+from basstler.github.client import GitHubRestClient, ResponseStore
 from basstler.github.pull_request_source import (
     GitHubPullRequestSource,
     PullRequestSource,
@@ -576,8 +576,9 @@ def main() -> int:
         return 1
     site = HubSite(
         address=SiteAddress(site_url),
-        pull_request_source=GitHubPullRequestSource.from_environment(
-            reads_mergeable_states=True, response_store=response_store
+        pull_request_source=GitHubPullRequestSource(
+            client=GitHubRestClient(response_store=response_store),
+            reads_mergeable_states=True,
         ),
         hub=hub,
         publication_scope=PublicRepositoriesOnly(),

@@ -16,6 +16,6 @@ plan-handover
 stack/README
 stack/maintenance-pass
 review-triage
-review-triage/README
+Review triage: marking files viewed <review-triage/README>
 recommender
 ```

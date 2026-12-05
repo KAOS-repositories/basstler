@@ -89,7 +89,7 @@ def test_the_policy_is_printed_as_it_renders(
     """
     The output is the policy as :meth:`PriorityPolicy.render` writes it.
     """
-    publish_registry(tmp_path)
+    publish_registry(tmp_path, {})
 
     status = show_policy(REGISTRY, str(tmp_path))
 
@@ -132,9 +132,21 @@ def test_a_registry_whose_notes_cannot_be_fetched_is_refused(tmp_path: Path):
     A registry with no notes branch fails as the hub file's read does.
     """
     with pytest.raises(RegistryUnreadableError) as refused:
-        HubPriorityPolicy.read_policy(REGISTRY, str(tmp_path))
+        HubPriorityPolicy.from_registry(REGISTRY, str(tmp_path))
 
     assert refused.value.registry == REGISTRY
+
+
+def test_a_registry_without_a_hub_file_shows_no_policy(tmp_path: Path):
+    """
+    Notes holding a policy but no hub file are not a registry's.
+    """
+    publish_registry(tmp_path)
+
+    with pytest.raises(RegistryFileMissing) as refused:
+        show_policy(REGISTRY, str(tmp_path))
+
+    assert refused.value == RegistryFileMissing(REGISTRY, SiteProjectLocation.PLAN_HUB)
 
 
 # %% checking the plans' focus

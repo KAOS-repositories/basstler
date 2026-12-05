@@ -35,6 +35,7 @@ dependencies = [
     "markdown>=3.4.1",
     "nh3>=0.2.3",
     "pydantic>=2.12",
+    "pyyaml>=6",
     "rustworkx>=0.15",
 ]
 

@@ -1479,6 +1479,167 @@ class ThirdPartyImportSnippet(PathEnumeration):
     """
 
 
+class BlockStyleYamlSnippet(PathEnumeration):
+    """
+    Documents written as YAML in block style.
+    """
+
+    DIRECTORY = DatasetLocation.DIRECTORY / "block-style-yaml"
+    """
+    The documents' directory.
+    """
+
+    ORDER = DIRECTORY / "order.yaml"
+    """
+    An order, its keys out of alphabetical order, its title outside ASCII and its
+    description folded.
+    """
+
+
+class SourceCommentSnippet(PathEnumeration):
+    """
+    Sources whose comments are read.
+    """
+
+    DIRECTORY = DatasetLocation.DIRECTORY / "source-comments"
+    """
+    The snippets' directory.
+    """
+
+    COMMENTS_OF_EACH_KIND = DIRECTORY / "comments_of_each_kind.py"
+    """
+    A section header, prose of two lines, a tool directive and prose after code.
+    """
+
+
+class FlowsSnippet(PathEnumeration):
+    """
+    A toy shop whose ordering is written as a flow, and the flow files extracted from
+    its examples.
+    """
+
+    DIRECTORY = DatasetLocation.DIRECTORY / "flows"
+    """
+    The flows dataset's root.
+    """
+
+    TOY_SHOP = DIRECTORY / "toy-shop"
+    """
+    The toy shop's project root.
+    """
+
+    TOY_SHOP_SOURCES = TOY_SHOP / "src"
+    """
+    The toy shop's only source root.
+    """
+
+    TOY_SHOP_TESTS = TOY_SHOP / "tests"
+    """
+    The toy shop's examples that replace its parts with stand-ins.
+    """
+
+    ORDERING = TOY_SHOP_SOURCES / "toy_shop" / "ordering.py"
+    """
+    The ordering flow, its use case and the parts it calls.
+    """
+
+    STOCKTAKING = TOY_SHOP_SOURCES / "toy_shop" / "stocktaking.py"
+    """
+    A flow counting a shelf more than once, through trivial and repeated calls.
+    """
+
+    MISSHAPEN_FLOW = DIRECTORY / "misshapen_flow.py"
+    """
+    A flow whose run calls one of its ports directly, beside its steps.
+    """
+
+    GUARDED_FLOW = DIRECTORY / "guarded_flow.py"
+    """
+    A flow whose run guards its steps with a try and a with statement.
+    """
+
+    COMMENTED_CALLS = DIRECTORY / "commented_calls.py"
+    """
+    Calls commented after a multi-line string, for a tool, and with a capital.
+    """
+
+    INHERITED_RUN = DIRECTORY / "inherited_run.py"
+    """
+    A flow that takes its run from the flow it extends.
+    """
+
+    DECIDED_CALLS = DIRECTORY / "decided_calls.py"
+    """
+    Calls decided by comments ending a line, above a statement and inside one.
+    """
+
+    LAZILY_IMPORTED = DIRECTORY / "lazily_imported.py"
+    """
+    A module defining a class, imported while a run is recorded.
+    """
+
+    RETURN_TEXTS_SOURCES = DIRECTORY / "return-texts" / "src"
+    """
+    The only source root of a questionnaire whose answers point to their questions.
+    """
+
+    ANSWERS = RETURN_TEXTS_SOURCES / "questionnaire" / "answers.py"
+    """
+    Answers whose returns point to a question, run long or hold references.
+    """
+
+    BRANCHES = DIRECTORY / "branches.py"
+    """
+    A function deciding in every way a branch can be written.
+    """
+
+    DERIVED_EXAMPLES = DIRECTORY / "derived_examples.py"
+    """
+    Flow examples sharing a base example, beside a class that is no example.
+    """
+
+    REPEATED_EXAMPLE_NAMES = DIRECTORY / "repeated-example-names"
+    """
+    A flow example in one file and a report in another, their classes named alike.
+    """
+
+    WITHOUT_FLOW_EXAMPLES = DIRECTORY / "without-flow-examples"
+    """
+    A project defining no flow example, whose only test cannot be collected.
+    """
+
+    INCOMPLETE_KIOSK = DIRECTORY / "kiosk" / "incomplete"
+    """
+    A project whose flow leaves a call undecided, an ``if`` undescribed and a branch
+    no test runs.
+    """
+
+    COMPLETE_KIOSK = DIRECTORY / "kiosk" / "complete"
+    """
+    The same project, its call decided, its ``if`` described and both branches tested.
+    """
+
+    KIOSK_SELLING = Path("src") / "kiosk" / "selling.py"
+    """
+    The kiosk's flow, relative to either copy of the project.
+    """
+
+    KIOSK_SOURCES = Path("src")
+    """
+    The kiosk's only source root, relative to either copy of the project.
+    """
+
+    KIOSK_TESTS = Path("tests")
+    """
+    The kiosk's tests, relative to either copy of the project.
+    """
+
+    EXPECTED_FLOW_FILES = DIRECTORY / "expected"
+    """
+    The flow file each example's extraction writes, in a directory named after it.
+    """
+
+
 class DownstreamRequirementSnippet(PathEnumeration):
     """
     A workspace whose distributions' metadata require distributions that require

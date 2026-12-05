@@ -1,0 +1,7 @@
+title: Bestellung bestätigt ✓
+id: order
+description: The basket is priced, nothing more happens when it is empty, and otherwise the
+  payment is taken and the receipt sent.
+tags:
+- shop
+- orders

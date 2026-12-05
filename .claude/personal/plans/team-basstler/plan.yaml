@@ -22,6 +22,7 @@ items:
   recommended_model: sonnet
   kind: feature
   track: site
+  difficulty: routine
   depends_on: []
   notes: 'Replaces plan-dashboards/deferred-dependency-drift-check (draft #47, closed: it
     edited the Artifact dashboard that #115 removed). Build it in plan_site: flag an item
@@ -35,6 +36,7 @@ items:
   recommended_model: sonnet
   kind: feature
   track: site
+  difficulty: routine
   depends_on: []
   notes: 'From plan-dashboards. On 2026-10-21 a cleanup found basstler #9, #32 and #33 open
     with no item. Each repository page on the site lists open pull requests whose number and
@@ -48,6 +50,7 @@ items:
   recommended_model: sonnet
   kind: feature
   track: site
+  difficulty: routine
   depends_on: []
   notes: 'From plan-dashboards/shared-pr-state-chips. The site already shows CI chips; add
     lines changed and whether the pull request merges cleanly. Reuse the pull request state

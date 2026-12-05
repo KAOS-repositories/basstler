@@ -22,11 +22,12 @@ tracks:
 items:
 - id: stack-engine
   title: Stacks read from pull request bases and restacked with git rebase --update-refs
-  branch: null
-  pull_request_number: null
+  branch: claude/blissful-wozniak-s2fqot
+  pull_request_number: 408
   track: stacks
+  session: https://claude.ai/code/session_018wfiv7hVnnngddUiKWLpEu
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: opus
   kind: feature
   notes: 'No local stack metadata. Every command takes one stack (an item, a pull request

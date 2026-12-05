@@ -63,6 +63,8 @@ items:
     of what was awkward. Accept rewrites the items below from what the experiment learned;
     the alternatives kept open are an explicit plan tree in cramph's style and tagging
     existing tests as flows.
+  blockers:
+  - "Awaits the owner's judgement of business_consulting#238 (base 5a2a98a, head 23f8b9d) from #396's generated flow: does the rollover show in every step it changed?"
 - id: flow-construct
   title: "The basstler-flows distribution: UseCase, Flow, step, condition, FlowExample and targets"
   track: construct

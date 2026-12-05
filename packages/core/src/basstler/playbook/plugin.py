@@ -436,6 +436,15 @@ class PluginFiles:
         return {skill: headings for skill, headings in found.items() if headings}
 
     @property
+    def skills_repeating_a_step(self) -> tuple[Skill, ...]:
+        """
+        The skills declaring a step more than once.
+        """
+        return tuple(
+            skill for skill in self.skills if len(set(skill.steps)) < len(skill.steps)
+        )
+
+    @property
     def skills_misnumbering_their_steps(self) -> tuple[Skill, ...]:
         """
         The root skills declaring their steps whose body is not divided into exactly

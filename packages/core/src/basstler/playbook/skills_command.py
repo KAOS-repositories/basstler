@@ -89,6 +89,11 @@ def build(*, check: bool = False) -> SkillsExitCode:
             for heading in headings
         ),
         *(
+            f"The skill {skill.skill_name} declares a step more than once; give each "
+            "of its numbered steps a different step."
+            for skill in plugin.skills_repeating_a_step
+        ),
+        *(
             f"The skill {skill.skill_name} declares {len(skill.steps)} steps, but its "
             "body is not divided into that many numbered steps counted from 1."
             for skill in plugin.skills_misnumbering_their_steps

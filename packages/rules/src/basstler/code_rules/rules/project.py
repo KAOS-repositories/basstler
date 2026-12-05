@@ -98,7 +98,8 @@ class PackageAndPluginRules(Section):
         "directories with one section per "
         f"{CodeReference(ProcedureStep).path} it adds to, at least one, which the "
         "generated part of "
-        "each skill mixing it in links at that step's number in its root skill "
+        "each skill mixing it in links at that step's number in its root skill, "
+        "which declares each step once "
         f"(checked by `{SkillsCommand.BUILD.invocation}`)"
     )
 

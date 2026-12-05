@@ -29,7 +29,7 @@ classDiagram
 
 | Piece | What it is | Declares | Written in |
 | --- | --- | --- | --- |
-| Root skill | A concrete `Skill` that extends no other skill | `steps`: the `ProcedureStep` each `## <n>.` heading carries out, in order | `skills/<name>/SKILL.md` |
+| Root skill | A concrete `Skill` that extends no other skill | `steps`: the `ProcedureStep` each `## <n>.` heading carries out, in order, each step once | `skills/<name>/SKILL.md` |
 | Step | A `ProcedureStep` member: one kind of step a procedure has. It knows no skill and no part, and each root numbers it by its own order | nothing | the heading `## <n>. …` of a root skill |
 | Part | A `SkillPart` mixin: instructions only some skills need. It adds to at least one step and brings the tools it needs | `extended_steps`, `required_tools` | `skills/<name>.md`, one `## <step>` section per step, in that order |
 | Extension | A subclass of a concrete skill. It only adds to its base, under `## At step <n>:` headings naming steps of its root | `added_tools`, and its parts as further base classes | `skills/<name>/SKILL.md` |

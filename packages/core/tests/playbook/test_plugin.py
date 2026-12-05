@@ -39,6 +39,7 @@ from .components import (
     NoStepPart,
     PlanningReviewPart,
     ProcedureSkill,
+    RepeatedStepProcedureSkill,
     ReplacingExtensionSkill,
     ReviewedExtensionSkill,
     UnshippedSkill,
@@ -199,6 +200,7 @@ EXTENDING_PLUGIN_FILES = PluginFiles(
     (
         ProcedureSkill(),
         MiscountedProcedureSkill(),
+        RepeatedStepProcedureSkill(),
         ExtensionSkill(),
         MisplacedExtensionSkill(),
         ReplacingExtensionSkill(),
@@ -236,6 +238,12 @@ def test_an_extension_section_replacing_a_step_is_reported():
 def test_a_skill_declaring_more_steps_than_its_body_numbers_is_reported():
     assert EXTENDING_PLUGIN_FILES.skills_misnumbering_their_steps == (
         MiscountedProcedureSkill(),
+    )
+
+
+def test_a_skill_declaring_one_step_twice_is_reported():
+    assert EXTENDING_PLUGIN_FILES.skills_repeating_a_step == (
+        RepeatedStepProcedureSkill(),
     )
 
 

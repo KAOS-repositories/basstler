@@ -177,6 +177,29 @@ class ProcedureSkill(Skill):
 
 
 @dataclass(frozen=True)
+class RepeatedStepProcedureSkill(Skill):
+    """
+    A skill declaring carrying the work out as two of its steps.
+    """
+
+    @classproperty
+    def description(cls) -> str:
+        return "Use when a test needs a skill declaring one step twice."
+
+    @classproperty
+    def added_tools(cls) -> tuple[SessionTool, ...]:
+        return ()
+
+    @classproperty
+    def steps(cls) -> tuple[ProcedureStep, ...]:
+        return (
+            ProcedureStep.GATHERING,
+            ProcedureStep.CARRYING_OUT,
+            ProcedureStep.CARRYING_OUT,
+        )
+
+
+@dataclass(frozen=True)
 class MiscountedProcedureSkill(Skill):
     """
     A skill declaring more steps than its body is divided into.

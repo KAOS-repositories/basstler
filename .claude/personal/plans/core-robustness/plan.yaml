@@ -67,3 +67,50 @@ items:
     so a placeholder is spelled once in its dataclass and the template. Not ValidatedJSONModel:
     the values are produced here, not parsed from outside. Changes main''s workflows only;
     rendered files stay byte-identical.'
+
+- id: hub-registry-rename
+  title: Rename the hub's registry to hub_registry throughout
+  branch: null
+  track: core
+  difficulty: routine
+  depends_on:
+  - work-recommender/recommender-redesign
+  notes: 'From the owner''s review of #412: registry alone is ambiguous (a package or container
+    registry) and is confused with repository. Rename it to hub_registry in every field,
+    parameter, exception and docstring of basstler-hub, the hub file''s key and the --registry
+    option. Breaking, so release:major: read the old key and option for one release, with
+    a warning. notes_repository is not the name: it already means where a checkout keeps
+    its personal notes.'
+  status: not started
+  recommended_model: sonnet
+  kind: maintenance
+
+- id: has-repository-meaning
+  title: HasRepository means belonging to one repository; a repository in a role is a named field
+  branch: null
+  track: core
+  difficulty: design
+  depends_on: []
+  notes: 'Agreed in the review of #412: HasRepository marks what cannot exist without its
+    repository and is identified within it (a pull request, a notes branch, a secret), so
+    generic code may build addresses in the owner and leave it out of payloads. A repository
+    in a role (registry, fork, upstream, site) is a field named for the role. State this
+    in the mixin''s docstring and the AGENTS.md rule, then audit every subclass; SiteRepository
+    and Remote look like roles. Ask before any rename that changes an API.'
+  status: not started
+  recommended_model: opus
+  kind: maintenance
+
+- id: has-remote-root
+  title: Declare remote_root once, in a HasRemoteRoot mixin
+  branch: null
+  track: core
+  difficulty: routine
+  depends_on: []
+  notes: 'From the owner''s review of #412: three basstler-hub classes declare the same remote_root
+    field, where repositories are fetched from: HubSite (plan_site/__main__.py) and one class
+    each in plan_site/publication.py and plan_site/local_repositories.py. Declare it once
+    in a mixin they inherit, with its docstring and default, and change nothing else.'
+  status: not started
+  recommended_model: haiku
+  kind: maintenance

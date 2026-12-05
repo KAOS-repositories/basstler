@@ -1,17 +1,19 @@
 Plan:
 - A: basstler `packages/flows` (construct, reader, tracer, call-site reasons, writer, `flows extract`)
 - B: business_consulting #242: mandate flow as code, generated flow file, judged on #238
+- Dive-deeper view: "first time in each step" (each non-trivial function once per step, with its ancestors), not built yet
 - Findings kept in PR #396's description (not written yet)
 
 Done:
-- Review of #396 answered: bugs, conventions and duplication fixed (d2eb423d, 83cd2d8e, 3a8957c2, 60ad5b01, f07407b0); main merged (2e461d8e)
-- Flow[Input, Output]; input/output from run's :param:/:return:; trigger/tags class properties; targets and UseCase removed
-- Comment model moved to core (basstler.source_comments), used by rules and flows
-- #242: mandate flow on the new construct (9e1d767)
-- Rule D checked on the six other flows: 29 of 78 reachable calls; no code-only rule fits every flow
+- Review of #396 answered; Flow[Input, Output]; comment model and BlockStyleYaml in core (44fa6216); pyyaml approved; issue #410
+- Study of seven flows: "first time in each step" reaches every class and function, 117/126 hand-written calls
+
+Fixes agreed for the view, not built until the user says so:
+- Untraced code: show a call into a faked service as a call to the outside service it stands for; report the flow's functions the example never reached, as missing tests
+- Repeats in one step: keep a repeated call when its caller differs from the earlier one; no `# to` reason required
 
 Next:
-- CI on f07407b0 (#396) and 9e1d767 (#242)
-- Ask: core YAML helper needs pyyaml in core (new dependency)
+- With the user: weak spot 1 (one-line answer methods hidden) and 2 (plumbing; depth control vs explained-calls toggle)
+- CI: #396 pytest 3.13 pending; #242 `test` failing, log not read yet
 - With the user: Findings in #396, #238 judgement, kickoff_review
-- the_reviewer: never change it (restored)
+- the_reviewer: never change it

@@ -1,11 +1,13 @@
 **Plan**
-- `Dependency.is_deferred` in `basstler.plan.dependencies`
-- `basstler.plan.deferred_dependencies`: the report, covering both directions (this plan's dependents, and other plans' dependents of this plan's deferred items)
-- `manifest_tools deferred-dependents`, which `save-plan.sh` prints after a successful save
-- Plan site: a card line naming the deferred items a dependent is blocked by
+- Report on save the items left depending on a deferred item; mark them on the plan site
 
 **Done**
-- Bootstrapped the branch and draft pull request
+- `Dependency.is_deferred`; `DependencyReference.qualified_in` / `written_in`
+- `basstler.plan.deferred_dependencies` report: the plan's own dependents and other plans' dependents of its deferred items
+- `manifest_tools deferred-dependents`, printed by `save-plan.sh` after a successful save; failure of the report never fails the save
+- Plan site: a card blocked by a deferred dependency says so (not shown on done items)
+- `plan-schema.md` section "Depending on a deferred item"
+- Kickoff review (medium): 2 fixes applied; skipped the per-deferred-item directory rescan (deferred items are few)
 
 **Next**
-- Write the failing tests, then implement the report
+- Owner review of the draft

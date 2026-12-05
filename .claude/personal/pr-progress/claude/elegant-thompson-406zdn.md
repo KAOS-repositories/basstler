@@ -1,13 +1,13 @@
 ## Plan
-- Sticky `UpstreamReviewsPost` comment and a create-or-edit of one comment per kind (github)
-- Mirror run on the runner: fork PR -> upstream PR -> report -> sticky comment
-- Session refresh (push refresh ref from the orphan branch, fail fast within 20 s) and read
-- Reusable workflow + caller workflow on the orphan branch; installation compares every file
-- Maintenance requests refreshes for pushed/restacked and newly contributed branches
-- Retire helper session, attach route, request-branch review read; rewrite /upstream-reviews
+- Commit and push the mirror, best-effort failure logs, maintenance refreshes and the retirements
+- Update the PR description; run plan.kickoff_review and its code review; push fixes
+- /add-plan-item: one command storing every basstler token, notifying until done
 
 ## Done
-- Gathered; owner chose the orphan branch with push-triggered refresh refs, and keeping the request branch for maintenance's open-PR read
+- Sticky comment, mirror run/refresh/read, workflows, stale detection, failure logs from annotations, optional read token
+- Maintenance requests a refresh for each pushed or newly contributed branch
+- Helper session, attach route and request-branch review read retired; skill and docs rewritten
+- Tests for all of it; reviews, stack, github, rules suites green
 
 ## Next
-- Tests for the post, sticky comment and mirror run
+- Full suite result, then commit

@@ -10,9 +10,9 @@ Done:
 - flows suite 74 passed, core 403, rules 186 at 4788a7e5; ruff, docformatter, code-rules clean
 - #242 fb8ae58: extract job runs the suite with the plugin, writes both views, keeps the check's report
 - #396 description: decisions and departures
+- Kickoff step 5 runs the check; reading cap 20,250 (8a371fc8)
 
 Next:
-- Kickoff step 5 text: reading set is 4 chars under its 20,000 cap; owner decides where it goes
 - CI on #396 and #242; compare #242's reasoned derivation step with the prototype
 - Decision record: update and answer the four comment threads
 - With the user: #238 judgement, kickoff_review

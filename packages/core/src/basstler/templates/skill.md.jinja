@@ -6,6 +6,6 @@ allowed-tools: {{ skill.allowed_tools | join(", ") }}
 
 {% if base_instructions_link %}{{ markup.EXTENSION_MARKER }}{{ skill.base_skill.skill_name }}`]({{ base_instructions_link }}): read it in full, then follow it, doing what the sections below add at the steps they name.
 
-{% endif %}{% for part_step in part_steps %}{{ markup.PART_MARKER }}{{ part_step.part.document_name }}`]({{ part_step.document_link }})'s *{{ part_step.step.value }}* section at step {{ part_step.step_number }}.
+{% endif %}{% for part_section in part_sections %}{{ markup.PART_MARKER }}{{ part_section.part.document_name }}`]({{ part_section.document_link }})'s *{{ part_section.step.value }}* section at step {{ part_section.step_number }}.
 
 {% endfor %}{{ body }}

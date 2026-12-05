@@ -317,9 +317,9 @@ class SkillPart(Mixin):
 
 
 @dataclass(frozen=True)
-class PartStep:
+class SkillPartSection:
     """
-    One step a skill's part adds to, in the root skill that numbers it.
+    The section of a part's document that adds to one step of a root skill.
     """
 
     part: type[SkillPart]
@@ -329,7 +329,7 @@ class PartStep:
 
     step: ProcedureStep
     """
-    The step, which names the part's section to follow.
+    The step the section adds to, which is also its heading.
     """
 
     root_skill: type[Skill]
@@ -422,7 +422,7 @@ class SkillInstructions(GeneratedFile):
             skill=self.skill,
             markup=MarkdownMarkup,
             base_instructions_link=self.base_instructions_link,
-            part_steps=self.part_steps,
+            part_sections=self.part_sections,
             body=self.body,
         )
 
@@ -440,14 +440,14 @@ class SkillInstructions(GeneratedFile):
         ).as_posix()
 
     @property
-    def part_steps(self) -> tuple[PartStep, ...]:
+    def part_sections(self) -> tuple[SkillPartSection, ...]:
         """
-        Every step the skill's parts add to that its root skill has, in the order of the
-        parts and their steps.
+        The section of the skill's parts for every step they add to that its root skill
+        has, in the order of the parts and their steps.
         """
         root_skill = self.skill.root_skill
         return tuple(
-            PartStep(part, step, root_skill)
+            SkillPartSection(part, step, root_skill)
             for part in self.skill.parts
             for step in part.extended_steps
             if step in root_skill.steps

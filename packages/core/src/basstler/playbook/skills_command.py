@@ -100,6 +100,11 @@ def build(*, check: bool = False) -> SkillsExitCode:
             for part in parts
         ),
         *(
+            f"{part.__name__} adds to no step, so no skill links it: name the steps "
+            "its document adds to in its extended_steps."
+            for part in plugin.parts_adding_to_no_step
+        ),
+        *(
             f"{part.document_path(plugin.plugin_root)} does not hold one section per "
             f"step {part.__name__} adds to, headed "
             f"{', '.join(repr(step.value) for step in part.extended_steps)}."

@@ -96,7 +96,8 @@ class PackageAndPluginRules(Section):
         "Instructions only some skills need are a "
         f"{CodeReference(SkillPart).path} mixin: a document beside the skills' "
         "directories with one section per "
-        f"{CodeReference(ProcedureStep).path} it adds to, which the generated part of "
+        f"{CodeReference(ProcedureStep).path} it adds to, at least one, which the "
+        "generated part of "
         "each skill mixing it in links at that step's number in its root skill "
         f"(checked by `{SkillsCommand.BUILD.invocation}`)"
     )

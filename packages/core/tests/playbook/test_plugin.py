@@ -35,6 +35,8 @@ from .components import (
     MiscountedProcedureSkill,
     MisplacedExtensionSkill,
     MissectionedPart,
+    NoStepExtensionSkill,
+    NoStepPart,
     PlanningReviewPart,
     ProcedureSkill,
     ReplacingExtensionSkill,
@@ -204,6 +206,7 @@ EXTENDING_PLUGIN_FILES = PluginFiles(
         ReviewedExtensionSkill(),
         ExtensionOfReviewedExtensionSkill(),
         FaultyPartsExtensionSkill(),
+        NoStepExtensionSkill(),
     ),
     (),
 )
@@ -244,3 +247,7 @@ def test_a_part_adding_to_a_step_the_root_lacks_is_reported():
 
 def test_a_part_whose_document_is_not_divided_into_its_steps_is_reported():
     assert EXTENDING_PLUGIN_FILES.missectioned_parts == (MissectionedPart,)
+
+
+def test_a_part_adding_to_no_step_is_reported():
+    assert EXTENDING_PLUGIN_FILES.parts_adding_to_no_step == (NoStepPart,)

@@ -12,7 +12,7 @@ from basstler_testing.constants.paths import PlaybookSnippet
 from basstler.locations import PluginSkillLocation, SkillLocation
 from basstler.playbook.skill import (
     MarkdownMarkup,
-    PartStep,
+    SkillPartSection,
     ProcedureStep,
     Skill,
     SkillInstructions,
@@ -195,15 +195,19 @@ def test_the_instructions_of_an_extension_are_the_datasets(skill: type[Skill]):
 
 
 def test_a_part_is_placed_at_its_step_of_the_root():
-    assert SkillInstructions(EXTENDING_PLUGIN, ReviewedExtensionSkill()).part_steps == (
-        PartStep(ReviewPart, ProcedureStep.CARRYING_OUT, ProcedureSkill),
+    assert SkillInstructions(
+        EXTENDING_PLUGIN, ReviewedExtensionSkill()
+    ).part_sections == (
+        SkillPartSection(ReviewPart, ProcedureStep.CARRYING_OUT, ProcedureSkill),
     )
 
 
-def test_a_part_step_is_numbered_by_its_place_among_the_root_steps():
-    part_step = PartStep(ReviewPart, ProcedureStep.CARRYING_OUT, ProcedureSkill)
+def test_a_part_section_is_numbered_by_its_place_among_the_root_steps():
+    part_section = SkillPartSection(
+        ReviewPart, ProcedureStep.CARRYING_OUT, ProcedureSkill
+    )
 
-    assert part_step.step_number == (
+    assert part_section.step_number == (
         ProcedureSkill.steps.index(ProcedureStep.CARRYING_OUT) + 1
     )
 
@@ -213,11 +217,11 @@ def test_a_part_at_a_step_the_root_lacks_is_not_placed():
     :class:`PlanningReviewPart` adds to planning, a step :class:`ProcedureSkill` lacks;
     :class:`MissectionedPart` adds to carrying the work out.
     """
-    part_steps = SkillInstructions(
+    part_sections = SkillInstructions(
         EXTENDING_PLUGIN, FaultyPartsExtensionSkill()
-    ).part_steps
+    ).part_sections
 
-    assert [part_step.part for part_step in part_steps] == [MissectionedPart]
+    assert [part_section.part for part_section in part_sections] == [MissectionedPart]
 
 
 @pytest.mark.parametrize(

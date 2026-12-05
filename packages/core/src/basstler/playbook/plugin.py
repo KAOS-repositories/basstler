@@ -468,15 +468,30 @@ class PluginFiles:
         return {skill: parts for skill, parts in found.items() if parts}
 
     @property
+    def parts(self) -> tuple[type[SkillPart], ...]:
+        """
+        Every part the declared skills mix in, once, in the order they first appear.
+        """
+        return tuple(
+            dict.fromkeys(part for skill in self.skills for part in skill.parts)
+        )
+
+    @property
+    def parts_adding_to_no_step(self) -> tuple[type[SkillPart], ...]:
+        """
+        The parts of the declared skills that add to no step, so no skill links them.
+        """
+        return tuple(part for part in self.parts if not part.extended_steps)
+
+    @property
     def missectioned_parts(self) -> tuple[type[SkillPart], ...]:
         """
         The parts of the declared skills whose document is missing or not divided into
         one section per step the part adds to, in the order the part names them.
         """
-        parts = dict.fromkeys(part for skill in self.skills for part in skill.parts)
         return tuple(
             part
-            for part in parts
+            for part in self.parts
             if not part.document_path(self.plugin_root).is_file()
             or part.document_sections(self.plugin_root) != tuple(part.extended_steps)
         )

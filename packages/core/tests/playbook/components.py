@@ -297,6 +297,21 @@ class MissectionedPart(SkillPart):
 
 
 @dataclass(frozen=True)
+class NoStepPart(SkillPart):
+    """
+    A part adding to no step, so no skill mixing it in links it.
+    """
+
+    @classproperty
+    def required_tools(cls) -> tuple[SessionTool, ...]:
+        return ()
+
+    @classproperty
+    def extended_steps(cls) -> tuple[ProcedureStep, ...]:
+        return ()
+
+
+@dataclass(frozen=True)
 class ReviewedExtensionSkill(ProcedureSkill, ReviewPart):
     """
     A skill extending :class:`ProcedureSkill` and mixing in :class:`ReviewPart`.
@@ -328,3 +343,14 @@ class FaultyPartsExtensionSkill(ProcedureSkill, PlanningReviewPart, Missectioned
     @classproperty
     def description(cls) -> str:
         return "Use when a test needs an extension mixing in faulty parts."
+
+
+@dataclass(frozen=True)
+class NoStepExtensionSkill(ProcedureSkill, NoStepPart):
+    """
+    A skill mixing in :class:`NoStepPart`.
+    """
+
+    @classproperty
+    def description(cls) -> str:
+        return "Use when a test needs an extension mixing in a part adding to no step."

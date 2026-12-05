@@ -10,9 +10,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum, StrEnum
 from pathlib import Path
-from typing import Annotated
 
-from cyclopts import App, Parameter
+from cyclopts import App
 
 from basstler.class_property import classproperty
 from basstler.directory_tree import DirectoryTree
@@ -716,30 +715,9 @@ class SizeLimitCommand(StrEnum):
     The subcommands this module's command line runs.
     """
 
-    STAGE = "stage"
-    """
-    Write a plan without its landed items, or delete it once all have landed.
-    """
-
     CHECK_PROGRESS = "check-progress"
     """
     Refuse progress notes over their limit.
-    """
-
-
-class SizeLimitOption(StrEnum):
-    """
-    The options this module's command line takes.
-    """
-
-    MANIFEST_DESTINATION = "--manifest-destination"
-    """
-    Where :attr:`SizeLimitCommand.STAGE` writes the manifest.
-    """
-
-    ROADMAP_DESTINATION = "--roadmap-destination"
-    """
-    Where :attr:`SizeLimitCommand.STAGE` writes the roadmap.
     """
 
 
@@ -750,33 +728,6 @@ size_limits_app = App(
 """
 This module's command line: one command per :class:`SizeLimitCommand`.
 """
-
-
-@size_limits_app.command(name=SizeLimitCommand.STAGE)
-def stage(
-    manifest_path: Path,
-    roadmap_path: Path,
-    /,
-    *,
-    manifest_destination: Annotated[
-        Path, Parameter(name=SizeLimitOption.MANIFEST_DESTINATION)
-    ],
-    roadmap_destination: Annotated[
-        Path, Parameter(name=SizeLimitOption.ROADMAP_DESTINATION)
-    ],
-) -> SizeLimitExitCode:
-    """
-    Write a plan without its landed items, or delete it once all have landed, and print
-    what was left at the destination.
-
-    :param manifest_path: The manifest to stage.
-    :param roadmap_path: The roadmap to stage.
-    :param manifest_destination: Where to write the manifest.
-    :param roadmap_destination: Where to write the roadmap.
-    """
-    source = PlanFiles(manifest_path, roadmap_path)
-    logger.info(source.stage(PlanFiles(manifest_destination, roadmap_destination)))
-    return SizeLimitExitCode.SUCCESS
 
 
 @size_limits_app.command(name=SizeLimitCommand.CHECK_PROGRESS)

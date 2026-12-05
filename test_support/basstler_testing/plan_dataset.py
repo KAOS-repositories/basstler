@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from basstler.github.repository import PullRequestReference
 from basstler.plan.model import ItemStatus, PlanItem, PlanManifest
 
 from .constants.paths import DatasetLocation
@@ -41,3 +42,16 @@ class LandedItemsPlan:
         """
         (item,) = [item for item in self.manifest.items if item.status is status]
         return item
+
+    def pull_request_of_item_with_status(
+        self, status: ItemStatus
+    ) -> PullRequestReference:
+        """
+        :param status: The status of the item whose pull request to name, as
+            :meth:`item_with_status` picks it.
+        :return: That item's pull request.
+        """
+        item = self.item_with_status(status)
+        return PullRequestReference(
+            self.manifest.repository_of(item), item.pull_request_number
+        )

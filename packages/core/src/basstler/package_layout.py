@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import ast
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, cached_property
 from pathlib import Path
 
 from basstler.locations import INSTALLED_PACKAGE
@@ -25,12 +25,22 @@ class PackageModule:
     The module's dotted name within the package, e.g. ``"stack.model"``.
     """
 
-    is_command_line_entry_point: bool
+    source: Path
     """
-    Whether the module guards a block on being run as ``__main__``, which is what makes
-    ``python3 -m`` with :attr:`command_path` and ``--help`` answer rather than do
-    nothing.
+    The module's file.
     """
+
+    @cached_property
+    def is_command_line_entry_point(self) -> bool:
+        """
+        Whether the module guards a top-level block on being run as ``__main__``, which
+        is what makes ``python3 -m`` with :attr:`command_path` and ``--help`` answer
+        rather than do nothing.
+        """
+        return any(
+            isinstance(node, ast.If) and "__main__" in ast.dump(node.test)
+            for node in ast.parse(TextFile(self.source).read()).body
+        )
 
     @property
     def import_path(self) -> str:
@@ -46,17 +56,6 @@ class PackageModule:
         return self.import_path.removesuffix(".__main__")
 
 
-def _has_a_main_block(source: Path) -> bool:
-    """
-    :param source: A module's file.
-    :return: Whether it guards a top-level block on being run as ``__main__``.
-    """
-    return any(
-        isinstance(node, ast.If) and "__main__" in ast.dump(node.test)
-        for node in ast.parse(TextFile(source).read()).body
-    )
-
-
 @cache
 def package_modules() -> tuple[PackageModule, ...]:
     """
@@ -67,7 +66,7 @@ def package_modules() -> tuple[PackageModule, ...]:
             (
                 PackageModule(
                     ".".join(path.relative_to(directory).with_suffix("").parts),
-                    _has_a_main_block(path),
+                    path,
                 )
                 for directory in INSTALLED_PACKAGE.directories
                 for path in directory.rglob("*.py")

@@ -538,7 +538,7 @@ def test_main_refuses_an_item_both_writers_changed(monkeypatch, tmp_path: Path):
     assert not (tmp_path / "output").exists()
 
 
-# %% main - a save requires a recommended model on a new item
+# %% main - a save requires a difficulty on a new item
 
 
 def run_validate_as_save(
@@ -568,16 +568,19 @@ def run_validate_as_save(
 def write_plan(path: Path, item_identifiers: list[str]) -> Path:
     """
     :param path: The manifest to write.
-    :param item_identifiers: The items it holds, none with a recommended model.
+    :param item_identifiers: The items it holds, none with a difficulty.
     :return: *path*.
     """
-    items = [manifest_item(item, recommended_model=None) for item in item_identifiers]
+    items = [manifest_item(item, difficulty=None) for item in item_identifiers]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(minimal_plan(items=items)), encoding="utf-8")
     return path
 
 
-def test_a_save_refuses_a_new_item_without_a_recommended_model(monkeypatch, tmp_path):
+def test_a_save_refuses_a_new_item_without_a_difficulty(monkeypatch, tmp_path):
+    """
+    An item the saved plan lacks must be judged before the save goes through.
+    """
     plan_identifier = minimal_plan()[ManifestKey.IDENTIFIER.key]
     plans = tmp_path / "plans"
     write_plan(plans / plan_identifier / PlanDocument.MANIFEST, ["old"])
@@ -599,9 +602,10 @@ def test_a_save_accepts_items_the_saved_plan_already_holds(monkeypatch, tmp_path
     )
 
 
-def test_a_save_of_a_new_plan_refuses_items_without_a_recommended_model(
-    monkeypatch, tmp_path
-):
+def test_a_save_of_a_new_plan_refuses_items_without_a_difficulty(monkeypatch, tmp_path):
+    """
+    Every item of a plan saved for the first time is new, so each needs a difficulty.
+    """
     saving = write_plan(tmp_path / PlanDocument.MANIFEST, ["new"])
     (tmp_path / "plans").mkdir()
 

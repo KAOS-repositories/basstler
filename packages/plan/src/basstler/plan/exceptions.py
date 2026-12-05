@@ -13,6 +13,7 @@ from krrood.exceptions import DataclassException
 from basstler.class_property import classproperty
 from basstler.exit_codes import CommandFailure, ManifestToolsExitCode
 from basstler.github.repository import PullRequestReference, Repository
+from basstler.plan.difficulty import ItemDifficulty
 from basstler.plan.handover_options import PlanHandoverOption
 from basstler.plan.model import ManifestKey
 
@@ -372,7 +373,8 @@ class UnknownStatus(ValidationProblem):
 @dataclass
 class UnknownRecommendedModel(ValidationProblem):
     """
-    An item's ``recommended_model`` isn't one of :class:`ModelAlias`'s values.
+    The model an item recorded in place of a difficulty isn't one of
+    :class:`ModelAlias`'s values.
     """
 
     item_identifier: str
@@ -395,7 +397,7 @@ class UnknownRecommendedModel(ValidationProblem):
 @dataclass
 class UnknownManifestValue(ValidationProblem):
     """
-    A ``kind`` or ``focus`` holds a value outside those it accepts.
+    A ``kind``, ``focus`` or ``difficulty`` holds a value outside those it accepts.
     """
 
     key: ManifestKey
@@ -503,9 +505,9 @@ class ItemServesSeveralAreas(ValidationProblem):
 
 
 @dataclass
-class MissingRecommendedModel(ValidationProblem):
+class MissingDifficulty(ValidationProblem):
     """
-    A new item carries no ``recommended_model``.
+    A new item carries no ``difficulty``.
     """
 
     item_identifier: str
@@ -514,13 +516,17 @@ class MissingRecommendedModel(ValidationProblem):
     """
 
     def error_message(self) -> str:
-        return f"new item {self.item_identifier!r} has no recommended_model"
+        return f"new item {self.item_identifier!r} has no difficulty"
 
     def suggest_correction(self) -> str:
+        """
+        Unlike :meth:`ValidationProblem.suggest_correction`, names the difficulties and
+        where one is set.
+        """
         return (
-            "give the item the model its difficulty calls for (opus, sonnet or haiku; see "
-            "plugin/skills/plan-create/plan-schema.md, 'Choosing the recommended model'): "
-            "set recommended_model in plan.yaml, or pass --recommended-model to "
+            f"judge how hard the item is ({', '.join(ItemDifficulty)}; see "
+            "plugin/skills/plan-recommend-models/difficulty.md): set "
+            "difficulty in plan.yaml, or pass --difficulty to "
             "basstler.plan.item_bootstrap's record or update"
         )
 

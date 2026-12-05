@@ -53,13 +53,14 @@ function planPageCopyCommand(button, command, succeededLabel, missingLabel) {
 
 function planPageCopyActionCommand(button) {
   var modelPicker = button.previousElementSibling;
-  var model = modelPicker && modelPicker.classList.contains("model-picker")
-    ? modelPicker.getAttribute("data-model")
-    : "";
+  var hasModelPicker = modelPicker && modelPicker.classList.contains("model-picker");
   planPageCopyCommand(
     button,
     button.getAttribute("data-action-command"),
-    model ? "Copied - run /model " + model + " first" : "Copied!"
+    hasModelPicker
+      ? "Copied - run /model " + modelPicker.getAttribute("data-model")
+        + " and /effort " + modelPicker.getAttribute("data-effort") + " first"
+      : "Copied!"
   );
 }
 
@@ -154,8 +155,10 @@ function planPageSelectModel(event, optionElement) {
   event.stopPropagation();
   var picker = optionElement.closest(".model-picker");
   var toggleButton = picker.querySelector(".model-picker-toggle");
-  picker.setAttribute("data-model", optionElement.getAttribute("data-value"));
-  toggleButton.textContent = optionElement.textContent + " ▾";
+  picker.setAttribute("data-model", optionElement.getAttribute("data-model"));
+  picker.setAttribute("data-effort", optionElement.getAttribute("data-effort"));
+  toggleButton.textContent =
+    optionElement.querySelector(".model-picker-choice").textContent + " ▾";
   picker.querySelectorAll(".model-picker-option-selected").forEach(function (selected) {
     selected.classList.remove("model-picker-option-selected");
   });

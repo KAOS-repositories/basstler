@@ -65,8 +65,8 @@ None.
 ### `{{ item.identifier }}`: {{ item.content.title }}
 
 - **Status:** {{ item.status.value }}
-{% if item.content.recommended_model %}
-- **Recommended model:** {{ item.content.recommended_model }}
+{% if item.difficulty %}
+- **Difficulty:** {{ item.difficulty.value }}
 {% endif %}
 {% if item.branch %}
 - **Branch:** `{{ item.branch }}`

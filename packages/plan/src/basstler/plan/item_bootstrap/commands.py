@@ -12,6 +12,7 @@ from typing import Any
 
 from basstler.class_property import classproperty
 from basstler.command_line import Command
+from basstler.plan.difficulty import ItemDifficulty
 from basstler.plan.item_bootstrap.blockers import BranchReport, OwnedBlocker
 from basstler.plan.item_bootstrap.check import ItemCheckRequest, StalenessReport
 from basstler.plan.item_bootstrap.opening import WorkOpener, WorkOpenRequest
@@ -62,6 +63,23 @@ class BootstrapCommand(Command):
         return parser
 
     @staticmethod
+    def declare_difficulty_argument(parser: argparse.ArgumentParser) -> None:
+        """
+        Let the command set how hard the item is, as a difficulty or as the model an
+        item recorded before items recorded one.
+
+        :param parser: The command's own parser.
+        """
+        difficulty = parser.add_mutually_exclusive_group()
+        difficulty.add_argument("--difficulty", type=ItemDifficulty)
+        difficulty.add_argument(
+            "--recommended-model",
+            dest="difficulty",
+            type=lambda alias: ItemDifficulty.from_recommended_model(ModelAlias(alias)),
+            help="The model an item recorded before; set as the difficulty it stood for",
+        )
+
+    @staticmethod
     def declare_sources_argument(parser: argparse.ArgumentParser) -> None:
         """
         Let the command set the pages to read while implementing the item.
@@ -91,13 +109,17 @@ class RecordCommand(BootstrapCommand):
         return "Write an item's manifest entry and its roadmap entry, if any"
 
     def declare_arguments(self, parser: argparse.ArgumentParser) -> None:
+        """
+        Declares the item, its status and what a new entry is written from; see
+        :meth:`Command.declare_arguments`.
+        """
         parser.add_argument("--plan", required=True)
         parser.add_argument("--item", required=True)
         parser.add_argument("--status", required=True, type=ItemStatus)
         parser.add_argument("--roadmap-entry")
         parser.add_argument("--title")
         parser.add_argument("--track")
-        parser.add_argument("--recommended-model", type=ModelAlias)
+        self.declare_difficulty_argument(parser)
         parser.add_argument("--kind", type=ItemKind)
         self.declare_sources_argument(parser)
 
@@ -109,7 +131,7 @@ class RecordCommand(BootstrapCommand):
             roadmap_entry=arguments.roadmap_entry,
             title=arguments.title,
             track=arguments.track,
-            recommended_model=arguments.recommended_model,
+            difficulty=arguments.difficulty,
             kind=arguments.kind,
             sources_to_add=arguments.sources,
         ).record(project_root)
@@ -177,13 +199,17 @@ class UpdateCommand(BootstrapCommand):
         return "Set an item's recorded fields"
 
     def declare_arguments(self, parser: argparse.ArgumentParser) -> None:
+        """
+        Declares the item and each recorded field the command can set; see
+        :meth:`Command.declare_arguments`.
+        """
         parser.add_argument("--plan", required=True)
         parser.add_argument("--item", required=True)
         parser.add_argument("--status", type=ItemStatus)
         parser.add_argument("--branch")
         parser.add_argument("--pull-request-number", type=int)
         parser.add_argument("--session")
-        parser.add_argument("--recommended-model", type=ModelAlias)
+        self.declare_difficulty_argument(parser)
         parser.add_argument("--kind", type=ItemKind)
         notes = parser.add_mutually_exclusive_group()
         notes.add_argument(
@@ -210,7 +236,7 @@ class UpdateCommand(BootstrapCommand):
                 (ManifestKey.BRANCH, arguments.branch),
                 (ManifestKey.PULL_REQUEST_NUMBER, arguments.pull_request_number),
                 (ManifestKey.SESSION, arguments.session),
-                (ManifestKey.RECOMMENDED_MODEL, arguments.recommended_model),
+                (ManifestKey.DIFFICULTY, arguments.difficulty),
                 (ManifestKey.KIND, arguments.kind),
             )
             if value is not None

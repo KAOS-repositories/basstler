@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from basstler.class_property import classproperty
 from basstler.github.repository import Repository
 from basstler.plan.dependencies import UnresolvedDependency
-from basstler.plan.model_alias import ModelAlias
+from basstler.plan.difficulty import ItemDifficulty
 from basstler.stack.promotability import PromotionBlocker
 
 if TYPE_CHECKING:
@@ -268,8 +268,9 @@ class ItemAction(ABC):
     item_identifier: str
     """The item this action's command targets."""
 
-    recommended_model: ModelAlias | None = None
-    """The model the button's picker preselects, or ``None`` to preselect none."""
+    difficulty: ItemDifficulty | None = None
+    """How hard the item is, which the button's picker chooses a model for; ``None``
+    offers no picker."""
 
     @classproperty
     @abstractmethod

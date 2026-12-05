@@ -15,8 +15,8 @@ from basstler.github.pull_request_state import (
 from basstler.plan.dependencies import (
     PlanDirectory,
 )
+from basstler.plan.difficulty import ItemDifficulty
 from basstler.plan.model import ItemStatus, ReferenceSource
-from basstler.plan.model_alias import ModelAlias
 from basstler.plan.structure import Item, Plan, Track, Wave
 from basstler.plan_site.plan_page import PlanPage
 
@@ -87,7 +87,7 @@ def item(
     status: ItemStatus,
     pull_request_number: int | None = None,
     depends_on: list[str] | None = None,
-    recommended_model: ModelAlias | None = None,
+    difficulty: ItemDifficulty | None = None,
     sources: list[ReferenceSource] | None = None,
 ) -> Item:
     """
@@ -102,7 +102,7 @@ def item(
         id=identifier,
         pull_request_number=pull_request_number,
         depends_on=depends_on or [],
-        recommended_model=recommended_model,
+        difficulty=difficulty,
         sources=sources or [],
     )
 

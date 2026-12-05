@@ -27,6 +27,11 @@ size_buckets:
   points: 4
 - name: XL
   points: 8
+focus_areas:
+- name: phd
+- name: tooling
+- name: startup
+- name: side
 weekly_targets:
 - focus_area_name: phd
   least_point_share_of_the_week: 0.5

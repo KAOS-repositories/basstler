@@ -61,15 +61,20 @@ def a_board_with_the_child_contributed() -> list[PullRequest]:
     return [parent, replace(child, upstream_pull_request=UPSTREAM_PULL_REQUEST)]
 
 
+def action_branch(fork_checkout: ForkCheckout) -> RemoteBranch[GitHubRemote]:
+    """
+    :return: The fork's Action branch, as the scratch checkout reaches it.
+    """
+    return RemoteBranch(
+        GitHubRemote(fork_checkout.git, RemoteName.ORIGIN), ActionBranch.NAME
+    )
+
+
 def install_the_action(fork_checkout: ForkCheckout) -> None:
     """
     Install the fork's Action, mirror included, on the scratch fork.
     """
-    ActionInstallation(BRANCH_OR_TAG).install(
-        RemoteBranch(
-            GitHubRemote(fork_checkout.git, RemoteName.ORIGIN), ActionBranch.NAME
-        )
-    )
+    ActionInstallation(BRANCH_OR_TAG).install(action_branch(fork_checkout))
 
 
 def refresh_branches(fork_checkout: ForkCheckout) -> list[str]:
@@ -218,3 +223,21 @@ def test_restacking_a_contributed_branch_refreshes_its_upstream_review(
     assert refresh_branches(fork_checkout) == [
         ActionBranch.for_refresh(CHILD.pull_request_number)
     ]
+
+
+def test_a_fork_whose_action_branch_cannot_be_fetched_is_asked_for_no_refresh(
+    fork_checkout: ForkCheckout,
+):
+    """
+    The refresh is a by-product of the pass, so a fetch that fails leaves the comment as
+    it was rather than ending the pass.
+    """
+    a_parent_and_child(fork_checkout)
+    install_the_action(fork_checkout)
+    fork_checkout.lock_reference(action_branch(fork_checkout).local_reference)
+    maintenance = AlreadyResolvedPass.over(
+        fork_checkout, a_board_with_the_child_contributed()
+    )
+
+    assert maintenance.refresh_upstream_reviews([CHILD]) == ()
+    assert refresh_branches(fork_checkout) == []

@@ -73,10 +73,10 @@ class MirrorRefreshes:
 
     def installed_commit(self) -> str | None:
         """
-        :return: The Action branch's commit, ``None`` when the fork has no Action branch
-            or it carries no mirror workflow.
+        :return: The Action branch's commit, ``None`` when the fork has no Action branch,
+            it cannot be fetched, or it carries no mirror workflow.
         """
-        installed = self.action_branch.fetch()
+        installed = self.action_branch.fetch_if_reachable()
         if installed is None:
             return None
         git = self.action_branch.repository.git

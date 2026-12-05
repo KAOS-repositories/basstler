@@ -30,6 +30,7 @@ items:
   branch: null
   pull_request_number: null
   track: feeding
+  difficulty: routine
   depends_on: []
   status: not started
   notes: 'The branch name is derived from the plan id (one per plan, never shared), modelled once in
@@ -43,6 +44,7 @@ items:
   branch: null
   pull_request_number: null
   track: feeding
+  difficulty: intricate
   depends_on:
   - integration-branch-field
   status: not started
@@ -58,6 +60,7 @@ items:
   branch: null
   pull_request_number: null
   track: health
+  difficulty: routine
   depends_on:
   - integration-branch-field
   status: not started
@@ -71,6 +74,7 @@ items:
   branch: null
   pull_request_number: null
   track: health
+  difficulty: design
   depends_on:
   - integration-ci
   - merge-on-push
@@ -86,6 +90,7 @@ items:
   branch: null
   pull_request_number: null
   track: health
+  difficulty: routine
   depends_on:
   - merge-on-push
   status: not started
@@ -99,6 +104,7 @@ items:
   branch: null
   pull_request_number: null
   track: adoption
+  difficulty: mechanical
   depends_on:
   - merge-on-push
   status: not started

@@ -902,22 +902,18 @@ class PatternSnippet(PathEnumeration):
     """
     A pattern compiled from text, and one passed as text to a function imported by name.
     """
-
     FROM_NAMED_PARTS = DIRECTORY / "patterns-from-named-parts.py"
     """
     A pattern built from a named part, annotated with the pattern type of ``re``.
     """
-
     ALIASED_MODULE = DIRECTORY / "aliased-module.py"
     """
     A pattern text passed to a function of ``re``, through the module's other name.
     """
-
     ALIASED_FUNCTION = DIRECTORY / "function-imported-under-another-name.py"
     """
     A pattern compiled by a function imported from ``re`` under another name.
     """
-
     SAME_NAMES = DIRECTORY / "functions-of-the-same-names.py"
     """
     Functions named as the ones of ``re``, and the builtin ``compile``, none of which
@@ -934,17 +930,14 @@ class ProseSnippet(PathEnumeration):
     """
     The directory holding them.
     """
-
     OVERLONG_MODULE_DOCSTRING = DIRECTORY / "overlong-module-docstring.py"
     """
     A module docstring of five prose lines.
     """
-
     FIELDS_AND_LITERAL_BLOCKS = DIRECTORY / "fields-and-literal-blocks.py"
     """
     A function docstring of two prose lines, a literal block and a field list.
     """
-
     DOCSTRING_EXAMPLES = DIRECTORY / "docstring-examples.py"
     """
     A module whose docstring holds a summary and two examples, one with output.
@@ -969,21 +962,25 @@ class DocstringSnippet(PathEnumeration):
     """
     The directory holding them.
     """
+
     UNDOCUMENTED_DEFINITIONS = DIRECTORY / "undocumented-definitions.py"
     """
     A documented module whose class leaves a field, an override of an implemented method
     and a new method undocumented, and implements an abstract method without a
     docstring.
     """
+
     UNIMPORTABLE_DEFINITIONS = DIRECTORY / "unimportable-definitions.py"
     """
     A documented module that raises on import, leaving a method and a function
     undocumented.
     """
+
     NO_MODULE_DOCSTRING = DIRECTORY / "no-module-docstring.py"
     """
     A module without a docstring holding one documented function.
     """
+
     DOCUMENTED_MODULE = DIRECTORY / "documented-module.py"
     """
     A module breaking no rule a checker enforces.
@@ -1213,6 +1210,7 @@ class RuleFixExampleFile(StrEnum):
     """
     The code breaking the rule.
     """
+
     AFTER = "after.py"
     """
     The same code once fixed, exactly as the fix writes it.
@@ -1232,33 +1230,40 @@ class PlaybookSnippet(PathEnumeration):
     """
     A project whose playbook module declares a playbook of basstler-core alone.
     """
+
     EMPTY = DIRECTORY / "empty"
     """
     A project whose playbook module declares a playbook with no components.
     """
+
     FEATURE_HINTS = DIRECTORY / "feature-hints"
     """
     A project whose playbook module declares two feature hints and nothing else.
     """
+
     FOCUS_AREAS = DIRECTORY / "focus-areas"
     """
     A project whose playbook module declares two focus areas and nothing else.
     """
+
     UNDECLARED = DIRECTORY / "undeclared"
     """
     A project whose playbook module assigns something other than a playbook.
     """
+
     PLUGIN = DIRECTORY / "plugin"
     """
     A plugin shipping a declared skill's instructions, a skill nothing declares, a
     directory that is no skill, and the hook registrations of a session-start hook and a
     shell-tool hook.
     """
+
     STALE_PLUGIN = DIRECTORY / "stale-plugin"
     """
     A plugin whose declared skill's instructions carry an outdated frontmatter and title
     above the body of :attr:`PLUGIN`'s.
     """
+
     BODY_ONLY_PLUGIN = DIRECTORY / "body-only-plugin"
     """
     A plugin whose declared skill's instructions hold only the body of :attr:`PLUGIN`'s,
@@ -1280,6 +1285,7 @@ class TextFileUsageSnippet(PathEnumeration):
     Four reads and writes of a path's text, one per line from line 10: each as UTF-8 and
     in the locale encoding.
     """
+
     KEPT_CALLS = DIRECTORY / "kept-calls.py"
     """
     Reads and writes a text file cannot do: another encoding, error handling and newline
@@ -1296,20 +1302,24 @@ class LocaleEncodingSnippet(PathEnumeration):
     """
     The directory holding them.
     """
+
     LOCALE_TEXT = DIRECTORY / "locale-text.py"
     """
     Every kind of text read or written in the locale encoding, one per marked line.
     """
+
     UTF_8_TEXT = DIRECTORY / "utf-8-text.py"
     """
     Text read and written as UTF-8, bytes read and written without an encoding, and a
     request opened, which is no file.
     """
+
     OTHER_CALLS = DIRECTORY / "other-calls.py"
     """
     A function and a method that are not :func:`open`, given a file name and a binary
     mode.
     """
+
     IMPORTED_SUBPROCESS = DIRECTORY / "imported-subprocess.py"
     """
     Two calls decoding output in the locale encoding through :mod:`subprocess` imported
@@ -1408,7 +1418,6 @@ class ThirdPartyImportSnippet(PathEnumeration):
     """
     The lower distribution's part of ``basstler``.
     """
-
     LISTED = LOWER_MODULES / "listed_library.py"
     """
     Imports ``pydantic``, which the distribution lists.
@@ -1514,7 +1523,8 @@ class DownstreamRequirementSnippet(PathEnumeration):
 
     SIBLING_PINS = DIRECTORY / "packages" / "pinned" / "pyproject.toml"
     """
-    A distribution requiring one through the sibling-pins hook, beside ``krrood-core``.
+    A distribution requiring one through the sibling-pins hook, beside
+    ``krrood-core``.
     """
 
     PROJECT_DEPENDENCIES = DIRECTORY / "packages" / "stated" / "pyproject.toml"

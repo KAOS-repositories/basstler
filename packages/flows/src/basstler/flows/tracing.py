@@ -1,6 +1,6 @@
 """
-The call tree of a flow example's run through the project's own code, recorded with
-:mod:`sys.monitoring` and folded where calls repeat.
+The call tree of a flow example's run through the project's own code, folded where
+calls repeat.
 """
 
 from __future__ import annotations
@@ -16,13 +16,12 @@ import sys
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field, replace
-from enum import StrEnum
 from pathlib import Path
 from types import CodeType, FrameType
-from typing import Any
 
 from cyclopts import App
 
+from basstler.environment import EnvironmentFlag, InterpreterVariable
 from basstler.flows.construct import Flow, FlowExample
 from basstler.flows.exceptions import (
     FlowRunNotTraced,
@@ -30,12 +29,9 @@ from basstler.flows.exceptions import (
     NoMonitoringToolFree,
 )
 from basstler.json_model import ValidatedJSONModel
+from basstler.python_module import PythonModule
+from basstler.python_source_file import PythonSourceFile
 from basstler.text_file import UTF_8
-
-MONITORING = sys.monitoring
-"""
-CPython's monitoring of execution events (:pep:`669`).
-"""
 
 MONITORING_TOOL_COUNT = 6
 """
@@ -59,41 +55,10 @@ What opens a part of a qualified name no dotted path reaches: a module's body, a
 a generator expression, or the scope of a function local to another (``<locals>``).
 """
 
-INITIALISER = "__init__"
-"""
-The stem of a package's own module.
-"""
-
 PINNED_HASH_SEED = "0"
 """
-The hash seed every trace runs with, so sets and hashes iterate in one order.
+The hash seed every trace runs with.
 """
-
-UTF8_MODE_ON = "1"
-"""
-Turns Python's UTF-8 mode on, so standard streams are UTF-8 on every platform.
-"""
-
-
-class TracingVariable(StrEnum):
-    """
-    The environment variables a tracing process is started with.
-    """
-
-    HASH_SEED = "PYTHONHASHSEED"
-    """
-    Pins the order sets of strings iterate in.
-    """
-
-    PATH = "PYTHONPATH"
-    """
-    Puts the project's source roots on the import path.
-    """
-
-    UTF8_MODE = "PYTHONUTF8"
-    """
-    Reads and writes standard streams as UTF-8.
-    """
 
 
 # %% the traced tree
@@ -145,17 +110,12 @@ class TracedCall(ValidatedJSONModel):
     The calls it made, in order.
     """
 
-    @property
-    def shape(self) -> tuple[Any, ...]:
+    def repeats(self, other: TracedCall) -> bool:
         """
-        What makes two calls in a row the same call repeated: everything but the count.
+        :return: Whether this call is *other* made again: the same in everything but
+            how many times it was made.
         """
-        return (
-            self.function,
-            self.call_line,
-            self.returned_truth,
-            tuple((call.shape, call.count) for call in self.calls),
-        )
+        return replace(self, count=other.count) == other
 
     def folded(self) -> TracedCall:
         """
@@ -164,7 +124,7 @@ class TracedCall(ValidatedJSONModel):
         """
         merged: list[TracedCall] = []
         for call in (call.folded() for call in self.calls):
-            if merged and merged[-1].shape == call.shape:
+            if merged and call.repeats(merged[-1]):
                 merged[-1] = replace(merged[-1], count=merged[-1].count + call.count)
                 continue
             merged.append(call)
@@ -179,17 +139,22 @@ class TracedCall(ValidatedJSONModel):
 
 class FlowTrace(ValidatedJSONModel):
     """
-    The traced run of one flow example.
-    """
-
-    flow_path: Path
-    """
-    The file defining the flow class.
+    The traced run of one flow example, and what its flow class declares about itself.
     """
 
     flow_class: str
     """
     The flow class's qualified name.
+    """
+
+    trigger: str | None
+    """
+    How the flow is started, as its :attr:`Flow.trigger` says.
+    """
+
+    tags: tuple[str, ...]
+    """
+    Its :attr:`Flow.tags`.
     """
 
     run: TracedCall
@@ -312,7 +277,7 @@ class CallRecorder:
         Open a call of *code* when it starts.
         """
         if not self.is_project_code(code):
-            return MONITORING.DISABLE
+            return sys.monitoring.DISABLE
         self.open_call(code, caller=sys._getframe(1).f_back)
         return None
 
@@ -321,7 +286,7 @@ class CallRecorder:
         Continue the call of a generator of *code* when it resumes.
         """
         if not self.is_project_code(code):
-            return MONITORING.DISABLE
+            return sys.monitoring.DISABLE
         self.reopen_call(code, sys._getframe(1))
         return None
 
@@ -371,7 +336,7 @@ class CallRecorder:
         Close the innermost open call of *code* when it returns.
         """
         if not self.is_project_code(code):
-            return MONITORING.DISABLE
+            return sys.monitoring.DISABLE
         self.close_call(code, value)
         return None
 
@@ -381,7 +346,7 @@ class CallRecorder:
         the generator resumes.
         """
         if not self.is_project_code(code):
-            return MONITORING.DISABLE
+            return sys.monitoring.DISABLE
         self.suspended[sys._getframe(1)] = self.close_call(code, None)
         return None
 
@@ -418,7 +383,7 @@ class CallRecorder:
         """
         if self.is_project_code(code):
             self.ran_lines.setdefault(code.co_filename, set()).add(line_number)
-        return MONITORING.DISABLE
+        return sys.monitoring.DISABLE
 
     @staticmethod
     def is_part_of_caller(code: CodeType) -> bool:
@@ -450,14 +415,14 @@ class CallRecorder:
         :raises NoMonitoringToolFree: If every monitoring tool is taken.
         """
         names = {
-            tool: MONITORING.get_tool(tool) for tool in range(MONITORING_TOOL_COUNT)
+            tool: sys.monitoring.get_tool(tool) for tool in range(MONITORING_TOOL_COUNT)
         }
         tool = next((tool for tool, name in names.items() if name is None), None)
         if tool is None:
             raise NoMonitoringToolFree(
                 tools={tool: str(name) for tool, name in names.items()}
             )
-        events = MONITORING.events
+        events = sys.monitoring.events
         callbacks = {
             events.PY_START: self.started,
             events.PY_RESUME: self.resumed,
@@ -467,15 +432,15 @@ class CallRecorder:
             events.PY_UNWIND: self.unwound,
             events.LINE: self.line_ran,
         }
-        MONITORING.use_tool_id(tool, TOOL_NAME)
+        sys.monitoring.use_tool_id(tool, TOOL_NAME)
         with ExitStack() as release:
-            release.callback(MONITORING.free_tool_id, tool)
+            release.callback(sys.monitoring.free_tool_id, tool)
             for event, callback in callbacks.items():
-                MONITORING.register_callback(tool, event, callback)
-                release.callback(MONITORING.register_callback, tool, event, None)
-            release.callback(MONITORING.set_events, tool, events.NO_EVENTS)
-            MONITORING.restart_events()
-            MONITORING.set_events(tool, functools.reduce(operator.or_, callbacks))
+                sys.monitoring.register_callback(tool, event, callback)
+                release.callback(sys.monitoring.register_callback, tool, event, None)
+            release.callback(sys.monitoring.set_events, tool, events.NO_EVENTS)
+            sys.monitoring.restart_events()
+            sys.monitoring.set_events(tool, functools.reduce(operator.or_, callbacks))
             yield
 
 
@@ -500,7 +465,7 @@ class CallTracer:
         :return: The call tree of its flow's run, repeated calls folded.
         :raises FlowRunNotTraced: If the example never ran its flow's run.
         """
-        flow = example.flow()
+        flow = example.build_flow()
         run_code = type(flow).run.__code__
         recorder = CallRecorder(
             source_roots=tuple(root.resolve() for root in self.source_roots)
@@ -513,48 +478,44 @@ class CallTracer:
                 example=example_name, run_function=run_code.co_qualname
             )
         return FlowTrace(
-            flow_path=Path(run_code.co_filename),
             flow_class=type(flow).__qualname__,
-            run=replace(self.traced(run), caller_path=None, call_line=None).folded(),
+            trigger=type(flow).trigger,
+            tags=type(flow).tags,
+            run=replace(
+                self.build_traced_call(run), caller_path=None, call_line=None
+            ).folded(),
             ran_lines={
                 Path(name): tuple(sorted(lines))
                 for name, lines in sorted(recorder.ran_lines.items())
             },
         )
 
-    def traced(self, record: CallRecord) -> TracedCall:
+    def build_traced_call(self, record: CallRecord) -> TracedCall:
         """
         :return: *record* and the calls below it, as their traced tree.
         """
         path = Path(record.code.co_filename)
+        root = next(
+            root
+            for root in self.source_roots
+            if path.resolve().is_relative_to(root.resolve())
+        )
+        module = PythonSourceFile(path).module_below(root, PythonModule(()))
         return TracedCall(
-            function=f"{self.module_of(path)}.{record.code.co_qualname}",
+            function=f"{module.absolute.dotted_name}.{record.code.co_qualname}",
             path=path,
             qualified_name=record.code.co_qualname,
             caller_path=record.caller_path,
             call_line=record.call_line,
             returned_truth=record.returned_truth,
-            calls=tuple(self.traced(call) for call in record.calls),
+            calls=tuple(self.build_traced_call(call) for call in record.calls),
         )
-
-    def module_of(self, path: Path) -> str:
-        """
-        :return: The dotted name of the module *path* holds, below its source root.
-        """
-        resolved = path.resolve()
-        root = next(
-            root
-            for root in self.source_roots
-            if resolved.is_relative_to(root.resolve())
-        )
-        parts = resolved.relative_to(root.resolve()).with_suffix("").parts
-        return ".".join(part for part in parts if part != INITIALISER) or parts[0]
 
 
 @dataclass(frozen=True)
 class FlowTracing:
     """
-    Traces one flow example in a process of its own, with a pinned hash seed.
+    Traces one flow example in a process of its own.
     """
 
     example: str
@@ -567,17 +528,18 @@ class FlowTracing:
     The directories holding the project's own code.
     """
 
-    def traced(self) -> FlowTrace:
+    def trace(self) -> FlowTrace:
         """
         :return: The example's traced run.
         :raises FlowTraceFailed: If the tracing process fails.
         """
+        import_path = InterpreterVariable.IMPORT_PATH.read()
         environment = dict(os.environ)
-        environment[TracingVariable.HASH_SEED] = PINNED_HASH_SEED
-        environment[TracingVariable.UTF8_MODE] = UTF8_MODE_ON
-        environment[TracingVariable.PATH] = os.pathsep.join(
+        environment[InterpreterVariable.HASH_SEED] = PINNED_HASH_SEED
+        environment[InterpreterVariable.UTF8_MODE] = EnvironmentFlag.ON
+        environment[InterpreterVariable.IMPORT_PATH] = os.pathsep.join(
             [str(root) for root in self.source_roots]
-            + [path for path in [environment.get(TracingVariable.PATH)] if path]
+            + ([import_path] if import_path else [])
         )
         completed = subprocess.run(
             [sys.executable, "-m", __name__, self.example]
@@ -589,9 +551,9 @@ class FlowTracing:
         )
         if completed.returncode != 0:
             raise FlowTraceFailed(
+                status=completed.returncode,
+                detail=completed.stderr,
                 example=self.example,
-                exit_status=completed.returncode,
-                error_output=completed.stderr,
             )
         return FlowTrace.from_json(json.loads(completed.stdout.splitlines()[-1]))
 

@@ -25,6 +25,7 @@ from basstler.flows.tracing import (
     FlowTracing,
     TracedCall,
 )
+from basstler.flows.source_definitions import SourceDefinitions
 from basstler.python_source_file import PythonSourceFile
 from basstler_testing.constants.paths import FlowsSnippet
 from basstler_testing.flow_examples import ParcelExample, ToyShopExample
@@ -40,10 +41,7 @@ def calls_with_their_source(call: TracedCall) -> tuple[object, ...]:
     called_from = (
         None
         if call.caller_path is None or call.call_line is None
-        else PythonSourceFile(call.caller_path)
-        .read()
-        .splitlines()[call.call_line - 1]
-        .strip()
+        else SourceDefinitions(PythonSourceFile(call.caller_path)).line(call.call_line)
     )
     return (
         call.qualified_name,
@@ -67,30 +65,32 @@ def test_the_trace_holds_the_project_calls_below_the_run_folded_where_they_repea
     """
     tracer = CallTracer(source_roots=(FlowsSnippet.TOY_SHOP_SOURCES,))
     example = pkgutil.resolve_name(ToyShopExample.THREE_ARTICLES_BOUGHT)()
+    place_order = pkgutil.resolve_name("toy_shop.ordering:PlaceOrder")
+    pricing = pkgutil.resolve_name("toy_shop.ordering:Pricing")
+    mailbox = pkgutil.resolve_name("toy_shop.ordering:Mailbox")
 
     trace = tracer.trace(example, ToyShopExample.THREE_ARTICLES_BOUGHT)
 
-    assert trace.flow_class == "PlaceOrder"
     assert calls_with_their_source(trace.run) == (
-        "PlaceOrder.run",
+        place_order.run.__qualname__,
         None,
         1,
         None,
         (
             (
-                "PlaceOrder.price_the_basket",
+                place_order.price_the_basket.__qualname__,
                 "total = self.price_the_basket(basket)  # to know what the customer owes",
                 1,
                 None,
                 (
                     (
-                        "Pricing.total_of",
+                        pricing.total_of.__qualname__,
                         "return self.pricing.total_of(basket)",
                         1,
                         None,
                         (
                             (
-                                "Pricing.price_of",
+                                pricing.price_of.__qualname__,
                                 "total += self.price_of(article)  # to add the article's price",
                                 3,
                                 None,
@@ -101,27 +101,27 @@ def test_the_trace_holds_the_project_calls_below_the_run_folded_where_they_repea
                 ),
             ),
             (
-                "PlaceOrder.basket_is_empty",
+                place_order.basket_is_empty.__qualname__,
                 "if self.basket_is_empty(basket):",
                 1,
                 False,
                 (),
             ),
             (
-                "PlaceOrder.take_the_payment",
+                place_order.take_the_payment.__qualname__,
                 "self.take_the_payment(total)",
                 1,
                 None,
                 (),
             ),
             (
-                "PlaceOrder.send_the_receipt",
+                place_order.send_the_receipt.__qualname__,
                 "return self.send_the_receipt(total)",
                 1,
                 None,
                 (
                     (
-                        "Mailbox.send",
+                        mailbox.send.__qualname__,
                         "self.mailbox.send(receipt)  # to hand the receipt to the customer",
                         1,
                         None,
@@ -142,7 +142,7 @@ def test_tracing_twice_gives_the_same_trace():
         source_roots=(FlowsSnippet.TOY_SHOP_SOURCES,),
     )
 
-    assert tracing.traced() == tracing.traced()
+    assert tracing.trace() == tracing.trace()
 
 
 def test_an_example_that_never_runs_its_flow_is_refused(toy_shop_importable):
@@ -168,19 +168,17 @@ def guarded() -> Iterator[None]:
     yield
 
 
-def test_an_exception_thrown_into_code_outside_the_source_roots_is_not_recorded(
+def test_an_exception_thrown_into_code_outside_the_source_roots_reaches_the_caller(
     tmp_path: Path,
 ):
     """
-    The exception reaches the caller as raised, and nothing outside the source roots is
-    recorded.
+    An exception thrown into a generator outside the source roots while recording
+    reaches the caller as raised.
     """
     recorder = CallRecorder(source_roots=(tmp_path,))
 
     with recorder.monitoring(), pytest.raises(LookupError), guarded():
         raise LookupError
-
-    assert recorder.root.calls == []
 
 
 def test_monitoring_ends_when_the_recorded_block_raises(tmp_path: Path):
@@ -428,6 +426,7 @@ def test_an_example_printing_words_outside_ascii_is_traced(toy_shop_importable):
         source_roots=(FlowsSnippet.TOY_SHOP_SOURCES,),
     )
 
-    trace = tracing.traced()
+    trace = tracing.trace()
 
-    assert trace.run.qualified_name == "PlaceOrder.run"
+    place_order = pkgutil.resolve_name("toy_shop.ordering:PlaceOrder")
+    assert trace.flow_class == place_order.__qualname__

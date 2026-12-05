@@ -78,6 +78,21 @@ class ParcelExample(StrEnum):
     A step the run calls without naming it in the source.
     """
 
+    UNSEALED_PARCEL_CHECKED = "toy_shop.parcel_examples:UnsealedParcelChecked"
+    """
+    A negated condition that holds.
+    """
+
+    PARCEL_SORTED_FOR_POST = "toy_shop.parcel_examples:ParcelSortedForPost"
+    """
+    An ``if`` whose ``elif`` runs.
+    """
+
+    PARCEL_POSTED = "toy_shop.parcel_examples:ParcelPosted"
+    """
+    A run calling a function that is no step beside its steps.
+    """
+
     RECEIPT_ANNOUNCED = "toy_shop.parcel_examples:ReceiptAnnounced"
     """
     An example printing words outside ASCII.

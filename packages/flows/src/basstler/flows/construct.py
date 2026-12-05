@@ -1,6 +1,6 @@
 """
-The classes and markers a project writes its use cases and flows in: plain Python that
-runs as written, and whose shape a reader takes from the source without importing it.
+The classes and markers a project writes its flows in: plain Python that runs as
+written, and whose shape a reader takes from the source without importing it.
 """
 
 from __future__ import annotations
@@ -34,22 +34,10 @@ def condition[Method: Callable[..., Any]](method: Method) -> Method:
     return method
 
 
-def targets[Test: Callable[..., Any]](
-    *definitions: Callable[..., Any],
-) -> Callable[[Test], Test]:
-    """
-    Mark a unit test as being for *definitions*, the steps or other definitions it
-    tests, beside the others it merely runs.
-
-    :return: A marker leaving the test unchanged.
-    """
-    return lambda test: test
+# %% flows
 
 
-# %% flows and use cases
-
-
-class Flow(ABC):
+class Flow[Input, Output](ABC):
     """
     One end-to-end flow from a user's input to its final output, whose docstring is its
     description and whose :meth:`run` calls only its steps and conditions.
@@ -59,34 +47,29 @@ class Flow(ABC):
     """
 
     @abstractmethod
-    def run(self, *arguments: Any, **keyword_arguments: Any) -> Any:
+    def run(self, first_input: Input, /) -> Output:
         """
         Carry the flow out, calling only methods marked :func:`step` or
-        :func:`condition`.
+        :func:`condition`; its docstring describes *first_input* as a ``:param:`` and
+        the output as its ``:return:``.
 
         :return: The flow's final output.
         """
 
-
-class UseCase(ABC):
-    """
-    What one actor achieves with the project, whose docstring says what, realised by one
-    or more flows.
-    """
+    @classproperty
+    def trigger(cls) -> str | None:
+        """
+        How the flow is started - a command, an endpoint, a schedule - or ``None`` when
+        it does not say.
+        """
+        return None
 
     @classproperty
-    @abstractmethod
-    def actor(cls) -> str:
+    def tags(cls) -> tuple[str, ...]:
         """
-        Who achieves it, such as *consultant*.
+        Words to filter flows by.
         """
-
-    @classproperty
-    @abstractmethod
-    def flows(cls) -> tuple[type[Flow], ...]:
-        """
-        The flows that realise it.
-        """
+        return ()
 
 
 # %% examples
@@ -99,7 +82,7 @@ class FlowExample[FlowType: Flow](ABC):
     """
 
     @abstractmethod
-    def flow(self) -> FlowType:
+    def build_flow(self) -> FlowType:
         """
         :return: The flow, built with the example's fakes.
         """

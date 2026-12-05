@@ -19,12 +19,12 @@ from basstler.flows.flow_file import (
     SourceCatalog,
     StepSwitch,
 )
-from basstler.flows.skeleton import FlowField, FlowSkeleton
+from basstler.flows.skeleton import FlowPart, FlowSkeleton
 from basstler.flows.source_definitions import SourceDefinitions
 from basstler.flows.tracing import CallTracer, FlowTrace, TracedCall
 from basstler.python_source_file import PythonSourceFile
 from basstler_testing.constants.paths import FlowsSnippet
-from basstler_testing.flow_examples import ParcelExample
+from basstler_testing.flow_examples import ParcelExample, ToyShopExample
 
 # %% helpers
 
@@ -34,7 +34,7 @@ What opens the dotted name of every function the shipping flows define.
 """
 
 
-def flow_file_of(example: ParcelExample) -> FlowFile:
+def flow_file_of(example: ParcelExample | ToyShopExample) -> FlowFile:
     """
     :return: The flow file built from *example*, traced in this process.
     """
@@ -43,9 +43,9 @@ def flow_file_of(example: ParcelExample) -> FlowFile:
     )
     catalog = SourceCatalog()
     skeleton = FlowSkeleton.from_source(
-        catalog.definitions_of(trace.flow_path), trace.flow_class
+        catalog.definitions_of(trace.run.path), trace.flow_class
     )
-    return FlowFileBuilder(skeleton=skeleton, trace=trace, catalog=catalog).flow_file()
+    return FlowFileBuilder(skeleton=skeleton, trace=trace, catalog=catalog).build()
 
 
 def outline(items: tuple[FlowFileItem, ...] | None, indent: str = "") -> list[str]:
@@ -195,19 +195,81 @@ def test_a_step_the_source_does_not_name_still_shows(toy_shop_importable):
     ]
 
 
+def test_a_negated_condition_labels_the_branch_it_guards_no(toy_shop_importable):
+    """
+    ``if not`` a condition labels the branch it guards *no*, which ran because the
+    condition did not hold.
+    """
+    flow_file = flow_file_of(ParcelExample.UNSEALED_PARCEL_CHECKED)
+
+    assert outline(flow_file.entry.do) == [
+        "call CheckParcel.parcel_is_sealed",
+        "choose whether the parcel is sealed",
+        "  when no",
+        "    step seal",
+        "    call CheckParcel.seal",
+        "  when otherwise",
+        "step dispatch",
+        "call CheckParcel.dispatch",
+    ]
+
+
+def test_an_elif_is_a_choice_inside_the_other_branch(toy_shop_importable):
+    """
+    The ``elif`` is a choice on the branch its ``if`` did not take, and the statement
+    after the chain, reached only when every test failed, is the last branch.
+    """
+    flow_file = flow_file_of(ParcelExample.PARCEL_SORTED_FOR_POST)
+
+    assert outline(flow_file.entry.do) == [
+        "choose weight > 1000",
+        "  when yes",
+        "    step send-by-freight",
+        "    call SortParcel.send_by_freight",
+        "  when otherwise",
+        "    choose weight > 100",
+        "      when yes",
+        "        step send-by-post",
+        "        call SortParcel.send_by_post",
+        "      when otherwise",
+        "        step send-as-letter",
+        "        call SortParcel.send_as_letter",
+    ]
+
+
+# %% what the flow declares
+
+
+def test_the_trigger_and_tags_are_the_ones_the_flow_class_declares(
+    toy_shop_importable,
+):
+    """
+    The flow file's trigger and tags are the flow class's :attr:`Flow.trigger` and
+    :attr:`Flow.tags`.
+    """
+    flow_file = flow_file_of(ToyShopExample.THREE_ARTICLES_BOUGHT)
+    place_order = pkgutil.resolve_name("toy_shop.ordering:PlaceOrder")
+
+    assert (flow_file.trigger, flow_file.tags) == (
+        place_order.trigger,
+        place_order.tags,
+    )
+
+
 # %% what a flow file needs
 
 
 def test_a_flow_without_its_input_and_output_is_refused():
     """
-    A flow whose docstring names neither its input nor its output raises
+    A flow whose run's docstring describes neither its input nor its output raises
     :class:`FlowNotDescribed` naming both.
     """
     definitions = SourceDefinitions(PythonSourceFile(FlowsSnippet.MISSHAPEN_FLOW))
     skeleton = FlowSkeleton.from_source(definitions, "WeighParcel")
     trace = FlowTrace(
-        flow_path=FlowsSnippet.MISSHAPEN_FLOW,
         flow_class="WeighParcel",
+        trigger=None,
+        tags=(),
         run=TracedCall(
             function="misshapen_flow.WeighParcel.run",
             path=FlowsSnippet.MISSHAPEN_FLOW,
@@ -216,6 +278,6 @@ def test_a_flow_without_its_input_and_output_is_refused():
     )
 
     with pytest.raises(FlowNotDescribed) as refused:
-        FlowFileBuilder(skeleton=skeleton, trace=trace).flow_file()
+        FlowFileBuilder(skeleton=skeleton, trace=trace).build()
 
-    assert refused.value.missing == (FlowField.INPUT, FlowField.OUTPUT)
+    assert refused.value.missing == (FlowPart.INPUT, FlowPart.OUTPUT)

@@ -126,7 +126,7 @@ class CallReasons:
             span = (
                 spans.covering(comment.line)
                 if comment.ends_code
-                else spans.after(comment.line)
+                else spans.first_after(comment.line)
             )
             if span is None or comment.is_for_a_tool:
                 continue
@@ -249,7 +249,7 @@ class StatementSpans:
         holding = [span for span in self.spans if line in span]
         return min(holding, key=len) if holding else None
 
-    def after(self, line: int) -> range | None:
+    def first_after(self, line: int) -> range | None:
         """
         :return: The first span starting after *line*, or ``None``.
         """

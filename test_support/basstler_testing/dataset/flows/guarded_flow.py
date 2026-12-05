@@ -10,15 +10,16 @@ from basstler.flows.construct import Flow, step
 
 
 @dataclass
-class ArchiveReport(Flow):
+class ArchiveReport(Flow[str, None]):
     """
     Archive a report.
-
-    :input: The report's path
-    :output: Nothing
     """
 
-    def run(self, report: str) -> None:
+    def run(self, report: str, /) -> None:
+        """
+        :param report: The report's path
+        :return: Nothing; the report is archived
+        """
         try:
             self.check_the_report(len(report))
         except ValueError:

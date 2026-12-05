@@ -17,9 +17,6 @@ class FlowsCommand(BasstlerCommand):
 
     @classproperty
     def group(cls) -> str:
-        """
-        :attr:`BasstlerCommand.group`: ``flows``.
-        """
         return "flows"
 
     EXTRACT = "extract"

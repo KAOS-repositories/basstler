@@ -10,15 +10,16 @@ from basstler.flows.construct import Flow, step
 
 
 @dataclass
-class ShipOrder(Flow):
+class ShipOrder(Flow[str, str]):
     """
     Ship an order.
-
-    :input: An order
-    :output: The courier's receipt
     """
 
-    def run(self, order: str) -> str:
+    def run(self, order: str, /) -> str:
+        """
+        :param order: An order
+        :return: The courier's receipt
+        """
         self.pack(order)
         return self.hand_over(order)
 
@@ -40,9 +41,6 @@ class ShipOrder(Flow):
 class ShipExpressOrder(ShipOrder):
     """
     Ship an order the same day.
-
-    :input: An order
-    :output: The courier's receipt
     """
 
     @step

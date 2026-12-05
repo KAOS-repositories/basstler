@@ -10,7 +10,7 @@ import pytest
 
 from basstler.flows.docstring import Docstring
 from basstler.flows.exceptions import FlowNotDefined, FlowRunInherited
-from basstler.flows.skeleton import FlowField, FlowMethod, FlowSkeleton
+from basstler.flows.skeleton import FlowMethod, FlowSkeleton
 from basstler.flows.source_definitions import SourceDefinitions
 from basstler.python_source_file import PythonSourceFile
 from basstler_testing.constants.paths import FlowsSnippet
@@ -18,47 +18,82 @@ from basstler_testing.constants.paths import FlowsSnippet
 # %% the sky view
 
 
-def test_the_sky_view_is_read_from_the_flow_class_without_importing_it():
+@pytest.fixture
+def place_order() -> FlowSkeleton:
     """
-    The flow's docstring gives its title, description and fields, its steps come in the
-    order its run calls them, and its module is never imported.
+    The toy shop's ordering flow, read from its source.
     """
-    skeleton = FlowSkeleton.from_source(
+    return FlowSkeleton.from_source(
         SourceDefinitions(PythonSourceFile(FlowsSnippet.ORDERING)), "PlaceOrder"
     )
 
-    assert skeleton.docstring.summary_phrase == "Place a customer's order"
-    assert skeleton.docstring.paragraphs == (
-        "The basket is priced, nothing more happens when it is empty, and otherwise "
-        "the payment is taken and the receipt sent.",
+
+def test_the_title_and_description_come_from_the_flow_class_docstring(place_order):
+    """
+    The docstring's summary is the flow's title, and the paragraphs after it are its
+    description.
+    """
+    assert (place_order.docstring.summary_phrase, place_order.docstring.paragraphs) == (
+        "Place a customer's order",
+        (
+            "The basket is priced, nothing more happens when it is empty, and "
+            "otherwise the payment is taken and the receipt sent.",
+        ),
     )
-    assert skeleton.docstring.fields == {
-        FlowField.TRIGGER: "python -m toy_shop.ordering <basket>",
-        FlowField.INPUT: "A customer's basket of articles",
-        FlowField.OUTPUT: "The receipt sent to the customer",
-        FlowField.TAGS: "shop, orders",
-    }
-    assert [step.method_name for step in skeleton.steps] == [
+
+
+def test_the_input_and_output_come_from_the_run_docstring(place_order):
+    """
+    The run's ``:param:`` of its input describes what the flow takes, and its
+    ``:return:`` what it gives.
+    """
+    assert (
+        place_order.input_description,
+        place_order.run_docstring.return_description,
+    ) == ("A customer's basket of articles", "The receipt sent to the customer")
+
+
+def test_the_steps_come_in_the_order_the_run_calls_them(place_order):
+    """
+    The methods marked as steps are listed in the order the run first calls them.
+    """
+    assert [step.method_name for step in place_order.steps] == [
         "price_the_basket",
         "take_the_payment",
         "send_the_receipt",
     ]
-    assert [condition.method_name for condition in skeleton.conditions] == [
+
+
+def test_the_conditions_are_the_methods_marked_as_conditions(place_order):
+    """
+    The one method marked as a condition is the flow's one condition.
+    """
+    assert [condition.method_name for condition in place_order.conditions] == [
         "basket_is_empty"
     ]
-    assert "toy_shop.ordering" not in sys.modules
 
 
-def test_a_step_is_titled_by_its_method_name_and_summarised_by_its_docstring():
+def test_reading_a_flow_does_not_import_its_module():
+    """
+    Reading the skeleton leaves the flow's module unimported.
+    """
+    imported = set(sys.modules)
+
+    FlowSkeleton.from_source(
+        SourceDefinitions(PythonSourceFile(FlowsSnippet.ORDERING)), "PlaceOrder"
+    )
+
+    assert set(sys.modules) - imported == set()
+
+
+def test_a_step_is_titled_by_its_method_name_and_summarised_by_its_docstring(
+    place_order,
+):
     """
     A step's title is its method's name in words, its summary the docstring's first
     paragraph and its details the rest.
     """
-    skeleton = FlowSkeleton.from_source(
-        SourceDefinitions(PythonSourceFile(FlowsSnippet.ORDERING)), "PlaceOrder"
-    )
-
-    payment = skeleton.step_named("take_the_payment")
+    payment = place_order.step_named("take_the_payment")
 
     assert payment is not None
     assert (payment.identifier, payment.title) == (

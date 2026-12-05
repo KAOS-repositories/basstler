@@ -15,7 +15,7 @@ class ThreeArticlesBought(FlowExample[PlaceOrder]):
     A basket of two apples and a pear.
     """
 
-    def flow(self) -> PlaceOrder:
+    def build_flow(self) -> PlaceOrder:
         return PlaceOrder(
             pricing=Pricing(prices={"apple": 30, "pear": 45}), mailbox=Mailbox()
         )
@@ -29,7 +29,7 @@ class EmptyBasket(FlowExample[PlaceOrder]):
     A basket holding no article.
     """
 
-    def flow(self) -> PlaceOrder:
+    def build_flow(self) -> PlaceOrder:
         return PlaceOrder(pricing=Pricing(prices={}), mailbox=Mailbox())
 
     def run(self, flow: PlaceOrder) -> str | None:

@@ -13,7 +13,7 @@ class BasketNeverPlaced(FlowExample[PlaceOrder]):
     A basket built and left in the shop.
     """
 
-    def flow(self) -> PlaceOrder:
+    def build_flow(self) -> PlaceOrder:
         return PlaceOrder(pricing=Pricing(prices={}), mailbox=Mailbox())
 
     def run(self, flow: PlaceOrder) -> str | None:

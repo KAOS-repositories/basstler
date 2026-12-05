@@ -11,6 +11,7 @@ from cyclopts import App
 from basstler.exit_codes import ExitCode
 from basstler.flows.command_names import FlowsCommand
 from basstler.flows.extraction import FlowExtraction
+from basstler.flows.locations import FlowsLocation
 from basstler.flows.tracing import FlowTracing
 from basstler.standard_streams import StandardStreamHandler
 
@@ -49,7 +50,7 @@ def extract(
     example: str,
     *,
     source_root: tuple[Path, ...],
-    output: Path = Path(".reviewer") / "flows",
+    output: Path = FlowsLocation.FLOW_FILES,
 ) -> FlowsExitCode:
     """
     Trace a flow example and write the file of the flow it runs.

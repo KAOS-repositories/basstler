@@ -8,7 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from basstler.flows.flow_file import FlowFile, FlowFileBuilder, SourceCatalog
+from basstler.flows.construct import Flow
+from basstler.flows.flow_file import FlowFileBuilder, SourceCatalog
 from basstler.flows.skeleton import FlowShapeFinding, FlowSkeleton
 from basstler.flows.tracing import FlowTrace, FlowTracing
 from basstler.locations import FileSuffix
@@ -26,11 +27,6 @@ class FlowExtractionReport:
     path: Path
     """
     The flow file written.
-    """
-
-    flow_file: FlowFile
-    """
-    What it holds.
     """
 
     trace: FlowTrace
@@ -67,23 +63,24 @@ class FlowExtraction:
 
         :return: What was written and noticed.
         """
-        trace = self.tracing.traced()
+        trace = self.tracing.trace()
         catalog = SourceCatalog()
-        definitions = catalog.definitions_of(trace.flow_path)
+        definitions = catalog.definitions_of(trace.run.path)
         skeleton = FlowSkeleton.from_source(definitions, trace.flow_class)
         flow_file = FlowFileBuilder(
             skeleton=skeleton, trace=trace, catalog=catalog
-        ).flow_file()
+        ).build()
         path = (self.output_directory / flow_file.identifier).with_suffix(
             FileSuffix.YAML
         )
         self.output_directory.mkdir(parents=True, exist_ok=True)
         TextFile(path).write(
-            flow_file.yaml_text(trace.run.function.removesuffix(".run"))
+            flow_file.yaml_text(
+                trace.run.function.removesuffix(f".{Flow.run.__name__}")
+            )
         )
         return FlowExtractionReport(
             path=path,
-            flow_file=flow_file,
             trace=trace,
             shape_findings=skeleton.shape_findings(definitions),
         )

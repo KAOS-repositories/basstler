@@ -10,7 +10,7 @@ from basstler.flows.construct import Flow, step
 
 
 @dataclass
-class WeighParcel(Flow):
+class WeighParcel(Flow[str, str]):
     """
     Weigh a parcel and print its label.
     """
@@ -20,7 +20,7 @@ class WeighParcel(Flow):
     The scale the parcel is weighed on.
     """
 
-    def run(self, parcel: str) -> str:
+    def run(self, parcel: str, /) -> str:
         weight = self.scale.weigh(parcel)
         return self.print_the_label(weight)
 

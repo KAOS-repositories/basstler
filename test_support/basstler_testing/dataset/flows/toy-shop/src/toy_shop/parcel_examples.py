@@ -7,12 +7,15 @@ from __future__ import annotations
 from basstler.flows.construct import FlowExample
 from toy_shop.ordering import Mailbox, PlaceOrder, Pricing
 from toy_shop.parcels import (
+    CheckParcel,
     FillTheVan,
     LabelParcel,
     PackParcels,
+    PostParcel,
     ReturnParcel,
     SealByName,
     ShipParcel,
+    SortParcel,
 )
 
 # %% examples
@@ -23,7 +26,7 @@ class TwoParcelsPacked(FlowExample[PackParcels]):
     A book and a mug packed into one box.
     """
 
-    def flow(self) -> PackParcels:
+    def build_flow(self) -> PackParcels:
         return PackParcels()
 
     def run(self, flow: PackParcels) -> str:
@@ -35,11 +38,11 @@ class TwoParcelsLoaded(FlowExample[FillTheVan]):
     Two parcels loaded into the van.
     """
 
-    def flow(self) -> FillTheVan:
+    def build_flow(self) -> FillTheVan:
         return FillTheVan(waiting=["book", "mug"])
 
     def run(self, flow: FillTheVan) -> None:
-        return flow.run()
+        return flow.run("Ana")
 
 
 class LightParcelLabelled(FlowExample[LabelParcel]):
@@ -47,7 +50,7 @@ class LightParcelLabelled(FlowExample[LabelParcel]):
     A parcel too light for the heavy sticker.
     """
 
-    def flow(self) -> LabelParcel:
+    def build_flow(self) -> LabelParcel:
         return LabelParcel()
 
     def run(self, flow: LabelParcel) -> str:
@@ -59,7 +62,7 @@ class ParcelShipped(FlowExample[ShipParcel]):
     A mug shipped.
     """
 
-    def flow(self) -> ShipParcel:
+    def build_flow(self) -> ShipParcel:
         return ShipParcel()
 
     def run(self, flow: ShipParcel) -> str:
@@ -71,7 +74,7 @@ class DentedParcelReturned(FlowExample[ReturnParcel]):
     A dented mug returned and refunded.
     """
 
-    def flow(self) -> ReturnParcel:
+    def build_flow(self) -> ReturnParcel:
         return ReturnParcel()
 
     def run(self, flow: ReturnParcel) -> str:
@@ -83,11 +86,47 @@ class BoxSealedByName(FlowExample[SealByName]):
     A box of three sealed.
     """
 
-    def flow(self) -> SealByName:
+    def build_flow(self) -> SealByName:
         return SealByName()
 
     def run(self, flow: SealByName) -> str:
         return flow.run(3)
+
+
+class UnsealedParcelChecked(FlowExample[CheckParcel]):
+    """
+    A mug that is not sealed yet.
+    """
+
+    def build_flow(self) -> CheckParcel:
+        return CheckParcel()
+
+    def run(self, flow: CheckParcel) -> str:
+        return flow.run("mug")
+
+
+class ParcelSortedForPost(FlowExample[SortParcel]):
+    """
+    A parcel too light for freight and too heavy for a letter.
+    """
+
+    def build_flow(self) -> SortParcel:
+        return SortParcel()
+
+    def run(self, flow: SortParcel) -> str:
+        return flow.run(500)
+
+
+class ParcelPosted(FlowExample[PostParcel]):
+    """
+    A mug posted.
+    """
+
+    def build_flow(self) -> PostParcel:
+        return PostParcel()
+
+    def run(self, flow: PostParcel) -> str:
+        return flow.run("mug")
 
 
 class ReceiptAnnounced(FlowExample[PlaceOrder]):
@@ -95,7 +134,7 @@ class ReceiptAnnounced(FlowExample[PlaceOrder]):
     An apple bought, the receipt announced in words outside ASCII.
     """
 
-    def flow(self) -> PlaceOrder:
+    def build_flow(self) -> PlaceOrder:
         return PlaceOrder(pricing=Pricing(prices={"apple": 30}), mailbox=Mailbox())
 
     def run(self, flow: PlaceOrder) -> str | None:

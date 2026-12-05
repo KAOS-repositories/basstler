@@ -6,12 +6,31 @@ and its field list.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from enum import StrEnum
 from typing import Self
 
 FIELD_MARKER = ":"
 """
 What opens a field of a reStructuredText field list, and closes its name.
 """
+
+
+class DocstringField(StrEnum):
+    """
+    The names of the fields a function's docstring describes its parameters and result
+    with.
+    """
+
+    PARAMETER = "param"
+    """
+    Describes the parameter named after it.
+    """
+
+    RETURN = "return"
+    """
+    Describes what the function returns.
+    """
+
 
 # %% the docstring
 
@@ -50,7 +69,7 @@ class Docstring:
         fields: dict[str, str] = {}
         for block in blocks:
             if block.lstrip().startswith(FIELD_MARKER):
-                fields.update(cls.fields_in(block))
+                fields.update(cls.parse_fields(block))
         if not prose:
             return cls(summary="", fields=fields)
         return cls(
@@ -60,7 +79,7 @@ class Docstring:
         )
 
     @staticmethod
-    def fields_in(block: str) -> dict[str, str]:
+    def parse_fields(block: str) -> dict[str, str]:
         """
         :param block: A paragraph holding a field list.
         :return: Each field's text by its name, continuation lines joined to it.
@@ -79,6 +98,19 @@ class Docstring:
         return {
             name: " ".join(" ".join(lines).split()) for name, lines in fields.items()
         }
+
+    def parameter_description(self, parameter_name: str) -> str | None:
+        """
+        :return: What the ``:param:`` field of *parameter_name* says, or ``None``.
+        """
+        return self.fields.get(f"{DocstringField.PARAMETER} {parameter_name}")
+
+    @property
+    def return_description(self) -> str | None:
+        """
+        What the ``:return:`` field says, or ``None``.
+        """
+        return self.fields.get(DocstringField.RETURN)
 
     @property
     def summary_phrase(self) -> str:

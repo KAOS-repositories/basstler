@@ -1498,6 +1498,11 @@ class FlowsSnippet(PathEnumeration):
     Calls commented after a multi-line string, for a tool, and with a capital.
     """
 
+    JOINED_COMMENTS = DIRECTORY / "joined_comments.py"
+    """
+    An action described by a comment of two lines.
+    """
+
     INHERITED_RUN = DIRECTORY / "inherited_run.py"
     """
     A flow that takes its run from the flow it extends.

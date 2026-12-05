@@ -78,3 +78,17 @@ def test_the_words_of_a_class_name_start_at_each_capital_and_keep_an_acronym_who
     Each name is listed beside the words it is spelled in.
     """
     assert ClassNameWords.split(name) == words
+
+
+@pytest.mark.parametrize(
+    ("name", "hyphenated"),
+    [
+        ("PlaceOrder", "place-order"),
+        ("SendPDFReceipt", "send-pdf-receipt"),
+    ],
+)
+def test_a_class_name_hyphenated_is_its_words_in_lower_case(name: str, hyphenated: str):
+    """
+    Each name is listed beside its hyphenated form, an acronym staying one word.
+    """
+    assert ClassNameWords.hyphenated(name) == hyphenated

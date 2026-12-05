@@ -50,6 +50,14 @@ class ClassNameWords:
         """
         return cls.pattern.findall(name)
 
+    @classmethod
+    def hyphenated(cls, name: str) -> str:
+        """
+        :param name: A class name.
+        :return: Its words in lower case, joined by hyphens.
+        """
+        return "-".join(word.lower() for word in cls.split(name))
+
 
 class HyphenatedClassName:
     """

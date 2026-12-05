@@ -8,6 +8,7 @@ from __future__ import annotations
 import ast
 from dataclasses import dataclass
 from enum import StrEnum
+from collections.abc import Iterable
 from typing import Self
 
 from basstler.flows.construct import Flow, condition, step
@@ -20,40 +21,34 @@ SELF = "self"
 The name a method's own instance is bound to.
 """
 
-# %% the header fields
+# %% what a flow file needs
 
 
-class FlowField(StrEnum):
+class FlowPart(StrEnum):
     """
-    The fields of a flow's docstring that say how it is started and what it takes and
-    gives.
-    """
-
-    TRIGGER = "trigger"
-    """
-    How the flow is started: a command, an endpoint, a schedule.
+    The parts of a flow its file needs from its docstrings, as a refusal names them.
     """
 
-    INPUT = "input"
+    SUMMARY = "the summary of its docstring"
     """
-    The flow's first input.
-    """
-
-    OUTPUT = "output"
-    """
-    The flow's final output.
+    The first paragraph of the flow class's docstring.
     """
 
-    TAGS = "tags"
+    INPUT = "the :param: describing its run's input"
     """
-    Words to filter flows by, separated by commas.
+    What its run's docstring says the flow takes.
     """
 
+    OUTPUT = "the :return: of its run"
+    """
+    What its run's docstring says the flow gives.
+    """
 
-TAG_SEPARATOR = ","
-"""
-What separates the words of the :attr:`FlowField.TAGS` field.
-"""
+    STEPS = "a step"
+    """
+    At least one method marked :func:`step`.
+    """
+
 
 # %% steps and conditions
 
@@ -128,6 +123,11 @@ class FlowSkeleton:
     The flow class's docstring.
     """
 
+    run_docstring: Docstring
+    """
+    The docstring of its run, which describes the flow's input and output.
+    """
+
     steps: tuple[FlowMethod, ...]
     """
     Its steps, in the order its run first calls them, followed by any it never names.
@@ -162,7 +162,9 @@ class FlowSkeleton:
         run = methods.get(Flow.run.__name__)
         if run is None:
             raise FlowRunInherited(class_name=class_name, path=definitions.source.path)
-        called = cls.called_method_names(run)
+        called = list(
+            dict.fromkeys(call.method_name for call in SelfMethodCall.find_all([run]))
+        )
         order = called + [name for name in methods if name not in called]
         marked = {
             marker: tuple(
@@ -179,22 +181,11 @@ class FlowSkeleton:
         return cls(
             class_name=class_name,
             docstring=definitions.docstring_of(class_name) or Docstring(summary=""),
+            run_docstring=definitions.docstring_of(f"{class_name}.{run.name}")
+            or Docstring(summary=""),
             steps=marked[step.__name__],
             conditions=marked[condition.__name__],
             run=run,
-        )
-
-    @staticmethod
-    def called_method_names(function: ast.FunctionDef) -> list[str]:
-        """
-        :return: The names of the methods of ``self`` *function* calls, each once, in
-            the order the calls are made.
-        """
-        return list(
-            dict.fromkeys(
-                SkeletonCall.method_name(call)
-                for call in SkeletonCall.own_calls_in([function])
-            )
         )
 
     @staticmethod
@@ -221,28 +212,47 @@ class FlowSkeleton:
         """
         :return: The step whose method is *method_name*, or ``None``.
         """
-        return next((s for s in self.steps if s.method_name == method_name), None)
+        return next(
+            (step for step in self.steps if step.method_name == method_name), None
+        )
 
     def condition_named(self, method_name: str) -> FlowMethod | None:
         """
         :return: The condition whose method is *method_name*, or ``None``.
         """
-        return next((c for c in self.conditions if c.method_name == method_name), None)
+        return next(
+            (
+                condition
+                for condition in self.conditions
+                if condition.method_name == method_name
+            ),
+            None,
+        )
+
+    @property
+    def input_description(self) -> str | None:
+        """
+        What the run's docstring says its input is, or ``None``.
+        """
+        parameters = [*self.run.args.posonlyargs, *self.run.args.args][1:]
+        if not parameters:
+            return None
+        return self.run_docstring.parameter_description(parameters[0].arg)
 
     def missing_parts(self) -> tuple[str, ...]:
         """
         :return: The parts a flow file needs that the flow's docstrings leave out, in
             the order the file shows them.
         """
-        fields = self.docstring.fields
         return (
-            (("summary",) if not self.docstring.summary else ())
-            + tuple(
-                field
-                for field in (FlowField.INPUT, FlowField.OUTPUT)
-                if field not in fields
+            ((FlowPart.SUMMARY,) if not self.docstring.summary else ())
+            + ((FlowPart.INPUT,) if self.input_description is None else ())
+            + (
+                (FlowPart.OUTPUT,)
+                if self.run_docstring.return_description is None
+                else ()
             )
-            + (("steps",) if not self.steps else ())
+            + ((FlowPart.STEPS,) if not self.steps else ())
             + tuple(
                 f"the summary of {step.method_name}"
                 for step in self.steps
@@ -272,10 +282,10 @@ class FlowSkeleton:
             )
             for statement in statements
             if not all(
-                SkeletonCall.method_name(node) in self.method_names
-                for part in SkeletonCall.header_of(statement)
-                for node in ast.walk(part)
-                if isinstance(node, ast.Call)
+                own_call is not None and own_call.method_name in self.method_names
+                for own_call in map(
+                    SelfMethodCall.read, StatementHeader(statement).every_call
+                )
             )
         )
 
@@ -283,16 +293,27 @@ class FlowSkeleton:
 # %% reading calls
 
 
-class SkeletonCall:
+@dataclass(frozen=True)
+class SelfMethodCall:
     """
-    Reads which method of ``self`` a call in a run calls.
+    A call, in a flow's source, of a method of the flow's own instance.
     """
 
-    @staticmethod
-    def method_name(call: ast.Call) -> str | None:
+    call: ast.Call
+    """
+    The call's syntax tree.
+    """
+
+    method_name: str
+    """
+    The name of the method called.
+    """
+
+    @classmethod
+    def read(cls, call: ast.Call) -> Self | None:
         """
-        :return: The name of the method of ``self`` *call* calls, or ``None`` when it
-            calls anything else.
+        :return: *call* as a call of a method of ``self``, or ``None`` when it calls
+            anything else.
         """
         function = call.func
         if (
@@ -300,16 +321,48 @@ class SkeletonCall:
             and isinstance(function.value, ast.Name)
             and function.value.id == SELF
         ):
-            return function.attr
+            return cls(call=call, method_name=function.attr)
         return None
 
-    @staticmethod
-    def header_of(statement: ast.stmt) -> list[ast.AST]:
+    @classmethod
+    def find_all(cls, parts: Iterable[ast.AST]) -> list[Self]:
         """
-        :return: The parts of *statement* that are its own, without the statements it
-            holds: a compound statement's test, iterable, context managers or subject,
-            nothing of a ``try`` or a definition, and a simple statement whole.
+        :return: The calls of ``self``'s methods in *parts*, in the order they are made:
+            a call ends after the calls in its arguments.
         """
+        found = [
+            own_call
+            for part in parts
+            for node in ast.walk(part)
+            if isinstance(node, ast.Call) and (own_call := cls.read(node)) is not None
+        ]
+        return sorted(
+            found,
+            key=lambda own_call: (
+                own_call.call.end_lineno or 0,
+                own_call.call.end_col_offset or 0,
+            ),
+        )
+
+
+@dataclass(frozen=True)
+class StatementHeader:
+    """
+    The parts of a statement that are its own, without the statements it holds.
+    """
+
+    statement: ast.stmt
+    """
+    The statement.
+    """
+
+    @property
+    def parts(self) -> list[ast.AST]:
+        """
+        A compound statement's test, iterable, context managers or subject, nothing of a
+        ``try`` or a definition, and a simple statement whole.
+        """
+        statement = self.statement
         if isinstance(statement, ast.If | ast.While):
             return [statement.test]
         if isinstance(statement, ast.For | ast.AsyncFor):
@@ -329,18 +382,21 @@ class SkeletonCall:
             return []
         return [statement]
 
-    @classmethod
-    def own_calls_in(cls, parts: list[ast.AST]) -> list[ast.Call]:
+    @property
+    def every_call(self) -> list[ast.Call]:
         """
-        :return: The calls of ``self``'s methods in *parts*, in the order they are made:
-            a call ends after the calls in its arguments.
+        Every call in the header, of any function.
         """
-        calls = [
+        return [
             node
-            for part in parts
+            for part in self.parts
             for node in ast.walk(part)
-            if isinstance(node, ast.Call) and cls.method_name(node) is not None
+            if isinstance(node, ast.Call)
         ]
-        return sorted(
-            calls, key=lambda call: (call.end_lineno or 0, call.end_col_offset or 0)
-        )
+
+    @property
+    def own_calls(self) -> list[SelfMethodCall]:
+        """
+        The calls of ``self``'s methods in the header, in the order they are made.
+        """
+        return SelfMethodCall.find_all(self.parts)

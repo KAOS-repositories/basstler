@@ -26,7 +26,7 @@ from basstler.github.basstler_project import BasstlerWorkflowInput
 from basstler.bash import Bash
 from basstler.class_property import classproperty
 from basstler.document_references import PACKAGE_NAME
-from basstler.environment import GitBashVariable
+from basstler.environment import GitBashVariable, InterpreterVariable
 from basstler.package_map import Workspace
 from basstler.locations import (
     ClaudeCodeVariable,
@@ -116,7 +116,7 @@ def run_as_a_caller(*arguments: str) -> subprocess.CompletedProcess[str]:
     """
     return ConfiguredInterpreterRunner(
         project_root=RepositoryLocation.ROOT.value,
-        removed_variable_prefixes=(SearchPathVariable.IMPORT_PATH,),
+        removed_variable_prefixes=(InterpreterVariable.IMPORT_PATH,),
     ).run(*arguments)
 
 

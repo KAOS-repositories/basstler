@@ -7,13 +7,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from basstler.exceptions import DataclassException
+from krrood.exceptions import DataclassException
+
+from basstler.exceptions import ExternalCallFailed
 
 # %% errors
 
 
 @dataclass
-class FlowNotDefined(DataclassException):
+class FlowNotDefined(DataclassException, LookupError):
     """
     Raised when a file defines no flow class of the name asked for.
     """
@@ -39,7 +41,7 @@ class FlowNotDefined(DataclassException):
 
 
 @dataclass
-class FlowRunInherited(DataclassException):
+class FlowRunInherited(DataclassException, TypeError):
     """
     Raised when a flow class takes its run from a class it extends instead of defining
     its own.
@@ -69,7 +71,7 @@ class FlowRunInherited(DataclassException):
 
 
 @dataclass
-class FlowNotDescribed(DataclassException):
+class FlowNotDescribed(DataclassException, ValueError):
     """
     Raised when a flow's docstrings leave out a part its flow file needs.
     """
@@ -90,16 +92,17 @@ class FlowNotDescribed(DataclassException):
 
     def suggest_correction(self) -> str:
         return (
-            "Give the flow class a docstring opening with a summary and listing "
-            ":input: and :output:, mark at least one method its run calls with @step, "
-            "and give each step a docstring."
+            "Give the flow class a docstring opening with a summary, describe its run's "
+            "input with :param: and its output with :return:, mark at least one method "
+            "its run calls with @step, and give each step a docstring."
         )
 
 
 @dataclass
-class FlowTraceFailed(DataclassException):
+class FlowTraceFailed(ExternalCallFailed):
     """
-    Raised when running a flow example to trace it fails.
+    Raised when the process tracing a flow example fails: :attr:`status` is its exit
+    status and :attr:`detail` what it wrote to standard error.
     """
 
     example: str
@@ -107,21 +110,9 @@ class FlowTraceFailed(DataclassException):
     The example, as ``<module>:<class>``.
     """
 
-    exit_status: int
-    """
-    The status the tracing process exited with.
-    """
-
-    error_output: str
-    """
-    What the tracing process wrote to standard error.
-    """
-
-    def error_message(self) -> str:
-        return (
-            f"Tracing {self.example} exited with status {self.exit_status}:\n"
-            f"{self.error_output}"
-        )
+    @property
+    def call(self) -> str:
+        return f"Tracing {self.example}"
 
     def suggest_correction(self) -> str:
         return (
@@ -131,7 +122,7 @@ class FlowTraceFailed(DataclassException):
 
 
 @dataclass
-class NoMonitoringToolFree(DataclassException):
+class NoMonitoringToolFree(DataclassException, RuntimeError):
     """
     Raised when every tool :mod:`sys.monitoring` offers is taken, so no run can be
     recorded.
@@ -154,7 +145,7 @@ class NoMonitoringToolFree(DataclassException):
 
 
 @dataclass
-class FlowRunNotTraced(DataclassException):
+class FlowRunNotTraced(DataclassException, RuntimeError):
     """
     Raised when an example never ran its flow's run method, so there is nothing to
     trace.

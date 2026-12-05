@@ -5,20 +5,25 @@ time.
 
 from __future__ import annotations
 
+import logging
+from pathlib import Path
+
 import pytest
 import yaml
 
+from basstler.flows.command_line import extract
+from basstler.flows.construct import Flow
 from basstler.flows.extraction import FlowExtraction
 from basstler.flows.flow_file import FlowFile
 from basstler.flows.tracing import FlowTracing
 from basstler.text_file import TextFile
 from basstler_testing.constants.paths import FlowsSnippet
-from basstler_testing.flow_examples import ToyShopExample
+from basstler_testing.flow_examples import ParcelExample, ToyShopExample
 
 # %% helpers
 
 
-def extraction_of(example: ToyShopExample, output_directory) -> FlowExtraction:
+def extraction_of(example: ToyShopExample, output_directory: Path) -> FlowExtraction:
     """
     :return: The extraction of the toy shop's *example* into *output_directory*.
     """
@@ -63,10 +68,36 @@ def test_extracting_twice_writes_the_same_bytes(tmp_path):
 def test_the_file_written_reads_back_as_the_flow_it_holds(tmp_path):
     """
     The written file parses into the flow file format, which refuses any key it does not
-    define, as the same flow file.
+    define, and writes back as the same text.
     """
     report = extraction_of(ToyShopExample.THREE_ARTICLES_BOUGHT, tmp_path).extract()
+    text = TextFile(report.path).read()
 
-    read = FlowFile.from_json(yaml.safe_load(TextFile(report.path).read()))
+    read = FlowFile.from_json(yaml.safe_load(text))
 
-    assert read == report.flow_file
+    flow_class = report.trace.run.function.removesuffix(f".{Flow.run.__name__}")
+    assert read.yaml_text(flow_class) == text
+
+
+# %% the command
+
+
+def test_extracting_a_run_calling_more_than_its_steps_warns_of_the_statement(
+    tmp_path, caplog
+):
+    """
+    The command writes the flow file and warns of the run's statement calling a
+    function that is no step.
+    """
+    extract(
+        ParcelExample.PARCEL_POSTED,
+        source_root=(FlowsSnippet.TOY_SHOP_SOURCES,),
+        output=tmp_path,
+    )
+
+    warnings = [
+        record.getMessage().rpartition(": ")[2]
+        for record in caplog.records
+        if record.levelno == logging.WARNING
+    ]
+    assert warnings == ["label = parcel.upper()"]

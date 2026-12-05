@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from basstler.class_property import classproperty
-from basstler.flows.construct import Flow, UseCase, condition, step
+from basstler.flows.construct import Flow, condition, step
 
 # %% the shop's parts
 
@@ -61,17 +61,12 @@ class Mailbox:
 
 
 @dataclass
-class PlaceOrder(Flow):
+class PlaceOrder(Flow[list[str], str | None]):
     """
     Place a customer's order.
 
     The basket is priced, nothing more happens when it is empty, and otherwise the
     payment is taken and the receipt sent.
-
-    :trigger: python -m toy_shop.ordering <basket>
-    :input: A customer's basket of articles
-    :output: The receipt sent to the customer
-    :tags: shop, orders
     """
 
     pricing: Pricing
@@ -84,7 +79,25 @@ class PlaceOrder(Flow):
     Where receipts are sent.
     """
 
-    def run(self, basket: list[str]) -> str | None:
+    @classproperty
+    def trigger(cls) -> str | None:
+        """
+        Run from the command line.
+        """
+        return "python -m toy_shop.ordering <basket>"
+
+    @classproperty
+    def tags(cls) -> tuple[str, ...]:
+        """
+        The shop's orders.
+        """
+        return ("shop", "orders")
+
+    def run(self, basket: list[str], /) -> str | None:
+        """
+        :param basket: A customer's basket of articles
+        :return: The receipt sent to the customer
+        """
         total = self.price_the_basket(basket)  # to know what the customer owes
         if self.basket_is_empty(basket):
             return None
@@ -125,20 +138,3 @@ class PlaceOrder(Flow):
         receipt = f"Paid {total} cents"
         self.mailbox.send(receipt)  # to hand the receipt to the customer
         return receipt
-
-
-# %% the use case
-
-
-class Shopping(UseCase):
-    """
-    A customer buys articles from the shop.
-    """
-
-    @classproperty
-    def actor(cls) -> str:
-        return "customer"
-
-    @classproperty
-    def flows(cls) -> tuple[type[Flow], ...]:
-        return (PlaceOrder,)

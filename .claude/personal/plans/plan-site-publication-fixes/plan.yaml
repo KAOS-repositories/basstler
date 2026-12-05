@@ -24,6 +24,7 @@ items:
   track: publication
   branch: claude/loving-johnson-gb3ura
   pull_request_number: 196
+  difficulty: mechanical
   depends_on: []
   status: deferred
   recommended_model: haiku
@@ -34,6 +35,7 @@ items:
 - id: merge-workflow-private-only
   title: Publication offers the merge workflow only for private repositories
   track: publication
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: haiku

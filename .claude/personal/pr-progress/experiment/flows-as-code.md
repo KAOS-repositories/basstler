@@ -1,16 +1,17 @@
 Plan:
 - A: basstler `packages/flows` (construct, reader, tracer, call-site reasons, writer, `flows extract`)
-- B: business_consulting #242: mandate flow as RunClientMandate, generated YAML, judged on #238 (5a2a98a vs 23f8b9d)
-- C: the_reviewer local toggle: Every call (default) / Explained calls
-- Findings kept in PR #396's description
+- B: business_consulting #242: mandate flow as code, generated flow file, judged on #238
+- Findings kept in PR #396's description (not written yet)
 
 Done:
-- A built and pushed (63115fd3); ruff, code rules, flows tests pass; CI ruff fixed (a03b77ca)
-- Tracer: PY_THROW/PY_UNWIND never disabled, tool freed on any exit (found by the mandate run)
-- B: flow, example and flows-extract workflow on #242 (eb86272: builds the ORM first)
-- C: schema `explained`, flowInView, header toggle; typecheck and 47 unit tests pass
+- Review of #396 answered: bugs, conventions and duplication fixed (d2eb423d, 83cd2d8e, 3a8957c2, 60ad5b01, f07407b0); main merged (2e461d8e)
+- Flow[Input, Output]; input/output from run's :param:/:return:; trigger/tags class properties; targets and UseCase removed
+- Comment model moved to core (basstler.source_comments), used by rules and flows
+- #242: mandate flow on the new construct (9e1d767)
+- Rule D checked on the six other flows: 29 of 78 reachable calls; no code-only rule fits every flow
 
 Next:
-- Extract rerun on #242: download the flows artifact, compare with the hand-written flow
-- #242's only test failure is AGENTS.md vs krrood's changed rule (main will fail too): tell the user
-- Judge on #238 base/head; fill Findings in #396; kickoff_review
+- CI on f07407b0 (#396) and 9e1d767 (#242)
+- Ask: core YAML helper needs pyyaml in core (new dependency)
+- With the user: Findings in #396, #238 judgement, kickoff_review
+- the_reviewer: never change it (restored)

@@ -39,6 +39,7 @@ items:
   recommended_model: haiku
   kind: maintenance
   track: handover
+  difficulty: mechanical
   depends_on: []
   notes: 'From the review of #173 (https://github.com/KAOS-repositories/basstler/pull/173#discussion_r4511800322):
     tests/hooks/test_session_start.py is about 2,000 lines. Move its tests unchanged into
@@ -57,6 +58,7 @@ items:
   recommended_model: sonnet
   kind: maintenance
   track: handover
+  difficulty: intricate
   depends_on:
   - session-start-tests-split
   notes: 'From #173''s review: split resolve-personal-notes-config.sh (about 1,100 lines)
@@ -71,6 +73,7 @@ items:
   title: "Personal notes that apply to every repository, beside each repository's own, each edited by one command"
   branch: null
   track: handover
+  difficulty: intricate
   notes: >
     A user-level notes source for every repository: one notes repository and branch named once, in
     basstler.environment and basstler.locations, set up by /setup-personal-notes. session-start.sh

@@ -38,7 +38,7 @@ Every run prints a summary of what it found and wrote, so a session never has to
 
 It is safe to re-run: on a clone that's already set up it reports what it found and asks nothing.
 You don't have to run it first either — `/plan-create`, `/plan-item-kickoff`,
-`/plan-item-resolve` and `/add-plan-item` each run it for you if something is missing, without
+`/plan-item-resolve`, `/pull-request-resolve` and `/add-plan-item` each run it for you if something is missing, without
 stopping to ask.
 
 To do the same without a session, one command performs every step the skill would:
@@ -260,6 +260,9 @@ the narrative that doesn't belong in structured data.
   [`packages/plan/src/basstler/plan/item_bootstrap/__main__.py`](../../packages/plan/src/basstler/plan/item_bootstrap/__main__.py), which you can also
   run by hand as `"$BASSTLER_PYTHON" -m basstler.plan.item_bootstrap` — so the
   manifest never says `not started` while the work is underway.
+- Unblock a pull request no plan tracks → `/pull-request-resolve <pull-request-number>`.
+  `/plan-item-resolve` extends it: it follows the same steps and adds the item's plan to
+  what it reads and records.
 - Decide where a new piece of work goes → `/add-plan-item <description>`. It runs the shared scope
   check in [`scope-decision.md`](../skills/add-plan-item/scope-decision.md) — the rule all four plan
   skills defer to for "is this new work, or a change to work already in flight?"
@@ -342,7 +345,11 @@ Opening a plan item's work records the code review its pull request is owed
 what the hook input and git show:
 
 1. At the first turn end where the branch differs from its published base with every tracked change committed and
-   pushed, the step keeps the turn going with `/code-review medium --fix <number>`, once.
+   pushed, the step keeps the turn going with `/code-review <effort> --fix <number>`, once. The review runs at the
+   session's own effort (Claude Code's `CLAUDE_EFFORT`), but never below `medium` or above `xhigh`, so a session
+   at `max` effort is reviewed at `xhigh`. A project sets other bounds by replacing the step in its playbook:
+   `DefaultPlaybook().without_components(KickoffReviewStep()).with_components(KickoffReviewStep(ReviewEffortBounds(highest=ReviewEffort.MAXIMUM)))`.
+   A playbook that declares no kickoff review step is still handed the review, at the default bounds.
 2. While an agent runs in the background (the hook input's `background_tasks`), as the review does, the later steps
    wait. Its result starts a new turn.
 3. At a turn end with no agent running and everything pushed, the review is settled and the later steps run. If the

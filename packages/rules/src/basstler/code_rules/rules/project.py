@@ -32,7 +32,13 @@ from basstler.playbook.contribution import (
     PackageContribution,
 )
 from basstler.playbook.commands import SkillsCommand
-from basstler.playbook.skill import Skill
+from basstler.playbook.skill import (
+    MarkdownMarkup,
+    ProcedureStep,
+    Skill,
+    SkillPart,
+    StepHeading,
+)
 from basstler.text_file import TextFile
 
 
@@ -73,6 +79,28 @@ class PackageAndPluginRules(Section):
         f"class in its contribution and run `{SkillsCommand.BUILD.invocation}`, never "
         "edit the generated parts; a skill's instructions below its title are written by "
         "hand"
+    )
+
+    EXTEND_A_SKILL_BY_SUBCLASSING_IT = (
+        "A skill that follows another skill's steps, adding to them, is declared as a "
+        f"subclass of that skill's {CodeReference(Skill).path} class, whose generated "
+        "part links the base, and declares only the tools it adds; extensions may "
+        f"chain. Its `{SkillLocation.INSTRUCTIONS.as_posix()}` only adds, never "
+        "replacing a step: every section is headed "
+        f"`{MarkdownMarkup.SECTION_MARKER}{StepHeading.ADDITION}<n>:`, naming a "
+        f"`{MarkdownMarkup.SECTION_MARKER}<n>. ` step of its root skill (checked by "
+        f"`{SkillsCommand.BUILD.invocation}`)"
+    )
+
+    MIX_IN_A_SKILL_PART = (
+        "Instructions only some skills need are a "
+        f"{CodeReference(SkillPart).path} mixin: a document beside the skills' "
+        "directories with one section per "
+        f"{CodeReference(ProcedureStep).path} it adds to, at least one, which the "
+        "generated part of "
+        "each skill mixing it in links at that step's number in its root skill, "
+        "which declares each step once "
+        f"(checked by `{SkillsCommand.BUILD.invocation}`)"
     )
 
     NAME_FILES_AND_VARIABLES_ONCE = (

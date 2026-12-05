@@ -9,7 +9,7 @@ Usage:
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
 
@@ -19,7 +19,11 @@ from basstler.class_property import classproperty
 from basstler.exit_codes import StackExitCode
 from basstler.git.commands import GitCommandRunner
 from basstler.json_model import ValidatedJSONModel
-from basstler.playbook.built_in_skill import CodeReviewInvocation
+from basstler.playbook.built_in_skill import (
+    CodeReviewInvocation,
+    ReviewEffort,
+    ReviewEffortBounds,
+)
 from basstler.playbook.turn_end import (
     ContinuedTurn,
     EndingTurn,
@@ -28,6 +32,7 @@ from basstler.playbook.turn_end import (
     TurnEndStep,
 )
 from basstler.plan.locations import PlanStateLocation
+from basstler.playbook.playbook import PlaybookFile
 from basstler.playbook.transcript import SessionTranscript
 from basstler.standard_streams import StandardStreamHandler
 from basstler.text_file import TextFile
@@ -97,6 +102,12 @@ class OwedReview(ValidatedJSONModel):
     How far the review has got.
     """
 
+    effort: ReviewEffort = ReviewEffort.MEDIUM
+    """
+    How thoroughly the review runs: the session's effort when it was last handed out or
+    asked for.
+    """
+
     @property
     def base_reference(self) -> str:
         """
@@ -109,7 +120,7 @@ class OwedReview(ValidatedJSONModel):
         """
         The code review the branch owes, on its pull request.
         """
-        return CodeReviewInvocation(self.pull_request_number)
+        return CodeReviewInvocation(self.pull_request_number, self.effort)
 
     @property
     def review_request(self) -> str:
@@ -194,6 +205,11 @@ class KickoffEnd:
     The checkout the session works in.
     """
 
+    review_efforts: ReviewEffortBounds
+    """
+    The efforts the review is asked for at, matched to the session's within them.
+    """
+
     def answer(self, turn: EndingTurn) -> ContinuedTurn | LaterStepsHeld | None:
         """
         Move the checked-out branch's owed review on by what *turn* and the checkout
@@ -213,8 +229,13 @@ class KickoffEnd:
             owed.stage is ReviewStage.HANDED_OUT
             and not SessionTranscript(turn.transcript_path).ran(owed.review_invocation)
         ):
-            ledger.owe(replace(owed, stage=ReviewStage.REQUESTED))
-            return ContinuedTurn(owed.review_request)
+            requested = replace(
+                owed,
+                stage=ReviewStage.REQUESTED,
+                effort=self.review_efforts.matching_session(),
+            )
+            ledger.owe(requested)
+            return ContinuedTurn(requested.review_request)
         if turn.awaits_subagent:
             return LaterStepsHeld()
         if self.is_published():
@@ -238,8 +259,13 @@ class KickoffEnd:
             return None
         if not self.is_ready_for_review(owed):
             return None
-        OwedReviewLedger(self.git).owe(replace(owed, stage=ReviewStage.HANDED_OUT))
-        return owed.review_request
+        handed_out = replace(
+            owed,
+            stage=ReviewStage.HANDED_OUT,
+            effort=self.review_efforts.matching_session(),
+        )
+        OwedReviewLedger(self.git).owe(handed_out)
+        return handed_out.review_request
 
     def is_ready_for_review(self, owed: OwedReview) -> bool:
         """
@@ -283,14 +309,26 @@ class KickoffReviewStep(TurnEndStep):
     until it has finished and its fixes are pushed.
     """
 
+    review_efforts: ReviewEffortBounds = field(default_factory=ReviewEffortBounds)
+    """
+    The efforts the review is asked for at, matched to the session's within them.
+    """
+
     @classproperty
     def phase(cls) -> TurnEndPhase:
         return TurnEndPhase.CHANGE_THE_WORK
 
+    def kickoff_end(self, project_root: Path) -> KickoffEnd:
+        """
+        :param project_root: The checkout the session works in.
+        :return: The end of its kickoff, asking for the review at this step's efforts.
+        """
+        return KickoffEnd(GitCommandRunner(project_root), self.review_efforts)
+
     def run(
         self, project_root: Path, turn: EndingTurn
     ) -> ContinuedTurn | LaterStepsHeld | None:
-        return KickoffEnd(GitCommandRunner(project_root)).answer(turn)
+        return self.kickoff_end(project_root).answer(turn)
 
 
 # %% the command line
@@ -304,12 +342,17 @@ The command a session runs right after pushing its kickoff's work.
 @app.default
 def request_review() -> StackExitCode:
     """
-    Print the code review the checked-out branch's kickoff owes, recording it as
-    requested, or that none is to be handed out now.
+    Print the code review the checked-out branch's kickoff owes, at the efforts of the
+    project playbook's kickoff review or the default one's, recording it as requested,
+    or that none is to be handed out now.
 
     :return: :attr:`StackExitCode.SUCCESS`.
     """
-    request = KickoffEnd(GitCommandRunner(Path.cwd())).hand_out()
+    project_root = Path.cwd()
+    steps = PlaybookFile(project_root).read().components_of(KickoffReviewStep) or (
+        KickoffReviewStep(),
+    )
+    request = steps[0].kickoff_end(project_root).hand_out()
     logger.info(
         request
         or "No code review to hand out: the branch owes none, its work is not yet "

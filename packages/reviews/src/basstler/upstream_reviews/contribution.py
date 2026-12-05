@@ -31,7 +31,7 @@ class UpstreamReviewsSkill(Skill):
         )
 
     @classproperty
-    def allowed_tools(cls) -> tuple[SessionTool, ...]:
+    def added_tools(cls) -> tuple[SessionTool, ...]:
         return (
             BuiltInTool.RUN_SHELL_COMMAND,
             BuiltInTool.READ_FILE,

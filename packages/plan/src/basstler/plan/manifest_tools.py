@@ -20,9 +20,11 @@ from basstler.command_line import plan_item_selection
 from basstler.exit_codes import CommandFailure, ExitCode, ManifestToolsExitCode
 from basstler.github.repository import Repository
 from basstler.plan import model
+from basstler.plan.deferred_dependencies import DeferredDependencyReport
 from basstler.plan.dependencies import PlanDirectory
 from basstler.plan.exceptions import OriginNamesNoRepository, PlanValidationError
 from basstler.plan.merge import PlanMerge, PlanVersion
+from basstler.plan.structure import Plan
 from basstler.locations import ClaudeCodeVariable
 from basstler.plan.validation import PlanValidator
 from basstler.plan.validation_configuration import ValidationConfiguration
@@ -68,6 +70,11 @@ class ManifestToolsCommand(StrEnum):
     MERGE = "merge"
     """
     Merge a session's edit of a plan onto the plan as it stands now.
+    """
+
+    DEFERRED_DEPENDENTS = "deferred-dependents"
+    """
+    Print the items left depending on a deferred item.
     """
 
 
@@ -486,6 +493,30 @@ def merge(
         session=PlanVersion.from_directory(session),
         latest=PlanVersion.from_directory(latest),
     ).merged().write(output)
+    return ManifestToolsExitCode.SUCCESS
+
+
+@manifest_tools_app.command(name=ManifestToolsCommand.DEFERRED_DEPENDENTS)
+def deferred_dependents(
+    manifest_path: Path,
+    /,
+    *,
+    plans_directory: Annotated[
+        Path, Parameter(name=ManifestToolsOption.PLANS_DIRECTORY)
+    ],
+) -> ManifestToolsExitCode:
+    """
+    Print the items left depending on a deferred item; nothing when there are none.
+
+    :param manifest_path: The plan whose own items, and whose deferred items, to report.
+    :param plans_directory: The other plans.
+    """
+    report = DeferredDependencyReport(
+        Plan.from_mapping(model.PlanManifest.from_file(manifest_path).content),
+        PlanDirectory(plans_directory),
+    )
+    if report.deferred_dependencies:
+        logger.info(report.text)
     return ManifestToolsExitCode.SUCCESS
 
 

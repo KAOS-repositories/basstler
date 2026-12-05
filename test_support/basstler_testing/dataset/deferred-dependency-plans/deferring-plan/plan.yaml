@@ -1,0 +1,52 @@
+schema_version: 1
+id: deferring-plan
+title: The Deferring Plan
+description: A plan that defers an item other items, in it and in another plan, depend on.
+default_repository: owner/repo
+waves:
+- id: wave-1
+  name: Wave One
+tracks:
+- id: track-1
+  name: Track One
+  wave: wave-1
+items:
+- id: groundwork
+  title: Work the deferred item builds on
+  track: track-1
+  status: in progress
+  recommended_model: sonnet
+  kind: feature
+- id: parked
+  title: An item set aside
+  track: track-1
+  status: deferred
+  recommended_model: sonnet
+  kind: feature
+  depends_on:
+  - groundwork
+  - waiting-plan/shared-base
+- id: waiting-here
+  title: An item of the same plan waiting on the deferred item
+  track: track-1
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  depends_on:
+  - parked
+- id: waiting-on-elsewhere
+  title: An item waiting on a deferred item of another plan
+  track: track-1
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  depends_on:
+  - waiting-plan/elsewhere-parked
+- id: unaffected
+  title: An item depending on nothing deferred
+  track: track-1
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  depends_on:
+  - groundwork

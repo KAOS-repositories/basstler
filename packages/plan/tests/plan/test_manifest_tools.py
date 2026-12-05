@@ -12,6 +12,7 @@ import pytest
 import yaml
 
 import basstler.plan.manifest_tools
+from basstler.plan.deferred_dependencies import DeferredDependencyReport
 from basstler.plan.exceptions import PlanValidationError
 from basstler.github.repository import Repository
 from basstler.plan.manifest_tools import (
@@ -42,6 +43,10 @@ from basstler_testing.fixture_plans import (
 )
 from basstler_testing.manifest_builders import manifest_item, minimal_plan
 from basstler_testing.plan_dataset import LandedItemsPlan
+from basstler_testing.plan.deferred_plans import (
+    DeferredDependencyPlan,
+    deferred_dependency_plan_directory,
+)
 from basstler_testing.plan.concurrent_edits import (
     FIRST_ITEM,
     SECOND_ITEM,
@@ -608,3 +613,55 @@ def test_a_save_of_a_new_plan_refuses_items_without_a_recommended_model(
     assert run_validate_as_save(monkeypatch, saving, tmp_path / "plans") == (
         ManifestToolsExitCode.INVALID_MANIFEST
     )
+
+
+# %% main - naming the items that depend on a deferred item
+
+
+def run_deferred_dependents(monkeypatch, manifest_path: Path) -> int:
+    """
+    :param monkeypatch: pytest's monkeypatch fixture.
+    :param manifest_path: The manifest whose report to print.
+    :return: The exit status the command line returns.
+    """
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            SCRIPT_NAME,
+            ManifestToolsCommand.DEFERRED_DEPENDENTS,
+            str(manifest_path),
+            ManifestToolsOption.PLANS_DIRECTORY,
+            str(DatasetLocation.DEFERRED_DEPENDENCY_PLANS.value),
+        ],
+    )
+    return main()
+
+
+def test_main_prints_the_items_depending_on_a_deferred_item(monkeypatch, capsys):
+    """
+    The command prints the report of the plan and the plans directory it is given.
+    """
+    status = run_deferred_dependents(
+        monkeypatch, DeferredDependencyPlan.DEFERRING.manifest
+    )
+
+    assert status == ManifestToolsExitCode.SUCCESS
+    assert capsys.readouterr().out == (
+        DeferredDependencyReport(
+            DeferredDependencyPlan.DEFERRING.plan, deferred_dependency_plan_directory()
+        ).text
+        + "\n"
+    )
+
+
+def test_main_prints_nothing_when_no_item_depends_on_a_deferred_item(
+    monkeypatch, capsys
+):
+    """
+    A plan leaving no item depending on a deferred one prints nothing at all.
+    """
+    status = run_deferred_dependents(monkeypatch, DatasetLocation.PLAN.value)
+
+    assert status == ManifestToolsExitCode.SUCCESS
+    assert capsys.readouterr().out == ""

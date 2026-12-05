@@ -1,0 +1,25 @@
+{
+  "number": 405,
+  "read_at": "2026-12-05T09:45:52.752476Z",
+  "threads": {
+    "4810316853": {
+      "id": "4810316853",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/basstler/tests/plan/item_bootstrap/test_kickoff_review.py",
+      "line": 1,
+      "comments": [
+        {
+          "databaseId": 4810316853,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "user can override this to whatever effor they need in their playbook right?",
+          "diffHunk": "",
+          "createdAt": "2026-12-05T09:41:01Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/405#discussion_r4810316853"
+        }
+      ]
+    }
+  }
+}

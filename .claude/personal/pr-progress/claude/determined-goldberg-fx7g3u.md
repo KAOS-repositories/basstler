@@ -1,11 +1,12 @@
 ## Plan
-- Personal playbook module on the notes branch, run only once its blob is approved in the clone's git config
-- `basstler playbook show-personal` / `approve-personal <blob-id>`
-- Runtime reads layer it (CLI, turn end, plan validation/show-policy, feature tips, setup checklist); skills build and code rules do not
-- Tests first; then write the owner's module (PhdArea, recommender commands) to the notes branch, unapproved
+- Personal playbook on the notes branch, run only once its blob is approved (git config); `basstler playbook show-personal` / `approve-personal`
+- Runtime reads layer it; skills build and code rules do not
 
 ## Done
-- Bootstrap: branch, draft PR #403, item recorded in progress
+- Implemented and tested at caa7bcc8 (core, plan, recommender, notes, rules, meta suites pass); docs/personal-playbook.md
+- Owner's module (PhdArea + recommender commands) written to the notes branch, not approved
+- PR #403 description and release:minor label
 
 ## Next
-- Tests for the personal playbook module and its approval
+- Kickoff code review and its fixes
+- Owner: install basstler-recommender, then show-personal and approve-personal

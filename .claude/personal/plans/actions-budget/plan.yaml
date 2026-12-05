@@ -64,8 +64,10 @@ items:
 
 - id: suite-start-up-time
   title: "Cut the Python start-ups the hooks make, so the suites and session start run faster"
-  branch: null
+  branch: ccr-ac8957fb-os2wq7
   track: manifest
+  pull_request_number: 404
+  session: https://claude.ai/code/session_018wfiv5JxuhXSCcQ2HctFz1
   notes: >
     The basstler meta suite is ~9 of each CI test job's 10 min (6m18s on 4 cores locally, 1a694166).
     Its slowest tests run the hooks end to end: session-start tests ~7 s each, personal-notes setup
@@ -73,6 +75,6 @@ items:
     -X importtime, then cut start-up cost (lazy imports) or the number of Python calls per hook;
     hook tests prove the output unchanged. Also speeds up every real session start.
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: opus
   kind: maintenance

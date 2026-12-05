@@ -1,9 +1,10 @@
 schema_version: 1
 id: loop-review-quality
-title: 'Loop review quality: a better review and other ways to run the loop, after the first real run'
-description: Improvements to the agentic loop, chosen and ordered by what its first real run shows - a
-  review that checks its own findings, reviews of only the new changes, a separate model for the review,
-  and other ways to run the whole loop.
+title: 'Loop review quality: a better review and other ways to run the loop, after the first
+  real run'
+description: Improvements to the agentic loop, chosen and ordered by what its first real run
+  shows - a review that checks its own findings, reviews of only the new changes, a separate
+  model for the review, and other ways to run the whole loop.
 default_repository: KAOS-repositories/basstler
 waves:
 - id: refinement
@@ -28,11 +29,12 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-  notes: /plan-item-review runs a Claude Code dynamic workflow - one finder per changed file, one agent
-    per finding that tries to prove it wrong at the head commit, then a ranking. It returns a checked
-    {blocking, findings} result. It replaces only the /code-review and AGENTS.md steps; code-rules check
-    still runs as before. Shipping a workflows/ folder in the plugin needs an AGENTS.md rule change first,
-    so ask the user. Test the skill's handling of the result with sample JSON.
+  notes: /plan-item-review runs a Claude Code dynamic workflow - one finder per changed file,
+    one agent per finding that tries to prove it wrong at the head commit, then a ranking.
+    It returns a checked {blocking, findings} result. It replaces only the /code-review and
+    AGENTS.md steps; code-rules check still runs as before. Shipping a workflows/ folder in
+    the plugin needs an AGENTS.md rule change first, so ask the user. Test the skill's handling
+    of the result with sample JSON.
 - id: delta-review
   title: From round 2, review only what changed since the last review
   track: review-quality
@@ -41,9 +43,9 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: From round 2 on, the review reads only the diff since the commit the last round reviewed, plus
-    whether each earlier finding was addressed, judged with the resolve's reply on its thread. Test that
-    code accepted in round 1 gets no new finding in round 2.
+  notes: From round 2 on, the review reads only the diff since the commit the last round reviewed,
+    plus whether each earlier finding was addressed, judged with the resolve's reply on its
+    thread. Test that code accepted in round 1 gets no new finding in round 2.
 - id: review-model
   title: Let the review run on a different model
   track: review-quality
@@ -52,9 +54,9 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: An optional review model in LoopSettings, passed as create_session's model in the cloud and as
-    --model locally. If it is not set, nothing changes. Tests on the cloud request and the local command
-    line.
+  notes: An optional review model in LoopSettings, passed as create_session's model in the
+    cloud and as --model locally. If it is not set, nothing changes. Tests on the cloud request
+    and the local command line.
 - id: workflow-loop-trial
   title: Try running a whole item loop as one workflow, and compare it with the session chain
   track: loop-alternatives
@@ -64,10 +66,10 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-  notes: Run one item's full loop as a single dynamic workflow, with its stop rules and guardrails in
-    the script. Compare it with the session chain on hand-over failures, cost, and whether its agents
-    follow the resolve skill, then keep or drop it. This is a new kind of loop, so propose it on agentic-loops'
-    tracking issue first.
+  notes: Run one item's full loop as a single dynamic workflow, with its stop rules and guardrails
+    in the script. Compare it with the session chain on hand-over failures, cost, and whether
+    its agents follow the resolve skill, then keep or drop it. This is a new kind of loop,
+    so propose it on agentic-loops' tracking issue first.
 - id: event-driven-runner
   title: Run the loop stages in GitHub Actions, started by pull request events
   track: loop-alternatives
@@ -76,24 +78,9 @@ items:
   status: deferred
   recommended_model: opus
   kind: feature
-  notes: Kept in reserve for loops that must keep running with the computer off, or that serve a team,
-    using claude-code-action on pull_request_review. Deferred because it depends on GitHub's scheduler,
-    which breaks the rule that decisions come from data, not timing. Reconsider only if the session chain
-    is not enough.
-
-- id: review-session-effort
-  title: "Run the kickoff's code review at the session's effort, between medium and xhigh"
-  branch: claude/kind-hamilton-1s5pxi
-  track: review-quality
-  pull_request_number: 405
-  session: https://claude.ai/code/session_018wfiv8RxBPwwrcES3ofb7m
-  notes: >
-    The kickoff's /code-review runs at the session's CLAUDE_EFFORT, kept between medium and xhigh by
-    ReviewEffortBounds. OwedReview records the effort it was handed out at, so the turn-end
-    transcript check matches it. A max review needs the highest bound raised. The model is
-    unchanged: /code-review takes none (see review-model).
-  depends_on: []
-  status: in progress
-  recommended_model: sonnet
-  kind: feature
+  notes: Kept in reserve for loops that must keep running with the computer off, or that serve
+    a team, using claude-code-action on pull_request_review. Deferred because it depends on
+    GitHub's scheduler, which breaks the rule that decisions come from data, not timing. Reconsider
+    only if the session chain is not enough.
 tracking_issue: 390
+landed_item_count: 1

@@ -31,6 +31,7 @@ items:
   branch: null
   pull_request_number: null
   track: record
+  difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: opus
@@ -46,6 +47,7 @@ items:
   branch: null
   pull_request_number: null
   track: record
+  difficulty: routine
   depends_on:
   - experiment-record
   status: not started
@@ -61,6 +63,7 @@ items:
   branch: null
   pull_request_number: null
   track: hub
+  difficulty: routine
   depends_on:
   - experiment-record
   status: not started
@@ -76,6 +79,7 @@ items:
   branch: null
   pull_request_number: null
   track: finishing
+  difficulty: design
   depends_on:
   - experiment-skill
   status: not started
@@ -91,6 +95,7 @@ items:
   branch: null
   pull_request_number: null
   track: finishing
+  difficulty: routine
   depends_on:
   - experiment-skill
   status: not started
@@ -106,6 +111,7 @@ items:
   branch: null
   pull_request_number: null
   track: record
+  difficulty: routine
   depends_on:
   - experiment-record
   status: not started
@@ -122,6 +128,7 @@ items:
   branch: null
   pull_request_number: null
   track: record
+  difficulty: routine
   depends_on:
   - experiment-skill
   status: not started
@@ -138,6 +145,7 @@ items:
   branch: null
   pull_request_number: null
   track: hub
+  difficulty: routine
   depends_on:
   - hub-experiments
   status: not started
@@ -152,6 +160,7 @@ items:
   branch: ccr-a67cc403-e7bqv8
   pull_request_number: null
   track: finishing
+  difficulty: routine
   depends_on: []
   status: in progress
   recommended_model: sonnet
@@ -169,6 +178,7 @@ items:
   track: measurements
   branch: review-triage-inference-experiments
   pull_request_number: 238
+  difficulty: routine
   depends_on:
   - review-triage/keyword-argument-triage
   status: in progress

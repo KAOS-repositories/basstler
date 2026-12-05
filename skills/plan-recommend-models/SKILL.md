@@ -31,10 +31,10 @@ which of three models was picked, not which of the five levels the item is.
 ## 2. Judge each item
 
 Read the item's `title`, `notes` and roadmap section, then choose by
-[`plan-schema.md`](../plan-create/plan-schema.md)'s "Choosing the difficulty". Judge the task,
-never the model you would like to run it on: the scale picks the model. Never apply one
-difficulty to every item, and never pick a default for the ones you could not judge: read
-more of the item, or ask the user with `AskUserQuestion`.
+[`difficulty.md`](difficulty.md). Judge the task, never the model you would like to run it
+on: the scale picks the model. Never apply one difficulty to every item, and never pick a
+default for the ones you could not judge: read more of the item, or ask the user with
+`AskUserQuestion`.
 
 ## 3. Set it
 

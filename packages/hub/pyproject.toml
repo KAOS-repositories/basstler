@@ -61,7 +61,7 @@ packages = ["src/basstler"]
 dev = [
     "pytest>=9.1",
     "pytest-xdist>=3.5",
-    "playwright>=1.50",
+    "playwright>=1.61",
     "basstler-core",
     "basstler-git",
     "basstler-github",

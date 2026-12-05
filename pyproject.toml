@@ -23,7 +23,7 @@ basstler-recommender = { workspace = true }
 
 [dependency-groups]
 dev = [
-    "playwright>=1.50",
+    "playwright>=1.61",
     "pytest>=9.1",
     "pytest-xdist>=3.5",
     "ruff==0.17.3",

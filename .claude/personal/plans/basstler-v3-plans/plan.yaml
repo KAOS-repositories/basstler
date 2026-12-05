@@ -55,3 +55,20 @@ items:
     2026-12-05, when maintenance-action was deferred.
 
     '
+
+- id: parallel-brief-reads
+  title: The brief runs its independent reads at the same time
+  track: plans
+  difficulty: intricate
+  depends_on:
+  - item-brief
+  status: not started
+  recommended_model: opus
+  kind: maintenance
+  notes: 'A brief takes about 5 s, nearly all of it GitHub requests run one after another: the review
+    state''s requests, the dependencies'' pull requests, the tracking-issue comments and the merge
+    probe. Run the independent ones at the same time, aiming at 2-3 s, without changing what the brief
+    prints. Touches the shared GitHub client and the reviews reader, so it decides how they run
+    concurrently. Measured on live items on 2026-12-05 in #406.
+
+    '

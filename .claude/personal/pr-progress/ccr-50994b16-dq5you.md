@@ -9,6 +9,7 @@
 - Owner's _priorities.yaml on the registry's notes (budget 12, limit 3, S/M/L/XL at 50/200/800, phd >= 50%)
 - ea75b375: main (with #386, krrood-core) merged; DataclassException from krrood; merge probe CLEAN against main 009100c9
 - PyPI pending publisher added by the owner
+- f6b387b4: topics belong to a focus area (HasFocusAreaName), matchers are a WorkMatcher; topic thread resolved
 - Planned personal-playbook (PhdArea kept off the shared root playbook) and thesis-repository creating the repository
 
 ## Next

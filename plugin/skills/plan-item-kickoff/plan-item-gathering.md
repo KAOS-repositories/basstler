@@ -26,10 +26,13 @@ conflicts, and never call the stack checked.
 "${BASSTLER_PLUGIN_ROOT}/hooks/basstler.sh" plan.item_brief --plan <plan-id> (--item <item-id> | --branch <branch>)
 ```
 
-It prints the plan's id, title and `tracking_issue`, the item's entry, each
-`depends_on` entry's live state with `is_ready`, the repository's rules
-(`repository_rules`, binding every plan) and the plan's standing rules. Read
-nothing else of the plan: other items are other sessions' work.
+It prints the plan's id, title and `tracking_issue`, the item's entry and live state,
+each `depends_on` entry's `is_ready`, the repository's rules (`repository_rules`,
+binding every plan) and the plan's standing rules. Read nothing else of the plan:
+other items are other sessions' work.
+
+Each live-state section lists what it found, or `not_checked` with why: never call
+the item clean unless `verdict` is.
 
 - Given a pull request number, read its head branch with
   `${GITHUB_PULL_REQUEST_READ_TOOL}` (`method: "get"`), find its plan with
@@ -43,9 +46,8 @@ nothing else of the plan: other items are other sessions' work.
 
 ## 4. The tracking issue
 
-If there is a `tracking_issue`, read its comments with `mcp__github__issue_read`
-(`method: "get_comments"`) now and before each push: structural changes to the plan
-are posted there. A failed read is mentioned, not fatal.
+Its comments naming the item are the brief's `tracking_issue_mentions`: rerun the
+brief before each push.
 
 ## 5. The project's rules
 

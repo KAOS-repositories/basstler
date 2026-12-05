@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from http import HTTPStatus
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -170,6 +171,19 @@ def read(item: PlanItem = ITEM, **source_options: Any) -> ItemLiveState:
     :return: The item's live state.
     """
     return ItemLiveState.read(MANIFEST, item, sources(**source_options))
+
+
+# %% the sources read from
+
+
+def test_the_sources_leave_pull_requests_check_states_unread(tmp_path: Path):
+    """
+    Readiness needs no check state, and the item's own checks are read with its review
+    state, so no pull request's checks are read on their own.
+    """
+    sources = LiveStateSources.from_environment(tmp_path)
+
+    assert sources.pull_requests.reads_check_states is False
 
 
 # %% one section's reading

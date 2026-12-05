@@ -329,10 +329,10 @@ class LiveStateSources:
         """
         :param project_root: The checkout the item's branches are fetched into.
         :return: Sources reading GitHub with the environment's credential, never a
-            fork's upstream.
+            fork's upstream, nor a pull request's checks apart from its review state.
         """
         pull_requests = GitHubPullRequestSource.from_environment(
-            reads_upstream_pull_requests=False
+            reads_check_states=False, reads_upstream_pull_requests=False
         )
         return cls(
             pull_requests=pull_requests,

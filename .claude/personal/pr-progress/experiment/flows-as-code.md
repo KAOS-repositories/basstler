@@ -1,28 +1,18 @@
 Plan:
-- A: basstler `packages/flows`; B: business_consulting #242, mandate flow as code, judged on #238
-- Dive-deeper view: each non-trivial function once per step, with its ancestors (not built)
-- Findings in PR #396's description (not written yet)
+- A: basstler `packages/flows` (#396); B: business_consulting #242, mandate flow as code, judged on #238
+- Build the agreed dive-deeper view, its comment templates and `basstler flows check` (decision record artifact A8s6RD9uxYa6K7xY1uLkHD)
 
 Done:
-- Review of #396 answered (44fa6216); issue #410
-- Study of seven flows: the view reaches every class and function, 117/126 hand-written calls
-- One-step test (#242 fd7421a, renderer in the scratchpad): reasoned view 25 lines, reads as the hand-written step; its comments stay as evidence
-
-Fixes agreed for the view, built only when the user says so:
-- Trivial means only dunder, property or `return self.<attribute>`; defaults and `bool` returns show
-- Detail: each kept call carries `# to …` or `# detail`; a check lists undecided ones; reader switches reasoned flow / with details
-- Repeats in a step: kept when the caller differs
-- A `# detail` call with reasoned calls below drops out of the reasoned view; those calls move up to its parent
-- A `returns` text shows its first sentence cut near 90 chars at a clause, references as plain words; hover shows the sentence whole
-- Untaken branches name the functions they would call, not their code
-- A comment inside a multi-line statement covers the line below it
-- Test recommendations list only branches no test of the whole suite runs
-- `:return:` that only points elsewhere shows the text pointed to (a `MandateQuestion`'s question)
-- `if`s of kept functions read from source, both branches; a branch no example ran is flagged and gets a test recommendation (own tab)
-- A call out of src into an override shows as the src method, never traced inside; one with no src parent shows from its call site, marked outside
-- Unreached functions reported as missing tests
-- Toggle, hover and tab change the_reviewer, not to be changed: the user decides
+- Comments decide story/detail line by line (4327fbd9); returns cut, plain, pointers followed (3dd9fcf6)
+- Stand-ins and mocks traced as one call (d0d0bd6b); first time per step per caller (7cc8e913)
+- Reasoned/details views, ifs from source, ran/would_call (9d0881de)
+- Suite lines plugin and untested branches (dac48e74); `flows check` (c6b139fa); untested branches in the flow file (4788a7e5)
+- flows suite 74 passed, core 403, rules 186 at 4788a7e5; ruff, docformatter, code-rules clean
+- #242 fb8ae58: extract job runs the suite with the plugin, writes both views, keeps the check's report
+- #396 description: decisions and departures
 
 Next:
-- CI: #396 pytest 3.13 pending; #242 `test` failing, log not read
-- With the user: Findings in #396, #238 judgement, kickoff_review
+- Kickoff step 5 text: reading set is 4 chars under its 20,000 cap; owner decides where it goes
+- CI on #396 and #242; compare #242's reasoned derivation step with the prototype
+- Decision record: update and answer the four comment threads
+- With the user: #238 judgement, kickoff_review

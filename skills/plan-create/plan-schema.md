@@ -221,6 +221,16 @@ foreign item's title, its plan's title, and its live state. Keeping one plan's
 page from carrying another plan's contents is the whole point of a
 per-plan size budget.
 
+### Depending on a deferred item
+
+A deferred item never unblocks its dependents, and nothing rewires them. After every
+save, `save-plan.sh` lists each item left depending on a deferred item: the plan's own
+items, and other plans' items that depend on its deferred items. Each line also gives the
+deferred item's own dependencies, written as the dependent's manifest would write them,
+so the owner can decide whether the dependent should depend on those instead. The save
+never changes `depends_on` itself. On the plan site, the card of such a dependent says
+which deferred item blocks it.
+
 ### Why items are flat, not nested under wave/track
 
 A track can span or reprioritize across waves, and `depends_on` needs to

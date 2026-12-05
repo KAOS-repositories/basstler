@@ -1,7 +1,5 @@
 """
 Generates the repository's ``AGENTS.md`` from the rules it declares.
-
-Copied from krrood :cite:`krrood` (``krrood.development_tools.agents.instructions``).
 """
 
 from __future__ import annotations

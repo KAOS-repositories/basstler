@@ -1,0 +1,6 @@
+# The workspace's own metadata: it declares no distribution, so it is not checked.
+
+[dependency-groups]
+dev = [
+    "krrood-development-tools>=26.11",
+]

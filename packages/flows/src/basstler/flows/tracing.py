@@ -5,7 +5,10 @@ The call tree of a flow example's run through the project's own code, recorded w
 
 from __future__ import annotations
 
+import functools
+import inspect
 import json
+import operator
 import os
 import pkgutil
 import subprocess
@@ -21,7 +24,11 @@ from typing import Any
 from cyclopts import App
 
 from basstler.flows.construct import Flow, FlowExample
-from basstler.flows.exceptions import FlowRunNotTraced, FlowTraceFailed
+from basstler.flows.exceptions import (
+    FlowRunNotTraced,
+    FlowTraceFailed,
+    NoMonitoringToolFree,
+)
 from basstler.json_model import ValidatedJSONModel
 from basstler.text_file import UTF_8
 
@@ -30,9 +37,20 @@ MONITORING = sys.monitoring
 CPython's monitoring of execution events (:pep:`669`).
 """
 
+MONITORING_TOOL_COUNT = 6
+"""
+How many tools :mod:`sys.monitoring` offers, numbered from zero.
+"""
+
 TOOL_NAME = "basstler-flows"
 """
 The name the tracer registers with :mod:`sys.monitoring`.
+"""
+
+COMPILED_FROM_TEXT_OPENING = "<"
+"""
+What opens the file name of code compiled from text rather than read from a file, such
+as ``<string>``.
 """
 
 UNADDRESSABLE_SCOPE_OPENING = "<"
@@ -51,6 +69,11 @@ PINNED_HASH_SEED = "0"
 The hash seed every trace runs with, so sets and hashes iterate in one order.
 """
 
+UTF8_MODE_ON = "1"
+"""
+Turns Python's UTF-8 mode on, so standard streams are UTF-8 on every platform.
+"""
+
 
 class TracingVariable(StrEnum):
     """
@@ -65,6 +88,11 @@ class TracingVariable(StrEnum):
     PATH = "PYTHONPATH"
     """
     Puts the project's source roots on the import path.
+    """
+
+    UTF8_MODE = "PYTHONUTF8"
+    """
+    Reads and writes standard streams as UTF-8.
     """
 
 
@@ -169,6 +197,11 @@ class FlowTrace(ValidatedJSONModel):
     The call of the flow's run and everything below it.
     """
 
+    ran_lines: dict[Path, tuple[int, ...]] = field(default_factory=dict)
+    """
+    The lines of each project file that ran during the example, in any call.
+    """
+
 
 # %% recording
 
@@ -250,38 +283,69 @@ class CallRecorder:
     Whether each file seen lies under a source root.
     """
 
+    suspended: dict[FrameType, CallRecord | None] = field(default_factory=dict)
+    """
+    The calls of generators that yielded, by their frame, continued when they resume.
+    """
+
+    ran_lines: dict[str, set[int]] = field(default_factory=dict)
+    """
+    The lines of the project's code that ran, by the name of the file holding them.
+    """
+
     def is_project_code(self, code: CodeType) -> bool:
         """
-        :return: Whether *code* lies in a file under a source root.
+        :return: Whether *code* was read from a file under a source root.
         """
         known = self.is_project_file.get(code.co_filename)
         if known is not None:
             return known
         path = Path(code.co_filename).resolve()
-        found = any(path.is_relative_to(root) for root in self.source_roots)
+        found = not code.co_filename.startswith(COMPILED_FROM_TEXT_OPENING) and any(
+            path.is_relative_to(root) for root in self.source_roots
+        )
         self.is_project_file[code.co_filename] = found
         return found
 
     def started(self, code: CodeType, offset: int) -> object:
         """
-        Open a call of *code* when it starts or a generator of it resumes.
+        Open a call of *code* when it starts.
         """
         if not self.is_project_code(code):
             return MONITORING.DISABLE
         self.open_call(code, caller=sys._getframe(1).f_back)
         return None
 
+    def resumed(self, code: CodeType, offset: int) -> object:
+        """
+        Continue the call of a generator of *code* when it resumes.
+        """
+        if not self.is_project_code(code):
+            return MONITORING.DISABLE
+        self.reopen_call(code, sys._getframe(1))
+        return None
+
     def thrown_into(
         self, code: CodeType, offset: int, exception: BaseException
     ) -> None:
         """
-        Open a call of *code* again when an exception is thrown into a generator of it.
+        Continue the call of a generator of *code* when an exception is thrown into it.
 
         .. note:: The event cannot be disabled, so code outside the source roots is
             skipped on every throw.
         """
         if self.is_project_code(code):
-            self.open_call(code, caller=sys._getframe(1).f_back)
+            self.reopen_call(code, sys._getframe(1))
+
+    def reopen_call(self, code: CodeType, frame: FrameType) -> None:
+        """
+        Continue the call *frame* runs when it yielded before, else open a call of
+        *code*: a generator started before recording began.
+        """
+        if frame in self.suspended:
+            self.open_calls.append(self.suspended.pop(frame))
+            return
+        self.open_call(code, caller=frame.f_back)
 
     def open_call(self, code: CodeType, caller: FrameType | None) -> None:
         """
@@ -304,11 +368,21 @@ class CallRecorder:
 
     def ended(self, code: CodeType, offset: int, value: object) -> object:
         """
-        Close the innermost open call of *code* when it returns or yields.
+        Close the innermost open call of *code* when it returns.
         """
         if not self.is_project_code(code):
             return MONITORING.DISABLE
         self.close_call(code, value)
+        return None
+
+    def yielded(self, code: CodeType, offset: int, value: object) -> object:
+        """
+        Suspend the call of a generator of *code* when it yields, to continue it when
+        the generator resumes.
+        """
+        if not self.is_project_code(code):
+            return MONITORING.DISABLE
+        self.suspended[sys._getframe(1)] = self.close_call(code, None)
         return None
 
     def unwound(self, code: CodeType, offset: int, exception: BaseException) -> None:
@@ -321,27 +395,42 @@ class CallRecorder:
         if self.is_project_code(code):
             self.close_call(code, None)
 
-    def close_call(self, code: CodeType, value: object) -> None:
+    def close_call(self, code: CodeType, value: object) -> CallRecord | None:
         """
         Close the innermost open call of *code*, keeping what it returned when that is a
         truth value.
+
+        :return: The call closed, or ``None`` for code recorded as part of its caller.
         """
         while self.open_calls:
             record = self.open_calls.pop()
             if record is None and self.is_part_of_caller(code):
-                return
+                return None
             if record is not None and record.code is code:
                 if isinstance(value, bool):
                     record.returned_truth = value
-                return
+                return record
+        return None
+
+    def line_ran(self, code: CodeType, line_number: int) -> object:
+        """
+        Note that *line_number* of *code* ran; each line is noted once.
+        """
+        if self.is_project_code(code):
+            self.ran_lines.setdefault(code.co_filename, set()).add(line_number)
+        return MONITORING.DISABLE
 
     @staticmethod
     def is_part_of_caller(code: CodeType) -> bool:
         """
-        :return: Whether *code* has no dotted path of its own, so its calls are recorded
-            below the call it runs in.
+        :return: Whether *code* is no function with a dotted path of its own - a class
+            or module body, a lambda, a comprehension, a local function - so its calls
+            are recorded below the call it runs in.
         """
-        return UNADDRESSABLE_SCOPE_OPENING in code.co_qualname
+        return (
+            UNADDRESSABLE_SCOPE_OPENING in code.co_qualname
+            or not code.co_flags & inspect.CO_OPTIMIZED
+        )
 
     def innermost(self) -> CallRecord:
         """
@@ -355,30 +444,38 @@ class CallRecorder:
     @contextmanager
     def monitoring(self) -> Iterator[None]:
         """
-        Record calls while the block runs; the monitoring tool is freed however the
-        block ends.
+        Record calls and the lines that run while the block runs; the monitoring tool is
+        given back however the block ends.
+
+        :raises NoMonitoringToolFree: If every monitoring tool is taken.
         """
-        tool = next(tool for tool in range(6) if MONITORING.get_tool(tool) is None)
+        names = {
+            tool: MONITORING.get_tool(tool) for tool in range(MONITORING_TOOL_COUNT)
+        }
+        tool = next((tool for tool, name in names.items() if name is None), None)
+        if tool is None:
+            raise NoMonitoringToolFree(
+                tools={tool: str(name) for tool, name in names.items()}
+            )
         events = MONITORING.events
+        callbacks = {
+            events.PY_START: self.started,
+            events.PY_RESUME: self.resumed,
+            events.PY_THROW: self.thrown_into,
+            events.PY_RETURN: self.ended,
+            events.PY_YIELD: self.yielded,
+            events.PY_UNWIND: self.unwound,
+            events.LINE: self.line_ran,
+        }
         MONITORING.use_tool_id(tool, TOOL_NAME)
         with ExitStack() as release:
             release.callback(MONITORING.free_tool_id, tool)
+            for event, callback in callbacks.items():
+                MONITORING.register_callback(tool, event, callback)
+                release.callback(MONITORING.register_callback, tool, event, None)
             release.callback(MONITORING.set_events, tool, events.NO_EVENTS)
-            for event in (events.PY_START, events.PY_RESUME):
-                MONITORING.register_callback(tool, event, self.started)
-            MONITORING.register_callback(tool, events.PY_THROW, self.thrown_into)
-            for event in (events.PY_RETURN, events.PY_YIELD):
-                MONITORING.register_callback(tool, event, self.ended)
-            MONITORING.register_callback(tool, events.PY_UNWIND, self.unwound)
-            MONITORING.set_events(
-                tool,
-                events.PY_START
-                | events.PY_RESUME
-                | events.PY_THROW
-                | events.PY_RETURN
-                | events.PY_YIELD
-                | events.PY_UNWIND,
-            )
+            MONITORING.restart_events()
+            MONITORING.set_events(tool, functools.reduce(operator.or_, callbacks))
             yield
 
 
@@ -419,6 +516,10 @@ class CallTracer:
             flow_path=Path(run_code.co_filename),
             flow_class=type(flow).__qualname__,
             run=replace(self.traced(run), caller_path=None, call_line=None).folded(),
+            ran_lines={
+                Path(name): tuple(sorted(lines))
+                for name, lines in sorted(recorder.ran_lines.items())
+            },
         )
 
     def traced(self, record: CallRecord) -> TracedCall:
@@ -473,6 +574,7 @@ class FlowTracing:
         """
         environment = dict(os.environ)
         environment[TracingVariable.HASH_SEED] = PINNED_HASH_SEED
+        environment[TracingVariable.UTF8_MODE] = UTF8_MODE_ON
         environment[TracingVariable.PATH] = os.pathsep.join(
             [str(root) for root in self.source_roots]
             + [path for path in [environment.get(TracingVariable.PATH)] if path]

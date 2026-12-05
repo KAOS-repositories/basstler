@@ -5,6 +5,7 @@ call tree.
 
 from __future__ import annotations
 
+import importlib.util
 import pkgutil
 import sys
 from collections.abc import Iterator
@@ -14,9 +15,11 @@ from pathlib import Path
 
 import pytest
 
-from basstler.flows.exceptions import FlowRunNotTraced
+from basstler.flows.exceptions import FlowRunNotTraced, NoMonitoringToolFree
 from basstler.flows.tracing import (
+    MONITORING_TOOL_COUNT,
     TOOL_NAME,
+    CallRecord,
     CallRecorder,
     CallTracer,
     FlowTracing,
@@ -24,7 +27,7 @@ from basstler.flows.tracing import (
 )
 from basstler.python_source_file import PythonSourceFile
 from basstler_testing.constants.paths import FlowsSnippet
-from basstler_testing.flow_examples import ToyShopExample
+from basstler_testing.flow_examples import ParcelExample, ToyShopExample
 
 # %% reading a traced tree
 
@@ -189,7 +192,9 @@ def test_monitoring_ends_when_the_recorded_block_raises(tmp_path: Path):
     with pytest.raises(LookupError), recorder.monitoring():
         raise LookupError
 
-    tools_in_use = [sys.monitoring.get_tool(tool) for tool in range(6)]
+    tools_in_use = [
+        sys.monitoring.get_tool(tool) for tool in range(MONITORING_TOOL_COUNT)
+    ]
     assert TOOL_NAME not in tools_in_use
 
 
@@ -261,3 +266,168 @@ def test_a_function_local_to_another_is_recorded_as_part_of_it():
         (call.code, [below.code for below in call.calls])
         for call in recorder.root.calls
     ] == [(heaviest.__code__, [weigh.__code__])]
+
+
+def test_code_compiled_from_text_is_not_the_project_s_under_any_source_root(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """
+    With the working directory as a source root, the generated initializer calling the
+    check still records no caller, since its ``<string>`` file is no file.
+    """
+    here = Path(__file__).parent
+    monkeypatch.chdir(here)
+    recorder = CallRecorder(source_roots=(here,))
+
+    with recorder.monitoring():
+        Parcel(weight=500)
+
+    assert [(call.code, call.caller_path) for call in recorder.root.calls] == [
+        (Parcel.__post_init__.__code__, None)
+    ]
+
+
+def test_a_class_body_run_by_an_import_is_not_recorded():
+    """
+    Importing a module of the project while recording runs its class's body, which is no
+    call.
+    """
+    specification = importlib.util.spec_from_file_location(
+        "lazily_imported", FlowsSnippet.LAZILY_IMPORTED
+    )
+    module = importlib.util.module_from_spec(specification)
+    recorder = CallRecorder(source_roots=(FlowsSnippet.DIRECTORY,))
+
+    with recorder.monitoring():
+        specification.loader.exec_module(module)
+
+    assert recorder.root.calls == []
+
+
+# %% generators
+
+
+def numbers() -> Iterator[int]:
+    """
+    :return: One, two and three, one at a time.
+    """
+    yield 1
+    yield 2
+    yield 3
+
+
+def counted() -> int:
+    """
+    :return: The sum of :func:`numbers`, read to the end.
+    """
+    total = 0
+    for number in numbers():
+        total += number
+    return total
+
+
+def first_number() -> int:
+    """
+    :return: The first of :func:`numbers`, the rest never read.
+    """
+    for number in numbers():
+        return number
+    return 0
+
+
+def calls_below(record: CallRecord) -> list[tuple[object, list[object]]]:
+    """
+    :return: The code of each call below *record*, with the code of the calls below it.
+    """
+    return [(call.code, [below.code for below in call.calls]) for call in record.calls]
+
+
+def test_a_generator_read_to_the_end_is_one_call():
+    """
+    Resuming a generator for each of its values continues its one call.
+    """
+    recorder = CallRecorder(source_roots=(Path(__file__).parent,))
+
+    with recorder.monitoring():
+        counted()
+
+    assert calls_below(recorder.root) == [(counted.__code__, [numbers.__code__])]
+
+
+def test_closing_a_generator_left_unread_is_no_call():
+    """
+    The generator closed once its reader returns is not recorded as called again.
+    """
+    recorder = CallRecorder(source_roots=(Path(__file__).parent,))
+
+    with recorder.monitoring():
+        first_number()
+
+    assert calls_below(recorder.root) == [(first_number.__code__, [numbers.__code__])]
+
+
+# %% monitoring
+
+
+def test_code_one_recorder_skipped_is_recorded_by_the_next(tmp_path: Path):
+    """
+    Code outside the first recorder's source roots, skipped by it, is recorded by a
+    later recorder whose roots hold it.
+    """
+    parcel = Parcel(weight=500)
+    skipping = CallRecorder(source_roots=(tmp_path,))
+    with skipping.monitoring():
+        weigh(parcel)
+    recorder = CallRecorder(source_roots=(Path(__file__).parent,))
+
+    with recorder.monitoring():
+        weigh(parcel)
+
+    assert [call.code for call in recorder.root.calls] == [weigh.__code__]
+
+
+@pytest.fixture
+def every_monitoring_tool_taken() -> Iterator[None]:
+    """
+    Every :mod:`sys.monitoring` tool taken by another, given back afterwards.
+    """
+    free = [
+        tool
+        for tool in range(MONITORING_TOOL_COUNT)
+        if sys.monitoring.get_tool(tool) is None
+    ]
+    for tool in free:
+        sys.monitoring.use_tool_id(tool, "another tool")
+    yield
+    for tool in free:
+        sys.monitoring.free_tool_id(tool)
+
+
+def test_monitoring_with_every_tool_taken_is_refused(
+    every_monitoring_tool_taken, tmp_path: Path
+):
+    """
+    With no monitoring tool free, recording raises :class:`NoMonitoringToolFree`.
+    """
+    recorder = CallRecorder(source_roots=(tmp_path,))
+
+    with pytest.raises(NoMonitoringToolFree), recorder.monitoring():
+        pass
+
+
+# %% the tracing process
+
+
+def test_an_example_printing_words_outside_ascii_is_traced(toy_shop_importable):
+    """
+    An example announcing its receipt in German, with a check mark, is traced in its own
+    process.
+    """
+    tracing = FlowTracing(
+        example=ParcelExample.RECEIPT_ANNOUNCED,
+        source_roots=(FlowsSnippet.TOY_SHOP_SOURCES,),
+    )
+
+    trace = tracing.traced()
+
+    assert trace.run.qualified_name == "PlaceOrder.run"

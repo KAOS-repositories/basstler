@@ -5,11 +5,18 @@ the toy shop importable.
 
 from __future__ import annotations
 
+import sys
+from collections.abc import Iterator
 from enum import StrEnum
 
 import pytest
 
 from basstler_testing.constants.paths import FlowsSnippet
+
+TOY_SHOP = "toy_shop"
+"""
+The toy shop's top-level package.
+"""
 
 # %% the toy shop's examples
 
@@ -36,12 +43,57 @@ class ToyShopExample(StrEnum):
     """
 
 
+class ParcelExample(StrEnum):
+    """
+    The shipping flows' examples, as ``<module>:<class>``.
+    """
+
+    TWO_PARCELS_PACKED = "toy_shop.parcel_examples:TwoParcelsPacked"
+    """
+    A step called in a loop over the parcels.
+    """
+
+    TWO_PARCELS_LOADED = "toy_shop.parcel_examples:TwoParcelsLoaded"
+    """
+    A step called while a condition holds.
+    """
+
+    LIGHT_PARCEL_LABELLED = "toy_shop.parcel_examples:LightParcelLabelled"
+    """
+    A step behind a plain ``if`` that does not run.
+    """
+
+    PARCEL_SHIPPED = "toy_shop.parcel_examples:ParcelShipped"
+    """
+    A step called on what another step returns.
+    """
+
+    DENTED_PARCEL_RETURNED = "toy_shop.parcel_examples:DentedParcelReturned"
+    """
+    A condition that returns a list rather than a truth value.
+    """
+
+    BOX_SEALED_BY_NAME = "toy_shop.parcel_examples:BoxSealedByName"
+    """
+    A step the run calls without naming it in the source.
+    """
+
+    RECEIPT_ANNOUNCED = "toy_shop.parcel_examples:ReceiptAnnounced"
+    """
+    An example printing words outside ASCII.
+    """
+
+
 # %% fixtures
 
 
 @pytest.fixture
-def toy_shop_importable(monkeypatch: pytest.MonkeyPatch) -> None:
+def toy_shop_importable(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """
-    The toy shop's source root on the import path, for tracing in this process.
+    The toy shop's source root on the import path, for tracing in this process; its
+    modules are forgotten afterwards.
     """
     monkeypatch.syspath_prepend(str(FlowsSnippet.TOY_SHOP_SOURCES))
+    yield
+    for module in [name for name in sys.modules if name.split(".")[0] == TOY_SHOP]:
+        del sys.modules[module]

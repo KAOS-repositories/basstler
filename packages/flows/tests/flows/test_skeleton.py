@@ -8,8 +8,9 @@ import sys
 
 import pytest
 
+from basstler.flows.docstring import Docstring
 from basstler.flows.exceptions import FlowNotDefined
-from basstler.flows.skeleton import FlowField, FlowSkeleton
+from basstler.flows.skeleton import FlowField, FlowMethod, FlowSkeleton
 from basstler.flows.source_definitions import SourceDefinitions
 from basstler.python_source_file import PythonSourceFile
 from basstler_testing.constants.paths import FlowsSnippet
@@ -93,3 +94,28 @@ def test_a_class_the_file_does_not_define_is_refused():
 
     with pytest.raises(FlowNotDefined):
         FlowSkeleton.from_source(definitions, "ReturnOrder")
+
+
+def test_a_step_identifier_is_lower_case():
+    """
+    A step's identifier is its method's name in lower case words joined by hyphens.
+    """
+    method = FlowMethod(method_name="send_PDF_receipt", docstring=Docstring(summary=""))
+
+    assert method.identifier == "send-pdf-receipt"
+
+
+def test_shape_findings_name_each_statement_once_in_source_order():
+    """
+    A ``try`` reports only the statement inside it, a ``with`` its context manager, and
+    every finding comes in the order of its line.
+    """
+    definitions = SourceDefinitions(PythonSourceFile(FlowsSnippet.GUARDED_FLOW))
+
+    skeleton = FlowSkeleton.from_source(definitions, "ArchiveReport")
+
+    assert [finding.statement for finding in skeleton.shape_findings(definitions)] == [
+        "self.check_the_report(len(report))",
+        "with open(report) as archive:",
+        "archive.write(report)",
+    ]

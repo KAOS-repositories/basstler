@@ -116,8 +116,8 @@ class DatasetLocation(PathEnumeration):
         DIRECTORY / "document-references" / "notes-citing-retired-names.md"
     )
     """
-    Personal notes written against an older release: moved modules, a source file
-    that moved with one, a retired skill and a module that never existed.
+    Personal notes written against an older release: moved modules, a source file that
+    moved with one, a retired skill and a module that never existed.
     """
 
     NOTES_CITING_SHIPPED_NAMES = (
@@ -212,8 +212,8 @@ class DatasetLocation(PathEnumeration):
 
     CONCURRENT_WRITER_HOOK = DIRECTORY / "concurrent-writer-pre-push.sh"
     """
-    A pre-push hook that pushes another writer's commit to the notes branch ahead of
-    the push it runs for.
+    A pre-push hook that pushes another writer's commit to the notes branch ahead of the
+    push it runs for.
     """
 
     REJECTING_PRE_COMMIT_HOOK = DIRECTORY / "rejecting-pre-commit.sh"
@@ -373,7 +373,8 @@ class DatasetLocation(PathEnumeration):
 
     SESSION_PULL_REQUEST = DIRECTORY / "session-pull-request.json"
     """
-    The REST response for an open pull request opened from the branch a session works on.
+    The REST response for an open pull request opened from the branch a session works
+    on.
     """
 
     TURN_AWAITING_SUBAGENT = (
@@ -440,14 +441,14 @@ class DatasetLocation(PathEnumeration):
 
     PULL_REQUESTS_BY_BRANCH = DIRECTORY / "pull-requests-by-branch.json"
     """
-    A recorded pull request listing, one pull request for each
-    :class:`ProgressBranch` that has one.
+    A recorded pull request listing, one pull request for each :class:`ProgressBranch`
+    that has one.
     """
 
     HANDOVER = DIRECTORY / "handover"
     """
-    A plan handover: two plans, one depending on the other's item, the progress notes
-    of their items' branches and the repository's rules, laid out as
+    A plan handover: two plans, one depending on the other's item, the progress notes of
+    their items' branches and the repository's rules, laid out as
     :class:`basstler.plan.locations.PlanHandoverLocation` names them.
     """
 
@@ -469,8 +470,8 @@ class DatasetLocation(PathEnumeration):
 
     STUBS = DIRECTORY / "stubs"
     """
-    Executables copied onto a scratch ``PATH`` to stand in for a real ``gh``, ``curl`` or
-    hook script.
+    Executables copied onto a scratch ``PATH`` to stand in for a real ``gh``, ``curl``
+    or hook script.
     """
 
     DISPATCH_CHECK_NEEDS_SETUP_STUB = STUBS / "dispatch_check_needs_setup.py"
@@ -548,7 +549,8 @@ class DatasetLocation(PathEnumeration):
 
     IN_PROGRESS_ITEM_MERGED = DIRECTORY / "pull-requests-in-progress-item-merged.json"
     """
-    A recording in which the in-progress item of :attr:`PLAN_WITH_LANDED_ITEMS` has merged.
+    A recording in which the in-progress item of :attr:`PLAN_WITH_LANDED_ITEMS` has
+    merged.
     """
 
     NOTES_ACCESS_STUB = STUBS / "notes_access_prints_its_name.py"
@@ -581,8 +583,8 @@ class DatasetLocation(PathEnumeration):
 
     BRIEF_PLAN = DIRECTORY / "brief-plan.yaml"
     """
-    A plan whose one item depends on a merged item, a draft item and an item of
-    another plan.
+    A plan whose one item depends on a merged item, a draft item and an item of another
+    plan.
     """
 
     BRIEF_ROADMAP = DIRECTORY / "brief-roadmap.md"
@@ -631,8 +633,8 @@ class DatasetLocation(PathEnumeration):
 
     INSTALLED_DISTRIBUTIONS = DIRECTORY / "installed-distributions"
     """
-    A directory that reads as installed distributions once it is on ``sys.path``, holding one
-    whose name is spelled with every separator a distribution name may use.
+    A directory that reads as installed distributions once it is on ``sys.path``,
+    holding one whose name is spelled with every separator a distribution name may use.
     """
 
     UNINSTALLED_PROJECT = DIRECTORY / "uninstalled-project" / "pyproject.toml"
@@ -662,7 +664,8 @@ class DatasetLocation(PathEnumeration):
 
     STACK_CONFIGURATION = DIRECTORY / "stack-configuration"
     """
-    Shipped defaults and a project's own stack settings, for layering one over the other.
+    Shipped defaults and a project's own stack settings, for layering one over the
+    other.
     """
 
     SCRATCH_FORK_STACK_CONFIGURATION = STACK_CONFIGURATION / "scratch-fork.toml"
@@ -681,8 +684,9 @@ class DatasetLocation(PathEnumeration):
 
     SET_UP_CHECKOUT = DIRECTORY / "set-up-checkout"
     """
-    A committed tree of everything ``check-setup.sh`` requires of the basstler checkout a
-    plugin runs from, copied over a scratch checkout rather than written out file by file.
+    A committed tree of everything ``check-setup.sh`` requires of the basstler checkout
+    a plugin runs from, copied over a scratch checkout rather than written out file by
+    file.
 
     Its plugin files stand in for the real ones: the ``tooling_files`` check tests only that
     each path exists, so nothing there is ever run.
@@ -690,8 +694,8 @@ class DatasetLocation(PathEnumeration):
 
     SET_UP_PROJECT = DIRECTORY / "set-up-project"
     """
-    A committed tree of everything ``check-setup.sh`` requires of a set-up project, copied
-    over a scratch project root.
+    A committed tree of everything ``check-setup.sh`` requires of a set-up project,
+    copied over a scratch project root.
     """
 
 
@@ -741,8 +745,8 @@ class SkillDirectory(PathEnumeration):
     """
     The skills the suites read, relative to the plugin root.
 
-    Claude Code finds a skill by its path, so the path *is* the interface, and the package
-    does not name it.
+    Claude Code finds a skill by its path, so the path *is* the interface, and the
+    package does not name it.
     """
 
     DIRECTORY = Path("skills")
@@ -882,27 +886,22 @@ class PatternSnippet(PathEnumeration):
     """
     The directory holding them.
     """
-
     HAND_WRITTEN = DIRECTORY / "hand-written-patterns.py"
     """
     A pattern compiled from text, and one passed as text to a function imported by name.
     """
-
     FROM_NAMED_PARTS = DIRECTORY / "patterns-from-named-parts.py"
     """
     A pattern built from a named part, annotated with the pattern type of ``re``.
     """
-
     ALIASED_MODULE = DIRECTORY / "aliased-module.py"
     """
     A pattern text passed to a function of ``re``, through the module's other name.
     """
-
     ALIASED_FUNCTION = DIRECTORY / "function-imported-under-another-name.py"
     """
     A pattern compiled by a function imported from ``re`` under another name.
     """
-
     SAME_NAMES = DIRECTORY / "functions-of-the-same-names.py"
     """
     Functions named as the ones of ``re``, and the builtin ``compile``, none of which
@@ -919,31 +918,26 @@ class ProseSnippet(PathEnumeration):
     """
     The directory holding them.
     """
-
     OVERLONG_MODULE_DOCSTRING = DIRECTORY / "overlong-module-docstring.py"
     """
     A module docstring of five prose lines.
     """
-
     FIELDS_AND_LITERAL_BLOCKS = DIRECTORY / "fields-and-literal-blocks.py"
     """
     A function docstring of two prose lines, a literal block and a field list.
     """
-
     DOCSTRING_EXAMPLES = DIRECTORY / "docstring-examples.py"
     """
     A module whose docstring holds a summary and two examples, one with output.
     """
-
     OVERLONG_ATTRIBUTE_DOCSTRING = DIRECTORY / "overlong-attribute-docstring.py"
     """
     A class whose attribute docstring holds five prose lines.
     """
-
     COMMENT_BLOCKS = DIRECTORY / "comment-blocks.py"
     """
-    A section header above a three-line comment block, a trailing comment, and a
-    four-line comment block.
+    A section header above a three-line comment block, a trailing comment, and a four-
+    line comment block.
     """
 
 
@@ -959,8 +953,8 @@ class DocstringSnippet(PathEnumeration):
 
     UNDOCUMENTED_DEFINITIONS = DIRECTORY / "undocumented-definitions.py"
     """
-    A documented module whose class leaves a field, an override of an implemented
-    method and a new method undocumented, and implements an abstract method without a
+    A documented module whose class leaves a field, an override of an implemented method
+    and a new method undocumented, and implements an abstract method without a
     docstring.
     """
 
@@ -1087,8 +1081,7 @@ class CodeModificationSnippet(PathEnumeration):
 
     IMPORTS_WITH_TEXT_FILE = DIRECTORY / "imports-with-text-file.py.txt"
     """
-    :attr:`IMPORTS` with :class:`~basstler.text_file.TextFile` imported after
-    :mod:`os`.
+    :attr:`IMPORTS` with :class:`~basstler.text_file.TextFile` imported after :mod:`os`.
     """
 
     IMPORTS_OF_TEXT_FILE_MODULE = DIRECTORY / "imports-of-text-file-module.py.txt"
@@ -1107,8 +1100,8 @@ class CodeModificationSnippet(PathEnumeration):
 
     NESTED_AND_ADJACENT_CALLS = DIRECTORY / "nested-and-adjacent-calls.py"
     """
-    A call of :func:`round` inside a call of :func:`abs`, and a call of :func:`len`
-    next to them.
+    A call of :func:`round` inside a call of :func:`abs`, and a call of :func:`len` next
+    to them.
     """
 
     PRINT_CALL = DIRECTORY / "print-call.py"
@@ -1221,7 +1214,6 @@ class PlaybookSnippet(PathEnumeration):
     """
     The snippets' directory.
     """
-
     DECLARED = DIRECTORY / "declared"
     """
     A project whose playbook module declares a playbook of basstler-core alone.
@@ -1244,15 +1236,15 @@ class PlaybookSnippet(PathEnumeration):
 
     PLUGIN = DIRECTORY / "plugin"
     """
-    A plugin shipping a declared skill's instructions, a skill nothing
-    declares, a directory that is no skill, and the hook registrations of a
-    session-start hook and a shell-tool hook.
+    A plugin shipping a declared skill's instructions, a skill nothing declares, a
+    directory that is no skill, and the hook registrations of a session-start hook and a
+    shell-tool hook.
     """
 
     STALE_PLUGIN = DIRECTORY / "stale-plugin"
     """
-    A plugin whose declared skill's instructions carry an outdated frontmatter and
-    title above the body of :attr:`PLUGIN`'s.
+    A plugin whose declared skill's instructions carry an outdated frontmatter and title
+    above the body of :attr:`PLUGIN`'s.
     """
 
     BODY_ONLY_PLUGIN = DIRECTORY / "body-only-plugin"
@@ -1271,17 +1263,16 @@ class TextFileUsageSnippet(PathEnumeration):
     """
     The directory holding them.
     """
-
     PATH_TEXT_CALLS = DIRECTORY / "path-text-calls.py"
     """
-    Four reads and writes of a path's text, one per line from line 10: each as UTF-8
-    and in the locale encoding.
+    Four reads and writes of a path's text, one per line from line 10: each as UTF-8 and
+    in the locale encoding.
     """
 
     KEPT_CALLS = DIRECTORY / "kept-calls.py"
     """
-    Reads and writes a text file cannot do: another encoding, error handling and
-    newline translation, and a read of bytes.
+    Reads and writes a text file cannot do: another encoding, error handling and newline
+    translation, and a read of bytes.
     """
 
 
@@ -1410,7 +1401,6 @@ class ThirdPartyImportSnippet(PathEnumeration):
     """
     The lower distribution's part of ``basstler``.
     """
-
     LISTED = LOWER_MODULES / "listed_library.py"
     """
     Imports ``pydantic``, which the distribution lists.
@@ -1471,6 +1461,18 @@ class FlowsSnippet(PathEnumeration):
     A flow whose run calls one of its ports directly, beside its steps.
     """
 
+    GUARDED_FLOW = DIRECTORY / "guarded_flow.py"
+    """
+    A flow whose run guards its steps with a try and a with statement.
+    """
+    COMMENTED_CALLS = DIRECTORY / "commented_calls.py"
+    """
+    Calls commented after a multi-line string, for a tool, and with a capital.
+    """
+    LAZILY_IMPORTED = DIRECTORY / "lazily_imported.py"
+    """
+    A module defining a class, imported while a run is recorded.
+    """
     EXPECTED_FLOW_FILES = DIRECTORY / "expected"
     """
     The flow file each example's extraction writes, in a directory named after it.

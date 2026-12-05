@@ -52,3 +52,31 @@ def test_a_comment_above_a_statement_that_gives_no_reason_is_an_action():
     assert [(lines[action.line - 1].strip(), action.text) for action in actions] == [
         ("if total <= 0:", "checks the total is more than nothing")
     ]
+
+
+def test_a_comment_ending_a_multi_line_string_and_a_capital_to_give_reasons():
+    """
+    A *to* comment after the closing quotes of a multi-line string gives the reason for
+    that statement, and *To* opening with a capital gives a reason too.
+    """
+    source = PythonSourceFile(FlowsSnippet.COMMENTED_CALLS).read()
+    lines = source.splitlines()
+
+    reasons = CallReasons.from_source(source).reasons
+
+    assert {(lines[line - 1].strip(), reason) for line, reason in reasons.items()} == {
+        ('note = """Thanks', "to keep a note"),
+        ('for buying"""  # to keep a note', "to keep a note"),
+        ("mailbox.send(label, note)", "To announce the parcel"),
+    }
+
+
+def test_comments_written_for_a_tool_are_no_actions():
+    """
+    The shebang and a ``ruff:`` directive above statements are not actions.
+    """
+    source = PythonSourceFile(FlowsSnippet.COMMENTED_CALLS).read()
+
+    actions = CallReasons.from_source(source).actions
+
+    assert actions == ()

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import ast
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
@@ -17,6 +17,7 @@ from pydantic import ConfigDict, Field, TypeAdapter
 
 from basstler.class_name import ClassNameWords
 from basstler.flows.call_reasons import CallReasons, SourceAction
+from basstler.flows.exceptions import FlowNotDescribed
 from basstler.flows.skeleton import FlowField, FlowSkeleton, SkeletonCall, TAG_SEPARATOR
 from basstler.flows.source_definitions import SourceDefinitions
 from basstler.flows.tracing import FlowTrace, TracedCall
@@ -85,27 +86,22 @@ class FlowFileCall(ValidatedJSONModel, config=STRICT):
     """
     The called function's dotted name.
     """
-
     why: str | None = None
     """
     Why the caller makes this call, from the comment on the calling line.
     """
-
     returns: str | None = None
     """
     What comes back to the caller, from the called function's docstring.
     """
-
     loop: str | None = None
     """
     How often the call was made in a row, when more than once.
     """
-
     explained: bool = False
     """
     Whether the caller gave a reason for the call.
     """
-
     do: tuple[FlowFileItem, ...] | None = None
     """
     What the function does, in time order.
@@ -121,7 +117,6 @@ class FlowFileBranch(ValidatedJSONModel, config=STRICT):
     """
     When this branch is taken.
     """
-
     do: tuple[FlowFileItem, ...] | None = None
     """
     What happens on it, in time order.
@@ -252,8 +247,7 @@ class FlowFile(ValidatedJSONModel, config=STRICT):
 @dataclass
 class SourceCatalog:
     """
-    The definitions and call reasons of every source file a build reads, each read
-    once.
+    The definitions and call reasons of every source file a build reads, each read once.
     """
 
     definitions: dict[Path, SourceDefinitions] = field(default_factory=dict)
@@ -316,9 +310,14 @@ class FlowFileBuilder:
     def flow_file(self) -> FlowFile:
         """
         :return: The flow's file.
+        :raises FlowNotDescribed: If the flow's docstrings leave out a part it needs.
         """
+        missing = self.skeleton.missing_parts()
+        if missing:
+            raise FlowNotDescribed(class_name=self.skeleton.class_name, missing=missing)
         docstring = self.skeleton.docstring
         fields = docstring.fields
+        calls = deque(self.trace.run.calls)
         tags = fields.get(FlowField.TAGS)
         return FlowFile(
             identifier="-".join(
@@ -344,7 +343,8 @@ class FlowFileBuilder:
             entry=FlowFileCall(
                 call=self.trace.run.function,
                 do=tuple(
-                    self.run_items(self.skeleton.run.body, deque(self.trace.run.calls))
+                    self.run_items(self.skeleton.run.body, calls)
+                    + self.unplaced_items(calls)
                 )
                 or None,
             ),
@@ -364,14 +364,11 @@ class FlowFileBuilder:
         :param calls: The traced calls the run made that are still unmatched, or
             ``None`` for statements that did not run.
         :return: The items the statements show: a step switch before each step, the
-            call of each step and condition, and a choice for each condition tested.
+            call of each step and condition, and a choice for each ``if``.
         """
         items: list[FlowFileItem] = []
         for index, statement in enumerate(statements):
-            if (
-                not isinstance(statement, ast.If)
-                or self.condition_tested(statement) is None
-            ):
+            if not isinstance(statement, ast.If):
                 items.extend(self.statement_items(statement, calls))
                 if isinstance(statement, ast.Return | ast.Raise):
                     return items
@@ -390,23 +387,75 @@ class FlowFileBuilder:
         self, statement: ast.stmt, calls: deque[TracedCall] | None
     ) -> list[FlowFileItem]:
         """
-        :return: The step switches and calls of one statement holding no condition.
+        :return: The items of one statement that is not an ``if``: its own calls, then
+            what the statements it holds show; of a ``try``'s handlers and a
+            ``match``'s cases, only one that ran.
         """
-        items: list[FlowFileItem] = []
-        for call in self.own_calls(statement):
-            method_name = SkeletonCall.method_name(call)
-            step = (
-                None if method_name is None else self.skeleton.step_named(method_name)
+        if isinstance(statement, ast.For | ast.AsyncFor | ast.While):
+            return self.loop_items(statement, calls)
+        items = self.call_items(SkeletonCall.header_of(statement), calls)
+        if isinstance(statement, ast.With | ast.AsyncWith):
+            items.extend(self.run_items(statement.body, calls))
+        if isinstance(statement, ast.Try | ast.TryStar):
+            items.extend(self.run_items(statement.body, calls))
+            items.extend(
+                self.alternative_items(
+                    [handler.body for handler in statement.handlers], calls
+                )
             )
-            if step is not None:
-                items.append(StepSwitch(step=step.identifier))
-            if calls is None:
-                items.append(self.unrun_call(method_name, call.lineno))
-                continue
-            traced = self.next_traced(method_name, calls)
-            if traced is not None:
-                items.append(self.call_item(traced))
+            items.extend(self.run_items(statement.orelse, calls))
+            items.extend(self.run_items(statement.finalbody, calls))
+        if isinstance(statement, ast.Match):
+            items.extend(
+                self.alternative_items([case.body for case in statement.cases], calls)
+            )
         return items
+
+    def alternative_items(
+        self, alternatives: list[list[ast.stmt]], calls: deque[TracedCall] | None
+    ) -> list[FlowFileItem]:
+        """
+        :return: The items of the first of *alternatives* whose calls come next, or
+            nothing when none of them ran.
+        """
+        if calls is None:
+            return []
+        ran = next((body for body in alternatives if self.runs_next(body, calls)), None)
+        return [] if ran is None else self.run_items(ran, calls)
+
+    def loop_items(
+        self,
+        statement: ast.For | ast.AsyncFor | ast.While,
+        calls: deque[TracedCall] | None,
+    ) -> list[FlowFileItem]:
+        """
+        :return: The loop's own calls, then what its body shows the first time it ran,
+            each call marked with how often the body ran; the body as the source states
+            it when it never ran.
+        """
+        header = SkeletonCall.header_of(statement)
+        items = self.call_items(header, calls)
+        if calls is None:
+            return items + self.run_items(statement.body, None)
+        first: list[FlowFileItem] | None = None
+        iterations = 0
+        while self.runs_next(statement.body, calls):
+            unmatched = len(calls)
+            iteration = self.run_items(statement.body, calls)
+            if isinstance(statement, ast.While):
+                self.call_items(header, calls)
+            if len(calls) == unmatched:
+                break
+            first = iteration if first is None else first
+            iterations += 1
+        if first is None:
+            return items + self.run_items(statement.body, None)
+        return items + [
+            replace(item, loop=REPEAT_WORDING.format(count=iterations))
+            if iterations > 1 and isinstance(item, FlowFileCall) and item.loop is None
+            else item
+            for item in first
+        ]
 
     def choice_items(
         self,
@@ -415,23 +464,26 @@ class FlowFileBuilder:
         calls: deque[TracedCall] | None,
     ) -> list[FlowFileItem]:
         """
-        :return: The condition's call and the choice it makes, the branch that ran
-            drawn from the trace and the other from the source.
+        :return: The test's calls and the choice it makes, the branch that ran drawn
+            from the trace and the other from the source.
         """
-        method_name, negated = self.condition_tested(statement) or ("", False)
-        condition = self.skeleton.condition_named(method_name)
-        traced = None if calls is None else self.next_traced(method_name, calls)
-        items: list[FlowFileItem] = []
-        holds = None
-        if calls is None:
-            items.append(self.unrun_call(method_name, statement.lineno))
-        if traced is not None:
-            items.append(self.call_item(traced))
-            if traced.returned_truth is not None:
-                holds = traced.returned_truth != negated
+        tested = self.condition_tested(statement)
+        matched: list[TracedCall] = []
+        items = self.call_items(SkeletonCall.header_of(statement), calls, matched)
+        holds = (
+            None
+            if calls is None
+            else self.branch_taken(statement, tested, matched, otherwise, calls)
+        )
         body_items = self.run_items(statement.body, calls if holds is True else None)
         otherwise_items = self.run_items(otherwise, calls if holds is False else None)
-        wording = condition.docstring.summary_phrase if condition else method_name
+        condition = None if tested is None else self.skeleton.condition_named(tested[0])
+        wording = (
+            ast.unparse(statement.test)
+            if condition is None
+            else condition.docstring.summary_phrase
+        )
+        negated = tested is not None and tested[1]
         items.append(
             FlowFileChoice(
                 choose=wording[:1].lower() + wording[1:],
@@ -450,6 +502,82 @@ class FlowFileBuilder:
         )
         return items
 
+    def branch_taken(
+        self,
+        statement: ast.If,
+        tested: tuple[str, bool] | None,
+        matched: list[TracedCall],
+        otherwise: list[ast.stmt],
+        calls: deque[TracedCall],
+    ) -> bool | None:
+        """
+        :return: Whether the ``if``'s body ran: from the truth value its condition
+            returned, else from which branch's calls come next; ``None`` when neither
+            tells.
+        """
+        truth = next(
+            (
+                call.returned_truth
+                for call in matched
+                if tested is not None and self.method_of(call) == tested[0]
+            ),
+            None,
+        )
+        if truth is not None and tested is not None:
+            return truth != tested[1]
+        if self.methods_called(statement.body):
+            return self.runs_next(statement.body, calls)
+        if self.methods_called(otherwise):
+            return not self.runs_next(otherwise, calls)
+        return None
+
+    def call_items(
+        self,
+        parts: list[ast.AST],
+        calls: deque[TracedCall] | None,
+        matched: list[TracedCall] | None = None,
+    ) -> list[FlowFileItem]:
+        """
+        :param matched: Collects the traced calls matched, when given.
+        :return: A step switch and the call for each call of the flow's own methods in
+            *parts*: drawn from the trace, or from the source when they did not run.
+        """
+        items: list[FlowFileItem] = []
+        for call in SkeletonCall.own_calls_in(parts):
+            method_name = SkeletonCall.method_name(call)
+            if calls is None:
+                items.extend(self.step_switch(method_name))
+                items.append(self.unrun_call(method_name, call.lineno))
+                continue
+            traced = self.next_traced(method_name, calls)
+            if traced is None:
+                continue
+            if matched is not None:
+                matched.append(traced)
+            items.extend(self.step_switch(method_name))
+            items.append(self.call_item(traced))
+        return items
+
+    def unplaced_items(self, calls: deque[TracedCall]) -> list[FlowFileItem]:
+        """
+        :return: The traced calls of the run no statement of its source names, in the
+            order they were made, each under its step.
+        """
+        items: list[FlowFileItem] = []
+        while calls:
+            traced = calls.popleft()
+            items.extend(self.step_switch(self.method_of(traced)))
+            items.append(self.call_item(traced))
+        return items
+
+    def step_switch(self, method_name: str | None) -> list[FlowFileItem]:
+        """
+        :return: The switch to the step whose method is *method_name*, or nothing when
+            it is no step.
+        """
+        step = None if method_name is None else self.skeleton.step_named(method_name)
+        return [] if step is None else [StepSwitch(step=step.identifier)]
+
     def next_traced(
         self, method_name: str | None, calls: deque[TracedCall]
     ) -> TracedCall | None:
@@ -457,12 +585,35 @@ class FlowFileBuilder:
         :return: The next unmatched traced call, taken from *calls*, when it calls the
             flow's method *method_name*; else ``None``, taking nothing.
         """
-        if (
-            not calls
-            or calls[0].qualified_name != f"{self.skeleton.class_name}.{method_name}"
-        ):
+        if not calls or self.method_of(calls[0]) != method_name:
             return None
         return calls.popleft()
+
+    def runs_next(self, statements: list[ast.stmt], calls: deque[TracedCall]) -> bool:
+        """
+        :return: Whether the next unmatched traced call is one *statements* make.
+        """
+        return bool(calls) and self.method_of(calls[0]) in self.methods_called(
+            statements
+        )
+
+    def method_of(self, call: TracedCall) -> str | None:
+        """
+        :return: The name of the flow's method *call* runs, or ``None`` for another
+            function.
+        """
+        owner, _, method_name = call.qualified_name.rpartition(".")
+        return method_name if owner == self.skeleton.class_name else None
+
+    @staticmethod
+    def methods_called(statements: list[ast.stmt]) -> frozenset[str]:
+        """
+        :return: The names of the flow's methods *statements* call, at any depth.
+        """
+        return frozenset(
+            SkeletonCall.method_name(call)
+            for call in SkeletonCall.own_calls_in(list(statements))
+        )
 
     def unrun_call(self, method_name: str | None, line: int) -> FlowFileCall:
         """
@@ -477,13 +628,11 @@ class FlowFileBuilder:
             explained=reason is not None,
         )
 
-    def condition_tested(self, statement: ast.stmt) -> tuple[str, bool] | None:
+    def condition_tested(self, statement: ast.If) -> tuple[str, bool] | None:
         """
         :return: The name of the condition an ``if`` tests and whether it is negated,
-            or ``None`` for any other statement.
+            or ``None`` when it tests anything else.
         """
-        if not isinstance(statement, ast.If):
-            return None
         test = statement.test
         negated = isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not)
         tested = test.operand if isinstance(test, ast.UnaryOp) else test
@@ -493,18 +642,6 @@ class FlowFileBuilder:
         if method_name is None or self.skeleton.condition_named(method_name) is None:
             return None
         return method_name, negated
-
-    @staticmethod
-    def own_calls(statement: ast.stmt) -> list[ast.Call]:
-        """
-        :return: The calls of ``self``'s methods *statement* makes, in source order.
-        """
-        calls = [
-            node
-            for node in ast.walk(SkeletonCall.header_of(statement))
-            if isinstance(node, ast.Call) and SkeletonCall.method_name(node) is not None
-        ]
-        return sorted(calls, key=lambda call: (call.lineno, call.col_offset))
 
     # %% the calls below
 
@@ -540,7 +677,8 @@ class FlowFileBuilder:
 
     def actions_of(self, call: TracedCall) -> list[SourceAction]:
         """
-        :return: The actions the comments in the body of *call*'s function describe.
+        :return: The actions the comments in the body of *call*'s function describe, on
+            lines that ran.
         """
         definition = self.catalog.definitions_of(call.path).by_qualified_name.get(
             call.qualified_name
@@ -549,10 +687,11 @@ class FlowFileBuilder:
             return []
         start = definition.body[0].lineno
         end = definition.end_lineno or start
+        ran = self.trace.ran_lines.get(call.path, ())
         return [
             action
             for action in self.catalog.reasons_of(call.path).actions
-            if start <= action.line <= end
+            if start <= action.line <= end and action.line in ran
         ]
 
     # %% roles

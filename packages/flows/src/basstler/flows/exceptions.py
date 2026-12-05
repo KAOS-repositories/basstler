@@ -40,6 +40,34 @@ class FlowNotDefined(DataclassException):
 
 
 @dataclass
+class FlowNotDescribed(DataclassException):
+    """
+    Raised when a flow's docstrings leave out a part its flow file needs.
+    """
+
+    class_name: str
+    """
+    The flow class's qualified name.
+    """
+
+    missing: tuple[str, ...]
+    """
+    The parts left out: a field of the flow's docstring, its summary, its steps, or a
+    step's summary.
+    """
+
+    def error_message(self) -> str:
+        return f"The flow {self.class_name} does not state {', '.join(self.missing)}."
+
+    def suggest_correction(self) -> str:
+        return (
+            "Give the flow class a docstring opening with a summary and listing "
+            ":input: and :output:, mark at least one method its run calls with @step, "
+            "and give each step a docstring."
+        )
+
+
+@dataclass
 class FlowTraceFailed(DataclassException):
     """
     Raised when running a flow example to trace it fails.
@@ -70,6 +98,29 @@ class FlowTraceFailed(DataclassException):
         return (
             "Run the example as a test first; it must run in the interpreter "
             "running basstler, with the project installed or on its source roots."
+        )
+
+
+@dataclass
+class NoMonitoringToolFree(DataclassException):
+    """
+    Raised when every tool :mod:`sys.monitoring` offers is taken, so no run can be
+    recorded.
+    """
+
+    tools: dict[int, str]
+    """
+    The name each tool is taken by, by its number.
+    """
+
+    def error_message(self) -> str:
+        taken = ", ".join(f"{tool}: {name}" for tool, name in self.tools.items())
+        return f"Every sys.monitoring tool is taken ({taken})."
+
+    def suggest_correction(self) -> str:
+        return (
+            "Trace without a debugger, profiler or coverage tool attached, or free one "
+            "of the tools above."
         )
 
 

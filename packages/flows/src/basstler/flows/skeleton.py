@@ -79,7 +79,7 @@ class FlowMethod:
         """
         The method's name in lower case words joined by hyphens.
         """
-        return self.method_name.strip("_").replace("_", "-")
+        return self.method_name.strip("_").replace("_", "-").lower()
 
     @property
     def title(self) -> str:
@@ -130,7 +130,7 @@ class FlowSkeleton:
 
     steps: tuple[FlowMethod, ...]
     """
-    Its steps, in the order its run first calls them.
+    Its steps, in the order its run first calls them, followed by any it never names.
     """
 
     conditions: tuple[FlowMethod, ...]
@@ -161,7 +161,8 @@ class FlowSkeleton:
         run = methods.get(Flow.run.__name__)
         if run is None:
             raise FlowNotDefined(class_name=class_name, path=definitions.source.path)
-        order = cls.called_method_names(run)
+        called = cls.called_method_names(run)
+        order = called + [name for name in methods if name not in called]
         marked = {
             marker: tuple(
                 FlowMethod(
@@ -186,15 +187,14 @@ class FlowSkeleton:
     def called_method_names(function: ast.FunctionDef) -> list[str]:
         """
         :return: The names of the methods of ``self`` *function* calls, each once, in
-            source order.
+            the order the calls are made.
         """
-        calls = [
-            node
-            for node in ast.walk(function)
-            if isinstance(node, ast.Call) and SkeletonCall.method_name(node) is not None
-        ]
-        ordered = sorted(calls, key=lambda call: (call.lineno, call.col_offset))
-        return list(dict.fromkeys(SkeletonCall.method_name(call) for call in ordered))
+        return list(
+            dict.fromkeys(
+                SkeletonCall.method_name(call)
+                for call in SkeletonCall.own_calls_in([function])
+            )
+        )
 
     @staticmethod
     def is_marked(method: ast.FunctionDef | None, marker: str) -> bool:
@@ -228,6 +228,27 @@ class FlowSkeleton:
         """
         return next((c for c in self.conditions if c.method_name == method_name), None)
 
+    def missing_parts(self) -> tuple[str, ...]:
+        """
+        :return: The parts a flow file needs that the flow's docstrings leave out, in
+            the order the file shows them.
+        """
+        fields = self.docstring.fields
+        return (
+            (("summary",) if not self.docstring.summary else ())
+            + tuple(
+                field
+                for field in (FlowField.INPUT, FlowField.OUTPUT)
+                if field not in fields
+            )
+            + (("steps",) if not self.steps else ())
+            + tuple(
+                f"the summary of {step.method_name}"
+                for step in self.steps
+                if not step.docstring.summary
+            )
+        )
+
     def shape_findings(
         self, definitions: SourceDefinitions
     ) -> tuple[FlowShapeFinding, ...]:
@@ -236,24 +257,26 @@ class FlowSkeleton:
         :return: The statements of the run that call anything but its steps and
             conditions.
         """
-        findings: list[FlowShapeFinding] = []
-        for statement in ast.walk(self.run):
-            if not isinstance(statement, ast.stmt) or statement is self.run:
-                continue
-            own = [
-                node
-                for node in ast.walk(SkeletonCall.header_of(statement))
-                if isinstance(node, ast.Call)
-            ]
-            if all(SkeletonCall.method_name(node) in self.method_names for node in own):
-                continue
-            findings.append(
-                FlowShapeFinding(
-                    line=statement.lineno,
-                    statement=definitions.line(statement.lineno),
-                )
+        statements = sorted(
+            (
+                statement
+                for statement in ast.walk(self.run)
+                if isinstance(statement, ast.stmt) and statement is not self.run
+            ),
+            key=lambda statement: statement.lineno,
+        )
+        return tuple(
+            FlowShapeFinding(
+                line=statement.lineno, statement=definitions.line(statement.lineno)
             )
-        return tuple(findings)
+            for statement in statements
+            if not all(
+                SkeletonCall.method_name(node) in self.method_names
+                for part in SkeletonCall.header_of(statement)
+                for node in ast.walk(part)
+                if isinstance(node, ast.Call)
+            )
+        )
 
 
 # %% reading calls
@@ -280,13 +303,43 @@ class SkeletonCall:
         return None
 
     @staticmethod
-    def header_of(statement: ast.stmt) -> ast.AST:
+    def header_of(statement: ast.stmt) -> list[ast.AST]:
         """
-        :return: The part of *statement* that is its own, without the statements it
-            holds: a compound statement's test or iterable, or a simple statement whole.
+        :return: The parts of *statement* that are its own, without the statements it
+            holds: a compound statement's test, iterable, context managers or subject,
+            nothing of a ``try`` or a definition, and a simple statement whole.
         """
         if isinstance(statement, ast.If | ast.While):
-            return statement.test
-        if isinstance(statement, ast.For):
-            return statement.iter
-        return statement
+            return [statement.test]
+        if isinstance(statement, ast.For | ast.AsyncFor):
+            return [statement.iter]
+        if isinstance(statement, ast.With | ast.AsyncWith):
+            return [item.context_expr for item in statement.items]
+        if isinstance(statement, ast.Match):
+            return [statement.subject]
+        if isinstance(
+            statement,
+            ast.Try
+            | ast.TryStar
+            | ast.FunctionDef
+            | ast.AsyncFunctionDef
+            | ast.ClassDef,
+        ):
+            return []
+        return [statement]
+
+    @classmethod
+    def own_calls_in(cls, parts: list[ast.AST]) -> list[ast.Call]:
+        """
+        :return: The calls of ``self``'s methods in *parts*, in the order they are made:
+            a call ends after the calls in its arguments.
+        """
+        calls = [
+            node
+            for part in parts
+            for node in ast.walk(part)
+            if isinstance(node, ast.Call) and cls.method_name(node) is not None
+        ]
+        return sorted(
+            calls, key=lambda call: (call.end_lineno or 0, call.end_col_offset or 0)
+        )

@@ -42,7 +42,7 @@ class Layer(IntEnum):
 
     LOCAL_TOOLS = 2
     """
-    Tools that work on a local checkout alone: git and the code rules.
+    Tools that work on a local checkout alone: git, the code rules and the flows.
     """
 
     GITHUB = 3
@@ -106,71 +106,57 @@ class Distribution(StrEnum):
     """
     The hatch hook every distribution is built with.
     """
-
     CORE = "basstler-core", Layer.CORE
     """
     The foundation every other distribution imports.
     """
-
     GIT = "basstler-git", Layer.LOCAL_TOOLS
     """
     Git commands and branches.
     """
-
     FLOWS = "basstler-flows", Layer.LOCAL_TOOLS
     """
     Use cases and flows written as plain Python, read and traced into review flow files.
     """
-
     RULES = "basstler-rules", Layer.LOCAL_TOOLS
     """
     The code rules, their checkers and the generated ``AGENTS.md``.
     """
-
     GITHUB = "basstler-github", Layer.GITHUB
     """
     The GitHub client and the models of GitHub's data.
     """
-
     PACKAGING = "basstler-packaging", Layer.GITHUB
     """
     The model of a Python release and of the workflow that publishes it.
     """
-
     REVIEWS = "basstler-reviews", Layer.COLLABORATION
     """
     Reading an upstream pull request's checks and review threads.
     """
-
     REVIEW_TRIAGE = "basstler-review-triage", Layer.COLLABORATION
     """
     Telling a pull request's mechanical files from those a reviewer has to read.
     """
-
     STACK = "basstler-stack", Layer.COLLABORATION
     """
     Stacked pull request maintenance.
     """
-
     NOTES = "basstler-notes", Layer.NOTES
     """
     Personal notes, pull request progress notes and their setup.
     """
-
     PLAN = "basstler-plan", Layer.PLANS
     """
     Plans and their items.
     """
-
     HUB = "basstler-hub", Layer.USER_FACING
     """
     The plan site.
     """
-
     META_PACKAGE = "basstler", Layer.META_PACKAGE
     """
-    The command tree every command is mounted on, installing every default
-    distribution.
+    The command tree every command is mounted on, installing every default distribution.
     """
 
 
@@ -386,7 +372,6 @@ class SiblingPinsSettings(ValidatedJSONModel):
     The name of the family of distributions whose requirements are pinned, empty for a
     distribution without the hook.
     """
-
     dependencies: tuple[str, ...] = ()
     """
     The distribution's requirement specifiers, its basstler requirements unpinned.
@@ -491,8 +476,7 @@ class DistributionMetadata(ValidatedJSONModel):
 @dataclass(frozen=True)
 class Workspace:
     """
-    The uv workspace of basstler's distributions, one directory each under
-    ``packages``.
+    The uv workspace of basstler's distributions, one directory each under ``packages``.
     """
 
     root: Path

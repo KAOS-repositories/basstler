@@ -51,10 +51,20 @@ class ToolComment(StrEnum):
     A section header.
     """
 
+    RUFF = "ruff:"
+    """
+    A file-wide instruction to the linter.
+    """
+
+    SHEBANG = "!"
+    """
+    The interpreter a script runs with.
+    """
+
 
 class ReasonOpening(StrEnum):
     """
-    The word that opens a comment giving the reason for a call.
+    The word that opens a comment giving the reason for a call, in any case.
     """
 
     TO = "to "
@@ -134,7 +144,8 @@ class CallReasons:
 @dataclass(frozen=True)
 class SourceComment:
     """
-    One comment of a source, its consecutive lines joined when it stands alone.
+    One comment of a source, its consecutive lines joined when it stands alone and is
+    not written for a tool.
     """
 
     line: int
@@ -163,7 +174,7 @@ class SourceComment:
         tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
         for token in tokens:
             if token.type not in (tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE):
-                code_lines.add(token.start[0])
+                code_lines.update(range(token.start[0], token.end[0] + 1))
         for token in tokens:
             if token.type != tokenize.COMMENT:
                 continue
@@ -176,6 +187,8 @@ class SourceComment:
                 and not ends_code
                 and not previous.ends_code
                 and previous.line == line - 1
+                and not previous.is_for_a_tool
+                and not words.startswith(tuple(ToolComment))
             ):
                 comments[-1] = cls(
                     line=line, text=f"{previous.text} {words}", ends_code=False
@@ -189,7 +202,7 @@ class SourceComment:
         """
         Whether it gives the reason for a call.
         """
-        return self.text.startswith(tuple(ReasonOpening))
+        return self.text.lower().startswith(tuple(ReasonOpening))
 
     @property
     def is_for_a_tool(self) -> bool:

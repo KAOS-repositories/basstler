@@ -27,11 +27,11 @@ items:
   session: https://claude.ai/code/session_018wfiv8xBsWn831kNpaTY32
   blockers:
     - >-
-      One review thread at 3ad169e5 awaits the reviewer: why an extension's body strips the
-      generated part lines (answered, no change).
+      One review thread at d97dc2fe awaits the reviewer: whether a part may add to several steps
+      (answered: yes, as PlanItemRecordPart does).
     - >-
-      At 3ad169e5 the merge probe is clean against main 7e285b05; CI was still running, so it is not
-      checked (88622411 was green).
+      At d97dc2fe the merge probe is clean against main 2929fa03; CI was still running, so it is not
+      checked (3ad169e5 was green).
   depends_on: []
   status: in progress
   recommended_model: opus

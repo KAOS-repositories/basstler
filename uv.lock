@@ -456,8 +456,8 @@ requires-dist = [
     { name = "basstler-hub", editable = "packages/hub" },
     { name = "basstler-plan", editable = "packages/plan" },
     { name = "cyclopts", specifier = ">=5.3" },
-    { name = "pydantic", specifier = ">=2.11" },
-    { name = "pyyaml", specifier = ">=6" },
+    { name = "pydantic", specifier = ">=2.12" },
+    { name = "pyyaml", specifier = ">=6.0.1" },
 ]
 
 [package.metadata.requires-dev]
@@ -467,8 +467,8 @@ dev = [
     { name = "basstler-github", editable = "packages/github" },
     { name = "basstler-hub", editable = "packages/hub" },
     { name = "basstler-plan", editable = "packages/plan" },
-    { name = "pytest" },
-    { name = "pytest-xdist" },
+    { name = "pytest", specifier = ">=9.1" },
+    { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
 [[package]]

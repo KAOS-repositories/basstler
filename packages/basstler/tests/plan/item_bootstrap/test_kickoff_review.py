@@ -15,7 +15,7 @@ from dataclasses import replace
 import pytest
 
 import basstler.playbook.turn_end
-from basstler.locations import ClaudeCodeVariable
+from basstler.locations import ClaudeCodeVariable, ProjectLocation
 from basstler.text_file import TextFile
 
 from basstler.plan.item_bootstrap.opening import WorkOpener
@@ -25,8 +25,13 @@ from basstler.plan.kickoff_review import (
     OwedReview,
     OwedReviewLedger,
     ReviewStage,
+    request_review,
 )
-from basstler.playbook.built_in_skill import CodeReviewInvocation
+from basstler.playbook.built_in_skill import (
+    CodeReviewInvocation,
+    ReviewEffort,
+    ReviewEffortBounds,
+)
 from basstler.playbook.playbook import DefaultPlaybook
 from basstler.playbook.turn_end import (
     ContinuedTurn,
@@ -37,7 +42,7 @@ from basstler.playbook.turn_end import (
 from basstler.review_triage.stop_hook import MarkViewedStep
 
 from basstler_testing.constants.notes import ScratchBranch
-from basstler_testing.constants.paths import DatasetLocation
+from basstler_testing.constants.paths import DatasetLocation, PlaybookSnippet
 from basstler_testing.plugin_hooks import ending_turn
 from basstler_testing.scratch_repository import ScratchRepository
 from .bootstrap_scenario import (
@@ -55,11 +60,14 @@ The number the opened item's pull request is given.
 
 
 @pytest.fixture
-def opened_repository(bootstrap_repository: ScratchRepository) -> ScratchRepository:
+def opened_repository(
+    bootstrap_repository: ScratchRepository, monkeypatch: pytest.MonkeyPatch
+) -> ScratchRepository:
     """
     :return: The scratch repository with the item's work opened on :data:`NEW_BRANCH`,
-        from a base it has published.
+        from a base it has published, in a session reporting no effort.
     """
+    monkeypatch.delenv(ClaudeCodeVariable.EFFORT, raising=False)
     opener = WorkOpener(bootstrap_repository.project_root)
     bootstrap_repository.run_git("push", "--quiet", opener.remote, ScratchBranch.WORK)
     opener.open(
@@ -80,9 +88,10 @@ def ledger(opened_repository: ScratchRepository) -> OwedReviewLedger:
 @pytest.fixture
 def kickoff_end(opened_repository: ScratchRepository) -> KickoffEnd:
     """
-    :return: The end of the opened item's kickoff, in the checkout it was opened in.
+    :return: The end of the opened item's kickoff, in the checkout it was opened in, at
+        the default playbook's review efforts.
     """
-    return KickoffEnd(opened_repository.git)
+    return KickoffEnd(opened_repository.git, KickoffReviewStep().review_efforts)
 
 
 def commit_work(repository: ScratchRepository) -> None:
@@ -405,6 +414,151 @@ def test_another_branch_checked_out_is_asked_nothing(
     finish_work(opened_repository)
     opened_repository.run_git("switch", "--quiet", "--create", "unrelated-work")
     assert kickoff_end.answer(quiet_turn) is None
+
+
+# %% the review's effort
+
+
+def test_the_review_is_asked_for_at_the_sessions_effort(
+    opened_repository: ScratchRepository,
+    kickoff_end: KickoffEnd,
+    ledger: OwedReviewLedger,
+    quiet_turn: EndingTurn,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """
+    A session at high effort is asked for a review at high effort, and the ledger
+    records the effort asked for.
+    """
+    monkeypatch.setenv(ClaudeCodeVariable.EFFORT, ReviewEffort.HIGH)
+    finish_work(opened_repository)
+
+    answer = kickoff_end.answer(quiet_turn)
+    owed = ledger.owed_by(NEW_BRANCH)
+
+    assert (answer, owed.review_invocation) == (
+        ContinuedTurn(owed.review_request),
+        CodeReviewInvocation(PULL_REQUEST_NUMBER, ReviewEffort.HIGH),
+    )
+
+
+def test_the_review_is_handed_out_at_the_sessions_effort(
+    opened_repository: ScratchRepository,
+    kickoff_end: KickoffEnd,
+    ledger: OwedReviewLedger,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """
+    A session at high effort is handed a review at high effort, and the ledger records
+    the effort handed out.
+    """
+    monkeypatch.setenv(ClaudeCodeVariable.EFFORT, ReviewEffort.HIGH)
+    finish_work(opened_repository)
+
+    request = kickoff_end.hand_out()
+    owed = ledger.owed_by(NEW_BRANCH)
+
+    assert (request, owed.review_invocation) == (
+        owed.review_request,
+        CodeReviewInvocation(PULL_REQUEST_NUMBER, ReviewEffort.HIGH),
+    )
+
+
+def test_a_review_run_below_the_effort_handed_out_is_asked_for(
+    opened_repository: ScratchRepository,
+    kickoff_end: KickoffEnd,
+    ledger: OwedReviewLedger,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """
+    A review handed out at high effort is not settled by a run at medium effort.
+    """
+    monkeypatch.setenv(ClaudeCodeVariable.EFFORT, ReviewEffort.HIGH)
+    finish_work(opened_repository)
+    kickoff_end.hand_out()
+
+    answer = kickoff_end.answer(
+        turn_with_transcript(DatasetLocation.TRANSCRIPT_REVIEW_RUN)
+    )
+
+    assert (answer, stage_of(ledger)) == (
+        ContinuedTurn(ledger.owed_by(NEW_BRANCH).review_request),
+        ReviewStage.REQUESTED,
+    )
+
+
+def test_a_playbooks_review_efforts_let_the_review_match_the_sessions_maximum(
+    opened_repository: ScratchRepository,
+    ledger: OwedReviewLedger,
+    quiet_turn: EndingTurn,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """
+    A kickoff review step whose highest effort is raised asks a session at maximum
+    effort for a review at maximum effort.
+    """
+    monkeypatch.setenv(ClaudeCodeVariable.EFFORT, ReviewEffort.MAXIMUM)
+    finish_work(opened_repository)
+    step = KickoffReviewStep(ReviewEffortBounds(highest=ReviewEffort.MAXIMUM))
+
+    step.run(opened_repository.project_root, quiet_turn)
+
+    assert ledger.owed_by(NEW_BRANCH).effort == ReviewEffort.MAXIMUM
+
+
+def hand_out_under(
+    repository: ScratchRepository,
+    playbook: PlaybookSnippet,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    Run the command handing out the review in *repository*, whose playbook module is
+    the one of *playbook*.
+    """
+    TextFile(repository.project_root / ProjectLocation.PLAYBOOK).write(
+        TextFile(playbook / ProjectLocation.PLAYBOOK).read()
+    )
+    monkeypatch.chdir(repository.project_root)
+    request_review()
+
+
+def test_the_command_hands_out_the_review_at_the_project_playbooks_efforts(
+    opened_repository: ScratchRepository,
+    ledger: OwedReviewLedger,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """
+    The project's playbook, not the default one, bounds the effort of the review the
+    command hands out.
+    """
+    monkeypatch.setenv(ClaudeCodeVariable.EFFORT, ReviewEffort.MAXIMUM)
+    finish_work(opened_repository)
+
+    hand_out_under(opened_repository, PlaybookSnippet.MAXIMUM_REVIEW, monkeypatch)
+
+    owed = ledger.owed_by(NEW_BRANCH)
+    assert (owed.stage, owed.effort) == (ReviewStage.HANDED_OUT, ReviewEffort.MAXIMUM)
+
+
+def test_a_playbook_without_the_kickoff_review_is_handed_it_at_the_default_efforts(
+    opened_repository: ScratchRepository,
+    ledger: OwedReviewLedger,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """
+    A project whose playbook declares no kickoff review is still handed the review,
+    within the default step's efforts.
+    """
+    monkeypatch.setenv(ClaudeCodeVariable.EFFORT, ReviewEffort.MAXIMUM)
+    finish_work(opened_repository)
+
+    hand_out_under(opened_repository, PlaybookSnippet.EMPTY, monkeypatch)
+
+    owed = ledger.owed_by(NEW_BRANCH)
+    assert (owed.stage, owed.effort) == (
+        ReviewStage.HANDED_OUT,
+        KickoffReviewStep().review_efforts.highest,
+    )
 
 
 # %% waiting for the review and its fixes

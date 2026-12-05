@@ -785,6 +785,11 @@ class SkillDirectory(PathEnumeration):
 
     PLAN_ITEM_RESOLVE = DIRECTORY / "plan-item-resolve"
     """
+    The instructions a plan item's resolve run adds to :attr:`PULL_REQUEST_RESOLVE`.
+    """
+
+    PULL_REQUEST_RESOLVE = DIRECTORY / "pull-request-resolve"
+    """
     The instructions a resolve run follows.
     """
 
@@ -1265,6 +1270,12 @@ class PlaybookSnippet(PathEnumeration):
     A project whose playbook module assigns something other than a playbook.
     """
 
+    MAXIMUM_REVIEW = DIRECTORY / "maximum-review"
+    """
+    A project whose playbook module declares only a kickoff review that may run at
+    maximum effort.
+    """
+
     PLUGIN = DIRECTORY / "plugin"
     """
     A plugin shipping a declared skill's instructions, a skill nothing
@@ -1282,6 +1293,12 @@ class PlaybookSnippet(PathEnumeration):
     """
     A plugin whose declared skill's instructions hold only the body of :attr:`PLUGIN`'s,
     as a new skill's do before its first build.
+    """
+
+    EXTENDING_PLUGIN = DIRECTORY / "extending-plugin"
+    """
+    A plugin shipping a skill divided into two steps, the skills extending it and the
+    documents of the parts they mix in.
     """
 
 

@@ -2,10 +2,10 @@ schema_version: 1
 id: issue-work
 title: 'Issue-driven work: skills that extend one another, one routed /work-on command'
 description: 'Turn one GitHub issue into one piece of work without doing kickoff by hand.
-  Skills become classes that extend a base skill (pull-request-kickoff and -resolve), so
-  plan items and issues add only their own steps; /work-on routes deterministically, from
-  notes and GitHub facts, to the skill that applies. An issue is a single task, never a
-  plan; it is recorded on a planned item only when it is that item''s work.
+  Skills become classes that extend a base skill (pull-request-kickoff and -resolve), so plan
+  items and issues add only their own steps; /work-on routes deterministically, from notes
+  and GitHub facts, to the skill that applies. An issue is a single task, never a plan; it
+  is recorded on a planned item only when it is that item''s work.
 
   '
 default_repository: KAOS-repositories/basstler
@@ -19,37 +19,13 @@ tracks:
   name: Skills and routing
   wave: issue-work
 items:
-- id: skill-inheritance
-  title: Skills extend a base skill; plan-item-resolve extends a new pull-request-resolve
-  branch: claude/awesome-faraday-fgukrz
-  pull_request_number: 369
-  track: skills
-  session: https://claude.ai/code/session_018wfiv8xBsWn831kNpaTY32
-  blockers:
-    - >-
-      At 1e9838ac no review thread is open and the merge probe is clean against main 2b19f640; CI
-      was still running, so it is not checked (d97dc2fe was green).
-    - >-
-      The user marked the PR ready at 14:40, before the pushes since; whether it goes back to draft
-      awaits the user.
-  depends_on: []
-  status: in progress
-  recommended_model: opus
-  kind: feature
-  notes: >
-    A Skill subclasses the skill it extends (chains allowed); its SKILL.md only adds, under "## At
-    step N:" headings naming a step of its root skill. Tools are inherited: each skill declares
-    added_tools. Optional parts are SkillPart mixins linked at a ProcedureStep stage.
-    plan-item-resolve = pull-request-resolve + gathering and record parts; no propagate-a-fix step.
-    A base skill's commands name ${BASSTLER_PLUGIN_ROOT}, as a linked document does. release:minor.
 - id: kickoff-split
   title: plan-item-kickoff extends a new pull-request-kickoff; running commands checks worktrees
   branch: claude/awesome-faraday-fgukrz-kickoff-split
   pull_request_number: 371
   track: skills
   session: https://claude.ai/code/session_018wfiv6ja39FBTABYRj1BKo
-  depends_on:
-  - skill-inheritance
+  depends_on: []
   status: in progress
   recommended_model: sonnet
   kind: feature
@@ -59,7 +35,8 @@ items:
     so put the worktree''s src first on PYTHONPATH. Kickoff reading set stays <= 20,000 chars
     by moving text; if not, ask.'
 - id: work-on-router
-  title: /work-on routes to the kickoff or resolve skill that applies, decided in basstler code
+  title: /work-on routes to the kickoff or resolve skill that applies, decided in basstler
+    code
   branch: claude/awesome-faraday-fgukrz-work-on
   pull_request_number: 372
   track: skills
@@ -84,21 +61,21 @@ items:
   status: in progress
   recommended_model: opus
   kind: feature
-  notes: 'Live issue as the brief (notes stay short). IssueReference (#N, N, URL), issue
-    read, assign (stop if someone else is assigned), listing by author, PRs referencing it
-    (REST timeline). Optional issue_number on items; a fold records it there. Closes #N in
-    the PR body. Comments since the branch''s last PR-progress save. Router issue situations.'
-
+  notes: 'Live issue as the brief (notes stay short). IssueReference (#N, N, URL), issue read,
+    assign (stop if someone else is assigned), listing by author, PRs referencing it (REST
+    timeline). Optional issue_number on items; a fold records it there. Closes #N in the PR
+    body. Comments since the branch''s last PR-progress save. Router issue situations.'
 - id: skill-description-parts
-  title: A skill's description is built from parts - what it does, how to invoke it, when to use it
+  title: A skill's description is built from parts - what it does, how to invoke it, when
+    to use it
   branch: null
   pull_request_number: null
   track: skills
-  depends_on:
-  - skill-inheritance
+  depends_on: []
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: 'Skill.description is composed from classproperties for what the skill does, how
-    to invoke it and when to use it, so an extending skill reuses its base''s parts instead
-    of restating them. Raised in the review of PR 369.'
+  notes: Skill.description is composed from classproperties for what the skill does, how to
+    invoke it and when to use it, so an extending skill reuses its base's parts instead of
+    restating them. Raised in the review of PR 369.
+landed_item_count: 1

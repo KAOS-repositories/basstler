@@ -343,19 +343,20 @@ The command a session runs right after pushing its kickoff's work.
 def request_review() -> StackExitCode:
     """
     Print the code review the checked-out branch's kickoff owes, at the efforts of the
-    project playbook's kickoff review, recording it as requested, or that none is to be
-    handed out now.
+    project playbook's kickoff review or the default one's, recording it as requested,
+    or that none is to be handed out now.
 
     :return: :attr:`StackExitCode.SUCCESS`.
     """
     project_root = Path.cwd()
-    steps = PlaybookFile(project_root).read().components_of(KickoffReviewStep)
-    request = steps[0].kickoff_end(project_root).hand_out() if steps else None
+    steps = PlaybookFile(project_root).read().components_of(KickoffReviewStep) or (
+        KickoffReviewStep(),
+    )
+    request = steps[0].kickoff_end(project_root).hand_out()
     logger.info(
         request
-        or "No code review to hand out: the project's playbook has no kickoff review, "
-        "the branch owes none, its work is not yet pushed beyond its base, or its "
-        "review was already handed out."
+        or "No code review to hand out: the branch owes none, its work is not yet "
+        "pushed beyond its base, or its review was already handed out."
     )
     return StackExitCode.SUCCESS
 

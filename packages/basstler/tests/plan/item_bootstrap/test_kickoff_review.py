@@ -540,19 +540,25 @@ def test_the_command_hands_out_the_review_at_the_project_playbooks_efforts(
     assert (owed.stage, owed.effort) == (ReviewStage.HANDED_OUT, ReviewEffort.MAXIMUM)
 
 
-def test_a_playbook_without_the_kickoff_review_is_handed_out_none(
+def test_a_playbook_without_the_kickoff_review_is_handed_it_at_the_default_efforts(
     opened_repository: ScratchRepository,
     ledger: OwedReviewLedger,
     monkeypatch: pytest.MonkeyPatch,
 ):
     """
-    A project whose playbook leaves the kickoff review out is handed no review.
+    A project whose playbook declares no kickoff review is still handed the review,
+    within the default step's efforts.
     """
+    monkeypatch.setenv(ClaudeCodeVariable.EFFORT, ReviewEffort.MAXIMUM)
     finish_work(opened_repository)
 
     hand_out_under(opened_repository, PlaybookSnippet.EMPTY, monkeypatch)
 
-    assert stage_of(ledger) == ReviewStage.OWED
+    owed = ledger.owed_by(NEW_BRANCH)
+    assert (owed.stage, owed.effort) == (
+        ReviewStage.HANDED_OUT,
+        KickoffReviewStep().review_efforts.highest,
+    )
 
 
 # %% waiting for the review and its fixes

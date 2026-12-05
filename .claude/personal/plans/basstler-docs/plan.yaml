@@ -271,3 +271,5 @@ items:
     note: With autoapi_python_use_implicit_namespaces, autoapi_dirs is not searched recursively
       and must name the namespace package directories.
   - *id003
+
+tracking_issue: 415

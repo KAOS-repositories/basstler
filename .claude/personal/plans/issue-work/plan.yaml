@@ -25,6 +25,7 @@ items:
   pull_request_number: 371
   track: skills
   session: https://claude.ai/code/session_018wfiv6ja39FBTABYRj1BKo
+  difficulty: routine
   depends_on: []
   status: in progress
   recommended_model: sonnet
@@ -41,6 +42,7 @@ items:
   pull_request_number: 372
   track: skills
   session: https://claude.ai/code/session_018wfiv6ja39FBTABYRj1BKo
+  difficulty: routine
   depends_on:
   - kickoff-split
   status: in progress
@@ -56,6 +58,7 @@ items:
   pull_request_number: 374
   track: skills
   session: https://claude.ai/code/session_018wfiv6ja39FBTABYRj1BKo
+  difficulty: intricate
   depends_on:
   - work-on-router
   status: in progress
@@ -71,6 +74,7 @@ items:
   branch: null
   pull_request_number: null
   track: skills
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet

@@ -26,7 +26,8 @@ from basstler.regular_expression import (
     Separator,
 )
 
-from basstler_testing.constants.paths import RepositoryLocation, SkillDirectory
+from basstler_testing.constants.paths import SkillDirectory
+from basstler_testing.skill_reading import SkillReading
 
 # %% the documents under test
 
@@ -34,9 +35,9 @@ from basstler_testing.constants.paths import RepositoryLocation, SkillDirectory
 def skill_document(skill: SkillDirectory) -> str:
     """
     :param skill: The skill to read.
-    :return: The skill's instructions.
+    :return: What a session following the skill reads: its instructions and its base's.
     """
-    return (RepositoryLocation.PLUGIN / skill / "SKILL.md").read_text(encoding="utf-8")
+    return SkillReading(skill).text
 
 
 def promotion_label() -> str:

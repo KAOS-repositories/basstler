@@ -1,14 +1,12 @@
 **Plan**
-- Remove the krrood copy notes from `code_rules/{rule,rule_module,instructions}.py`, and their lines from `NOTICE`
-- Tests first: `DownstreamRequirementChecker` snippets (sibling pins, `[project]`, underscore spelling, `krrood-core` allowed); a repository-wide test; tests that the check gives each file only to the checkers that read its kind; the updated list of checkers
-- `CodeRuleChecker` declares which kind of file it reads; `CodeRulesCheck` filters files by that kind
-- New module `downstream_requirements.py`: `DownstreamDistribution`, `DownstreamRequirementChecker`
-- New rule in "Package and plugin", then regenerate `AGENTS.md`; widen the pre-commit `code-rules` hook to `pyproject.toml`
-- Verify: pytest for rules, core and basstler; ruff; formatter; `code-rules check`
+- Review and merge #399 (targets `main`)
 
 **Done**
-- Stack pass on #386 (success); branch bootstrapped on `ccr-44042f9f-6wx7sc`; draft PR #399 opened; item recorded "in progress"
+- Copy notes and NOTICE lines removed for `code_rules/{rule,rule_module,instructions}.py`
+- `CheckedFile`/`checked_file`: checkers read only their kind of file; pre-commit hook covers `pyproject.toml`
+- `DownstreamRequirementChecker` and the rule; `AGENTS.md` regenerated
+- Kickoff review (medium): line-location fix applied; check limited to `*.py` kept as intended
+- rules and core suites pass; the basstler suite's failures come from the session environment lacking krrood-core
 
 **Next**
-- Wait for the user to start implementation (kickoff ran in plan mode)
-- Retarget #399 to `main` once #386 merges
+- Mark #399 ready once the user has reviewed it

@@ -81,4 +81,12 @@ items:
     which breaks the rule that decisions come from data, not timing. Reconsider only if the session chain
     is not enough.
 
+- id: review-session-effort
+  title: "Run the kickoff's code review at the session's effort, between medium and xhigh"
+  branch: null
+  track: review-quality
+  depends_on: []
+  status: in progress
+  recommended_model: sonnet
+  kind: feature
 tracking_issue: 390

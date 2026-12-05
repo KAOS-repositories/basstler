@@ -41,6 +41,7 @@ items:
 - id: review-resolve-loop
   title: Chain kickoff, review and resolve sessions until a review finds nothing
   track: loops
+  difficulty: intricate
   depends_on: []
   status: in progress
   recommended_model: opus
@@ -56,6 +57,7 @@ items:
 - id: loop-end-to-end
   title: Run one real loop, locally and in the cloud, and fix what breaks
   track: loops
+  difficulty: open-ended
   depends_on:
   - stop-rule
   - loud-handover
@@ -74,6 +76,7 @@ items:
 - id: loud-handover
   title: Post every loop step on the pull request, and fail early when the next session cannot start
   track: loop-safety
+  difficulty: intricate
   depends_on:
   - review-resolve-loop
   status: not started
@@ -87,6 +90,7 @@ items:
 - id: github-loop-state
   title: Read the loop's state from GitHub, not from what the model reports
   track: loop-safety
+  difficulty: intricate
   depends_on:
   - stop-rule
   - loud-handover
@@ -100,6 +104,7 @@ items:
 - id: headless-session-limits
   title: Give every loop session turn and budget limits, and hand over before they run out
   track: loop-safety
+  difficulty: routine
   depends_on:
   - review-resolve-loop
   - loud-handover
@@ -113,6 +118,7 @@ items:
 - id: no-progress-stop
   title: Hand over when a round makes no progress
   track: loop-safety
+  difficulty: routine
   depends_on:
   - github-loop-state
   status: not started
@@ -124,6 +130,7 @@ items:
 - id: loop-metrics
   title: Show what each loop did on the plan site
   track: loop-acceptance
+  difficulty: intricate
   depends_on:
   - github-loop-state
   status: not started
@@ -137,6 +144,7 @@ items:
 - id: loop-contract
   title: Let the user set the loop's checkpoints - goal, checks, intent, budgets, autonomy and acceptance
   track: whole-plan
+  difficulty: design
   depends_on:
   - whole-plan-loop
   status: deferred
@@ -150,6 +158,7 @@ items:
 - id: checkpoint-suggestions
   title: Suggest an answer for each checkpoint from the repository and the plan
   track: whole-plan
+  difficulty: routine
   depends_on:
   - loop-contract
   status: deferred
@@ -162,6 +171,7 @@ items:
 - id: guided-loop-setup
   title: Walk the user through every checkpoint and the guardrails before a whole-plan loop starts
   track: whole-plan
+  difficulty: design
   depends_on:
   - loop-contract
   - checkpoint-suggestions
@@ -177,6 +187,7 @@ items:
 - id: checker-tamper-guard
   title: Stop loop sessions from changing the checks that judge them
   track: guardrail-hooks
+  difficulty: routine
   depends_on:
   - stop-rule
   - loud-handover
@@ -192,6 +203,7 @@ items:
 - id: scope-action-guard
   title: Hand over when a loop session adds dependencies, takes a risky action, or is refused a permission
   track: guardrail-hooks
+  difficulty: intricate
   depends_on:
   - loud-handover
   status: not started
@@ -205,6 +217,7 @@ items:
 - id: stop-rule
   title: End the loop only when the checks pass and the review finds nothing blocking
   track: loop-safety
+  difficulty: intricate
   depends_on:
   - review-resolve-loop
   status: not started
@@ -220,6 +233,7 @@ items:
 - id: whole-plan-loop
   title: Run one loop over a whole plan instead of one item at a time
   track: whole-plan
+  difficulty: design
   depends_on:
   - loop-end-to-end
   - invariants/invariant-loop
@@ -235,6 +249,7 @@ items:
 - id: review-queue-limit
   title: Start no new loop while too many of the user's loop pull requests await review
   track: loop-safety
+  difficulty: routine
   depends_on:
   - review-resolve-loop
   - loud-handover

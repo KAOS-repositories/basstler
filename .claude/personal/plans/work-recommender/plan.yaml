@@ -30,11 +30,10 @@ items:
   notes: 'The ranker lives in basstler-recommender; the site build runs it. Ranks by the
     policy what is actionable now across hub repositories: startable items, each open
     PR''s next stage needing the owner (self-review, threads, CI, conflicts) and each
-    external issue''s, ranked as a bug. Each stage is its own task, sized by what it acts
-    on; waiting is shown, never queued. Each entry gives its reason, size and a kickoff or
-    resolve link, and a focus the policy does not declare as a finding. Task sources are
-    the engine''s own classes, which a slot names. Leverage (#353): define its criteria
-    first.'
+    external issue''s, ranked as a bug. Each stage is its own task; waiting is shown, never
+    queued. Each entry gives its reason, size and a kickoff or resolve link, and an undeclared
+    focus as a finding; a plan save warns of one, never refuses, when the policy is readable.
+    Task sources are the engine''s own classes. Leverage (#353): define its criteria first.'
 - id: hub-recommendation-panel
   title: Show the ranked list on the hub page as a sidebar and a full tab
   branch: null
@@ -253,7 +252,10 @@ items:
     policy names the registries whose focus areas it adopts; adopted areas read as if declared
     in it, and a name declared in both is refused. Decide at kickoff how the team''s registry
     is found (team-repository''s store) and whether weekly targets are adopted too.'
-  status: not started
+  blockers:
+  - 'Postponed by the owner in the review of #412: team policies are not supported yet.
+    Returns once shared focus areas are wanted.'
+  status: deferred
   recommended_model: opus
   kind: feature
 landed_item_count: 2

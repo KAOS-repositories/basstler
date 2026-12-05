@@ -18,11 +18,12 @@ tracks:
 items:
 - id: item-brief
   title: One command prints an item's whole brief in at most 3 KB
-  branch: null
-  pull_request_number: null
+  branch: claude/dreamy-goldberg-ms90fu
+  pull_request_number: 406
   track: plans
+  session: https://claude.ai/code/session_018wfiv9ZLU6k7wxgaiHumuG
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: sonnet
   kind: feature
   notes: 'Item scope, dependency readiness, its pull request''s checks, unresolved threads, the mirrored

@@ -21,6 +21,7 @@ items:
   recommended_model: haiku
   kind: maintenance
   track: conversion
+  difficulty: mechanical
   depends_on: []
   pull_request_number: null
   notes: 'Deferred until basstler-v3 code-rules-light: it may allow plain constants, and v2-removal deletes

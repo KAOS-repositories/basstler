@@ -10,10 +10,12 @@ skills and tools for everyone who works on it.
 
 | Part | Where | What it does |
 |---|---|---|
-| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model and the ranking. It reads plans through basstler-plan and knows nothing of the site or of a playbook. |
-| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes, runs the engine in the site build and shows the result. It also mounts the `basstler recommender` commands. |
+| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, and the ranking once it is built. It reads plans through basstler-plan and knows nothing of the site or of a playbook. |
+| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes and mounts the `basstler recommender` commands. The site build will run the ranking and show its result. |
 
-The engine installs with basstler and does nothing until a policy file exists.
+The engine installs with basstler and does nothing until a policy file exists. Today it
+checks the policy and the plans' focus; the ranking and its page are the next items of the
+`work-recommender` plan.
 
 ## The policy file
 

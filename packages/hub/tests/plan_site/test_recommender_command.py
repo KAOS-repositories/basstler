@@ -53,10 +53,16 @@ The policy :data:`POLICY_TEXT` holds.
 """
 
 
+HUB = PlanHub(registry=str(REGISTRY), repositories=[str(REGISTRY)])
+"""
+A hub file listing the registry itself as its one repository.
+"""
+
+
 def publish_registry(remote_root: Path, plan_overrides: dict | None = None) -> None:
     """
-    Publish the registry's notes: the policy, and, given a plan, the hub file listing
-    the registry itself and that one plan.
+    Publish the registry's notes: the policy, and, given a plan, :data:`HUB` and that
+    one plan.
 
     :param remote_root: The directory standing in for GitHub.
     :param plan_overrides: Keys replacing :func:`minimal_plan`'s, ``None`` for notes
@@ -64,8 +70,7 @@ def publish_registry(remote_root: Path, plan_overrides: dict | None = None) -> N
     """
     files = {Path(RecommenderProjectLocation.PRIORITY_POLICY.name): POLICY_TEXT}
     if plan_overrides is not None:
-        hub = PlanHub(registry=str(REGISTRY), repositories=[str(REGISTRY)])
-        files[Path(SiteProjectLocation.PLAN_HUB.name)] = hub.to_text()
+        files[Path(SiteProjectLocation.PLAN_HUB.name)] = HUB.to_text()
         files[Path(PLAN_UNDER_TEST_ID) / PlanDocument.MANIFEST] = yaml.safe_dump(
             minimal_plan(**plan_overrides)
         )
@@ -143,7 +148,7 @@ def test_a_plan_and_an_item_serving_undeclared_areas_are_named_by_plan(
     publish_registry(tmp_path, {"focus": ["hobby"], "items": items})
     registry_policy = RegistryPolicy(REGISTRY, POLICY, str(tmp_path))
 
-    assert registry_policy.undeclared_focus_by_plan() == {
+    assert registry_policy.undeclared_focus_by_plan(HUB) == {
         f"{REGISTRY}/{PLAN_UNDER_TEST_ID}": (
             UnknownManifestValue(ManifestKey.FOCUS, "hobby", None),
             UnknownManifestValue(ManifestKey.FOCUS, "side-work", "a"),
@@ -167,7 +172,16 @@ def test_a_plan_that_is_not_valid_is_left_out_of_the_focus_check(tmp_path: Path)
     publish_registry(tmp_path, {"focus": "hobby"})
     registry_policy = RegistryPolicy(REGISTRY, POLICY, str(tmp_path))
 
-    assert registry_policy.undeclared_focus_by_plan() == {}
+    assert registry_policy.undeclared_focus_by_plan(HUB) == {}
+
+
+def test_a_registry_without_a_hub_file_fails_the_focus_check_for_that(tmp_path: Path):
+    """
+    With no hub file no plan is checked, which is not a pass.
+    """
+    publish_registry(tmp_path)
+
+    assert check_focus(REGISTRY, str(tmp_path)) == RecommenderExitCode.NO_HUB
 
 
 # %% joining the default playbook

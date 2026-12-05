@@ -108,7 +108,7 @@ class TaskSourceSlotsOfTheDay(NamedPolicyEntry):
 
     task_source_name: str
     """
-    The name of the task source, as the playbook providing it names it.
+    The name of the task source that fills the slots.
     """
 
     slot_count: pydantic.PositiveInt

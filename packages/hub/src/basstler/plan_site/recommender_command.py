@@ -58,6 +58,11 @@ class RecommenderExitCode(ExitCode):
     A plan or an item serves a focus area the policy does not declare.
     """
 
+    NO_HUB = 4
+    """
+    The registry's notes hold no hub file, so there are no plans to check.
+    """
+
 
 # %% the registry's policy
 
@@ -113,17 +118,17 @@ class RegistryPolicy:
             return RecommenderExitCode.NO_POLICY
         return cls(registry, PriorityPolicy.from_yaml(text), remote_root)
 
-    def undeclared_focus_by_plan(self) -> dict[str, tuple[UnknownManifestValue, ...]]:
+    def undeclared_focus_by_plan(
+        self, hub: PlanHub
+    ) -> dict[str, tuple[UnknownManifestValue, ...]]:
         """
-        :raises RegistryUnreadableError: If the registry's notes branch cannot be
-            fetched.
+        :param hub: The registry's hub file, naming the repositories whose plans to
+            check.
+        :raises PlansCheckoutFailedError: If a repository's plans cannot be written out.
         :return: For each valid plan of the hub's repositories that serves an area the
             policy does not declare, by ``<owner>/<repository>/<plan>``, each such
             ``focus``. A repository whose notes cannot be fetched is left out.
         """
-        hub = PlanHub.from_registry(self.registry, self.remote_root)
-        if hub is None:
-            return {}
         with tempfile.TemporaryDirectory() as scratch:
             fetched = [
                 NotesBranch.fetch(
@@ -211,7 +216,14 @@ def check_focus(
     registry_policy = RegistryPolicy.read(registry, remote_root)
     if isinstance(registry_policy, RecommenderExitCode):
         return registry_policy
-    undeclared = registry_policy.undeclared_focus_by_plan()
+    hub = PlanHub.from_registry(registry_policy.registry, remote_root)
+    if hub is None:
+        logger.error(
+            f"{registry_policy.registry}'s notes hold no hub file, so no plan was "
+            "checked."
+        )
+        return RecommenderExitCode.NO_HUB
+    undeclared = registry_policy.undeclared_focus_by_plan(hub)
     if not undeclared:
         return RecommenderExitCode.SUCCESS
     for plan_path, found in undeclared.items():

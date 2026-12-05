@@ -44,37 +44,22 @@ items:
   - 'The CRAM ci.yml half: CRAM #523 (merged 2026-10-20) removed basstler from CRAM, so first
     decide how CRAM''s CI gets the plugin; then it needs a real run to confirm the run-time
     exclude and the all-excluded skip on GitHub.'
-
-- id: plan-site-conditional-reads
-  title: "Plan site builds read GitHub only for what changed since the last build"
-  branch: claude/plan-site-conditional-reads-1796426675
-  track: monitor
-  pull_request_number: 402
-  session: https://claude.ai/code/session_018wfiv89DcXKwCVXkhZUZ28
-  notes: >
-    Plan site builds read every pull request's checks, comparisons and tracking issues again (~480
-    requests), so a busy hour spent the site repository's Actions token and builds failed at
-    Configure Pages. Draft #402 keeps each tagged answer in a response store carried by the Actions
-    cache and reads conditionally (304 costs no rate limit). Next: after a release, a build log's
-    "answered as unchanged" count shows whether ETags hold across Actions tokens.
-  depends_on: []
-  status: in progress
-  recommended_model: sonnet
-  kind: bug
-
 - id: suite-start-up-time
-  title: "Cut the Python start-ups the hooks make, so the suites and session start run faster"
+  title: Cut the Python start-ups the hooks make, so the suites and session start run faster
   branch: ccr-ac8957fb-os2wq7
   track: manifest
   pull_request_number: 404
   session: https://claude.ai/code/session_018wfiv5JxuhXSCcQ2HctFz1
-  notes: >
-    The basstler meta suite is ~9 of each CI test job's 10 min (6m18s on 4 cores locally, 1a694166).
-    Its slowest tests run the hooks end to end: session-start tests ~7 s each, personal-notes setup
-    10-20 s. session-start.sh starts python -m basstler about 15 times at ~1.1 s each. Profile with
-    -X importtime, then cut start-up cost (lazy imports) or the number of Python calls per hook;
-    hook tests prove the output unchanged. Also speeds up every real session start.
+  notes: 'The basstler meta suite is ~9 of each CI test job''s 10 min (6m18s on 4 cores locally,
+    1a694166). Its slowest tests run the hooks end to end: session-start tests ~7 s each,
+    personal-notes setup 10-20 s. session-start.sh starts python -m basstler about 15 times
+    at ~1.1 s each. Profile with -X importtime, then cut start-up cost (lazy imports) or the
+    number of Python calls per hook; hook tests prove the output unchanged. Also speeds up
+    every real session start.
+
+    '
   depends_on: []
   status: in progress
   recommended_model: opus
   kind: maintenance
+landed_item_count: 1

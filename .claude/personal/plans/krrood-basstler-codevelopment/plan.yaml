@@ -61,27 +61,11 @@ items:
     '
   blockers:
   - A krrood-core release carrying krrood-classproperty-fix, from krrood's maintainers.
-- id: basstler-owns-rule-modules
-  title: Make basstler the home of the agent-rule modules
-  track: basstler-workflow
-  branch: ccr-6dcf1a7f-rmvcef
-  pull_request_number: 399
-  session: https://claude.ai/code/session_018wfiv9bkp9H4zHtRkJ9M7q
-  depends_on: []
-  status: in progress
-  recommended_model: sonnet
-  kind: maintenance
-  notes: 'rule, rule_module and instructions in basstler.code_rules stop being copies of krrood.development_tools.agents:
-    drop the copy notes and their NOTICE entry. Add the rule, with a code-rules checker, that
-    no basstler distribution depends on krrood-development-tools, which will depend on basstler.
-
-    '
 - id: development-tools-import-basstler
   title: Import the agent-rule modules from basstler in krrood-development-tools
   repository: cram2/cognitive_robot_abstract_machine
   track: krrood-workflow
-  depends_on:
-  - basstler-owns-rule-modules
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: maintenance
@@ -94,4 +78,4 @@ items:
   blockers:
   - A basstler release carrying basstler-owns-rule-modules.
 tracking_issue: 398
-landed_item_count: 2
+landed_item_count: 3

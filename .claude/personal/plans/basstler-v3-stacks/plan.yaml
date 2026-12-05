@@ -65,11 +65,12 @@ items:
     '
 - id: upstream-review-mirror
   title: A fork Action mirrors upstream checks and unresolved threads onto the fork pull request
-  branch: null
-  pull_request_number: null
+  branch: claude/elegant-thompson-406zdn
+  pull_request_number: 407
   track: reviews
+  session: https://claude.ai/code/session_018wfiv8efRDHECCZaGBU5zX
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: sonnet
   kind: feature
   notes: 'One sticky comment per promoted pull request, refreshed when a branch is promoted

@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from datetime import datetime
-from enum import StrEnum
 from typing import Annotated, Any
 
 from pydantic import ConfigDict, Field
@@ -23,7 +22,12 @@ from basstler.github.review_models import (
     ReviewThread,
     ThreadComment,
 )
-from basstler.github.states import ConclusionOutcome, PullRequestState, ReviewState
+from basstler.github.states import (
+    ConclusionOutcome,
+    PullRequestState,
+    RestPullRequestState,
+    ReviewState,
+)
 from basstler.git.branch import Branch
 from basstler.github.wire_form import WireForm
 from basstler.github.exceptions import RepositoryUnknown
@@ -38,15 +42,6 @@ class RestResponse:
     """
     A model of one whole response a REST read parses, not of an object nested in one.
     """
-
-
-class RestPullRequestState(StrEnum):
-    """
-    The two states REST reports a pull request in; a merged one reads as closed.
-    """
-
-    OPEN = "open"
-    CLOSED = "closed"
 
 
 @dataclass(frozen=True)

@@ -16,6 +16,7 @@ from pydantic import Field
 from basstler.git.branch import Branch
 from basstler.git.commands import GitCommandRunner
 from basstler.git.repository import GitRepository
+from basstler.github.states import RestPullRequestState
 
 
 class GitHubAddress(StrEnum):
@@ -392,8 +393,28 @@ class Repository(GitRepository):
         :param branch: A branch of this repository itself.
         :return: The REST path listing the open pull requests opened from that branch.
         """
-        query = urlencode({"head": f"{self.owner}:{branch}", "state": "open"}, safe=":")
-        return f"{self.pull_requests_path}?{query}"
+        return self.pull_request_listing_path(RestPullRequestState.OPEN, head=branch)
+
+    def pull_request_listing_path(
+        self,
+        state: RestPullRequestState,
+        *,
+        head: str | None = None,
+        base: str | None = None,
+    ) -> str:
+        """
+        :param state: The state of the pull requests listed.
+        :param head: The branch of this repository they are opened from, any when
+            ``None``.
+        :param base: The branch they merge into, any when ``None``.
+        :return: The REST path listing those pull requests.
+        """
+        query = {"state": state.value}
+        if head is not None:
+            query["head"] = f"{self.owner}:{head}"
+        if base is not None:
+            query["base"] = base
+        return f"{self.pull_requests_path}?{urlencode(query, safe=':')}"
 
     def compare_path(self, base: str) -> str:
         """

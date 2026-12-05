@@ -19,39 +19,20 @@ from basstler.plan.model import ManifestKey
 from basstler.plan.structure import Plan
 from basstler.plan.validation import PlanValidator
 from basstler.plan.validation_configuration import ValidationConfiguration
-from basstler.plan.work_classification import (
-    FocusArea,
-    ItemKind,
-    NewItemRequirement,
-)
+from basstler.plan.work_classification import ItemKind, NewItemRequirement
 from basstler.playbook.playbook import DefaultPlaybook
 
 from basstler_testing.manifest_builders import manifest_item, minimal_plan
-from basstler_testing.plan.focus_areas import (
-    DECLARED_AREAS,
-    DeclaredArea,
-    OtherDeclaredArea,
-)
 
-# %% areas a playbook declares
+AREA = "research"
+"""
+An area of work a plan under test serves.
+"""
 
-
-def validator_with_declared_areas(manifest):
-    """
-    :param manifest: The raw plan to validate.
-    :return: A validator whose playbook declares :class:`DeclaredArea` and
-        :class:`OtherDeclaredArea`.
-    """
-    return PlanValidator(manifest, configuration=DECLARED_AREAS)
-
-
-def test_the_default_playbook_declares_no_focus_area():
-    assert DefaultPlaybook().components_of(FocusArea) == ()
-
-
-def test_an_area_is_named_after_its_class():
-    assert OtherDeclaredArea.area_name == "other-declared"
-
+OTHER_AREA = "tooling"
+"""
+A second area of work a plan under test serves.
+"""
 
 # %% accepted values
 
@@ -62,15 +43,13 @@ def test_validation_accepts_every_item_kind(kind):
     PlanValidator(minimal_plan(items=items)).validate()
 
 
-def test_validation_accepts_several_declared_focuses_on_one_plan():
-    focus = [DeclaredArea.area_name, OtherDeclaredArea.area_name]
-    validator_with_declared_areas(minimal_plan(focus=focus)).validate()
+def test_validation_accepts_several_focuses_on_one_plan():
+    PlanValidator(minimal_plan(focus=[AREA, OTHER_AREA])).validate()
 
 
-def test_validation_accepts_one_declared_focus_on_an_item():
-    items = [manifest_item("a", focus=OtherDeclaredArea.area_name)]
-    focus = [DeclaredArea.area_name]
-    validator_with_declared_areas(minimal_plan(focus=focus, items=items)).validate()
+def test_validation_accepts_one_focus_on_an_item():
+    items = [manifest_item("a", focus=OTHER_AREA)]
+    PlanValidator(minimal_plan(focus=[AREA], items=items)).validate()
 
 
 # %% refused values
@@ -84,38 +63,14 @@ def test_validation_rejects_an_unknown_item_kind():
     ]
 
 
-def test_validation_rejects_any_focus_while_no_area_is_declared():
-    items = [manifest_item("a", focus="anything")]
-    problems = PlanValidator(minimal_plan(focus=["whatever"], items=items)).problems
-    assert problems == [
-        UnknownManifestValue(
-            key=ManifestKey.FOCUS, value="whatever", item_identifier=None
-        ),
-        UnknownManifestValue(
-            key=ManifestKey.FOCUS, value="anything", item_identifier="a"
-        ),
-    ]
-
-
-def test_validation_rejects_a_plan_focus_outside_the_declared_areas():
-    problems = validator_with_declared_areas(minimal_plan(focus=["hobby"])).problems
-    assert problems == [
-        UnknownManifestValue(key=ManifestKey.FOCUS, value="hobby", item_identifier=None)
-    ]
-
-
-def test_validation_rejects_an_item_focus_outside_the_declared_areas():
-    items = [manifest_item("a", focus="hobby")]
-    problems = validator_with_declared_areas(minimal_plan(items=items)).problems
-    assert problems == [
-        UnknownManifestValue(key=ManifestKey.FOCUS, value="hobby", item_identifier="a")
-    ]
-
-
 def test_validation_rejects_a_plan_focus_that_is_no_list():
-    focus = DeclaredArea.area_name
-    problems = PlanValidator(minimal_plan(focus=focus)).problems
-    assert problems == [InvalidFocus(value=focus, item_identifier=None)]
+    problems = PlanValidator(minimal_plan(focus=AREA)).problems
+    assert problems == [InvalidFocus(value=AREA, item_identifier=None)]
+
+
+def test_validation_rejects_a_plan_focus_entry_that_is_no_area_name():
+    problems = PlanValidator(minimal_plan(focus=[AREA, 3])).problems
+    assert problems == [InvalidFocus(value=[AREA, 3], item_identifier=None)]
 
 
 def test_validation_rejects_an_item_focus_that_is_no_area_name():
@@ -125,7 +80,7 @@ def test_validation_rejects_an_item_focus_that_is_no_area_name():
 
 
 def test_validation_rejects_several_focuses_on_one_item():
-    focus = [DeclaredArea.area_name, OtherDeclaredArea.area_name]
+    focus = [AREA, OTHER_AREA]
     items = [manifest_item("a", focus=focus)]
     problems = PlanValidator(minimal_plan(items=items)).problems
     assert problems == [ItemServesSeveralAreas(item_identifier="a", areas=focus)]
@@ -134,13 +89,9 @@ def test_validation_rejects_several_focuses_on_one_item():
 def test_a_rejected_classification_is_reported_with_the_other_problems():
     items = [manifest_item("a", kind="chore")]
     with pytest.raises(PlanValidationError) as error:
-        validator_with_declared_areas(
-            minimal_plan(focus=["hobby"], items=items)
-        ).validate()
+        PlanValidator(minimal_plan(focus=AREA, items=items)).validate()
     assert error.value.problems == [
-        UnknownManifestValue(
-            key=ManifestKey.FOCUS, value="hobby", item_identifier=None
-        ),
+        InvalidFocus(value=AREA, item_identifier=None),
         UnknownManifestValue(key=ManifestKey.KIND, value="chore", item_identifier="a"),
     ]
 
@@ -179,26 +130,19 @@ def test_the_default_playbook_requires_what_the_defaults_name():
     )
 
 
-def test_a_playbook_declaring_areas_configures_them():
-    areas = (DeclaredArea(), OtherDeclaredArea())
-    playbook = DefaultPlaybook().with_components(*areas)
-    configuration = ValidationConfiguration.from_playbook(playbook)
-    assert configuration.focus_areas == areas
-
-
 # %% how a plan reads its classification
 
 
 def test_an_item_without_a_focus_serves_its_plans():
-    focus = [DeclaredArea.area_name, OtherDeclaredArea.area_name]
+    focus = [AREA, OTHER_AREA]
     plan = Plan.from_mapping(minimal_plan(focus=focus))
     assert plan.items[0].focus == focus
 
 
 def test_an_item_focus_replaces_its_plans():
-    items = [manifest_item("a", focus=OtherDeclaredArea.area_name)]
-    plan = Plan.from_mapping(minimal_plan(focus=[DeclaredArea.area_name], items=items))
-    assert plan.items[0].focus == [OtherDeclaredArea.area_name]
+    items = [manifest_item("a", focus=OTHER_AREA)]
+    plan = Plan.from_mapping(minimal_plan(focus=[AREA], items=items))
+    assert plan.items[0].focus == [OTHER_AREA]
 
 
 def test_an_item_and_plan_without_focus_serve_none():

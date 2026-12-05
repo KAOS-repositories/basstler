@@ -15,9 +15,6 @@ dynamic = ["version", "dependencies"]
 "Source" = "https://github.com/KAOS-repositories/basstler"
 "Bug Tracker" = "https://github.com/KAOS-repositories/basstler/issues"
 
-# Opt-in: no entry point registers its contribution, so it joins a playbook only where
-# the project's own playbook adds it.
-
 [tool.hatch.version]
 source = "vcs"
 fallback-version = "0.0.0"
@@ -27,13 +24,11 @@ raw-options = {root = "../.."}
 [tool.hatch.metadata.hooks.basstler-sibling-pins]
 family = "basstler"
 dependencies = [
-    "cyclopts>=5.3",
     "pydantic>=2.12",
     "pyyaml>=6.0.1",
     "basstler-core",
     "basstler-github",
     "basstler-plan",
-    "basstler-hub",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -54,5 +49,4 @@ dev = [
     "basstler-git",
     "basstler-github",
     "basstler-plan",
-    "basstler-hub",
 ]

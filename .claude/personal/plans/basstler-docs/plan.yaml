@@ -33,8 +33,11 @@ items:
 - id: site-scaffold
   title: A Sphinx site in docs/ that builds, with the existing pages in it
   track: site-foundation
+  branch: claude/blissful-shannon-iizucd
+  pull_request_number: 417
+  session: https://claude.ai/code/session_018wfiv8NXZDzyckPrXy7pfy
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: sonnet
   kind: maintenance
   notes: 'docs/ becomes a Sphinx project: conf.py, MyST Markdown, the Shibuya theme, sphinx-design,

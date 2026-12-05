@@ -5,7 +5,6 @@ Tests for what kind of work an item is and which focus it serves: the values
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 
 import pytest
 
@@ -28,27 +27,13 @@ from basstler.plan.work_classification import (
 from basstler.playbook.playbook import DefaultPlaybook
 
 from basstler_testing.manifest_builders import manifest_item, minimal_plan
+from basstler_testing.plan.focus_areas import (
+    DECLARED_AREAS,
+    DeclaredArea,
+    OtherDeclaredArea,
+)
 
 # %% areas a playbook declares
-
-
-@dataclass(frozen=True)
-class DeclaredArea(FocusArea):
-    """
-    An area the playbook under test declares.
-    """
-
-
-@dataclass(frozen=True)
-class OtherDeclaredArea(FocusArea):
-    """
-    A second area the playbook under test declares.
-    """
-
-
-DECLARED_AREAS = ValidationConfiguration(
-    focus_areas=(DeclaredArea(), OtherDeclaredArea())
-)
 
 
 def validator_with_declared_areas(manifest):

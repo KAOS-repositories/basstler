@@ -37,7 +37,8 @@ def test_a_change_to_a_distributions_code_affects_it_and_every_one_depending_on_
     affected: AffectedDistributions,
 ):
     """
-    The plan site's code is imported by the meta package's tests too, so both run.
+    The plan site's code is imported by the meta package's and the recommender's tests
+    too, so all three run.
     """
     changed = file_of(
         affected, Distribution.HUB, WorkspaceLocation.PACKAGE_SOURCE.as_posix(), "a.py"
@@ -46,6 +47,7 @@ def test_a_change_to_a_distributions_code_affects_it_and_every_one_depending_on_
     assert affected.of_changed_files([changed]) == [
         affected.directories[Distribution.META_PACKAGE],
         affected.directories[Distribution.HUB],
+        affected.directories[Distribution.RECOMMENDER],
     ]
 
 

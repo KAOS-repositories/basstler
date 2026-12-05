@@ -1,0 +1,14 @@
+# A writing project naming its repository without its owner.
+kind_order: [bug, maintenance, feature]
+daily_queue:
+  maximum_point_budget_for_the_day: 6
+  slots:
+  - task_source_name: pull-request-stage
+    slot_count: 5
+awaiting_review_limit: 2
+size_buckets:
+- name: any
+  points: 1
+writing_projects:
+- repository: thesis
+  target_page_count: 150

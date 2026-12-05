@@ -17,6 +17,7 @@ from basstler.github.release_version import ReleaseVersion
 from basstler.locations import ClaudeCodeVariable, ProjectLocation
 from basstler.package_map import Distribution
 from basstler.playbook.feature_hint import FeatureHint
+from basstler.playbook.personal_playbook import PersonalPlaybook
 from basstler.playbook.playbook import PlaybookFile
 from basstler.setup.feature_tips import (
     FeatureTips,
@@ -32,6 +33,7 @@ from basstler.setup.report import CheckStatus
 from basstler.text_file import TextFile
 
 from basstler_testing.constants.paths import PlaybookSnippet
+from basstler_testing.personal_playbook import PersonalPlaybookClone
 
 ITEM_MODE_HINT = FeatureHint("item-mode", "Pin how kickoff runs with /plan-item-mode.")
 """
@@ -170,6 +172,27 @@ def test_the_command_writes_the_playbooks_hints_as_tips(tmp_path, monkeypatch):
     written = TextFile(tmp_path / "data" / SetupUserDataLocation.FEATURE_TIPS).read()
     expected = FeatureTips(
         PlaybookFile(project_root).read().components_of(FeatureHint),
+        ReleaseVersion.installed(Distribution.NOTES),
+    ).tips_file()
+    assert json.loads(written) == expected.to_json()
+
+
+def test_the_command_writes_the_approved_personal_playbooks_hints_as_tips(
+    tmp_path, monkeypatch
+):
+    clone = PersonalPlaybookClone.create(tmp_path / "project")
+    clone.declare_project_playbook(PlaybookSnippet.EMPTY / ProjectLocation.PLAYBOOK)
+    PersonalPlaybook(clone.root).approve(
+        clone.publish(PlaybookSnippet.FEATURE_HINTS / ProjectLocation.PLAYBOOK)
+    )
+    monkeypatch.setenv(ClaudeCodeVariable.PROJECT_DIRECTORY, str(clone.root))
+    monkeypatch.setenv(UserDirectoryVariable.DATA_HOME.variable, str(tmp_path / "data"))
+
+    write_feature_tips()
+
+    written = TextFile(tmp_path / "data" / SetupUserDataLocation.FEATURE_TIPS).read()
+    expected = FeatureTips(
+        PlaybookFile(PlaybookSnippet.FEATURE_HINTS).read().components_of(FeatureHint),
         ReleaseVersion.installed(Distribution.NOTES),
     ).tips_file()
     assert json.loads(written) == expected.to_json()

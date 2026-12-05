@@ -8,12 +8,14 @@ import shutil
 
 import pytest
 from basstler_testing.constants.paths import PlaybookSnippet
+from basstler_testing.personal_playbook import PersonalPlaybookClone
 
 from basstler.locations import (
     BasstlerRepositoryLocation,
     PluginLocation,
     ProjectLocation,
 )
+from basstler.playbook.personal_playbook import PersonalPlaybook
 from basstler.playbook.plugin import HookRegistrationsFile, PluginFiles
 from basstler.plugin_root import PluginRoot
 from basstler.playbook.skills_command import SkillsExitCode, build
@@ -73,6 +75,28 @@ def test_a_build_writes_the_playbooks_registrations(project_with_empty_playbook)
 
     assert (
         registrations_of(project_with_empty_playbook)
+        == HookRegistrationsFile(
+            plugin_root, PluginFiles(plugin_root, (), ()).hook_registrations
+        ).text
+    )
+
+
+def test_a_build_leaves_out_the_approved_personal_playbook(
+    project_with_empty_playbook,
+):
+    """
+    The plugin's files reach every contributor, so the owner's own components stay out.
+    """
+    clone = PersonalPlaybookClone.create(project_with_empty_playbook)
+    PersonalPlaybook(clone.root).approve(
+        clone.publish(PlaybookSnippet.PERSONAL_HOOK / ProjectLocation.PLAYBOOK)
+    )
+    plugin_root = PluginRoot(clone.root / BasstlerRepositoryLocation.PLUGIN)
+
+    build()
+
+    assert (
+        registrations_of(clone.root)
         == HookRegistrationsFile(
             plugin_root, PluginFiles(plugin_root, (), ()).hook_registrations
         ).text

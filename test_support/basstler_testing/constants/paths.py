@@ -1259,6 +1259,29 @@ class PlaybookSnippet(PathEnumeration):
     A project whose playbook module assigns something other than a playbook.
     """
 
+    PERSONAL_COMMAND_GROUP = DIRECTORY / "personal-command-group"
+    """
+    A personal playbook adding the command group of
+    :mod:`basstler_testing.personal_command_group` and nothing else.
+    """
+
+    PERSONAL_TURN_END_STEP = DIRECTORY / "personal-turn-end-step"
+    """
+    A personal playbook adding the turn-end step of
+    :mod:`basstler_testing.personal_turn_end_step` and nothing else.
+    """
+
+    PERSONAL_SETUP_STEPS = DIRECTORY / "personal-setup-steps"
+    """
+    A personal playbook adding the setup steps of
+    :mod:`basstler_testing.personal_setup_steps` and nothing else.
+    """
+
+    PERSONAL_HOOK = DIRECTORY / "personal-hook"
+    """
+    A personal playbook adding a hook registration and nothing else.
+    """
+
     PLUGIN = DIRECTORY / "plugin"
     """
     A plugin shipping a declared skill's instructions, a skill nothing

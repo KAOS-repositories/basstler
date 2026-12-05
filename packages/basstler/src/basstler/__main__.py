@@ -15,7 +15,7 @@ from cyclopts import App
 
 from basstler.locations import PackageLocation
 from basstler.playbook.command_group import CommandGroup
-from basstler.playbook.playbook import PlaybookFile
+from basstler.playbook.personal_playbook import CheckoutPlaybook
 
 app = App(
     name=PackageLocation.DIRECTORY.name,
@@ -37,7 +37,7 @@ def main(tokens: Sequence[str] | None = None) -> None:
     arguments = list(sys.argv[1:] if tokens is None else tokens)
     if arguments not in ([flag] for flag in app.version_flags):
         for command_group in (
-            PlaybookFile(Path.cwd()).read().components_of(CommandGroup)
+            CheckoutPlaybook(Path.cwd()).read().components_of(CommandGroup)
         ):
             app.command(command_group.app)
     app(arguments)

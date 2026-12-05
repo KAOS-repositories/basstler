@@ -16,7 +16,8 @@ import pytest
 import basstler.setup.steps
 from basstler.github.repository import Repository
 from basstler.github.tooling_labels import GitHubLabel
-from basstler.locations import PluginLocation
+from basstler.locations import ClaudeCodeVariable, PluginLocation, ProjectLocation
+from basstler.playbook.personal_playbook import PersonalPlaybook
 from basstler.playbook.playbook import DefaultPlaybook
 from basstler.playbook.setup_steps import RepositoryCheckout, SetupChecklist
 from basstler.setup.steps import (
@@ -32,7 +33,9 @@ from basstler.setup.steps import (
 from basstler.shell_configuration import PersonalNotesSetting
 
 from basstler_testing.constants.environment import ScrubbedEnvironmentPrefix
-from basstler_testing.constants.paths import RepositoryLocation
+from basstler_testing.constants.paths import PlaybookSnippet, RepositoryLocation
+from basstler_testing.personal_playbook import PersonalPlaybookClone
+from basstler_testing.personal_setup_steps import ThesisRepositoryAccess
 from basstler_testing.scratch_repository import ScratchRepository
 from basstler_testing.script_runner import PythonModuleRunner
 
@@ -367,3 +370,23 @@ def test_running_the_module_prints_the_steps_for_its_own_clone(
         DefaultPlaybook(), RepositoryCheckout(clone_with_fork_remote.project_root, {})
     )
     assert result.stdout == expected.render() + "\n"
+
+
+def test_the_checklist_holds_the_approved_personal_playbooks_steps(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    clone = PersonalPlaybookClone.create(tmp_path)
+    clone.declare_project_playbook(PlaybookSnippet.EMPTY / ProjectLocation.PLAYBOOK)
+    PersonalPlaybook(clone.root).approve(
+        clone.publish(PlaybookSnippet.PERSONAL_SETUP_STEPS / ProjectLocation.PLAYBOOK)
+    )
+    monkeypatch.setenv(ClaudeCodeVariable.PROJECT_DIRECTORY, str(clone.root))
+
+    status = basstler.setup.steps.main([])
+
+    assert (status, capsys.readouterr().out) == (
+        0,
+        SetupChecklist((ThesisRepositoryAccess(),)).render() + "\n",
+    )

@@ -4,6 +4,7 @@ Tests for the ``basstler`` command, the entry point every v3 command is mounted 
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import sysconfig
@@ -13,8 +14,14 @@ from pathlib import Path
 import pytest
 
 from basstler.__main__ import app, main
-from basstler.locations import PackageLocation
+from basstler.locations import PackageLocation, ProjectLocation, WorkspaceLocation
+from basstler.playbook.personal_playbook import PersonalPlaybook
 from basstler.playbook.playbook import PlaybookFile
+
+from basstler_testing.constants.environment import SearchPathVariable
+from basstler_testing.constants.paths import PlaybookSnippet, RepositoryLocation
+from basstler_testing.personal_command_group import GREETING, greeting_app
+from basstler_testing.personal_playbook import PersonalPlaybookClone
 
 INSTALLED_COMMAND = Path(sysconfig.get_path("scripts")) / PackageLocation.DIRECTORY.name
 """
@@ -67,3 +74,29 @@ def test_the_version_is_answered_without_reading_the_playbook(monkeypatch, capsy
         0,
         version(PackageLocation.DIRECTORY.name),
     )
+
+
+# %% the personal playbook's commands
+
+
+def test_an_approved_personal_playbook_adds_its_command_group(tmp_path):
+    clone = PersonalPlaybookClone.create(tmp_path)
+    PersonalPlaybook(clone.root).approve(
+        clone.publish(PlaybookSnippet.PERSONAL_COMMAND_GROUP / ProjectLocation.PLAYBOOK)
+    )
+
+    result = subprocess.run(
+        [sys.executable, "-m", PackageLocation.DIRECTORY.name, greeting_app.name[0]],
+        cwd=clone.root,
+        env={
+            **os.environ,
+            SearchPathVariable.IMPORT_PATH: str(
+                RepositoryLocation.ROOT / WorkspaceLocation.TEST_SUPPORT
+            ),
+        },
+        capture_output=True,
+        encoding="utf-8",
+        check=False,
+    )
+
+    assert (result.returncode, result.stdout.strip()) == (0, GREETING)

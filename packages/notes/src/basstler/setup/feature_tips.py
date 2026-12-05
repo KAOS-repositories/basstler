@@ -25,7 +25,7 @@ from basstler.json_model import ValidatedJSONModel
 from basstler.locations import ClaudeCodeStateLocation, ClaudeCodeVariable
 from basstler.package_map import Distribution
 from basstler.playbook.feature_hint import FeatureHint
-from basstler.playbook.playbook import PlaybookFile
+from basstler.playbook.personal_playbook import CheckoutPlaybook
 from basstler.setup.locations import SetupUserDataLocation
 from basstler.setup.report import CheckResult, CheckStatus
 from basstler.standard_streams import StandardStreamHandler
@@ -229,7 +229,7 @@ The command: writes the tips file, or prints whether Claude Code reads it.
 @app.default
 def write_feature_tips() -> StackExitCode:
     """
-    Write the tips of every hint the project's playbook declares to the tips file.
+    Write the tips of every hint the checkout's playbook declares to the tips file.
 
     :return: :attr:`StackExitCode.SUCCESS`.
     """
@@ -237,7 +237,7 @@ def write_feature_tips() -> StackExitCode:
         os.environ.get(ClaudeCodeVariable.PROJECT_DIRECTORY, Path.cwd())
     )
     tips = FeatureTips(
-        PlaybookFile(project_root).read().components_of(FeatureHint),
+        CheckoutPlaybook(project_root).read().components_of(FeatureHint),
         ReleaseVersion.installed(Distribution.NOTES),
     )
     path = SetupUserDataLocation.FEATURE_TIPS.under_data_directory(os.environ)

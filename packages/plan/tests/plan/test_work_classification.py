@@ -24,9 +24,13 @@ from basstler.plan.work_classification import (
     ItemKind,
     NewItemRequirement,
 )
+from basstler.locations import ProjectLocation
+from basstler.playbook.personal_playbook import PersonalPlaybook
 from basstler.playbook.playbook import DefaultPlaybook
 
+from basstler_testing.constants.paths import PlaybookSnippet
 from basstler_testing.manifest_builders import manifest_item, minimal_plan
+from basstler_testing.personal_playbook import PersonalPlaybookClone
 from basstler_testing.plan.focus_areas import (
     DECLARED_AREAS,
     DeclaredArea,
@@ -184,6 +188,31 @@ def test_a_playbook_declaring_areas_configures_them():
     playbook = DefaultPlaybook().with_components(*areas)
     configuration = ValidationConfiguration.from_playbook(playbook)
     assert configuration.focus_areas == areas
+
+
+def test_a_project_configures_the_areas_its_approved_personal_playbook_declares(
+    tmp_path,
+):
+    """
+    The owner's own areas, kept on their notes branch, are accepted where they run it.
+    """
+    clone = PersonalPlaybookClone.create(tmp_path)
+    PersonalPlaybook(clone.root).approve(
+        clone.publish(PlaybookSnippet.FOCUS_AREAS / ProjectLocation.PLAYBOOK)
+    )
+
+    assert ValidationConfiguration.from_project(clone.root).focus_areas == (
+        DECLARED_AREAS.focus_areas
+    )
+
+
+def test_a_project_declaring_no_playbook_is_configured_by_default(tmp_path):
+    clone = PersonalPlaybookClone.create(tmp_path)
+    clone.publish(PlaybookSnippet.FOCUS_AREAS / ProjectLocation.PLAYBOOK)
+
+    assert ValidationConfiguration.from_project(clone.root) == (
+        ValidationConfiguration()
+    )
 
 
 # %% how a plan reads its classification

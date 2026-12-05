@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from basstler.plan.work_classification import FocusArea, NewItemRequirement
-from basstler.playbook.playbook import Playbook, PlaybookFile
+from basstler.playbook.personal_playbook import CheckoutPlaybook
+from basstler.playbook.playbook import Playbook
 
 # %% playbook configuration
 
@@ -54,10 +55,10 @@ class ValidationConfiguration:
     def from_project(cls, project_root: Path) -> ValidationConfiguration:
         """
         :param project_root: The root of a project.
-        :return: The configuration of the playbook the project declares, or the
-            default one when it declares none, which loads no distribution.
+        :return: The configuration of the playbook the checkout runs, or the default
+            one when it declares none, which loads no distribution.
         """
-        playbook_file = PlaybookFile(project_root)
-        if not playbook_file.path.is_file():
+        checkout_playbook = CheckoutPlaybook(project_root)
+        if checkout_playbook.runs_default_playbook:
             return cls()
-        return cls.from_playbook(playbook_file.read())
+        return cls.from_playbook(checkout_playbook.read())

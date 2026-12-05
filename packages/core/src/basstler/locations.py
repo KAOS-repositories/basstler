@@ -514,6 +514,12 @@ class ProjectLocation(ProjectFile):
     The module declaring the project's own playbook, where it has one.
     """
 
+    PERSONAL_PLAYBOOK = PERSONAL_NOTES / PLAYBOOK
+    """
+    The module on the personal-notes branch declaring the components its owner adds to
+    the project's playbook.
+    """
+
     PLAN_BRANCH_INDEX = PLANS / "_generated" / "branch-index.tsv"
     """
     The generated index naming the plan each item branch belongs to.

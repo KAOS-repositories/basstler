@@ -5,11 +5,16 @@ phase up to the first that keeps the turn going or holds the later steps.
 
 from __future__ import annotations
 
+import io
+import json
+import sys
 from pathlib import Path
 
 import pytest
 
 import basstler.playbook.turn_end
+from basstler.locations import ClaudeCodeVariable, ProjectLocation
+from basstler.playbook.personal_playbook import PersonalPlaybook
 from basstler.playbook.playbook import Playbook
 from basstler.playbook.plugin import HookEvent, PackageModuleCommand
 from basstler.playbook.turn_end import (
@@ -18,9 +23,13 @@ from basstler.playbook.turn_end import (
     LaterStepsHeld,
     TurnEnd,
     TurnEndDecision,
+    end_turn,
 )
+from basstler.text_file import TextFile
 
-from basstler_testing.constants.paths import DatasetLocation
+from basstler_testing.constants.paths import DatasetLocation, PlaybookSnippet
+from basstler_testing.personal_playbook import PersonalPlaybookClone
+from basstler_testing.personal_turn_end_step import PERSONAL_CONTINUED_TURN
 from basstler_testing.plugin_hooks import ending_turn, registered_hook_commands
 from .turn_end_steps import ChangingStep, PushedWorkStep
 
@@ -128,3 +137,28 @@ def test_the_plugin_runs_the_turn_end_when_a_turn_ends():
     assert PackageModuleCommand(
         basstler.playbook.turn_end
     ).command_line in registered_hook_commands(HookEvent.STOP)
+
+
+# %% the checkout's steps
+
+
+def test_the_turn_end_runs_the_approved_personal_playbooks_steps(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+):
+    clone = PersonalPlaybookClone.create(tmp_path)
+    PersonalPlaybook(clone.root).approve(
+        clone.publish(PlaybookSnippet.PERSONAL_TURN_END_STEP / ProjectLocation.PLAYBOOK)
+    )
+    clone.declare_project_playbook(PlaybookSnippet.EMPTY / ProjectLocation.PLAYBOOK)
+    monkeypatch.setenv(ClaudeCodeVariable.PROJECT_DIRECTORY, str(clone.root))
+    monkeypatch.setattr(
+        sys,
+        "stdin",
+        io.StringIO(TextFile(DatasetLocation.TURN_AWAITING_NO_SUBAGENT).read()),
+    )
+
+    end_turn()
+
+    assert json.loads(capsys.readouterr().out) == PERSONAL_CONTINUED_TURN.to_json()

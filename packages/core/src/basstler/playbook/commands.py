@@ -1,5 +1,5 @@
 """
-The names of the ``basstler skills`` commands.
+The names of the ``basstler skills`` and ``basstler playbook`` commands.
 """
 
 from __future__ import annotations
@@ -21,4 +21,23 @@ class SkillsCommand(BasstlerCommand):
     BUILD = "build"
     """
     Write the plugin's generated files and check its skills against the playbook.
+    """
+
+
+class PlaybookCommand(BasstlerCommand):
+    """
+    The ``basstler playbook`` command group and its commands, by name.
+    """
+
+    @classproperty
+    def group(cls) -> str:
+        return "playbook"
+
+    SHOW_PERSONAL = "show-personal"
+    """
+    Print the fetched personal playbook's git blob id and source.
+    """
+    APPROVE_PERSONAL = "approve-personal"
+    """
+    Let this clone run the fetched personal playbook with the given git blob id.
     """

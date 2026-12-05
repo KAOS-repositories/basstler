@@ -47,7 +47,7 @@ from basstler.github.repository import HasRepository, Repository
 from basstler.github.stack_configuration import StackSetting
 from basstler.github.tooling_labels import GitHubLabel
 from basstler.locations import ClaudeCodeVariable, PluginLocation, ProjectLocation
-from basstler.playbook.playbook import PlaybookFile
+from basstler.playbook.personal_playbook import CheckoutPlaybook
 from basstler.playbook.setup_steps import (
     RepositoryCheckout,
     SetupChecklist,
@@ -602,7 +602,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
     checklist = SetupChecklist.from_repository_checkout(
-        PlaybookFile(project_root).read(), RepositoryCheckout(project_root, os.environ)
+        CheckoutPlaybook(project_root).read(),
+        RepositoryCheckout(project_root, os.environ),
     )
     logger.info(checklist.render())
     return 0

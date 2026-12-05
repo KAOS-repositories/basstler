@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 
 from basstler.github.repository import Repository
+from basstler.locations import ProjectLocation
+from basstler.playbook.personal_playbook import PersonalPlaybook
 from basstler.playbook.contribution import PackageContribution
 from basstler.recommender.contribution import RecommenderContribution
 from basstler.recommender.exceptions import UndeclaredFocusArea
@@ -22,6 +24,7 @@ from basstler.recommender.recommender_command import (
 from basstler.text_file import TextFile
 
 from basstler_testing.constants.paths import PlaybookSnippet, PriorityPolicyFile
+from basstler_testing.personal_playbook import PersonalPlaybookClone
 from basstler_testing.plan.focus_areas import DECLARED_AREAS
 from basstler_testing.plan_site.notes_remote import publish_notes
 
@@ -99,6 +102,35 @@ def test_a_policy_naming_an_area_the_checkout_playbook_does_not_declare_is_refus
     assert set(refused.value.focus_area_names) == {
         entry.focus_area_name for entry in (*policy.weekly_targets, *policy.topics)
     }
+
+
+def test_a_policy_naming_an_area_of_the_approved_personal_playbook_is_printed(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """
+    The owner's areas, declared on their notes branch alone, are areas the policy may
+    name.
+    """
+    clone = PersonalPlaybookClone.create(tmp_path / "clone")
+    PersonalPlaybook(clone.root).approve(
+        clone.publish(PlaybookSnippet.FOCUS_AREAS / ProjectLocation.PLAYBOOK)
+    )
+    monkeypatch.chdir(clone.root)
+    text = TextFile(PriorityPolicyFile.EVERY_SECTION.value).read()
+    publish_notes(
+        tmp_path / "remotes",
+        REGISTRY,
+        {Path(RecommenderProjectLocation.PRIORITY_POLICY.name): text},
+    )
+
+    status = show_policy(REGISTRY, str(tmp_path / "remotes"))
+
+    assert (status, capsys.readouterr().out.strip()) == (
+        RecommenderExitCode.SUCCESS,
+        PriorityPolicy.from_yaml(text, DECLARED_AREAS).render().strip(),
+    )
 
 
 # %% opting in

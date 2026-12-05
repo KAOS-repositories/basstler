@@ -6,7 +6,8 @@ registry, next to `_hub.yaml`. Every rule the ranking follows comes from this fi
 recommender itself names no repository, plan or topic.
 
 The distribution is opt-in. Installing it adds nothing to the default playbook; a
-project adds it in its own playbook module:
+project adds it in its own playbook module, or an owner in their
+[personal playbook](personal-playbook.md):
 
 ```python
 BASSTLER_PLAYBOOK = DefaultPlaybook().with_components(
@@ -27,7 +28,7 @@ and a key no section reads is refused rather than ignored.
 | `daily_queue` | The day's queue: `maximum_point_budget_for_the_day`, and `slots`, each a `task_source_name` and its `slot_count`. A task source is named by the playbook that provides it. |
 | `awaiting_review_limit` | No new item starts while more of the owner's own open pull requests wait for review than this. |
 | `size_buckets` | The size classes a change falls in, smallest first; see below. |
-| `weekly_targets` | Optional. A `focus_area_name`, as `plan.yaml`'s `focus` names it, and the `least_point_share_of_the_week` its items take. The project's playbook declares the area as a `FocusArea`, so a misspelt name is refused rather than never met. The shares add up to 1 at most. |
+| `weekly_targets` | Optional. A `focus_area_name`, as `plan.yaml`'s `focus` names it, and the `least_point_share_of_the_week` its items take. The checkout's playbook, the project's or the owner's [personal playbook](personal-playbook.md), declares the area as a `FocusArea`, so a misspelt name is refused rather than never met. The shares add up to 1 at most. |
 | `topics` | Optional. A subject within a focus area, such as a thesis chapter: a `name`, the `focus_area_name` it belongs to, and a `work_matcher` saying what marks work no plan item describes, such as someone else's pull request, as about it: `repositories`, `path_patterns` (globs over changed files), `labels` and `keywords`. A plan item names its area through its own `focus`. |
 | `writing_projects` | Optional. A long document: its `repository`, `target_page_count` and `bibliography_files` (BibTeX, relative to the repository's root). |
 

@@ -26,7 +26,8 @@ from basstler.exit_codes import StackExitCode
 from basstler.json_model import ValidatedJSONModel
 from basstler.locations import ClaudeCodeVariable
 from basstler.playbook.component import PlaybookComponent
-from basstler.playbook.playbook import Playbook, PlaybookFile
+from basstler.playbook.personal_playbook import CheckoutPlaybook
+from basstler.playbook.playbook import Playbook
 
 # %% what Claude Code sends
 
@@ -209,7 +210,7 @@ The command, which reads the hook input from standard input.
 @app.default
 def end_turn() -> StackExitCode:
     """
-    Run the project's turn-end steps, and print what keeps the turn going when one does.
+    Run the checkout's turn-end steps, and print what keeps the turn going when one does.
 
     :return: :attr:`StackExitCode.SUCCESS`, also when nothing is printed.
     """
@@ -217,7 +218,7 @@ def end_turn() -> StackExitCode:
     project_root = Path(
         os.environ.get(ClaudeCodeVariable.PROJECT_DIRECTORY, Path.cwd())
     )
-    continued = TurnEnd(PlaybookFile(project_root).read()).run(project_root, turn)
+    continued = TurnEnd(CheckoutPlaybook(project_root).read()).run(project_root, turn)
     if continued is not None:
         sys.stdout.write(json.dumps(continued.to_json()))
     return StackExitCode.SUCCESS

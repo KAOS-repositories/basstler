@@ -8,5 +8,4 @@
 - ruff, docformatter, code-rules check pass.
 
 ## Next
-- Confirm the bootstrap suite rerun is green, merge main (48 commits ahead), retest.
-- Push, open the draft pull request labelled `release:minor`.
+- Draft PR #409 open for the user's review; confirm the bootstrap suite rerun is green.

@@ -34,6 +34,7 @@ items:
 - id: design-corpus
   title: "Label every commit and review thread of cram2#346 and cram2#1019 by the design move it makes or asks for"
   track: corpus
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -47,6 +48,7 @@ items:
 - id: design-measures-experiment
   title: "Compute every candidate measure and detector at each corpus commit and its parent"
   track: corpus
+  difficulty: open-ended
   depends_on:
   - design-corpus
   status: not started
@@ -61,6 +63,7 @@ items:
 - id: design-review-verdict
   title: "Decide which measures and detectors reach reviewers, from the experiment's numbers"
   track: corpus
+  difficulty: design
   depends_on:
   - design-measures-experiment
   - flows-as-code/golden-flows-experiment
@@ -76,6 +79,7 @@ items:
 - id: redundant-generic-binding
   title: "Find a generic parameter bound when another bound parameter already fixes it"
   track: detectors
+  difficulty: routine
   depends_on:
   - design-review-verdict
   - review-model/shared-definition-catalogue
@@ -90,6 +94,7 @@ items:
 - id: hierarchy-shape-detectors
   title: "Find bases that do not earn their place, members that reach unrelated classes, and costly extension points"
   track: detectors
+  difficulty: intricate
   depends_on:
   - design-review-verdict
   - review-model/shared-definition-catalogue
@@ -105,6 +110,7 @@ items:
 - id: duplication-detectors
   title: "Find copied code, repeated value sets, and members several classes share without a base"
   track: detectors
+  difficulty: intricate
   depends_on:
   - design-review-verdict
   - review-model/shared-definition-catalogue
@@ -121,6 +127,7 @@ items:
 - id: type-precision-detectors
   title: "Find values typed less precisely than their uses: Any, strings for enum members, ints used as bools, concrete parameters"
   track: detectors
+  difficulty: intricate
   depends_on:
   - design-review-verdict
   - code-rule-fixes/shared-receiver-inference
@@ -135,6 +142,7 @@ items:
 - id: type-switch-detector
   title: "Find isinstance and type-field branches, and one condition repeated across places, that subclasses or a SpecificityRule family should replace"
   track: detectors
+  difficulty: routine
   depends_on:
   - design-review-verdict
   - review-model/shared-definition-catalogue
@@ -151,6 +159,7 @@ items:
 - id: design-findings-loop
   title: "Post design findings that an agent resolves through recipes, with a not-useful rate per detector"
   track: findings
+  difficulty: design
   depends_on:
   - design-review-verdict
   - knowledge-actions/applicable-recipes
@@ -166,6 +175,7 @@ items:
 - id: class-change-facts
   title: "Record a pull request's class-relation diff as change facts that can be queried"
   track: graph
+  difficulty: intricate
   depends_on:
   - review-model/class-relations
   status: not started
@@ -180,6 +190,7 @@ items:
 - id: knowledge-accessibility
   title: "Measure what a change made easier to query and to infer"
   track: graph
+  difficulty: intricate
   depends_on:
   - design-review-verdict
   - review-model/shared-definition-catalogue
@@ -198,6 +209,7 @@ items:
 - id: meaning-structure-gap
   title: "Find classes close in meaning but unrelated in the model"
   track: graph
+  difficulty: routine
   depends_on:
   - design-review-verdict
   - review-model/shared-definition-catalogue
@@ -213,6 +225,7 @@ items:
 - id: explicitness-determinism-study
   title: "Test whether code whose knowledge is explicit is more deterministic to read, review and modify"
   track: corpus
+  difficulty: open-ended
   depends_on:
   - design-measures-experiment
   status: not started
@@ -228,6 +241,7 @@ items:
 - id: recurring-findings-to-criteria
   title: "Propose a criterion for a concern the user keeps raising in review"
   track: findings
+  difficulty: design
   depends_on:
   - design-corpus
   - design-findings-loop

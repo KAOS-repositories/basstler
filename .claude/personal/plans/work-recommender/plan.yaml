@@ -218,8 +218,10 @@ items:
 
 - id: recommender-redesign
   title: Redesign the recommender as a personal plan-site feature, free of the playbook
-  branch: null
+  branch: claude/zealous-lamport-9zk5wl
   track: recommender
+  pull_request_number: 412
+  session: https://claude.ai/code/session_018wfiv5EK7XTCkWXF5YM52C
   depends_on: []
   notes: 'From the owner, closing #403: the recommender is a personal plan-site feature deciding
     what to implement and in which order, not a playbook component. Take a fresh look at
@@ -228,7 +230,7 @@ items:
     together. Decide what becomes of the recommender''s playbook opt-in (RecommenderContribution)
     and of FocusArea as a playbook component behind plan focus validation (#353, #388). Agree
     the new items with the owner on #58 before any item below starts.'
-  status: not started
+  status: in progress
   recommended_model: opus
   kind: feature
 landed_item_count: 2

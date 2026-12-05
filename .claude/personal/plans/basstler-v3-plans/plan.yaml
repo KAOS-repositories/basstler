@@ -22,6 +22,7 @@ items:
   pull_request_number: 406
   track: plans
   session: https://claude.ai/code/session_018wfiv9ZLU6k7wxgaiHumuG
+  difficulty: intricate
   depends_on: []
   status: in progress
   recommended_model: sonnet
@@ -42,6 +43,7 @@ items:
   pull_request_number: 411
   track: plans
   session: https://claude.ai/code/session_018wfiv6EkBoxxHkirh2vrFj
+  difficulty: routine
   depends_on: []
   status: in progress
   recommended_model: sonnet

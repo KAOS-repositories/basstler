@@ -18,6 +18,7 @@ items:
   title: Workflow, pyproject, hub, board and exchange-file keys spelled only inside their
     models
   track: core
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -29,6 +30,7 @@ items:
 - id: report-key-models
   title: Command reports are dataclasses, and tests read them through those
   track: core
+  difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -39,6 +41,7 @@ items:
 - id: pull-request-record-model
   title: Fork pull requests are a pydantic model, not a dict read through PullRequestField
   track: core
+  difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -52,6 +55,7 @@ items:
   title: Each plan-site workflow's template values are a dataclass, not a dict of placeholder
     names
   track: core
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet

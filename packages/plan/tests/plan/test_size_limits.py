@@ -471,6 +471,95 @@ def test_a_long_roadmap_entry_is_a_violation():
     ]
 
 
+# %% the share of an item's brief the plan takes
+
+
+def roadmap_over_its_brief_share() -> Roadmap:
+    """
+    :return: A roadmap within its own limits whose entries take more than their share
+        of a brief.
+    """
+    entry_count = (
+        Measure.STANDING_RULES_SIZE.maximum // Measure.ROADMAP_ENTRY_LENGTH.maximum + 1
+    )
+    entry = "x" * Measure.ROADMAP_ENTRY_LENGTH.maximum
+    return Roadmap(entries=[entry] * entry_count, format_violations=[])
+
+
+def test_standing_rules_over_their_brief_share_are_a_warning_not_a_violation():
+    """
+    Standing rules that leave a brief too little room are warned about, never refused.
+    """
+    roadmap = roadmap_over_its_brief_share()
+    plan = Plan(LandedItemsPlan.read().manifest.without_landed_items(), roadmap)
+    assert plan.violations() == []
+    assert plan.brief_size_violations() == [
+        SizeViolation(
+            Measure.STANDING_RULES_SIZE,
+            WholePartLocation(DocumentPart.ROADMAP),
+            roadmap.printed_size,
+        )
+    ]
+
+
+def test_an_item_entry_over_its_brief_share_is_a_warning_not_a_violation():
+    """
+    An item whose entry leaves its brief too little room is warned about, never refused.
+    """
+    manifest = manifest_with_open_item_fields(
+        title="x" * Measure.ITEM_ENTRY_SIZE.maximum
+    )
+    open_item = LandedItemsPlan(manifest).item_with_status(ItemStatus.IN_PROGRESS)
+    roadmap = Roadmap.from_text(
+        DatasetLocation.ROADMAP_OF_STANDING_RULES.read_text(encoding="utf-8")
+    )
+    plan = Plan(manifest, roadmap)
+    assert plan.violations() == []
+    assert plan.brief_size_violations() == [
+        SizeViolation(
+            Measure.ITEM_ENTRY_SIZE,
+            open_item_location(),
+            len(manifest.item_summary(open_item).encode("utf-8")),
+        )
+    ]
+
+
+def test_an_unchanged_item_entry_over_its_brief_share_is_not_warned_about():
+    """
+    Only the items a save changes are measured against their share of a brief.
+    """
+    stored = manifest_with_open_item_fields(title="x" * Measure.ITEM_ENTRY_SIZE.maximum)
+    roadmap = Roadmap.from_text(
+        DatasetLocation.ROADMAP_OF_STANDING_RULES.read_text(encoding="utf-8")
+    )
+    assert Plan(stored, roadmap, stored_manifest=stored).brief_size_violations() == []
+
+
+def test_staging_saves_a_plan_over_its_brief_share_and_warns_about_it(tmp_path, capsys):
+    """
+    A save that leaves a brief too little room goes through, naming the item.
+    """
+    saved = destination_in(tmp_path / "saved")
+    PlanFiles(
+        DatasetLocation.PLAN_WITH_LANDED_ITEMS,
+        DatasetLocation.ROADMAP_OF_STANDING_RULES,
+    ).stage(saved)
+    edited = edited_copy_of(
+        saved, tmp_path / "edited", title="x" * Measure.ITEM_ENTRY_SIZE.maximum
+    )
+    (warning,) = Plan(
+        PlanManifest.from_file(edited.manifest),
+        Roadmap.from_text(edited.roadmap.read_text(encoding="utf-8")),
+        PlanManifest.from_file(saved.manifest),
+    ).brief_size_violations()
+
+    assert edited.stage(saved) == StagedPlan.SAVED
+    assert PlanManifest.from_file(saved.manifest) == PlanManifest.from_file(
+        edited.manifest
+    )
+    assert str(warning) in capsys.readouterr().err
+
+
 # %% progress notes
 
 

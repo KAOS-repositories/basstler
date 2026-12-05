@@ -48,11 +48,6 @@ from basstler.upstream_reviews.readers import RestPullRequestReader
 
 # %% limits
 
-BRIEF_SIZE_LIMIT = 3 * 1024
-"""
-The most bytes a brief may print.
-"""
-
 MAXIMUM_SHOWN_FINDINGS = 3
 """
 The most findings one section shows; the rest are counted.

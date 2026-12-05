@@ -274,6 +274,9 @@ the limits `packages/plan/src/basstler/plan/size_limits.py` names (`Measure`):
   refused.
 - **PR progress notes** are bounded too, enforced by `save-pr-progress.sh`:
   the plan, what is done, and what is next.
+- **An item's brief keeps room for its live state**: the save warns, without
+  refusing, when the standing rules or a changed item's entry take more than
+  their share of the brief's 3 KB.
 
 A save over a limit is refused with every violation named. Read one item
 rather than the manifest with

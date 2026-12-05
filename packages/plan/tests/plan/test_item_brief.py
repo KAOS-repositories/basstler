@@ -33,8 +33,8 @@ from basstler.plan.item_brief import (
     ItemByIdentifier,
     main,
 )
+from basstler.plan.size_limits import BRIEF_SIZE_LIMIT
 from basstler.plan.item_live_state import (
-    BRIEF_SIZE_LIMIT,
     CheckedSection,
     ItemLiveState,
     LiveStateKey,

@@ -1,15 +1,11 @@
 ## Plan
-- Brief reads the item's live state: pull request, checks, unresolved threads, merge-probe conflicts, tracking-issue mentions, upstream
-- Each section checked or not checked with its reason; verdict clean only when all checked and nothing to act on
+- Brief reads the item's live state; verdict clean only when all checked and nothing to act on
 - Brief held to 3 KB by bounded lists; tested
 
 ## Done
-- item_live_state.py with tests; brief prints it; CheckStatus.holding_back
-- plan lists basstler-stack and basstler-reviews (owner-approved)
-- plan-item-gathering.md uses the brief; kickoff reading cap still held
-- Kickoff code review: 3 fixed, 2 skipped (PR head branch not in records; "origin" literal)
-
-- Merged main (3686e094): gathering doc moved to plugin/skills/, edits carried over; merge probe clean against main 1d9a9728
+- Review of #406 answered: JSONSerializable base, typed pull request, sections found by subclass (fixed); pydantic limits and exceptions answered
+- Profiled 8 live items: 7-18 s before, about 6 s and 12 requests after leaving check states unread (25f226da)
 
 ## Next
-- Owner review; CI
+- Owner: standing rules alone push 2 of 8 briefs past 3 KB; decide whether plan limits change
+- Optional speed-ups: read the item's pull requests on their own instead of listing 5 pages; run review-state requests in parallel

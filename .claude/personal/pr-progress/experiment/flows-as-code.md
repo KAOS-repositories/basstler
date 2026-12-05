@@ -6,9 +6,8 @@ Done:
 - Comments, return texts, stand-ins, selection, both views, suite lines, untested branches, `flows check` (4327fbd9..4788a7e5)
 - Kickoff step 5 runs the check; reading cap 20,250 (8a371fc8)
 - #242 fb8ae58: extract job runs the suite with the plugin, writes both views, keeps the check's report
-- Derivation step compared with the prototype: a reference opening a docstring line, decisions never reached, would-call order and builtins fixed (40cfd011); flows suite 76 passed
+- Derivation step compared with the prototype: a reference opening a docstring line, decisions never reached, would-call order and builtins fixed (40cfd011); flows suite 76 passed; #396 CI green and #242 extract rerun matches the prototype at 40cfd011
+- Decision record's four threads answered
 
 Next:
-- #242 extract rerun on 40cfd011; CI on #396
-- Decision record: update and answer the four comment threads
 - With the user: #238 judgement, kickoff_review

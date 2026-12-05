@@ -1,10 +1,8 @@
 ## Plan
-- Name docs/ and its build directory in basstler.locations; review-triage's README derives from it
-- `docs` dependency group (sphinx, myst-parser, shibuya, sphinx-design, sphinxcontrib-mermaid, sphinxcontrib-bibtex), uv lock
-- docs/conf.py + docs/index.md holding every existing page
-- SETUP.md's two out-of-tree links to GitHub (owner's choice)
-- CI `docs` job: sphinx-build -W
+- Kickoff code review, then push its fixes
 ## Done
-- Gathered; owner approved the six dependencies and the link change; draft PR #417
+- docs group (6 tools, owner-approved), uv.lock; docs/conf.py, docs/index.md over every existing page
+- SETUP.md's two out-of-tree links to GitHub (owner's choice); DOCUMENTATION(_BUILD) in basstler.locations
+- CI `docs` job: sphinx-build -W; local -W build, ruff, code-rules check, core + review-triage tests pass
 ## Next
-- Implement, build with -W, code-rules check, review
+- Review findings; mark ready once CI is green

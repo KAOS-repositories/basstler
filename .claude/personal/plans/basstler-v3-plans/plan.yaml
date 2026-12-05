@@ -35,3 +35,20 @@ items:
     checked with its reason, and the brief never says clean while one is.
 
     '
+
+- id: deferred-dependency-report
+  title: The plan save names the items that depend on a deferred item
+  branch: null
+  pull_request_number: null
+  track: plans
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'A deferred item never unblocks its dependents, and nothing rewires them. A save that leaves
+    an item depending on a deferred one names each such pair and the deferred item''s own dependencies,
+    so the owner decides whether to depend on those instead; the save never rewires depends_on itself.
+    The plan site marks those dependents blocked by a deferred item. Asked for by the owner on
+    2026-12-05, when maintenance-action was deferred.
+
+    '

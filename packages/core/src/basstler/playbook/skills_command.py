@@ -95,14 +95,14 @@ def build(*, check: bool = False) -> SkillsExitCode:
         ),
         *(
             f"The skill {skill.skill_name} mixes in {part.__name__}, which adds to a "
-            f"stage {skill.root_skill.skill_name} has no step for."
+            f"step {skill.root_skill.skill_name} lacks."
             for skill, parts in plugin.parts_at_missing_steps.items()
             for part in parts
         ),
         *(
             f"{part.document_path(plugin.plugin_root)} does not hold one section per "
-            f"stage {part.__name__} adds to, headed "
-            f"{', '.join(repr(stage.value) for stage in part.extended_steps)}."
+            f"step {part.__name__} adds to, headed "
+            f"{', '.join(repr(step.value) for step in part.extended_steps)}."
             for part in plugin.missectioned_parts
         ),
     ]

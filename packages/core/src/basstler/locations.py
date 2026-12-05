@@ -402,17 +402,6 @@ class PluginSkillLocation(PluginFile):
     """
 
 
-class DocumentSuffix(StrEnum):
-    """
-    The suffix of a document a skill's instructions link to.
-    """
-
-    MARKDOWN = ".md"
-    """
-    A Markdown document.
-    """
-
-
 class InstructionsTemplateFile(PathEnumeration):
     """
     A template an agent instruction file is rendered from.

@@ -438,8 +438,8 @@ class PluginFiles:
     @property
     def skills_misnumbering_their_steps(self) -> tuple[Skill, ...]:
         """
-        The root skills declaring the stages of their steps whose body is not divided
-        into exactly that many numbered steps, counted from 1.
+        The root skills declaring their steps whose body is not divided into exactly
+        that many numbered steps, counted from 1.
         """
         return tuple(
             skill
@@ -454,8 +454,8 @@ class PluginFiles:
     @property
     def parts_at_missing_steps(self) -> dict[Skill, tuple[type[SkillPart], ...]]:
         """
-        For each skill mixing in a part that adds to a stage its root skill has no step
-        for, those parts.
+        For each skill mixing in a part that adds to a step its root skill lacks, those
+        parts.
         """
         found = {
             skill: tuple(
@@ -471,7 +471,7 @@ class PluginFiles:
     def missectioned_parts(self) -> tuple[type[SkillPart], ...]:
         """
         The parts of the declared skills whose document is missing or not divided into
-        one section per stage the part adds to, in the order the part names them.
+        one section per step the part adds to, in the order the part names them.
         """
         parts = dict.fromkeys(part for skill in self.skills for part in skill.parts)
         return tuple(

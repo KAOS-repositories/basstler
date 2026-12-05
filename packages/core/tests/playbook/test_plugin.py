@@ -236,11 +236,11 @@ def test_a_skill_declaring_more_steps_than_its_body_numbers_is_reported():
     )
 
 
-def test_a_part_adding_to_a_stage_the_root_has_no_step_for_is_reported():
+def test_a_part_adding_to_a_step_the_root_lacks_is_reported():
     assert EXTENDING_PLUGIN_FILES.parts_at_missing_steps == {
         FaultyPartsExtensionSkill(): (PlanningReviewPart,)
     }
 
 
-def test_a_part_whose_document_is_not_divided_into_its_stages_is_reported():
+def test_a_part_whose_document_is_not_divided_into_its_steps_is_reported():
     assert EXTENDING_PLUGIN_FILES.missectioned_parts == (MissectionedPart,)

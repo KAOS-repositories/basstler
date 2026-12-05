@@ -179,7 +179,7 @@ class ProcedureSkill(Skill):
 @dataclass(frozen=True)
 class MiscountedProcedureSkill(Skill):
     """
-    A skill declaring more stages than its body has numbered steps.
+    A skill declaring more steps than its body is divided into.
     """
 
     @classproperty
@@ -251,6 +251,7 @@ class ExtensionOfExtensionSkill(ExtensionSkill):
 # %% parts skills mix in
 
 
+@dataclass(frozen=True)
 class ReviewPart(SkillPart):
     """
     A part adding a review to the step that carries the work out.
@@ -265,9 +266,10 @@ class ReviewPart(SkillPart):
         return (ProcedureStep.CARRYING_OUT,)
 
 
+@dataclass(frozen=True)
 class PlanningReviewPart(SkillPart):
     """
-    A part adding to a stage :class:`ProcedureSkill` has no step for.
+    A part adding to a step :class:`ProcedureSkill` lacks.
     """
 
     @classproperty
@@ -279,9 +281,10 @@ class PlanningReviewPart(SkillPart):
         return (ProcedureStep.PLANNING,)
 
 
+@dataclass(frozen=True)
 class MissectionedPart(SkillPart):
     """
-    A part whose document heads its one section with another stage than it adds to.
+    A part whose document heads its one section with another step than it adds to.
     """
 
     @classproperty
@@ -318,7 +321,7 @@ class ExtensionOfReviewedExtensionSkill(ReviewedExtensionSkill):
 @dataclass(frozen=True)
 class FaultyPartsExtensionSkill(ProcedureSkill, PlanningReviewPart, MissectionedPart):
     """
-    A skill mixing in a part at a stage its root lacks and a part whose document is
+    A skill mixing in a part at a step its root lacks and a part whose document is
     divided wrongly.
     """
 

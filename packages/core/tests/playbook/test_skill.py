@@ -187,14 +187,14 @@ def test_a_parts_sections_are_its_documents_level_two_headings():
 def test_the_instructions_of_an_extension_are_the_datasets(skill: type[Skill]):
     """
     The dataset's ``SKILL.md`` links the base below the title, then each part at the
-    number of the step its stage is in the root skill.
+    number its step has in the root skill.
     """
     instructions = SkillInstructions(EXTENDING_PLUGIN, skill())
 
     assert instructions.text == TextFile(instructions.path).read()
 
 
-def test_a_part_is_placed_at_the_step_its_root_carries_its_stage_out_in():
+def test_a_part_is_placed_at_the_number_its_step_has_in_the_root():
     assert SkillInstructions(EXTENDING_PLUGIN, ReviewedExtensionSkill()).part_steps == (
         PartStep(
             ReviewPart,
@@ -204,10 +204,10 @@ def test_a_part_is_placed_at_the_step_its_root_carries_its_stage_out_in():
     )
 
 
-def test_a_part_at_a_stage_the_root_lacks_is_not_placed():
+def test_a_part_at_a_step_the_root_lacks_is_not_placed():
     """
-    :class:`PlanningReviewPart` adds to planning, which :class:`ProcedureSkill` has no
-    step for; :class:`MissectionedPart` adds to carrying the work out.
+    :class:`PlanningReviewPart` adds to planning, a step :class:`ProcedureSkill` lacks;
+    :class:`MissectionedPart` adds to carrying the work out.
     """
     part_steps = SkillInstructions(
         EXTENDING_PLUGIN, FaultyPartsExtensionSkill()

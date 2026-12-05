@@ -195,6 +195,7 @@ class PullRequestResolveSkill(Skill):
         )
 
 
+@dataclass(frozen=True)
 class PlanItemGatheringPart(SkillPart):
     """
     Reading a plan item's brief and its plan's tracking issue.
@@ -209,6 +210,7 @@ class PlanItemGatheringPart(SkillPart):
         return (ProcedureStep.GATHERING,)
 
 
+@dataclass(frozen=True)
 class PlanItemRecordPart(SkillPart):
     """
     Keeping a plan item's entry in its plan to what is true now.

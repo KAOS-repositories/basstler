@@ -97,8 +97,8 @@ class PackageAndPluginRules(Section):
         f"{CodeReference(SkillPart).path} mixin: a document beside the skills' "
         "directories with one section per "
         f"{CodeReference(ProcedureStep).path} it adds to, which the generated part of "
-        "each skill mixing it in links at the step its root skill carries that stage "
-        f"out in (checked by `{SkillsCommand.BUILD.invocation}`)"
+        "each skill mixing it in links at that step's number in its root skill "
+        f"(checked by `{SkillsCommand.BUILD.invocation}`)"
     )
 
     NAME_FILES_AND_VARIABLES_ONCE = (

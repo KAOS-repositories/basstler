@@ -12,11 +12,13 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
 
+from krrood.patterns.mixin import Mixin
+
 from basstler.class_name import ClassNameWords
 from basstler.class_property import classproperty
 from basstler.generated_file import GeneratedFile
 from basstler.locations import (
-    DocumentSuffix,
+    FileSuffix,
     InstructionsTemplate,
     PluginSkillLocation,
     SkillLocation,
@@ -79,8 +81,8 @@ class StepHeading(StrEnum):
 
 class ProcedureStep(StrEnum):
     """
-    A stage of a skill divided into numbered steps, which a part names to add to it: the
-    heading of the part's section for that stage.
+    A step of a skill's procedure, which a root skill numbers and a part names to add to:
+    the heading of the part's section for that step.
     """
 
     GATHERING = "Gathering"
@@ -178,8 +180,8 @@ class Skill(SessionSkill, PlaybookComponent, ABC):
     @classproperty
     def steps(cls) -> tuple[ProcedureStep, ...]:
         """
-        The stage each numbered step of a root skill's body carries out, in order;
-        empty for a skill its parts and extensions name no step of.
+        The steps of a root skill's body, in the order it numbers them; empty for a
+        skill its parts and extensions name no step of.
         """
         return ()
 
@@ -256,9 +258,10 @@ class Skill(SessionSkill, PlaybookComponent, ABC):
 # %% parts a skill mixes in
 
 
-class SkillPart(ABC):
+@dataclass(frozen=True)
+class SkillPart(Mixin):
     """
-    Instructions any skill can mix in, adding to stages of the skill's root procedure,
+    Instructions any skill can mix in, adding to steps of the skill's root procedure,
     named after its class: its topic followed by ``Part``.
     """
 
@@ -276,7 +279,7 @@ class SkillPart(ABC):
         """
         The file name of the part's document: :attr:`part_name` as a Markdown file.
         """
-        return cls.part_name + DocumentSuffix.MARKDOWN
+        return cls.part_name + FileSuffix.MARKDOWN
 
     @classproperty
     @abstractmethod
@@ -289,7 +292,7 @@ class SkillPart(ABC):
     @abstractmethod
     def extended_steps(cls) -> tuple[ProcedureStep, ...]:
         """
-        The stages the part adds to, each one a section of its document.
+        The steps the part adds to, each one a section of its document.
         """
 
     @classmethod
@@ -316,7 +319,7 @@ class SkillPart(ABC):
 @dataclass(frozen=True)
 class PartStep:
     """
-    One stage a skill's part adds to, at the number the skill's root gives that stage.
+    One step a skill's part adds to, at the number the skill's root gives that step.
     """
 
     part: type[SkillPart]
@@ -324,14 +327,14 @@ class PartStep:
     The part.
     """
 
-    stage: ProcedureStep
+    step: ProcedureStep
     """
-    The stage, which names the part's section to follow.
+    The step, which names the part's section to follow.
     """
 
     step_number: int
     """
-    The number of the root skill's step that carries out the stage.
+    The step's number in the root skill.
     """
 
     @property
@@ -432,15 +435,15 @@ class SkillInstructions(GeneratedFile):
     @property
     def part_steps(self) -> tuple[PartStep, ...]:
         """
-        Every stage the skill's parts add to that its root skill has a step for, in the
-        order of the parts and their stages.
+        Every step the skill's parts add to that its root skill has, in the order of the
+        parts and their steps.
         """
-        steps = self.skill.root_skill.steps
+        root_steps = self.skill.root_skill.steps
         return tuple(
-            PartStep(part, stage, steps.index(stage) + 1)
+            PartStep(part, step, root_steps.index(step) + 1)
             for part in self.skill.parts
-            for stage in part.extended_steps
-            if stage in steps
+            for step in part.extended_steps
+            if step in root_steps
         )
 
     @classproperty

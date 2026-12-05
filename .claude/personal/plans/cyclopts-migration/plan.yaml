@@ -18,6 +18,7 @@ items:
 - id: command-line-commands
   title: The Command base, basstler.maintenance and plan.item_bootstrap run on cyclopts
   track: packages
+  difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -30,6 +31,7 @@ items:
 - id: upstream-reviews-command-lines
   title: basstler.upstream_reviews' command lines run on cyclopts
   track: packages
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -40,6 +42,7 @@ items:
 - id: plan-site-command-lines
   title: basstler.plan_site's command lines run on cyclopts
   track: packages
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -50,6 +53,7 @@ items:
 - id: setup-command-lines
   title: Setup, progress notes, release and Actions command lines run on cyclopts
   track: packages
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet

@@ -4,7 +4,7 @@ The answers a client gives, each pointing to the question it answers.
 
 from __future__ import annotations
 
-from .questions import Question
+from .questions import WEEKS_AHEAD, Question
 
 
 class Answers:
@@ -33,6 +33,28 @@ class Answers:
         """
         :return: The answer to :attr:`Question.UNKNOWN`.
         """
+
+    def weeks_ahead(self) -> int:
+        """
+        :return: The answer to :data:`WEEKS_AHEAD`.
+        """
+        return WEEKS_AHEAD
+
+    def address(self) -> str:
+        """
+        :return: https://plans.example.org/clients/the-client-who-asked/weekly-plans/latest-version-of-the-plan
+            for the adviser.
+        """
+        return ""
+
+    def total(self) -> int:
+        """
+        The total the client spends.
+
+
+        :return: The total.
+        """
+        return 0
 
     def label(self) -> str:
         """

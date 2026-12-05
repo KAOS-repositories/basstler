@@ -5,10 +5,14 @@ plugin.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
+import pytest
+
+from basstler.flows.exceptions import SuiteLinesWithoutSourceRoot
 from basstler.flows.source_definitions import SourceDefinitions
-from basstler.flows.suite_lines import SuiteRun
+from basstler.flows.suite_lines import SuiteLinesOption, SuiteRun, pytest_configure
 from basstler.python_source_file import PythonSourceFile
 from basstler_testing.constants.paths import FlowsSnippet
 
@@ -42,3 +46,37 @@ def test_the_lines_any_test_of_the_suite_ran_are_recorded(
         "return 5": False,
         "return 10": True,
     }
+
+
+# %% the plugin's options
+
+
+@dataclass(frozen=True)
+class GivenOptions:
+    """
+    The options a pytest command line gave, as pytest's configuration hands them over.
+    """
+
+    given: dict[str, object]
+    """
+    Each option's value by its flag.
+    """
+
+    def getoption(self, flag: str) -> object:
+        """
+        :return: The value given for *flag*.
+        """
+        return self.given[flag]
+
+
+def test_recording_lines_without_a_source_root_is_refused(tmp_path: Path):
+    """
+    An output directory with no source root raises
+    :class:`SuiteLinesWithoutSourceRoot` before any test runs.
+    """
+    options = GivenOptions(
+        {SuiteLinesOption.OUTPUT: str(tmp_path), SuiteLinesOption.SOURCE_ROOT: []}
+    )
+
+    with pytest.raises(SuiteLinesWithoutSourceRoot):
+        pytest_configure(options)

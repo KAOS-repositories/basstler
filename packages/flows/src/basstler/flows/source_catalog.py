@@ -83,13 +83,11 @@ class SourceCatalog:
             *call*, or ``None`` when no module under its source root defines it.
         """
         imported = self.definitions_of(call.path).imported_names(call.module)
-        first, _, rest = reference.target.partition(SEPARATOR)
         written = PythonModule.from_dotted_name(reference.target)
+        first, *rest = written.parts
         candidates = [PythonModule((*call.module.parts, *written.parts)), written]
         if first in imported:
-            candidates.insert(
-                0, PythonModule((*imported[first].parts, *rest.split(SEPARATOR)))
-            )
+            candidates.insert(0, PythonModule((*imported[first].parts, *rest)))
         for candidate in candidates:
             for split in range(len(candidate.parts) - 1, 0, -1):
                 module_file = self.module_file(

@@ -1581,6 +1581,11 @@ class FlowsSnippet(PathEnumeration):
     Flow examples sharing a base example, beside a class that is no example.
     """
 
+    REPEATED_EXAMPLE_NAMES = DIRECTORY / "repeated-example-names"
+    """
+    A flow example in one file and a report in another, their classes named alike.
+    """
+
     INCOMPLETE_KIOSK = DIRECTORY / "kiosk" / "incomplete"
     """
     A project whose flow leaves a call undecided, an ``if`` undescribed and a branch

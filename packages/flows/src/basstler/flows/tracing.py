@@ -29,6 +29,7 @@ from cyclopts import App
 from basstler.environment import EnvironmentFlag, InterpreterVariable
 from basstler.flows.construct import Flow, FlowExample
 from basstler.flows.exceptions import (
+    FlowRunInherited,
     FlowRunNotTraced,
     FlowTraceFailed,
     NoMonitoringToolFree,
@@ -454,6 +455,9 @@ class CallRecorder(LineRecorder):
     """
 
     def callbacks(self) -> dict[int, Callable[..., object]]:
+        """
+        :meth:`LineRecorder.callbacks`, with the events that start, end and make calls.
+        """
         events = sys.monitoring.events
         return super().callbacks() | {
             events.PY_START: self.started,
@@ -690,9 +694,19 @@ class CallTracer:
         :param example: The example to run.
         :param example_name: The example as ``<module>:<class>``, for an error.
         :return: The call tree of its flow's run, repeated calls folded.
+        :raises FlowRunInherited: If the flow takes its run from a flow it extends.
         :raises FlowRunNotTraced: If the example never ran its flow's run.
         """
         flow = example.build_flow()
+        flow_class = type(flow)
+        if (
+            flow_class.run.__qualname__
+            != f"{flow_class.__qualname__}.{Flow.run.__name__}"
+        ):
+            raise FlowRunInherited(
+                class_name=flow_class.__qualname__,
+                path=Path(inspect.getfile(flow_class)),
+            )
         run_code = type(flow).run.__code__
         recorder = CallRecorder(
             source_roots=tuple(root.resolve() for root in self.source_roots)

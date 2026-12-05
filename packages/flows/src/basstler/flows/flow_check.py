@@ -102,6 +102,35 @@ class FlowCheckFinding:
 
 
 @dataclass(frozen=True)
+class DefinedClass:
+    """
+    A class a test file defines, with the names its bases are written with.
+    """
+
+    module: str
+    """
+    The dotted name of the module defining it.
+    """
+
+    name: str
+    """
+    Its name.
+    """
+
+    base_names: tuple[str, ...]
+    """
+    The last part of each base's name, as written.
+    """
+
+    @property
+    def location(self) -> str:
+        """
+        The class as ``<module>:<class>``.
+        """
+        return f"{self.module}:{self.name}"
+
+
+@dataclass(frozen=True)
 class FlowExampleFinder:
     """
     Finds the flow examples a project's tests define, by reading their source.
@@ -118,18 +147,25 @@ class FlowExampleFinder:
         :return: Each class deriving from :class:`FlowExample` that no other class
             found derives from, as ``<module>:<class>``.
         """
-        bases: dict[str, tuple[str, ...]] = {}
-        located: dict[str, str] = {}
-        for path in self.source_files():
-            module = PythonSourceFile(path).module_below(project_root, PythonModule(()))
-            tree = ast.parse(PythonSourceFile(path).read())
-            for node in ast.walk(tree):
-                if isinstance(node, ast.ClassDef):
-                    bases[node.name] = tuple(map(self.base_name, node.bases))
-                    located[node.name] = f"{module.absolute.dotted_name}:{node.name}"
-        deriving = {name for name in bases if self.derives(name, bases)}
-        extended = {base for name in deriving for base in bases[name]}
-        return tuple(located[name] for name in located if name in deriving - extended)
+        classes = [
+            DefinedClass(
+                module=PythonSourceFile(path)
+                .module_below(project_root, PythonModule(()))
+                .absolute.dotted_name,
+                name=node.name,
+                base_names=tuple(map(self.base_name, node.bases)),
+            )
+            for path in self.source_files()
+            for node in ast.walk(ast.parse(PythonSourceFile(path).read()))
+            if isinstance(node, ast.ClassDef)
+        ]
+        deriving = [defined for defined in classes if self.derives(defined, classes)]
+        extended = {
+            base for defined in deriving for base in self.bases_of(defined, classes)
+        }
+        return tuple(
+            defined.location for defined in deriving if defined not in extended
+        )
 
     def source_files(self) -> Iterator[Path]:
         """
@@ -155,21 +191,37 @@ class FlowExampleFinder:
             return base.id
         return ""
 
+    @staticmethod
+    def bases_of(
+        defined: DefinedClass, classes: list[DefinedClass]
+    ) -> list[DefinedClass]:
+        """
+        :return: The classes of *classes* that *defined* extends: each base looked up
+            in its own module first, else wherever a class of that name is defined.
+        """
+        bases: list[DefinedClass] = []
+        for base_name in defined.base_names:
+            named = [other for other in classes if other.name == base_name]
+            local = [other for other in named if other.module == defined.module]
+            bases.extend(local or named)
+        return bases
+
     @classmethod
-    def derives(cls, name: str, bases: dict[str, tuple[str, ...]]) -> bool:
+    def derives(cls, defined: DefinedClass, classes: list[DefinedClass]) -> bool:
         """
-        :return: Whether the class *name* derives from :class:`FlowExample`, through
-            the classes *bases* lists.
+        :return: Whether *defined* derives from :class:`FlowExample`, through the
+            classes of *classes*.
         """
-        pending = list(bases.get(name, ()))
-        seen: set[str] = set()
+        pending = [defined]
+        seen = {defined}
         while pending:
-            base = pending.pop()
-            if base == FlowExample.__name__:
+            current = pending.pop()
+            if FlowExample.__name__ in current.base_names:
                 return True
-            if base not in seen:
-                seen.add(base)
-                pending.extend(bases.get(base, ()))
+            for base in cls.bases_of(current, classes):
+                if base not in seen:
+                    seen.add(base)
+                    pending.append(base)
         return False
 
 

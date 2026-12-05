@@ -6,6 +6,11 @@ from __future__ import annotations
 
 from enum import Enum
 
+WEEKS_AHEAD = 12
+"""
+The most weeks a plan reaches ahead.
+"""
+
 
 class Question(Enum):
     """

@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, Self
 
 from basstler.flows.environment import PytestWorkerVariable
-from basstler.flows.exceptions import SuiteRunFailed
+from basstler.flows.exceptions import SuiteLinesWithoutSourceRoot, SuiteRunFailed
 from basstler.flows.tracing import LineRecorder
 from basstler.json_model import ValidatedJSONModel
 from basstler.locations import FileSuffix
@@ -212,15 +212,17 @@ def pytest_addoption(parser: Any) -> None:
 def pytest_configure(config: Any) -> None:
     """
     Start recording the lines that run, when an output directory is given.
+
+    :raises SuiteLinesWithoutSourceRoot: If no source root is given with it.
     """
     output = config.getoption(SuiteLinesOption.OUTPUT)
     if output is None:
         return
+    source_roots = config.getoption(SuiteLinesOption.SOURCE_ROOT)
+    if not source_roots:
+        raise SuiteLinesWithoutSourceRoot(output=Path(output))
     recorder = LineRecorder(
-        source_roots=tuple(
-            Path(root).resolve()
-            for root in config.getoption(SuiteLinesOption.SOURCE_ROOT)
-        )
+        source_roots=tuple(Path(root).resolve() for root in source_roots)
     )
     process = PytestWorkerVariable.WORKER.read() or CONTROLLING_PROCESS
     recording = SuiteLineRecording(

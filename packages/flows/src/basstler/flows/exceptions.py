@@ -145,6 +145,31 @@ class SuiteRunFailed(ExternalCallFailed):
 
 
 @dataclass
+class SuiteLinesWithoutSourceRoot(DataclassException, ValueError):
+    """
+    Raised when the suite's lines are to be written but no source root says which lines
+    are the project's.
+    """
+
+    output: Path
+    """
+    The directory the lines were to be written to.
+    """
+
+    def error_message(self) -> str:
+        return (
+            f"The lines the suite runs were to be written to {self.output}, but no "
+            "source root was given."
+        )
+
+    def suggest_correction(self) -> str:
+        return (
+            "Give --flows-source-root once for every directory holding the project's "
+            "own code."
+        )
+
+
+@dataclass
 class NoMonitoringToolFree(DataclassException, RuntimeError):
     """
     Raised when every tool :mod:`sys.monitoring` offers is taken, so no run can be

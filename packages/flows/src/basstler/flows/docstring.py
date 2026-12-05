@@ -76,9 +76,11 @@ class Docstring:
         """
         :param text: A docstring as :func:`ast.get_docstring` cleans it.
         """
-        blocks = [block for block in text.strip().split("\n\n") if block.strip()]
+        blocks = [
+            block.strip() for block in text.strip().split("\n\n") if block.strip()
+        ]
         field_lists = [
-            block for block in blocks if cls.opens_field(block.strip().splitlines()[0])
+            block for block in blocks if cls.opens_field(block.splitlines()[0])
         ]
         prose = [block for block in blocks if block not in field_lists]
         fields: dict[str, str] = {}
@@ -363,4 +365,6 @@ class ReturnText:
         cut = max(sentence.rfind(mark, 0, limit) for mark in ClauseMark)
         if cut < shortest_cut:
             cut = sentence.rfind(" ", 0, limit)
+        if cut <= 0:
+            cut = limit
         return cls(shown=f"{sentence[:cut].rstrip(',;:')}{ELLIPSIS}", in_full=sentence)

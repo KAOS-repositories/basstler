@@ -43,6 +43,18 @@ def test_the_examples_are_the_classes_deriving_from_flow_example_none_extends():
     assert examples == (f"{module}:ChildTicketSold", f"{module}:AdultTicketSold")
 
 
+def test_classes_of_the_same_name_in_other_files_do_not_hide_an_example():
+    """
+    Each class's bases are read in its own file first, so a report's classes named like
+    an example and its base elsewhere neither hide that example nor become one.
+    """
+    directory = FlowsSnippet.REPEATED_EXAMPLE_NAMES
+
+    examples = FlowExampleFinder((directory,)).examples(directory)
+
+    assert examples == ("first:Sold",)
+
+
 # %% the findings
 
 

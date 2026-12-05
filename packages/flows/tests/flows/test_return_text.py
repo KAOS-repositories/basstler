@@ -32,6 +32,21 @@ def return_text_of(method_name: str) -> ReturnText | None:
     ("method_name", "expected"),
     [
         pytest.param(
+            "total",
+            ReturnText(shown="The total", in_full="The total"),
+            id="a field list after two blank lines",
+        ),
+        pytest.param(
+            "address",
+            ReturnText(
+                shown="https://plans.example.org/clients/the-client-who-asked/"
+                "weekly-plans/latest-version-of-the-…",
+                in_full="https://plans.example.org/clients/the-client-who-asked/"
+                "weekly-plans/latest-version-of-the-plan for the adviser",
+            ),
+            id="cut at the limit where no word ends before it",
+        ),
+        pytest.param(
             "weekly_plan",
             ReturnText(
                 shown="The plan of every week the client asked for, each with its "
@@ -89,6 +104,11 @@ def test_a_return_shows_its_first_sentence_in_plain_words(
             "start",
             "Which Monday does the plan start on?",
             id="a reference opening a line of the return",
+        ),
+        pytest.param(
+            "weeks_ahead",
+            "The most weeks a plan reaches ahead",
+            id="a name imported on its own",
         ),
         pytest.param(
             "unknown",

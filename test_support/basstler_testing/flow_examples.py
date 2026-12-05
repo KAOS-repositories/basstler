@@ -60,6 +60,13 @@ class ToyShopExample(StrEnum):
     An example that never runs its flow.
     """
 
+    APPLES_REORDERED_BY_EXPRESS = (
+        "toy_shop.unfinished_examples:ApplesReorderedByExpress"
+    )
+    """
+    An example whose flow takes its run from a flow in another file.
+    """
+
 
 class ParcelExample(StrEnum):
     """

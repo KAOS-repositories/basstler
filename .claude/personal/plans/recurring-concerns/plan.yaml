@@ -37,6 +37,7 @@ items:
 - id: concern-labels
   title: Label each saved comment with its concern from a catalogue kept in the notes
   track: record
+  difficulty: design
   depends_on: []
   status: not started
   recommended_model: opus
@@ -51,6 +52,7 @@ items:
   title: Count concerns over existing threads, and set the default threshold from what the
     user accepts
   track: record
+  difficulty: open-ended
   depends_on:
   - concern-labels
   status: not started
@@ -65,6 +67,7 @@ items:
 - id: recurrence-report
   title: Report the concerns past the threshold at session start and at kickoff
   track: proposals
+  difficulty: routine
   depends_on:
   - recurrence-experiment
   status: not started
@@ -79,6 +82,7 @@ items:
 - id: criterion-bundle
   title: Draft a checker, fix, recipe, rule text and personal note for a recurring concern
   track: proposals
+  difficulty: design
   depends_on:
   - recurrence-report
   status: not started
@@ -95,6 +99,7 @@ items:
 - id: bundle-proposal
   title: Propose the bundle as a plan item, an issue or both
   track: proposals
+  difficulty: routine
   depends_on:
   - criterion-bundle
   - plan-feedback/plan-propose-skill
@@ -110,6 +115,7 @@ items:
 - id: coverage-ledger
   title: Mark a concern covered once its criterion lands, and count what it still misses
   track: coverage
+  difficulty: routine
   depends_on:
   - bundle-proposal
   status: not started

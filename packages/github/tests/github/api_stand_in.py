@@ -14,13 +14,13 @@ from typing import Any
 from wsgiref.simple_server import WSGIRequestHandler, make_server
 from wsgiref.types import StartResponse
 
-from basstler.github.client import HttpMethod
+from basstler.github.client import HasEntityTag, HttpMethod, ResponseHeader
 
 # %% what the server answers and records
 
 
 @dataclass(frozen=True)
-class CannedResponse:
+class CannedResponse(HasEntityTag):
     """
     One response the stand-in answers a request line with.
     """
@@ -94,7 +94,7 @@ class RequestLine:
 
 
 @dataclass(frozen=True)
-class ReceivedRequest:
+class ReceivedRequest(HasEntityTag):
     """
     One request the stand-in received.
     """
@@ -184,6 +184,7 @@ class RecordingApiServer:
                 target,
                 environment.get("HTTP_AUTHORIZATION"),
                 json.loads(raw_body) if raw_body else None,
+                entity_tag=environment.get("HTTP_IF_NONE_MATCH"),
             )
         )
         request_line = f"{method} {target}"
@@ -199,7 +200,11 @@ class RecordingApiServer:
         payload = b"" if response.body is None else json.dumps(response.body).encode()
         headers = [("Content-Length", str(len(payload)))]
         if response.next_page_link:
-            headers.append(("Link", '<https://example.invalid/2>; rel="next"'))
+            headers.append(
+                (ResponseHeader.LINK.value, '<https://example.invalid/2>; rel="next"')
+            )
+        if response.entity_tag is not None:
+            headers.append((ResponseHeader.ENTITY_TAG.value, response.entity_tag))
         start_response(f"{response.status.value} {response.status.phrase}", headers)
         return [payload]
 

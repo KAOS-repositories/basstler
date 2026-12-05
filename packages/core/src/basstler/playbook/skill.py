@@ -319,7 +319,7 @@ class SkillPart(Mixin):
 @dataclass(frozen=True)
 class PartStep:
     """
-    One step a skill's part adds to, at the number the skill's root gives that step.
+    One step a skill's part adds to, in the root skill that numbers it.
     """
 
     part: type[SkillPart]
@@ -332,10 +332,17 @@ class PartStep:
     The step, which names the part's section to follow.
     """
 
-    step_number: int
+    root_skill: type[Skill]
     """
-    The step's number in the root skill.
+    The skill whose numbered steps include the step.
     """
+
+    @property
+    def step_number(self) -> int:
+        """
+        The step's number in the root skill, counted from 1.
+        """
+        return self.root_skill.steps.index(self.step) + 1
 
     @property
     def document_link(self) -> str:
@@ -438,12 +445,12 @@ class SkillInstructions(GeneratedFile):
         Every step the skill's parts add to that its root skill has, in the order of the
         parts and their steps.
         """
-        root_steps = self.skill.root_skill.steps
+        root_skill = self.skill.root_skill
         return tuple(
-            PartStep(part, step, root_steps.index(step) + 1)
+            PartStep(part, step, root_skill)
             for part in self.skill.parts
             for step in part.extended_steps
-            if step in root_steps
+            if step in root_skill.steps
         )
 
     @classproperty

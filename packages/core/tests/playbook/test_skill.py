@@ -194,13 +194,17 @@ def test_the_instructions_of_an_extension_are_the_datasets(skill: type[Skill]):
     assert instructions.text == TextFile(instructions.path).read()
 
 
-def test_a_part_is_placed_at_the_number_its_step_has_in_the_root():
+def test_a_part_is_placed_at_its_step_of_the_root():
     assert SkillInstructions(EXTENDING_PLUGIN, ReviewedExtensionSkill()).part_steps == (
-        PartStep(
-            ReviewPart,
-            ProcedureStep.CARRYING_OUT,
-            ProcedureSkill.steps.index(ProcedureStep.CARRYING_OUT) + 1,
-        ),
+        PartStep(ReviewPart, ProcedureStep.CARRYING_OUT, ProcedureSkill),
+    )
+
+
+def test_a_part_step_is_numbered_by_its_place_among_the_root_steps():
+    part_step = PartStep(ReviewPart, ProcedureStep.CARRYING_OUT, ProcedureSkill)
+
+    assert part_step.step_number == (
+        ProcedureSkill.steps.index(ProcedureStep.CARRYING_OUT) + 1
     )
 
 

@@ -6,7 +6,7 @@ allowed-tools: Bash, Read, Edit
 
 # Extension
 
-Extends [`/procedure`](../procedure/SKILL.md): follow it, doing what the sections below add at the steps they name.
+Extends [`/procedure`](../procedure/SKILL.md): read it in full, then follow it, doing what the sections below add at the steps they name.
 
 ## At step 1: the item
 

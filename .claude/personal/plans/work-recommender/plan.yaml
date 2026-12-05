@@ -21,6 +21,7 @@ items:
   branch: null
   pull_request_number: null
   track: recommender
+  difficulty: design
   depends_on:
   - recommender-redesign
   status: not started
@@ -39,6 +40,7 @@ items:
   branch: null
   pull_request_number: null
   track: recommender
+  difficulty: routine
   depends_on:
   - ranked-work-list
   status: not started
@@ -56,6 +58,7 @@ items:
   branch: null
   pull_request_number: null
   track: recommender
+  difficulty: routine
   depends_on:
   - ranked-work-list
   status: not started
@@ -71,6 +74,7 @@ items:
   branch: null
   pull_request_number: null
   track: recommender
+  difficulty: intricate
   depends_on:
   - external-review-candidates
   status: not started
@@ -87,6 +91,7 @@ items:
   branch: null
   pull_request_number: null
   track: recommender
+  difficulty: routine
   depends_on:
   - daily-queue-refresh
   - reading-writing/progress-from-git
@@ -104,6 +109,7 @@ items:
   branch: null
   pull_request_number: null
   track: recommender
+  difficulty: design
   depends_on:
   - recommender-redesign
   status: not started
@@ -119,6 +125,7 @@ items:
   branch: null
   pull_request_number: null
   track: recommender
+  difficulty: intricate
   depends_on:
   - ranked-work-list
   - item-end-states
@@ -135,6 +142,7 @@ items:
   branch: null
   pull_request_number: null
   track: recommender
+  difficulty: design
   depends_on:
   - hub-recommendation-panel
   - item-end-states
@@ -151,6 +159,7 @@ items:
   branch: null
   pull_request_number: null
   track: recommender
+  difficulty: design
   depends_on:
   - progress-meters
   - local-site-actions
@@ -167,6 +176,7 @@ items:
   branch: null
   pull_request_number: null
   track: recommender
+  difficulty: design
   depends_on:
   - recommender-redesign
   status: not started
@@ -183,6 +193,7 @@ items:
   title: Keep opus items in the owner's queue and offer sonnet and haiku items to teammates
   branch: null
   track: recommender
+  difficulty: routine
   depends_on:
   - ranked-work-list
   notes: 'Splits the ranked list by each item''s recommended_model: opus items stay in the
@@ -196,6 +207,7 @@ items:
   title: Name the policy's size buckets and topics through krrood's HasName
   branch: null
   track: recommender
+  difficulty: routine
   depends_on:
   - recommender-redesign
   notes: 'From the owner''s review of #388: SizeBucket.name, Topic.name and FocusArea.name, and NamedPolicyEntry''s
@@ -215,6 +227,7 @@ items:
   track: recommender
   pull_request_number: 412
   session: https://claude.ai/code/session_018wfiv5EK7XTCkWXF5YM52C
+  difficulty: open-ended
   depends_on: []
   notes: 'From the owner, closing #403: the recommender is a personal plan-site feature deciding
     what to implement and in which order, not a playbook component. Take a fresh look at
@@ -231,6 +244,7 @@ items:
   title: A personal policy adopts the focus areas a team keeps on its shared registry
   branch: null
   track: recommender
+  difficulty: design
   depends_on:
   - recommender-redesign
   notes: 'Agreed with the owner in #412: project focus areas are declared once, in the priority

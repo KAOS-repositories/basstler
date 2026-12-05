@@ -5,8 +5,8 @@
 
 ## Done
 - Implementation, kickoff review fixes, raised floors (incl. main's new recommender distribution)
-- main merged in at 6c5db415; CI at 09a80d4f: lowest-direct failed installing Chromium (playwright 1.50 on Ubuntu 26.04); floor raised to 1.61; 495e6289's lock was resolved lowest-direct by a local sync (ruff's lock check failed), relocked 821c86f3 (all green); matrix paired to two jobs, pushed 1a694166
+- main merged in at 6c5db415; CI at 09a80d4f: lowest-direct failed installing Chromium (playwright 1.50 on Ubuntu 26.04); floor raised to 1.61; 495e6289's lock was resolved lowest-direct by a local sync (ruff's lock check failed), relocked 821c86f3 (all green); matrix paired to two jobs, pushed 1a694166; all checks green at 1a694166, no review comments
 
 ## Next
-- Read CI at 1a694166 and fix what fails
+- Wait for review; fix what CI or reviewers raise
 - Suite speed-up (hook tests' Python start-up) added as a plan item, not this PR

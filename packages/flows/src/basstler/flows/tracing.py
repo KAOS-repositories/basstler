@@ -261,6 +261,9 @@ class ProjectCall(DefinedCall):
 
     @classproperty
     def outside_the_project(cls) -> bool:
+        """
+        :attr:`TracedCall.outside_the_project`: never, so what runs below it is kept.
+        """
         return False
 
 

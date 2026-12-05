@@ -6,6 +6,7 @@ Plan:
 Done:
 - Review of #396 answered; Flow[Input, Output]; core comment model and BlockStyleYaml (44fa6216); issue #410
 - Study of seven flows: the view reaches every class and function, 117/126 hand-written calls
+- One-step test (#242 fd7421a, renderer in the scratchpad): reasoned view 25 lines, reads as the hand-written step
 
 Fixes agreed for the view, built only when the user says so:
 - Trivial means only dunder, property or `return self.<attribute>`; defaults and `bool` returns show
@@ -19,6 +20,6 @@ Fixes agreed for the view, built only when the user says so:
 - The toggle and the tab change the_reviewer, which is not to be changed: the user decides
 
 Next:
-- One-step test of every fix on derive-the-weekly-plan, judged against the hand-written step
+- Ask: three fixes the test found (returns cut near 90 chars at a clause; untaken calls by function name; a comment inside a statement covers the line below); answers given in tests/ untraced; test recommendations against the whole suite
 - CI: #396 pytest 3.13 pending; #242 `test` failing, log not read
 - With the user: Findings in #396, #238 judgement, kickoff_review

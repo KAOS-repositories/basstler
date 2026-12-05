@@ -249,6 +249,13 @@ fetch_personal_notes_branch() {
   return 1
 }
 
+# commit_personal_notes <worktree> <message>: commits what is staged in a notes
+# branch worktree. The project's commit hooks do not run: the notes branch carries
+# none of the files they check.
+commit_personal_notes() {
+  git -C "$1" -c core.hooksPath=/dev/null commit --quiet -m "$2"
+}
+
 # default_branch_name: prints the repo's actual default branch name, with no
 # network access - resolved from origin's local HEAD ref
 # (refs/remotes/origin/HEAD, set by a normal `git clone` or `git remote
@@ -514,7 +521,7 @@ PLAN_MERGED_ITEMS_EVERY_PLAN_COMMAND="every-plan"
 # that this release no longer ships, and what replaced it.
 DOCUMENT_REFERENCES_MODULE="basstler.document_references"
 # basstler.personal_notes.progress_notes: deletes the progress notes of branches whose pull requests
-# have all merged or closed, or that are gone from the remote.
+# have all merged or closed.
 PROGRESS_NOTES_MODULE="basstler.personal_notes.progress_notes"
 # basstler.plan.updates_since_support: renders the plan-state delta
 # plan-updates-since.sh reports.

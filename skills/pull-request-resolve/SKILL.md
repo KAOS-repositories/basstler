@@ -53,7 +53,16 @@ stall almost always is:
   and the `base_commit` and `head_commit` it merged. Exit 0 (`success`) is clean and 13
   (`merge-conflicts`) is conflicting; any other status means the conflict state is *not
   checked* - stderr says why - so say so, and never report the pull request as mergeable. Then read its review threads
-  (`method: "get_review_comments"`), its reviews (`method: "get_reviews"`) and
+  with
+
+  ```bash
+  "${BASSTLER_PLUGIN_ROOT}/hooks/basstler.sh" review_comments save --pull-request <number>
+  ```
+
+  which saves them in the personal notes and prints them as JSON, each thread with
+  its path, quoted code and comments. If it exits non-zero, relay its stderr, say the
+  comments were not saved, and read the threads with `method: "get_review_comments"`
+  instead; then its reviews (`method: "get_reviews"`) and
   plain comments (`method: "get_comments"`) — read every one, not just the most
   recent, since an older unresolved thread is exactly the kind of thing this
   skill exists to surface. A review submitted with a body and no inline

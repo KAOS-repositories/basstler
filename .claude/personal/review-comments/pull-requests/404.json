@@ -1,10 +1,10 @@
 {
   "number": 404,
-  "read_at": "2026-12-05T09:45:52.752476Z",
+  "read_at": "2026-12-05T20:41:29.400110Z",
   "threads": {
     "4810227668": {
       "id": "4810227668",
-      "isResolved": false,
+      "isResolved": true,
       "isOutdated": false,
       "path": "packages/basstler/tests/hooks/test_session_start.py",
       "line": 2472,
@@ -28,6 +28,25 @@
           "diffHunk": "@@ -2466,6 +2467,39 @@ def test_runs_the_package_with_the_interpreter_of_a_windows_environment(\n     )\n \n \n+# %% how often a session start starts Python\n+\n+SESSION_START_PYTHON_STARTS = 20",
           "createdAt": "2026-12-05T09:40:46Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/404#discussion_r4810316051"
+        }
+      ]
+    },
+    "4813178140": {
+      "id": "4813178140",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/plan/src/basstler/plan/merged_items/pull_requests.py",
+      "line": 15,
+      "comments": [
+        {
+          "databaseId": 4813178140,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "why is this in a file of its own? also it is a one line method just call this one line directly or make it another class method in GithubPullRequestSource",
+          "diffHunk": "@@ -0,0 +1,20 @@\n+\"\"\"\n+Where recording merged items reads the plan's pull requests from.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from basstler.github.pull_request_source import (\n+    GitHubPullRequestSource,\n+    PullRequestSource,\n+)\n+\n+# %% the pull requests merged items are read from\n+\n+\n+def pull_request_source() -> PullRequestSource:",
+          "createdAt": "2026-12-05T20:28:39Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/404#discussion_r4813178140"
         }
       ]
     }

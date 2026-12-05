@@ -8,6 +8,8 @@ Done:
 - #242 fb8ae58: extract job runs the suite with the plugin, writes both views, keeps the check's report
 - Derivation step compared with the prototype: a reference opening a docstring line, decisions never reached, would-call order and builtins fixed (40cfd011); flows suite 76 passed; #396 CI green and #242 extract rerun matches the prototype at 40cfd011
 - Decision record's four threads answered
+- Kickoff review (medium): 7 of 10 findings fixed with tests (4ed8d6e9); flows 82 passed, core 403
 
 Next:
-- With the user: #238 judgement, kickoff_review
+- CI on #396 at 4ed8d6e9
+- With the user: #238 judgement; whether HyphenatedClassName should use ClassNameWords

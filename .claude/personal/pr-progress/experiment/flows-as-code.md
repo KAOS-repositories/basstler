@@ -11,12 +11,14 @@ Fixes agreed for the view, built only when the user says so:
 - Trivial means only dunder, property or `return self.<attribute>`; defaults and `bool` returns show
 - Detail: each kept call carries `# to …` or `# detail`; a check lists undecided ones; reader switches reasoned flow / with details
 - Repeats in a step: kept when the caller differs
+- A `# detail` call with reasoned calls below drops out of the reasoned view; those calls move up to its parent
+- A `returns` text shows its first sentence, references as plain words
 - `:return:` that only points elsewhere shows the text pointed to (a `MandateQuestion`'s question)
 - `if`s of kept functions read from source, both branches; a branch no example ran is flagged and gets a test recommendation (own tab)
 - Fakes shown as the outside service they stand for; unreached functions reported as missing tests
 - The toggle and the tab change the_reviewer, which is not to be changed: the user decides
 
 Next:
-- With the user: does the view read as a story with every fix
+- One-step test of every fix on derive-the-weekly-plan, judged against the hand-written step
 - CI: #396 pytest 3.13 pending; #242 `test` failing, log not read
 - With the user: Findings in #396, #238 judgement, kickoff_review

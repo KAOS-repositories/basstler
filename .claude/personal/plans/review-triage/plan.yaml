@@ -19,6 +19,7 @@ items:
 - id: keyword-argument-triage
   title: Prove keyword-argument conversions mechanical
   track: triage
+  difficulty: intricate
   depends_on:
   - move-triage
   status: in progress
@@ -37,6 +38,7 @@ items:
   branch: claude/youthful-babbage-btoebw
   pull_request_number: 226
   session: https://claude.ai/code/session_018wfiv8MVHyrTDcHrfEBtkJ
+  difficulty: intricate
   depends_on: []
   status: in progress
   recommended_model: sonnet
@@ -52,6 +54,7 @@ items:
 - id: generated-file-triage
   title: Prove a generated file mechanical by regenerating it
   track: triage
+  difficulty: routine
   depends_on:
   - move-triage
   status: not started
@@ -67,6 +70,7 @@ items:
   track: triage
   branch: review-triage-split-moves
   pull_request_number: 241
+  difficulty: intricate
   depends_on:
   - move-triage
   - binding-renames
@@ -84,6 +88,7 @@ items:
   branch: review-triage-binding-renames
   pull_request_number: 253
   session: local_d7fe7b54-32e5-46ac-b1a1-e8cac12d7aa6
+  difficulty: intricate
   depends_on:
   - keyword-argument-triage
   status: in progress
@@ -99,6 +104,7 @@ items:
   track: triage
   branch: review-triage-markdown-binding-renames
   pull_request_number: 254
+  difficulty: intricate
   depends_on:
   - binding-renames
   status: in progress
@@ -115,6 +121,7 @@ items:
   track: triage
   pull_request_number: 262
   session: https://claude.ai/code/session_018wfiv8NqR6npX5nceRLddu
+  difficulty: routine
   depends_on: []
   status: in progress
   recommended_model: opus
@@ -126,6 +133,7 @@ items:
   title: Declare the repository field once in every GitHub model
   branch: null
   track: triage
+  difficulty: mechanical
   depends_on: []
   status: in progress
   recommended_model: sonnet
@@ -140,6 +148,7 @@ items:
   track: triage
   branch: review-triage-pyrefly-fallback
   pull_request_number: 240
+  difficulty: intricate
   depends_on:
   - experiments/receiver-inference-experiment
   status: in progress
@@ -155,6 +164,7 @@ items:
   branch: review-triage-module-name-kept
   pull_request_number: 310
   session: https://claude.ai/code/session_01JxHGiMaBTJPWdiw5tn4mNv
+  difficulty: routine
   depends_on: []
   status: in progress
   recommended_model: sonnet
@@ -167,6 +177,7 @@ items:
   branch: review-triage-install-docs
   pull_request_number: 314
   session: https://claude.ai/code/session_01JxHGiMaBTJPWdiw5tn4mNv
+  difficulty: mechanical
   depends_on: []
   status: in progress
   recommended_model: haiku
@@ -179,6 +190,7 @@ items:
   track: triage
   branch: fix-untokenizable-module-review
   pull_request_number: 263
+  difficulty: routine
   depends_on:
   - binding-renames
   status: in progress
@@ -191,6 +203,7 @@ items:
   track: triage
   branch: review-triage-script-pull-request-url
   pull_request_number: 265
+  difficulty: routine
   depends_on:
   - binding-renames
   status: in progress
@@ -203,6 +216,7 @@ items:
   track: triage
   branch: review-triage-speed-and-progress
   pull_request_number: 266
+  difficulty: intricate
   depends_on:
   - script-pull-request-url
   status: in progress
@@ -215,6 +229,7 @@ items:
   title: "Mark viewed on every open pull request of the owner's in one run"
   branch: null
   track: triage
+  difficulty: routine
   depends_on:
   - review-triage-stack/reviewer-workflow
   notes: 'mark-viewed takes one pull request. Lists the open pull requests the logged-in account authored in the repositories given (the fork and basstler by default), marks each one''s mechanical files viewed, and reports per pull request how many were marked and how many are left to read.'

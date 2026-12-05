@@ -1,11 +1,12 @@
 ## Plan
-- Focus areas become a `focus_areas` section of the priority policy; the recommender checks plan `focus` against it.
-- Remove `FocusArea` (playbook component) and `ValidationConfiguration.focus_areas`; basstler-plan keeps shape checks only.
-- basstler-recommender becomes the engine below basstler-hub; remove `RecommenderContribution`'s opt-in; hub mounts the commands.
-- Rewrite `docs/recommender.md`; agree the new item set with the owner and post it on #58.
+- Focus areas are a `focus_areas` section of the priority policy; the recommender checks plan `focus` (`recommender check-focus`).
+- basstler-recommender is the engine below basstler-hub; the hub mounts the commands; no playbook opt-in.
+- New item set agreed and posted on #58 (new: `shared-focus-areas`).
 
 ## Done
-- Draft PR #412 opened, item recorded in progress.
+- Implemented and pushed (c0a9eb26), kickoff review fixes pushed (9763d050).
+- Plan saved, #58 commented, owner's `_priorities.yaml` declares phd, tooling, startup, side.
 
 ## Next
-- Tests first for `focus_areas` in the policy.
+- Confirm the meta package and hub command suites on 9763d050, then CI.
+- Update the PR description; label `release:major`.

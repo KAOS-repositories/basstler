@@ -3,9 +3,10 @@
 - New item field `problem`, required on new items through `NewItemRequirement`, capped at 600 characters; `item_bootstrap record/update --problem <file>`.
 
 ## Done
-- Field, size limit, requirement, `DependencyGraph` dependents/chain queries, shared `CheckedOutPlan` loader, `info` command, docs and example, tests.
-- ruff, docformatter and code-rules check pass; ran against a real plan.
+- Implemented, documented and tested; committed as fcf57a00.
+- plan suite green (413); handover datasets and four bootstrap tests given a problem (user approved the test edits).
+- ruff, docformatter, code-rules check pass.
 
 ## Next
-- Confirm the full plan/bootstrap/hub suites pass; settle any existing test that adds a new item without a `problem`.
-- Commit, push, open the draft pull request labelled `release:minor`.
+- Confirm the bootstrap suite rerun is green, merge main (48 commits ahead), retest.
+- Push, open the draft pull request labelled `release:minor`.

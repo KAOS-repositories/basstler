@@ -27,12 +27,11 @@ items:
   session: https://claude.ai/code/session_018wfiv8xBsWn831kNpaTY32
   blockers:
     - >-
-      Four review threads at 88622411 await the user: raise or report in skills build; routing
-      inside /pull-request-resolve; deriving PartStep's step number; whether linking the base
-      SKILL.md breaks the one-level-deep reference guidance.
+      One review thread at 3ad169e5 awaits the reviewer: why an extension's body strips the
+      generated part lines (answered, no change).
     - >-
-      At 88622411 the merge probe is clean against main 7e285b05; CI was still running, so it is not
-      checked.
+      At 3ad169e5 the merge probe is clean against main 7e285b05; CI was still running, so it is not
+      checked (88622411 was green).
   depends_on: []
   status: in progress
   recommended_model: opus

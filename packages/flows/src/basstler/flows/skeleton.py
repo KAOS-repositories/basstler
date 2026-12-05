@@ -7,13 +7,13 @@ from __future__ import annotations
 
 import ast
 from dataclasses import dataclass
-from enum import StrEnum
 from collections.abc import Iterable
 from typing import Self
 
 from basstler.flows.construct import Flow, condition, step
 from basstler.flows.docstring import Docstring
-from basstler.flows.exceptions import FlowNotDefined, FlowRunInherited
+from basstler.flows.exceptions import FlowSourceIncomplete
+from basstler.flows.flow_parts import FlowPart
 from basstler.flows.source_definitions import SourceDefinitions
 
 SELF = "self"
@@ -22,37 +22,6 @@ The name a method's own instance is bound to.
 """
 
 # %% what a flow file needs
-
-
-class FlowPart(StrEnum):
-    """
-    The parts of a flow its file needs from its docstrings, as a refusal names them.
-    """
-
-    SUMMARY = "the summary of its docstring"
-    """
-    The first paragraph of the flow class's docstring.
-    """
-
-    INPUT = "the :param: describing its run's input"
-    """
-    What its run's docstring says the flow takes.
-    """
-
-    OUTPUT = "the :return: of its run"
-    """
-    What its run's docstring says the flow gives.
-    """
-
-    STEP_SUMMARY = "the summary of {method_name}"
-    """
-    The first paragraph of a step's docstring, the step's method named in its place.
-    """
-
-    STEPS = "a step"
-    """
-    At least one method marked :func:`step`.
-    """
 
 
 # %% steps and conditions
@@ -153,12 +122,16 @@ class FlowSkeleton:
         """
         :param definitions: The definitions of the file defining the flow.
         :param class_name: The flow class's qualified name.
-        :raises FlowNotDefined: If the file defines no such flow.
-        :raises FlowRunInherited: If the flow does not define its own run.
+        :raises FlowSourceIncomplete: If the file defines no such flow, or the flow no
+            run of its own.
         """
         flow_class = definitions.by_qualified_name.get(class_name)
         if not isinstance(flow_class, ast.ClassDef):
-            raise FlowNotDefined(class_name=class_name, path=definitions.source.path)
+            raise FlowSourceIncomplete(
+                class_name=class_name,
+                path=definitions.source.path,
+                missing=(FlowPart.CLASS,),
+            )
         methods = {
             method.name: method
             for method in flow_class.body
@@ -166,7 +139,11 @@ class FlowSkeleton:
         }
         run = methods.get(Flow.run.__name__)
         if run is None:
-            raise FlowRunInherited(class_name=class_name, path=definitions.source.path)
+            raise FlowSourceIncomplete(
+                class_name=class_name,
+                path=definitions.source.path,
+                missing=(FlowPart.OWN_RUN,),
+            )
         called = list(
             dict.fromkeys(call.method_name for call in SelfMethodCall.find_all([run]))
         )

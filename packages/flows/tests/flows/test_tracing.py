@@ -16,10 +16,11 @@ from pathlib import Path
 import pytest
 
 from basstler.flows.exceptions import (
-    FlowRunInherited,
     FlowRunNotTraced,
+    FlowSourceIncomplete,
     NoMonitoringToolFree,
 )
+from basstler.flows.flow_parts import FlowPart
 from basstler.flows.tracing import (
     MONITORING_TOOL_COUNT,
     RESERVED_MONITORING_TOOLS,
@@ -170,13 +171,15 @@ def test_an_example_that_never_runs_its_flow_is_refused(toy_shop_importable):
 def test_a_flow_taking_its_run_from_another_file_is_refused(toy_shop_importable):
     """
     A flow whose run is defined by the flow it extends, in another file, raises
-    :class:`FlowRunInherited`.
+    :class:`FlowSourceIncomplete` missing a run of its own.
     """
     tracer = CallTracer(source_roots=(FlowsSnippet.TOY_SHOP_SOURCES,))
     example = pkgutil.resolve_name(ToyShopExample.APPLES_REORDERED_BY_EXPRESS)()
 
-    with pytest.raises(FlowRunInherited):
+    with pytest.raises(FlowSourceIncomplete) as refused:
         tracer.trace(example, ToyShopExample.APPLES_REORDERED_BY_EXPRESS)
+
+    assert refused.value.missing == (FlowPart.OWN_RUN,)
 
 
 # %% recording code outside the source roots

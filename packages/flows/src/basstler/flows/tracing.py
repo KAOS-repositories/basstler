@@ -30,12 +30,13 @@ from cyclopts import App
 from basstler.environment import EnvironmentFlag, InterpreterVariable
 from basstler.flows.construct import Flow, FlowExample
 from basstler.flows.exceptions import (
-    FlowRunInherited,
     FlowRunNotTraced,
+    FlowSourceIncomplete,
     FlowTraceFailed,
     NoMonitoringToolFree,
 )
 from basstler.json_model import ValidatedJSONModel
+from basstler.flows.flow_parts import FlowPart
 from basstler.flows.locations import FlowsLocation
 from basstler.flows.source_definitions import LOCALS_PART
 from basstler.python_module import SEPARATOR, PythonModule
@@ -722,7 +723,7 @@ class CallTracer:
         :param example: The example to run.
         :param example_name: The example as ``<module>:<class>``, for an error.
         :return: The call tree of its flow's run, repeated calls folded.
-        :raises FlowRunInherited: If the flow takes its run from a flow it extends.
+        :raises FlowSourceIncomplete: If the flow takes its run from a flow it extends.
         :raises FlowRunNotTraced: If the example never ran its flow's run.
         """
         flow = example.build_flow()
@@ -731,9 +732,10 @@ class CallTracer:
             flow_class.run.__qualname__
             != f"{flow_class.__qualname__}.{Flow.run.__name__}"
         ):
-            raise FlowRunInherited(
+            raise FlowSourceIncomplete(
                 class_name=flow_class.__qualname__,
                 path=Path(inspect.getfile(flow_class)),
+                missing=(FlowPart.OWN_RUN,),
             )
         run_code = type(flow).run.__code__
         recorder = CallRecorder(

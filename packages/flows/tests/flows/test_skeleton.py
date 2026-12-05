@@ -9,7 +9,8 @@ import sys
 import pytest
 
 from basstler.flows.docstring import Docstring
-from basstler.flows.exceptions import FlowNotDefined, FlowRunInherited
+from basstler.flows.exceptions import FlowSourceIncomplete
+from basstler.flows.flow_parts import FlowPart
 from basstler.flows.skeleton import FlowMethod, FlowSkeleton
 from basstler.flows.source_definitions import SourceDefinitions
 from basstler.python_source_file import PythonSourceFile
@@ -123,22 +124,28 @@ def test_a_run_calling_a_port_directly_is_a_shape_finding():
 
 def test_a_class_the_file_does_not_define_is_refused():
     """
-    Naming a flow the file does not define raises :class:`FlowNotDefined`.
+    Naming a flow the file does not define raises :class:`FlowSourceIncomplete` missing
+    the class.
     """
     definitions = SourceDefinitions(PythonSourceFile(FlowsSnippet.ORDERING))
 
-    with pytest.raises(FlowNotDefined):
+    with pytest.raises(FlowSourceIncomplete) as refused:
         FlowSkeleton.from_source(definitions, "ReturnOrder")
+
+    assert refused.value.missing == (FlowPart.CLASS,)
 
 
 def test_a_flow_inheriting_its_run_is_refused():
     """
-    A flow that takes its run from the flow it extends raises :class:`FlowRunInherited`.
+    A flow that takes its run from the flow it extends raises
+    :class:`FlowSourceIncomplete` missing a run of its own.
     """
     definitions = SourceDefinitions(PythonSourceFile(FlowsSnippet.INHERITED_RUN))
 
-    with pytest.raises(FlowRunInherited):
+    with pytest.raises(FlowSourceIncomplete) as refused:
         FlowSkeleton.from_source(definitions, "ShipExpressOrder")
+
+    assert refused.value.missing == (FlowPart.OWN_RUN,)
 
 
 def test_a_step_identifier_is_lower_case():

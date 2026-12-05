@@ -18,7 +18,7 @@ from basstler.block_style_yaml import BlockStyleYaml
 from basstler.class_name import ClassNameWords
 from basstler.flows.call_reasons import CallDecision, StatementSpans
 from basstler.flows.command_names import FlowsCommand
-from basstler.flows.exceptions import FlowNotDescribed
+from basstler.flows.exceptions import FlowSourceIncomplete
 from basstler.flows.flow_view import CallSelection, FlowView, KeptCall
 from basstler.flows.skeleton import (
     FlowSkeleton,
@@ -373,11 +373,15 @@ class FlowFileBuilder:
     def build(self) -> FlowFile:
         """
         :return: The flow's file.
-        :raises FlowNotDescribed: If the flow's docstrings leave out a part it needs.
+        :raises FlowSourceIncomplete: If the flow's docstrings leave out a part it needs.
         """
         missing = self.skeleton.missing_parts()
         if missing:
-            raise FlowNotDescribed(class_name=self.skeleton.class_name, missing=missing)
+            raise FlowSourceIncomplete(
+                class_name=self.skeleton.class_name,
+                path=self.trace.run.path,
+                missing=missing,
+            )
         docstring = self.skeleton.docstring
         calls = deque(self.trace.run.calls)
         return FlowFile(

@@ -9,7 +9,8 @@ import pkgutil
 
 import pytest
 
-from basstler.flows.exceptions import FlowNotDescribed
+from basstler.flows.exceptions import FlowSourceIncomplete
+from basstler.flows.flow_parts import FlowPart
 from basstler.flows.flow_file import (
     FlowFile,
     FlowFileBuilder,
@@ -19,7 +20,7 @@ from basstler.flows.flow_file import (
     SourceCatalog,
     StepSwitch,
 )
-from basstler.flows.skeleton import FlowPart, FlowSkeleton
+from basstler.flows.skeleton import FlowSkeleton
 from basstler.flows.source_definitions import SourceDefinitions
 from basstler.flows.tracing import CallTracer, FlowTrace, TracedCall
 from basstler.python_source_file import PythonSourceFile
@@ -269,7 +270,7 @@ def test_the_trigger_and_tags_are_the_ones_the_flow_class_declares(
 def test_a_flow_without_its_input_and_output_is_refused():
     """
     A flow whose run's docstring describes neither its input nor its output raises
-    :class:`FlowNotDescribed` naming both.
+    :class:`FlowSourceIncomplete` naming both.
     """
     definitions = SourceDefinitions(PythonSourceFile(FlowsSnippet.MISSHAPEN_FLOW))
     skeleton = FlowSkeleton.from_source(definitions, "WeighParcel")
@@ -284,7 +285,7 @@ def test_a_flow_without_its_input_and_output_is_refused():
         ),
     )
 
-    with pytest.raises(FlowNotDescribed) as refused:
+    with pytest.raises(FlowSourceIncomplete) as refused:
         FlowFileBuilder(skeleton=skeleton, trace=trace).build()
 
     assert refused.value.missing == (FlowPart.INPUT, FlowPart.OUTPUT)

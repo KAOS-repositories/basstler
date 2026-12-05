@@ -10,42 +10,14 @@ from pathlib import Path
 from krrood.exceptions import DataclassException
 
 from basstler.exceptions import ExternalCallFailed
-from basstler.flows.construct import Flow
 
 # %% errors
 
 
 @dataclass
-class FlowNotDefined(DataclassException, LookupError):
+class FlowSourceIncomplete(DataclassException, ValueError):
     """
-    Raised when a file defines no flow class of the name asked for.
-    """
-
-    class_name: str
-    """
-    The flow class's qualified name.
-    """
-
-    path: Path
-    """
-    The file searched.
-    """
-
-    def error_message(self) -> str:
-        return f"{self.path} defines no flow {self.class_name}."
-
-    def suggest_correction(self) -> str:
-        return (
-            "Name a class that subclasses basstler.flows.construct.Flow, as Python "
-            "qualifies it, in the file its example's flow is defined in."
-        )
-
-
-@dataclass
-class FlowRunInherited(DataclassException, TypeError):
-    """
-    Raised when a flow class takes its run from a class it extends instead of defining
-    its own.
+    Raised when a flow's source lacks a part its flow file is read from.
     """
 
     class_name: str
@@ -55,49 +27,28 @@ class FlowRunInherited(DataclassException, TypeError):
 
     path: Path
     """
-    The file defining the flow class.
-    """
-
-    def error_message(self) -> str:
-        return (
-            f"The flow {self.class_name} in {self.path} does not define "
-            f"{Flow.run.__name__} itself; a flow's steps are read from its own "
-            f"{Flow.run.__name__}."
-        )
-
-    def suggest_correction(self) -> str:
-        return (
-            f"Define {Flow.run.__name__} in {self.class_name}, calling the steps in the "
-            f"order the flow takes them, or trace the flow that defines its "
-            f"{Flow.run.__name__} instead."
-        )
-
-
-@dataclass
-class FlowNotDescribed(DataclassException, ValueError):
-    """
-    Raised when a flow's docstrings leave out a part its flow file needs.
-    """
-
-    class_name: str
-    """
-    The flow class's qualified name.
+    The file the flow was read from.
     """
 
     missing: tuple[str, ...]
     """
-    The parts left out: a field of the flow's docstring, its summary, its steps, or a
-    step's summary.
+    The parts it lacks, each a :class:`~basstler.flows.flow_parts.FlowPart` or a step's
+    summary naming the step.
     """
 
     def error_message(self) -> str:
-        return f"The flow {self.class_name} does not state {', '.join(self.missing)}."
+        return (
+            f"The flow {self.class_name} in {self.path} lacks "
+            f"{', '.join(self.missing)}."
+        )
 
     def suggest_correction(self) -> str:
         return (
-            "Give the flow class a docstring opening with a summary, describe its run's "
-            "input with :param: and its output with :return:, mark at least one method "
-            "its run calls with @step, and give each step a docstring."
+            "Define the flow class in that file, subclassing "
+            "basstler.flows.construct.Flow, with a run of its own calling its steps in "
+            "order. Open its docstring with a summary, describe the run's input with "
+            ":param: and its output with :return:, mark at least one method the run "
+            "calls with @step, and give each step a docstring."
         )
 
 

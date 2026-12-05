@@ -218,6 +218,17 @@ class StatementSpans:
         ]
         return max([statement.lineno, *ends])
 
+    @classmethod
+    def first_header(cls, statements: list[ast.stmt]) -> range:
+        """
+        :return: The lines of the first of *statements*, or of its header when it is
+            compound; no lines when there is no statement.
+        """
+        if not statements:
+            return range(0)
+        first = statements[0]
+        return range(first.lineno, cls.header_end(first) + 1)
+
     def covering(self, line: int) -> range | None:
         """
         :return: The innermost span holding *line*, or ``None``.

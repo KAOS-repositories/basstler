@@ -15,7 +15,7 @@ import pkgutil
 import subprocess
 import sys
 import sysconfig
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
@@ -311,9 +311,10 @@ class CallRecord:
 
 
 @dataclass
-class CallRecorder:
+class LineRecorder:
     """
-    Records the calls into code under the source roots while monitoring is on.
+    Records the lines of the code under the source roots that run while monitoring is
+    on.
     """
 
     source_roots: tuple[Path, ...]
@@ -321,36 +322,9 @@ class CallRecorder:
     The directories holding the project's own code.
     """
 
-    root: CallRecord = field(
-        default_factory=lambda: CallRecord(
-            code=CallRecorder.__init__.__code__, caller_path=None, call_line=None
-        )
-    )
-    """
-    What every recorded call is made below.
-    """
-
-    open_calls: list[CallRecord | CodeType] = field(default_factory=list)
-    """
-    The recorded calls still running, innermost last; the code itself for code
-    recorded as part of its caller or run from outside the project's code.
-    """
-
     code_owners: dict[str, CodeOwner] = field(default_factory=dict)
     """
     Whose code each file seen holds.
-    """
-
-    call_names: dict[str, dict[tuple[int | None, ...], str]] = field(
-        default_factory=dict
-    )
-    """
-    The name each call of a file is written with, by the call's source position.
-    """
-
-    suspended: dict[FrameType, CallRecord | CodeType] = field(default_factory=dict)
-    """
-    The calls of generators that yielded, by their frame, continued when they resume.
     """
 
     ran_lines: dict[str, set[int]] = field(default_factory=dict)
@@ -400,6 +374,96 @@ class CallRecorder:
         :return: Whether *code* was read from a file under a source root.
         """
         return self.owner_of(code) is CodeOwner.PROJECT
+
+    def line_ran(self, code: CodeType, line_number: int) -> object:
+        """
+        Note that *line_number* of *code* ran; each line is noted once.
+        """
+        if self.is_project_code(code):
+            self.ran_lines.setdefault(code.co_filename, set()).add(line_number)
+        return sys.monitoring.DISABLE
+
+    def callbacks(self) -> dict[int, Callable[..., object]]:
+        """
+        :return: The function each :mod:`sys.monitoring` event recorded is handed to.
+        """
+        return {sys.monitoring.events.LINE: self.line_ran}
+
+    @contextmanager
+    def monitoring(self) -> Iterator[None]:
+        """
+        Record what runs while the block runs; the monitoring tool is
+        given back however the block ends.
+
+        :raises NoMonitoringToolFree: If every monitoring tool is taken.
+        """
+        names = {
+            tool: sys.monitoring.get_tool(tool) for tool in range(MONITORING_TOOL_COUNT)
+        }
+        tool = next((tool for tool, name in names.items() if name is None), None)
+        if tool is None:
+            raise NoMonitoringToolFree(
+                tools={tool: str(name) for tool, name in names.items()}
+            )
+        events = sys.monitoring.events
+        callbacks = self.callbacks()
+        sys.monitoring.use_tool_id(tool, TOOL_NAME)
+        with ExitStack() as release:
+            release.callback(sys.monitoring.free_tool_id, tool)
+            for event, callback in callbacks.items():
+                sys.monitoring.register_callback(tool, event, callback)
+                release.callback(sys.monitoring.register_callback, tool, event, None)
+            release.callback(sys.monitoring.set_events, tool, events.NO_EVENTS)
+            sys.monitoring.restart_events()
+            sys.monitoring.set_events(tool, functools.reduce(operator.or_, callbacks))
+            yield
+
+
+@dataclass
+class CallRecorder(LineRecorder):
+    """
+    Records the calls into code under the source roots, and the lines that run, while
+    monitoring is on.
+    """
+
+    root: CallRecord = field(
+        default_factory=lambda: CallRecord(
+            code=CallRecorder.__init__.__code__, caller_path=None, call_line=None
+        )
+    )
+    """
+    What every recorded call is made below.
+    """
+
+    open_calls: list[CallRecord | CodeType] = field(default_factory=list)
+    """
+    The recorded calls still running, innermost last; the code itself for code
+    recorded as part of its caller or run from outside the project's code.
+    """
+
+    call_names: dict[str, dict[tuple[int | None, ...], str]] = field(
+        default_factory=dict
+    )
+    """
+    The name each call of a file is written with, by the call's source position.
+    """
+
+    suspended: dict[FrameType, CallRecord | CodeType] = field(default_factory=dict)
+    """
+    The calls of generators that yielded, by their frame, continued when they resume.
+    """
+
+    def callbacks(self) -> dict[int, Callable[..., object]]:
+        events = sys.monitoring.events
+        return super().callbacks() | {
+            events.PY_START: self.started,
+            events.PY_RESUME: self.resumed,
+            events.PY_THROW: self.thrown_into,
+            events.PY_RETURN: self.ended,
+            events.PY_YIELD: self.yielded,
+            events.PY_UNWIND: self.unwound,
+            events.CALL: self.called,
+        }
 
     def started(self, code: CodeType, offset: int) -> object:
         """
@@ -581,14 +645,6 @@ class CallRecorder:
                 return opened
         return None
 
-    def line_ran(self, code: CodeType, line_number: int) -> object:
-        """
-        Note that *line_number* of *code* ran; each line is noted once.
-        """
-        if self.is_project_code(code):
-            self.ran_lines.setdefault(code.co_filename, set()).add(line_number)
-        return sys.monitoring.DISABLE
-
     @staticmethod
     def is_part_of_caller(code: CodeType) -> bool:
         """
@@ -613,44 +669,6 @@ class CallRecorder:
             ),
             self.root,
         )
-
-    @contextmanager
-    def monitoring(self) -> Iterator[None]:
-        """
-        Record calls and the lines that run while the block runs; the monitoring tool is
-        given back however the block ends.
-
-        :raises NoMonitoringToolFree: If every monitoring tool is taken.
-        """
-        names = {
-            tool: sys.monitoring.get_tool(tool) for tool in range(MONITORING_TOOL_COUNT)
-        }
-        tool = next((tool for tool, name in names.items() if name is None), None)
-        if tool is None:
-            raise NoMonitoringToolFree(
-                tools={tool: str(name) for tool, name in names.items()}
-            )
-        events = sys.monitoring.events
-        callbacks = {
-            events.PY_START: self.started,
-            events.PY_RESUME: self.resumed,
-            events.PY_THROW: self.thrown_into,
-            events.PY_RETURN: self.ended,
-            events.PY_YIELD: self.yielded,
-            events.PY_UNWIND: self.unwound,
-            events.LINE: self.line_ran,
-            events.CALL: self.called,
-        }
-        sys.monitoring.use_tool_id(tool, TOOL_NAME)
-        with ExitStack() as release:
-            release.callback(sys.monitoring.free_tool_id, tool)
-            for event, callback in callbacks.items():
-                sys.monitoring.register_callback(tool, event, callback)
-                release.callback(sys.monitoring.register_callback, tool, event, None)
-            release.callback(sys.monitoring.set_events, tool, events.NO_EVENTS)
-            sys.monitoring.restart_events()
-            sys.monitoring.set_events(tool, functools.reduce(operator.or_, callbacks))
-            yield
 
 
 # %% tracing an example

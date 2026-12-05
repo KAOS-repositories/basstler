@@ -5,9 +5,11 @@ the toy shop importable.
 
 from __future__ import annotations
 
+import shutil
 import sys
 from collections.abc import Iterator
 from enum import StrEnum
+from pathlib import Path
 
 import pytest
 
@@ -126,6 +128,18 @@ class StandInExample(StrEnum):
     """
 
 
+class KioskExample(StrEnum):
+    """
+    The kiosk's flow examples, as ``<module>:<class>`` below either copy of the
+    project.
+    """
+
+    ADULT_TICKET_SOLD = "tests.test_selling:AdultTicketSold"
+    """
+    A ticket sold at the full price.
+    """
+
+
 # %% fixtures
 
 
@@ -142,3 +156,25 @@ def toy_shop_importable(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
         name for name in sys.modules if name.split(".")[0] in (TOY_SHOP, TOY_SHOP_TESTS)
     ]:
         del sys.modules[module]
+
+
+@pytest.fixture
+def incomplete_kiosk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """
+    A copy of the incomplete kiosk project, made the working directory.
+    """
+    project = tmp_path / "incomplete-kiosk"
+    shutil.copytree(FlowsSnippet.INCOMPLETE_KIOSK, project)
+    monkeypatch.chdir(project)
+    return project
+
+
+@pytest.fixture
+def complete_kiosk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """
+    A copy of the complete kiosk project, made the working directory.
+    """
+    project = tmp_path / "complete-kiosk"
+    shutil.copytree(FlowsSnippet.COMPLETE_KIOSK, project)
+    monkeypatch.chdir(project)
+    return project

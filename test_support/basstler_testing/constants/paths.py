@@ -1571,6 +1571,37 @@ class FlowsSnippet(PathEnumeration):
     Answers whose returns point to a question, run long or hold references.
     """
 
+    BRANCHES = DIRECTORY / "branches.py"
+    """
+    A function deciding in every way a branch can be written.
+    """
+
+    INCOMPLETE_KIOSK = DIRECTORY / "kiosk" / "incomplete"
+    """
+    A project whose flow leaves a call undecided, an ``if`` undescribed and a branch
+    no test runs.
+    """
+
+    COMPLETE_KIOSK = DIRECTORY / "kiosk" / "complete"
+    """
+    The same project, its call decided, its ``if`` described and both branches tested.
+    """
+
+    KIOSK_SELLING = Path("src") / "kiosk" / "selling.py"
+    """
+    The kiosk's flow, relative to either copy of the project.
+    """
+
+    KIOSK_SOURCES = Path("src")
+    """
+    The kiosk's only source root, relative to either copy of the project.
+    """
+
+    KIOSK_TESTS = Path("tests")
+    """
+    The kiosk's tests, relative to either copy of the project.
+    """
+
     EXPECTED_FLOW_FILES = DIRECTORY / "expected"
     """
     The flow file each example's extraction writes, in a directory named after it.

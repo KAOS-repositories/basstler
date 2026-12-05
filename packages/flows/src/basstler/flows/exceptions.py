@@ -122,6 +122,29 @@ class FlowTraceFailed(ExternalCallFailed):
 
 
 @dataclass
+class SuiteRunFailed(ExternalCallFailed):
+    """
+    Raised when pytest cannot run a project's test suite: :attr:`status` is its exit
+    status and :attr:`detail` the end of what it wrote.
+    """
+
+    test_paths: tuple[Path, ...]
+    """
+    The test files and directories pytest was given.
+    """
+
+    @property
+    def call(self) -> str:
+        return f"Running the tests in {', '.join(map(str, self.test_paths))}"
+
+    def suggest_correction(self) -> str:
+        return (
+            "Run the same pytest command yourself and fix what stops it from "
+            "collecting or running the tests."
+        )
+
+
+@dataclass
 class NoMonitoringToolFree(DataclassException, RuntimeError):
     """
     Raised when every tool :mod:`sys.monitoring` offers is taken, so no run can be

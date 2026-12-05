@@ -27,6 +27,7 @@ from basstler.flows.skeleton import (
 )
 from basstler.flows.source_catalog import SourceCatalog
 from basstler.flows.tracing import FlowTrace, TracedCall
+from basstler.flows.untested_code import Branch
 from basstler.json_model import ValidatedJSONModel
 from basstler.python_module import SEPARATOR
 
@@ -799,7 +800,7 @@ class KeptCallItems:
                 items.append(actions[statement.lineno])
             header = range(statement.lineno, StatementSpans.header_end(statement) + 1)
             items.extend(self.placed_items(header, path, pending))
-            for block in self.inner_blocks(statement):
+            for block in Branch.inner_blocks(statement):
                 items.extend(self.block_items(block, path, pending))
         return items
 
@@ -831,7 +832,9 @@ class KeptCallItems:
                 when=wording,
                 do=tuple(self.block_items(body, path, pending)) or None,
                 ran=self.has_run(body, path),
-                would_call=() if self.has_run(body, path) else self.names_called(body),
+                would_call=()
+                if self.has_run(body, path)
+                else Branch.names_called(body),
             )
             for wording, body in (
                 (BranchWording.TAKEN, statement.body),
@@ -869,51 +872,12 @@ class KeptCallItems:
         """
         :return: Whether any line of the first of *statements* ran.
         """
-        if not statements:
-            return False
-        first = statements[0]
-        lines = range(first.lineno, (first.end_lineno or first.lineno) + 1)
-        return not self.ran_lines(path).isdisjoint(lines)
+        return not self.ran_lines(path).isdisjoint(
+            StatementSpans.first_header(statements)
+        )
 
     def ran_lines(self, path: Path) -> frozenset[int]:
         """
         :return: The lines of *path* the example ran.
         """
         return frozenset(self.trace.ran_lines.get(path, ()))
-
-    @staticmethod
-    def inner_blocks(statement: ast.stmt) -> list[list[ast.stmt]]:
-        """
-        :return: The blocks of statements *statement* holds, in source order.
-        """
-        if isinstance(statement, ast.Try | ast.TryStar):
-            return [
-                statement.body,
-                *(handler.body for handler in statement.handlers),
-                statement.orelse,
-                statement.finalbody,
-            ]
-        if isinstance(statement, ast.Match):
-            return [case.body for case in statement.cases]
-        if isinstance(statement, ast.For | ast.AsyncFor | ast.While):
-            return [statement.body, statement.orelse]
-        if isinstance(statement, ast.With | ast.AsyncWith):
-            return [statement.body]
-        return []
-
-    @staticmethod
-    def names_called(statements: list[ast.stmt]) -> tuple[str, ...]:
-        """
-        :return: The names of the functions *statements* call, each once, in source
-            order.
-        """
-        names: list[str] = []
-        for statement in statements:
-            for node in ast.walk(statement):
-                if not isinstance(node, ast.Call):
-                    continue
-                if isinstance(node.func, ast.Attribute):
-                    names.append(node.func.attr)
-                if isinstance(node.func, ast.Name):
-                    names.append(node.func.id)
-        return tuple(dict.fromkeys(names))

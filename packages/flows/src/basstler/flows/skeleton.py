@@ -44,6 +44,11 @@ class FlowPart(StrEnum):
     What its run's docstring says the flow gives.
     """
 
+    STEP_SUMMARY = "the summary of {method_name}"
+    """
+    The first paragraph of a step's docstring, the step's method named in its place.
+    """
+
     STEPS = "a step"
     """
     At least one method marked :func:`step`.
@@ -254,7 +259,7 @@ class FlowSkeleton:
             )
             + ((FlowPart.STEPS,) if not self.steps else ())
             + tuple(
-                f"the summary of {step.method_name}"
+                FlowPart.STEP_SUMMARY.format(method_name=step.method_name)
                 for step in self.steps
                 if not step.docstring.summary
             )

@@ -7,11 +7,12 @@ from __future__ import annotations
 
 import ast
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import cached_property
 from enum import StrEnum
 from pathlib import Path
 
-from basstler.flows.call_reasons import CallDecision
+from basstler.flows.call_reasons import CallDecision, ReasonOpening
 from basstler.flows.construct import FlowExample
 from basstler.flows.flow_view import CallSelection, KeptCall
 from basstler.flows.skeleton import FlowSkeleton
@@ -22,6 +23,7 @@ from basstler.flows.untested_code import UntestedCode
 from basstler.locations import FileSuffix
 from basstler.python_module import PythonModule
 from basstler.python_source_file import PythonSourceFile
+from basstler.source_comments import CommentMarker
 
 
 class FindingKind(StrEnum):
@@ -244,6 +246,18 @@ class FlowCheck:
     The directories holding the project's own code.
     """
 
+    project_root: Path = field(default_factory=Path.cwd)
+    """
+    The directory the examples' modules are named below.
+    """
+
+    @cached_property
+    def examples(self) -> tuple[str, ...]:
+        """
+        The flow examples the tests define, as ``<module>:<class>``.
+        """
+        return FlowExampleFinder(self.test_paths).examples(self.project_root)
+
     def findings(self, suite_lines: SuiteLines) -> tuple[FlowCheckFinding, ...]:
         """
         :param suite_lines: The lines the whole test suite ran.
@@ -251,7 +265,7 @@ class FlowCheck:
         """
         catalog = SourceCatalog()
         found: dict[tuple[FindingKind, Path, int], FlowCheckFinding] = {}
-        for example in FlowExampleFinder(self.test_paths).examples(Path.cwd()):
+        for example in self.examples:
             trace = FlowTracing(example=example, source_roots=self.source_roots).trace()
             for finding in self.flow_findings(trace, catalog, suite_lines):
                 found.setdefault(
@@ -332,8 +346,9 @@ class FlowCheck:
                         ),
                         instruction=(
                             f"say why {call.function} is called: end the statement "
-                            "with '# to <why>', or with '# detail' when it is no part "
-                            "of the story, or put either above it"
+                            f"with '{CommentMarker.COMMENT} {ReasonOpening.TO}<why>', or "
+                            f"with '{CommentMarker.COMMENT} {CallDecision.DETAIL}' when "
+                            "it is no part of the story, or put either above it"
                         ),
                     )
             yield from self.decision_findings(below, trace, catalog)

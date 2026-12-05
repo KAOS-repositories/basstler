@@ -10,6 +10,7 @@ from pathlib import Path
 from krrood.exceptions import DataclassException
 
 from basstler.exceptions import ExternalCallFailed
+from basstler.flows.construct import Flow
 
 # %% errors
 
@@ -59,14 +60,16 @@ class FlowRunInherited(DataclassException, TypeError):
 
     def error_message(self) -> str:
         return (
-            f"The flow {self.class_name} in {self.path} does not define run itself; "
-            "a flow's steps are read from its own run."
+            f"The flow {self.class_name} in {self.path} does not define "
+            f"{Flow.run.__name__} itself; a flow's steps are read from its own "
+            f"{Flow.run.__name__}."
         )
 
     def suggest_correction(self) -> str:
         return (
-            f"Define run in {self.class_name}, calling the steps in the order the flow "
-            "takes them, or trace the flow that defines the run instead."
+            f"Define {Flow.run.__name__} in {self.class_name}, calling the steps in the "
+            f"order the flow takes them, or trace the flow that defines its "
+            f"{Flow.run.__name__} instead."
         )
 
 
@@ -125,7 +128,7 @@ class FlowTraceFailed(ExternalCallFailed):
 class SuiteRunFailed(ExternalCallFailed):
     """
     Raised when pytest cannot run a project's test suite: :attr:`status` is its exit
-    status and :attr:`detail` the end of what it wrote.
+    status and :attr:`detail` what it wrote.
     """
 
     test_paths: tuple[Path, ...]
@@ -156,6 +159,11 @@ class SuiteLinesWithoutSourceRoot(DataclassException, ValueError):
     The directory the lines were to be written to.
     """
 
+    source_root_flag: str
+    """
+    The command-line flag that gives a source root.
+    """
+
     def error_message(self) -> str:
         return (
             f"The lines the suite runs were to be written to {self.output}, but no "
@@ -164,8 +172,8 @@ class SuiteLinesWithoutSourceRoot(DataclassException, ValueError):
 
     def suggest_correction(self) -> str:
         return (
-            "Give --flows-source-root once for every directory holding the project's "
-            "own code."
+            f"Give {self.source_root_flag} once for every directory holding the "
+            "project's own code."
         )
 
 

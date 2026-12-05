@@ -221,12 +221,18 @@ class StatementSpans:
     @classmethod
     def first_header(cls, statements: list[ast.stmt]) -> range:
         """
-        :return: The lines of the first of *statements*, or of its header when it is
-            compound; no lines when there is no statement.
+        :return: The lines of the first of *statements* that runs code, or of its header
+            when it is compound; no lines when there is none.
         """
-        if not statements:
+        running = [
+            statement
+            for statement in statements
+            if not isinstance(statement, ast.Global | ast.Nonlocal)
+            and not (isinstance(statement, ast.AnnAssign) and statement.value is None)
+        ]
+        if not running:
             return range(0)
-        first = statements[0]
+        first = running[0]
         return range(first.lineno, cls.header_end(first) + 1)
 
     def covering(self, line: int) -> range | None:

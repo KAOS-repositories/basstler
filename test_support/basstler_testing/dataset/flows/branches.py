@@ -39,3 +39,34 @@ def report(items, log):
     Write the items, sorted, to a log opened for as many.
     """
     log.opened(len(items)).write(sorted(items))
+
+
+def count(flag):
+    """
+    Count one when flagged, the total declared before it is set.
+    """
+    if flag:
+        total: int
+        total = 1
+        return total
+    return 0
+
+
+
+def tally(flags):
+    """
+    Count the flags set.
+    """
+    total = 0
+
+    def count_one(flag):
+        """
+        Count one flag when it is set.
+        """
+        if flag:
+            nonlocal total
+            total += 1
+
+    for flag in flags:
+        count_one(flag)
+    return total

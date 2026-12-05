@@ -1586,6 +1586,11 @@ class FlowsSnippet(PathEnumeration):
     A flow example in one file and a report in another, their classes named alike.
     """
 
+    WITHOUT_FLOW_EXAMPLES = DIRECTORY / "without-flow-examples"
+    """
+    A project defining no flow example, whose only test cannot be collected.
+    """
+
     INCOMPLETE_KIOSK = DIRECTORY / "kiosk" / "incomplete"
     """
     A project whose flow leaves a call undecided, an ``if`` undescribed and a branch

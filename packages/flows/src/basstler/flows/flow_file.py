@@ -302,6 +302,7 @@ class FlowFile(ValidatedJSONModel, config=STRICT):
     """
     What each class and module the flow passes through does, by its dotted name.
     """
+
     entry: FlowFileCall
     """
     The call receiving the input.
@@ -347,6 +348,7 @@ class FlowFileBuilder:
     """
     The flow's skeleton.
     """
+
     trace: FlowTrace
     """
     The traced run of one of its examples.
@@ -534,15 +536,16 @@ class FlowFileBuilder:
         body_items = self.run_items(statement.body, calls if holds is True else None)
         otherwise_items = self.run_items(otherwise, calls if holds is False else None)
         condition = None if tested is None else self.skeleton.condition_named(tested[0])
+        summary = None if condition is None else condition.docstring.summary_phrase
         wording = (
             ast.unparse(statement.test)
-            if condition is None
-            else condition.docstring.summary_phrase
+            if summary is None
+            else summary[:1].lower() + summary[1:]
         )
         negated = tested is not None and tested[1]
         items.append(
             FlowFileChoice(
-                choose=wording[:1].lower() + wording[1:],
+                choose=wording,
                 branches=(
                     FlowFileBranch(
                         when=BranchWording.NOT_TAKEN
@@ -745,6 +748,8 @@ class FlowFileBuilder:
         while pending:
             call = pending.pop(0)
             pending[:0] = call.calls
+            if call.named_from_its_line:
+                continue
             owner, _, _ = call.qualified_name.rpartition(".")
             module = call.module.dotted_name
             name = f"{module}{SEPARATOR}{owner}" if owner else module

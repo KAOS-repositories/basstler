@@ -111,6 +111,9 @@ def check(
         pytest with ``-p basstler.flows.suite_lines``; the suite is run when not given.
     """
     flow_check = FlowCheck(test_paths=test_path, source_roots=source_root)
+    if not flow_check.examples:
+        logger.info("The tests define no flow example to check.")
+        return FlowsExitCode.SUCCESS
     with TemporaryDirectory() as directory:
         lines = (
             flow_check.suite_lines(Path(directory))

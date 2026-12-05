@@ -211,11 +211,31 @@ SPHINX_MARKUP = RegularExpression.either(
 A Sphinx cross-reference such as ``:attr:`Question.BUDGET```, or an inline literal.
 """
 
+
+class Abbreviation(StrEnum):
+    """
+    The abbreviations whose full stop ends no sentence.
+    """
+
+    FOR_EXAMPLE = "e.g."
+    """
+    *Exempli gratia*: for example.
+    """
+
+    THAT_IS = "i.e."
+    """
+    *Id est*: that is.
+    """
+
+
 SENTENCE_END = RegularExpression.sequence(
-    RegularExpression.lookbehind(CharacterSet.any_of(".?!;")), Separator.WHITESPACE
+    RegularExpression.negative_lookbehind(RegularExpression.either(*Abbreviation)),
+    RegularExpression.lookbehind(CharacterSet.any_of(".?!;")),
+    Separator.WHITESPACE,
 ).compiled()
 """
-The space after a full stop, question mark, exclamation mark or semicolon.
+The space after a full stop, question mark, exclamation mark or semicolon, unless the
+full stop closes an :class:`Abbreviation`.
 """
 
 

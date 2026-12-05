@@ -5,10 +5,10 @@ toy shop's source root.
 
 from __future__ import annotations
 
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from basstler.flows.construct import FlowExample
-from toy_shop.restocking import RestockShelf, Supplier, boxes_for
+from toy_shop.restocking import AnnounceArrival, RestockShelf, Supplier, boxes_for
 
 # %% stand-ins
 
@@ -51,3 +51,16 @@ class TwelveApplesRestocked(FlowExample[RestockShelf]):
 
     def run(self, flow: RestockShelf) -> int:
         return flow.run("apple")
+
+
+class ApplesAnnounced(FlowExample[AnnounceArrival]):
+    """
+    Apples announced, the announcement mocked where the toy shop looks it up.
+    """
+
+    def build_flow(self) -> AnnounceArrival:
+        return AnnounceArrival()
+
+    def run(self, flow: AnnounceArrival) -> str:
+        with patch("toy_shop.restocking.announce"):
+            return flow.run("apple")

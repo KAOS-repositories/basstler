@@ -17,6 +17,7 @@ import sys
 import sysconfig
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
+from tempfile import TemporaryDirectory
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from functools import cached_property
@@ -35,13 +36,26 @@ from basstler.flows.exceptions import (
     NoMonitoringToolFree,
 )
 from basstler.json_model import ValidatedJSONModel
-from basstler.python_module import PythonModule
+from basstler.flows.locations import FlowsLocation
+from basstler.flows.source_definitions import LOCALS_PART
+from basstler.python_module import SEPARATOR, PythonModule
 from basstler.python_source_file import INITIALIZER_STEM, PythonSourceFile
-from basstler.text_file import UTF_8
+from basstler.text_file import UTF_8, TextFile
 
 MONITORING_TOOL_COUNT = 6
 """
 How many tools :mod:`sys.monitoring` offers, numbered from zero.
+"""
+
+RESERVED_MONITORING_TOOLS = (
+    sys.monitoring.DEBUGGER_ID,
+    sys.monitoring.COVERAGE_ID,
+    sys.monitoring.PROFILER_ID,
+    sys.monitoring.OPTIMIZER_ID,
+)
+"""
+The tools :mod:`sys.monitoring` sets aside for debuggers, coverage tools, profilers and
+optimizers.
 """
 
 TOOL_NAME = "basstler-flows"
@@ -181,6 +195,14 @@ class TracedCall(ValidatedJSONModel):
     """
 
     @property
+    def named_from_its_line(self) -> bool:
+        """
+        Whether no function of the project stands for the call, so it is named as its
+        calling line names it and has no module.
+        """
+        return self.function == self.qualified_name
+
+    @property
     def module(self) -> PythonModule:
         """
         The module defining the function, named below its source root.
@@ -267,7 +289,7 @@ class CallRecord:
     code: CodeType | None
     """
     The code the call runs; ``None`` for a mock, which runs none of the project's or
-    its tests'.
+    its tests', and for the root every recorded call is made below.
     """
 
     caller_path: Path | None
@@ -350,20 +372,21 @@ class LineRecorder:
 
     def owner_of(self, code: CodeType) -> CodeOwner:
         """
-        :return: Whose code *code* is, by the file it was read from.
+        :return: Whose code *code* is, by the file it was read from; an installed library
+            is no code of the project wherever it lies.
         """
         known = self.code_owners.get(code.co_filename)
         if known is not None:
             return known
         path = Path(code.co_filename).resolve()
-        if code.co_filename.startswith(COMPILED_FROM_TEXT_OPENING):
-            owner = CodeOwner.OTHER
-        elif any(path.is_relative_to(root) for root in self.source_roots):
-            owner = CodeOwner.PROJECT
-        elif path.is_relative_to(self.project_root) and not any(
+        if code.co_filename.startswith(COMPILED_FROM_TEXT_OPENING) or any(
             path.is_relative_to(directory)
             for directory in self.installed_code_directories
         ):
+            owner = CodeOwner.OTHER
+        elif any(path.is_relative_to(root) for root in self.source_roots):
+            owner = CodeOwner.PROJECT
+        elif path.is_relative_to(self.project_root):
             owner = CodeOwner.STAND_IN
         else:
             owner = CodeOwner.OTHER
@@ -393,15 +416,20 @@ class LineRecorder:
     @contextmanager
     def monitoring(self) -> Iterator[None]:
         """
-        Record what runs while the block runs; the monitoring tool is
-        given back however the block ends.
+        Record what runs while the block runs, with a tool none of
+        :data:`RESERVED_MONITORING_TOOLS` names while one is free; the tool is given back
+        however the block ends.
 
         :raises NoMonitoringToolFree: If every monitoring tool is taken.
         """
         names = {
             tool: sys.monitoring.get_tool(tool) for tool in range(MONITORING_TOOL_COUNT)
         }
-        tool = next((tool for tool, name in names.items() if name is None), None)
+        tool = min(
+            (tool for tool, name in names.items() if name is None),
+            key=lambda free: (free in RESERVED_MONITORING_TOOLS, free),
+            default=None,
+        )
         if tool is None:
             raise NoMonitoringToolFree(
                 tools={tool: str(name) for tool, name in names.items()}
@@ -428,9 +456,7 @@ class CallRecorder(LineRecorder):
     """
 
     root: CallRecord = field(
-        default_factory=lambda: CallRecord(
-            code=CallRecorder.__init__.__code__, caller_path=None, call_line=None
-        )
+        default_factory=lambda: CallRecord(code=None, caller_path=None, call_line=None)
     )
     """
     What every recorded call is made below.
@@ -654,10 +680,12 @@ class CallRecorder(LineRecorder):
         """
         :return: Whether *code* is no function with a dotted path of its own - a class
             or module body, a lambda, a comprehension, a local function - so its calls
-            are recorded below the call it runs in.
+            are recorded below the call it runs in; a method of a local class has one.
         """
+        scope, _, name = code.co_qualname.rpartition(f"{LOCALS_PART}{SEPARATOR}")
         return (
-            UNADDRESSABLE_SCOPE_OPENING in code.co_qualname
+            UNADDRESSABLE_SCOPE_OPENING in name
+            or (bool(scope) and SEPARATOR not in name)
             or not code.co_flags & inspect.CO_OPTIMIZED
         )
 
@@ -808,21 +836,23 @@ class FlowTracing:
             [str(root) for root in self.source_roots]
             + ([import_path] if import_path else [])
         )
-        completed = subprocess.run(
-            [sys.executable, "-m", __name__, self.example]
-            + [str(root) for root in self.source_roots],
-            capture_output=True,
-            encoding=UTF_8,
-            env=environment,
-            check=False,
-        )
-        if completed.returncode != 0:
-            raise FlowTraceFailed(
-                status=completed.returncode,
-                detail=completed.stderr,
-                example=self.example,
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / FlowsLocation.TRACE
+            completed = subprocess.run(
+                [sys.executable, "-m", __name__, self.example, str(output)]
+                + [str(root) for root in self.source_roots],
+                capture_output=True,
+                encoding=UTF_8,
+                env=environment,
+                check=False,
             )
-        return FlowTrace.from_json(json.loads(completed.stdout.splitlines()[-1]))
+            if completed.returncode != 0:
+                raise FlowTraceFailed(
+                    status=completed.returncode,
+                    detail=completed.stderr,
+                    example=self.example,
+                )
+            return FlowTrace.from_json(json.loads(TextFile(output).read()))
 
     @classmethod
     def run_in_this_process(
@@ -837,20 +867,20 @@ class FlowTracing:
 
 # %% the tracing process
 
-tracing_app = App(help="Trace one flow example and print its call tree as JSON.")
+tracing_app = App(help="Trace one flow example and write its call tree as JSON.")
 """
 The tracing process's command line.
 """
 
 
 @tracing_app.default
-def trace_example(example: str, *source_roots: Path) -> None:
+def trace_example(example: str, output: Path, *source_roots: Path) -> None:
     """
     Trace *example*, given as ``<module>:<class>``, through the code under
-    *source_roots*, and print the trace as one line of JSON.
+    *source_roots*, and write the trace to *output* as JSON.
     """
     trace = FlowTracing.run_in_this_process(example, tuple(source_roots))
-    sys.stdout.write("\n" + json.dumps(trace.to_json()) + "\n")
+    TextFile(output).write(json.dumps(trace.to_json()))
 
 
 if __name__ == "__main__":

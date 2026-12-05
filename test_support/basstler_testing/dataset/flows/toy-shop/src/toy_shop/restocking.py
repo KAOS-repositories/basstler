@@ -24,6 +24,13 @@ class Supplier:
         raise NotImplementedError(article)
 
 
+def announce(article: str) -> None:
+    """
+    Tell the staff *article* arrived.
+    """
+    raise NotImplementedError(article)
+
+
 def boxes_for(amount: int) -> int:
     """
     :return: How many boxes of ten *amount* articles fill.
@@ -79,3 +86,25 @@ class RestockShelf(Flow[str, int]):
         The delivery is written in the ledger.
         """
         self.ledger.record(article, delivered)  # to keep the stock
+
+
+@dataclass
+class AnnounceArrival(Flow[str, str]):
+    """
+    Announce an article's arrival.
+    """
+
+    def run(self, article: str, /) -> str:
+        """
+        :param article: The article that arrived
+        :return: The article announced
+        """
+        self.tell_the_staff(article)
+        return article
+
+    @step
+    def tell_the_staff(self, article: str) -> None:
+        """
+        The staff hear the article arrived.
+        """
+        announce(article)  # to let the staff know

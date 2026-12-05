@@ -32,6 +32,14 @@ def return_text_of(method_name: str) -> ReturnText | None:
     ("method_name", "expected"),
     [
         pytest.param(
+            "price",
+            ReturnText(
+                shown="The price in euros, e.g. 5 for a child, i.e. half an adult's",
+                in_full="The price in euros, e.g. 5 for a child, i.e. half an adult's",
+            ),
+            id="abbreviations end no sentence",
+        ),
+        pytest.param(
             "total",
             ReturnText(shown="The total", in_full="The total"),
             id="a field list after two blank lines",

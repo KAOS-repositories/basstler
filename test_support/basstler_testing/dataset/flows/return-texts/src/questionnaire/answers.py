@@ -56,6 +56,13 @@ class Answers:
         """
         return 0
 
+    def price(self) -> int:
+        """
+        :return: The price in euros, e.g. 5 for a child, i.e. half an adult's. Never
+            negative.
+        """
+        return 5
+
     def label(self) -> str:
         """
         :return: The label :meth:`budget` reads, with ``None`` written as no limit.

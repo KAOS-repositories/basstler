@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from basstler.flows.command_line import FlowsExitCode, check
 from basstler.flows.flow_check import FindingKind, FlowCheck, FlowExampleFinder
 from basstler_testing.constants.paths import FlowsSnippet
@@ -101,5 +103,19 @@ def test_the_command_passes_once_the_flow_is_complete(complete_kiosk: Path):
     status = check(
         source_root=(FlowsSnippet.KIOSK_SOURCES,), test_path=(FlowsSnippet.KIOSK_TESTS,)
     )
+
+    assert status is FlowsExitCode.SUCCESS
+
+
+def test_a_project_without_flow_examples_passes_without_running_its_suite(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """
+    With no flow example to check, the suite is not run, so tests pytest cannot even
+    collect do not fail the check.
+    """
+    monkeypatch.chdir(FlowsSnippet.WITHOUT_FLOW_EXAMPLES)
+
+    status = check(source_root=(Path("src"),), test_path=(Path("tests"),))
 
     assert status is FlowsExitCode.SUCCESS

@@ -1,9 +1,6 @@
 """
 The lines of the project's code a whole test suite runs, recorded by a pytest plugin
 loaded with ``-p basstler.flows.suite_lines``.
-
-The module defines pytest's hook functions without importing pytest, which the flows
-do not depend on.
 """
 
 from __future__ import annotations
@@ -220,7 +217,9 @@ def pytest_configure(config: Any) -> None:
         return
     source_roots = config.getoption(SuiteLinesOption.SOURCE_ROOT)
     if not source_roots:
-        raise SuiteLinesWithoutSourceRoot(output=Path(output))
+        raise SuiteLinesWithoutSourceRoot(
+            output=Path(output), source_root_flag=SuiteLinesOption.SOURCE_ROOT
+        )
     recorder = LineRecorder(
         source_roots=tuple(Path(root).resolve() for root in source_roots)
     )

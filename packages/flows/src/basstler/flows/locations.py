@@ -11,7 +11,8 @@ from basstler.locations import PathEnumeration
 
 class FlowsLocation(PathEnumeration):
     """
-    The directories the flows read and write, relative to the project's root.
+    The files and directories the flows read and write, the directories relative to the
+    project's root.
     """
 
     FLOW_FILES = Path(".reviewer") / "flows"
@@ -22,4 +23,9 @@ class FlowsLocation(PathEnumeration):
     TESTS = Path("tests")
     """
     The project's tests, which define its flow examples.
+    """
+
+    TRACE = Path("trace.json")
+    """
+    The trace a tracing process writes, in the directory it is given.
     """

@@ -123,6 +123,11 @@ class ParcelExample(StrEnum):
     An example printing words outside ASCII.
     """
 
+    CLOSING_ANNOUNCED = "toy_shop.parcel_examples:ClosingAnnounced"
+    """
+    An example printing as its process ends.
+    """
+
 
 class StandInExample(StrEnum):
     """
@@ -132,6 +137,11 @@ class StandInExample(StrEnum):
     TWELVE_APPLES_RESTOCKED = "toy_shop_tests.restocking_examples:TwelveApplesRestocked"
     """
     A supplier overridden, a scale duck-typed and a ledger mocked.
+    """
+
+    APPLES_ANNOUNCED = "toy_shop_tests.restocking_examples:ApplesAnnounced"
+    """
+    A module's function mocked.
     """
 
 

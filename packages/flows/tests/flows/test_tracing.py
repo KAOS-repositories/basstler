@@ -22,11 +22,14 @@ from basstler.flows.exceptions import (
 )
 from basstler.flows.tracing import (
     MONITORING_TOOL_COUNT,
+    RESERVED_MONITORING_TOOLS,
     TOOL_NAME,
     CallRecord,
     CallRecorder,
     CallTracer,
+    CodeOwner,
     FlowTracing,
+    LineRecorder,
     TracedCall,
 )
 from basstler.flows.source_definitions import SourceDefinitions
@@ -286,6 +289,54 @@ def test_a_function_local_to_another_is_recorded_as_part_of_it():
     ] == [(heaviest.__code__, [weigh.__code__])]
 
 
+def test_an_installed_library_inside_a_source_root_is_not_the_project_s():
+    """
+    With the environment's own directory as a source root, as a flat project holding its
+    virtual environment has, a library installed in it is still no code of the project.
+    """
+    recorder = LineRecorder(source_roots=(Path(sys.prefix).resolve(),))
+
+    assert recorder.owner_of(pytest.approx.__code__) is CodeOwner.OTHER
+
+
+def scale_made_in_a_function() -> object:
+    """
+    A scale whose class is defined inside this function.
+    """
+
+    @dataclass
+    class Scale:
+        """
+        Weighs parcels.
+        """
+
+        def heaviest_of(self, parcels: list[Parcel]) -> int:
+            """
+            :return: The heaviest parcel's weight.
+            """
+            return heaviest(parcels)
+
+    return Scale()
+
+
+def test_a_method_of_a_class_local_to_a_function_is_recorded_as_a_call():
+    """
+    A method of a class defined inside a function has a name of its own, so it is
+    recorded as a call, unlike a function local to another.
+    """
+    scale = scale_made_in_a_function()
+    parcels = [Parcel(weight=500)]
+    recorder = CallRecorder(source_roots=(Path(__file__).parent,))
+
+    with recorder.monitoring():
+        scale.heaviest_of(parcels)
+
+    assert [
+        (call.code, [below.code for below in call.calls])
+        for call in recorder.root.calls
+    ] == [(type(scale).heaviest_of.__code__, [heaviest.__code__])]
+
+
 def test_code_compiled_from_text_is_not_the_project_s_under_any_source_root(
     monkeypatch: pytest.MonkeyPatch,
 ):
@@ -433,6 +484,26 @@ def test_monitoring_with_every_tool_taken_is_refused(
         pass
 
 
+def test_monitoring_leaves_the_tools_python_reserves_to_others(tmp_path: Path):
+    """
+    The recorder takes the first tool no debugger, coverage tool, profiler or optimizer
+    has a claim on, so they can still start while it records.
+    """
+    recorder = LineRecorder(source_roots=(tmp_path,))
+    unreserved = sorted(
+        set(range(MONITORING_TOOL_COUNT)) - set(RESERVED_MONITORING_TOOLS)
+    )
+
+    with recorder.monitoring():
+        taken = [
+            tool
+            for tool in range(MONITORING_TOOL_COUNT)
+            if sys.monitoring.get_tool(tool) == TOOL_NAME
+        ]
+
+    assert taken == unreserved[:1]
+
+
 # %% calls leaving the project's code
 
 
@@ -519,6 +590,21 @@ def test_an_example_printing_words_outside_ascii_is_traced(toy_shop_importable):
     """
     tracing = FlowTracing(
         example=ParcelExample.RECEIPT_ANNOUNCED,
+        source_roots=(FlowsSnippet.TOY_SHOP_SOURCES,),
+    )
+
+    trace = tracing.trace()
+
+    place_order = pkgutil.resolve_name("toy_shop.ordering:PlaceOrder")
+    assert trace.flow_class == place_order.__qualname__
+
+
+def test_an_example_printing_as_its_process_ends_is_traced(toy_shop_importable):
+    """
+    What the example's process prints after the trace is written leaves the trace whole.
+    """
+    tracing = FlowTracing(
+        example=ParcelExample.CLOSING_ANNOUNCED,
         source_roots=(FlowsSnippet.TOY_SHOP_SOURCES,),
     )
 

@@ -24,7 +24,11 @@ from basstler.flows.source_definitions import SourceDefinitions
 from basstler.flows.tracing import CallTracer, FlowTrace, TracedCall
 from basstler.python_source_file import PythonSourceFile
 from basstler_testing.constants.paths import FlowsSnippet
-from basstler_testing.flow_examples import ParcelExample, ToyShopExample
+from basstler_testing.flow_examples import (
+    ParcelExample,
+    StandInExample,
+    ToyShopExample,
+)
 
 # %% helpers
 
@@ -34,7 +38,9 @@ What opens the dotted name of every function the shipping flows define.
 """
 
 
-def flow_file_of(example: ParcelExample | ToyShopExample) -> FlowFile:
+def flow_file_of(
+    example: ParcelExample | ToyShopExample | StandInExample,
+) -> FlowFile:
     """
     :return: The flow file built from *example*, traced in this process.
     """
@@ -113,13 +119,14 @@ def test_a_step_behind_a_plain_if_that_did_not_run_shows_as_a_branch(
     toy_shop_importable,
 ):
     """
-    An ``if`` testing no condition becomes a choice worded by its test, the step it
-    guards shown on the branch that did not run, and the step after it still shows.
+    An ``if`` testing no condition becomes a choice worded by its test as written, the
+    step it guards shown on the branch that did not run, and the step after it still
+    shows.
     """
     flow_file = flow_file_of(ParcelExample.LIGHT_PARCEL_LABELLED)
 
     assert outline(flow_file.entry.do) == [
-        "choose weight > 1000",
+        "choose HEAVY_GRAMS < weight",
         "  when yes",
         "    step add-the-heavy-sticker",
         "    call LabelParcel.add_the_heavy_sticker",
@@ -281,3 +288,18 @@ def test_a_flow_without_its_input_and_output_is_refused():
         FlowFileBuilder(skeleton=skeleton, trace=trace).build()
 
     assert refused.value.missing == (FlowPart.INPUT, FlowPart.OUTPUT)
+
+
+def test_a_mocked_function_gives_no_role(toy_shop_importable):
+    """
+    A function the example mocks is named as the calling line names it, so no module's
+    docstring describes it.
+    """
+    flow_file = flow_file_of(StandInExample.APPLES_ANNOUNCED)
+
+    announce_arrival = pkgutil.resolve_name("toy_shop.restocking:AnnounceArrival")
+    assert flow_file.roles == {
+        f"{announce_arrival.__module__}.{announce_arrival.__qualname__}": (
+            "Announce an article's arrival"
+        )
+    }

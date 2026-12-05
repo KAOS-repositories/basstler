@@ -9,6 +9,7 @@ import ast
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from basstler.flows.skeleton import SELF
 from basstler.flows.source_catalog import SourceCatalog
 from basstler.flows.tracing import TracedCall
 
@@ -16,11 +17,6 @@ DUNDER = "__"
 """
 What opens and closes the name of a method Python calls by itself, such as
 ``__len__``.
-"""
-
-SELF = "self"
-"""
-The name a method's first parameter gives the object it runs on.
 """
 
 

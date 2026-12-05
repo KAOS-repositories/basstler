@@ -8,6 +8,11 @@ from dataclasses import dataclass, field
 
 from basstler.flows.construct import Flow, condition, step
 
+HEAVY_GRAMS = 1000
+"""
+The weight from which a parcel counts as heavy, in grams.
+"""
+
 # %% a loop over a step
 
 
@@ -95,7 +100,7 @@ class LabelParcel(Flow[int, str]):
         :param weight: The parcel's weight, in grams
         :return: The parcel's label
         """
-        if weight > 1000:
+        if HEAVY_GRAMS < weight:
             self.add_the_heavy_sticker(weight)
         return self.print_the_label(weight)
 

@@ -4,6 +4,8 @@ The shipping flows' examples.
 
 from __future__ import annotations
 
+import atexit
+
 from basstler.flows.construct import FlowExample
 from toy_shop.ordering import Mailbox, PlaceOrder, Pricing
 from toy_shop.parcels import (
@@ -141,3 +143,16 @@ class ReceiptAnnounced(FlowExample[PlaceOrder]):
         receipt = flow.run(["apple"])
         print("Bestellung bestätigt ✓")
         return receipt
+
+
+class ClosingAnnounced(FlowExample[PlaceOrder]):
+    """
+    An apple bought, the shop's closing announced as the process ends.
+    """
+
+    def build_flow(self) -> PlaceOrder:
+        return PlaceOrder(pricing=Pricing(prices={"apple": 30}), mailbox=Mailbox())
+
+    def run(self, flow: PlaceOrder) -> str | None:
+        atexit.register(print, "The shop closes.")
+        return flow.run(["apple"])

@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from basstler.flows.call_reasons import CallReasons
 from basstler.flows.source_catalog import SourceCatalog
 from basstler.flows.source_definitions import SourceDefinitions
@@ -79,6 +81,27 @@ def test_every_way_of_deciding_is_a_branch_named_by_its_decision():
         (BranchKind.TAKEN, "not items", "return None"),
         (BranchKind.OTHERWISE, "not items", "return log(items)"),
     ]
+
+
+@pytest.mark.parametrize(
+    ("function_name", "declaration_source"),
+    [("count", "total: int"), ("tally.<locals>.count_one", "nonlocal total")],
+)
+def test_a_branch_opening_with_a_declaration_ran_when_its_next_statement_did(
+    function_name: str, declaration_source: str
+):
+    """
+    A declaration (``nonlocal``, or an annotation without a value) runs no code, so the
+    statement after it tells whether the branch ran.
+    """
+    definitions = SourceDefinitions(PythonSourceFile(FlowsSnippet.BRANCHES))
+    body = definitions.by_qualified_name[function_name].body[1:]
+    taken = next(iter(Branch.all_in(body, {})))
+    declaration, after_it = taken.statements[:2]
+
+    ran = taken.has_run(frozenset({after_it.lineno}))
+
+    assert (definitions.line(declaration.lineno), ran) == (declaration_source, True)
 
 
 def test_a_branch_would_call_the_functions_it_names_in_source_order():

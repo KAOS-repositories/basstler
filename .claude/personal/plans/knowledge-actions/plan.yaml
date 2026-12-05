@@ -31,6 +31,7 @@ items:
 - id: terminological-action-model
   title: "Model a code modification as a terminological knowledge action: parameters, precondition and effects"
   track: model
+  difficulty: intricate
   depends_on:
   - review-model/shared-definition-catalogue
   - code-rule-fixes/symbol-rename-actions
@@ -47,6 +48,7 @@ items:
 - id: action-replay-proof
   title: "Prove a commit mechanical when replaying its terminological actions on the base reproduces the head"
   track: model
+  difficulty: routine
   depends_on:
   - terminological-action-model
   - code-rule-fixes/action-plan-triage
@@ -60,6 +62,7 @@ items:
 - id: krrood-alignment
   title: "Use krrood's knowledge actions instead of a copy of their shape"
   track: model
+  difficulty: intricate
   depends_on:
   - terminological-action-model
   - basstler-package/basstler-krrood-dependency
@@ -77,6 +80,7 @@ items:
 - id: recipe-registry
   title: "Every terminological action is a recipe: listed, described and found by kind"
   track: recipes
+  difficulty: routine
   depends_on:
   - terminological-action-model
   status: not started
@@ -90,6 +94,7 @@ items:
 - id: applicable-recipes
   title: "Find every place a recipe applies by evaluating its precondition over a commit's catalogue"
   track: recipes
+  difficulty: intricate
   depends_on:
   - recipe-registry
   status: not started
@@ -104,6 +109,7 @@ items:
 - id: recipe-first-guard
   title: "The agent uses a recipe wherever one applies, instead of editing by hand"
   track: recipes
+  difficulty: intricate
   depends_on:
   - applicable-recipes
   - operator-workspaces/every-hook-event
@@ -118,6 +124,7 @@ items:
 - id: diff-explanation
   title: "Explain a pull request's class changes as a sequence of recipes, and name what no recipe explains"
   track: recipes
+  difficulty: design
   depends_on:
   - action-replay-proof
   - design-review/class-change-facts
@@ -132,6 +139,7 @@ items:
 - id: recipe-mining
   title: "Propose a new recipe when the same hand-made structural change recurs"
   track: recipes
+  difficulty: design
   depends_on:
   - recipe-first-guard
   - diff-explanation
@@ -146,6 +154,7 @@ items:
 - id: migration-runs
   title: "Run a migration as a recorded plan of recipe applications, with the invariants checked after each step"
   track: recipes
+  difficulty: routine
   depends_on:
   - applicable-recipes
   - invariants/invariant-model
@@ -160,6 +169,7 @@ items:
 - id: structure-recipes
   title: "Recipes that change the hierarchy: extract a base or mixin, pull up a member, collapse a base"
   track: library
+  difficulty: intricate
   depends_on:
   - recipe-registry
   - code-rule-fixes/field-to-mixin
@@ -174,6 +184,7 @@ items:
 - id: value-recipes
   title: "Recipes that structure values: constants to enums and classproperties, strings to enum members, plain classes to dataclasses"
   track: library
+  difficulty: intricate
   depends_on:
   - recipe-registry
   status: not started
@@ -187,6 +198,7 @@ items:
 - id: generic-recipes
   title: "Recipes for generics: a ClassVar type tag to a bound parameter, a redundant binding to a derived parameter"
   track: library
+  difficulty: intricate
   depends_on:
   - recipe-registry
   status: not started
@@ -200,6 +212,7 @@ items:
 - id: dispatch-recipe
   title: "Replace a type switch with one class per case, as an agent-applied recipe the invariants check"
   track: library
+  difficulty: design
   depends_on:
   - recipe-registry
   - invariants/invariant-loop

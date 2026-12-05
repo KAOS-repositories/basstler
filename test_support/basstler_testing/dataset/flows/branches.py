@@ -52,7 +52,6 @@ def count(flag):
     return 0
 
 
-
 def tally(flags):
     """
     Count the flags set.

@@ -17,6 +17,7 @@ from pydantic import ConfigDict, Field, TypeAdapter
 from basstler.block_style_yaml import BlockStyleYaml
 from basstler.class_name import ClassNameWords
 from basstler.flows.call_reasons import CallReasons, SourceAction
+from basstler.flows.docstring import SENTENCE_END, ReturnText, SphinxReference
 from basstler.flows.command_names import FlowsCommand
 from basstler.flows.exceptions import FlowNotDescribed
 from basstler.flows.skeleton import (
@@ -27,7 +28,9 @@ from basstler.flows.skeleton import (
 from basstler.flows.source_definitions import SourceDefinitions
 from basstler.flows.tracing import FlowTrace, TracedCall
 from basstler.json_model import ValidatedJSONModel
-from basstler.python_source_file import PythonSourceFile
+from basstler.locations import FileSuffix
+from basstler.python_module import SEPARATOR, PythonModule
+from basstler.python_source_file import INITIALIZER_STEM, PythonSourceFile
 
 STRICT = ConfigDict(extra="forbid")
 """
@@ -100,7 +103,14 @@ class FlowFileCall(ValidatedJSONModel, config=STRICT):
 
     returns: str | None = None
     """
-    What comes back to the caller, from the called function's docstring.
+    What comes back to the caller, from the called function's docstring, in one short
+    sentence.
+    """
+
+    returns_in_full: str | None = None
+    """
+    The whole sentence :attr:`returns` cuts short, to show on hovering; ``None`` when
+    it shows the sentence whole.
     """
 
     loop: str | None = None
@@ -297,6 +307,69 @@ class SourceCatalog:
         if call.caller_path is None or call.call_line is None:
             return None
         return self.reasons_of(call.caller_path).reasons.get(call.call_line)
+
+    def return_text_of(self, call: TracedCall) -> ReturnText | None:
+        """
+        :return: What the function of *call* returns, or what its return points to, or
+            ``None`` when its docstring describes no return.
+        """
+        docstring = self.definitions_of(call.path).docstring_of(call.qualified_name)
+        if docstring is None or docstring.return_description is None:
+            return None
+        description = docstring.return_description
+        reference = SphinxReference.pointed_to(
+            SENTENCE_END.split(description, maxsplit=1)[0]
+        )
+        if reference is not None:
+            description = self.referenced_text(call, reference) or description
+        return ReturnText.from_description(description)
+
+    def referenced_text(
+        self, call: TracedCall, reference: SphinxReference
+    ) -> str | None:
+        """
+        :return: The description of the attribute *reference* names in the module of
+            *call*, or ``None`` when no module under its source root defines it.
+        """
+        imported = self.definitions_of(call.path).imported_names(call.module)
+        first, _, rest = reference.target.partition(SEPARATOR)
+        written = PythonModule.from_dotted_name(reference.target)
+        candidates = [PythonModule((*call.module.parts, *written.parts)), written]
+        if first in imported:
+            candidates.insert(
+                0, PythonModule((*imported[first].parts, *rest.split(SEPARATOR)))
+            )
+        for candidate in candidates:
+            for split in range(len(candidate.parts) - 1, 0, -1):
+                module_file = self.module_file(
+                    call.source_root, PythonModule(candidate.parts[:split])
+                )
+                if module_file is None:
+                    continue
+                described = self.definitions_of(module_file).attribute_description(
+                    SEPARATOR.join(candidate.parts[split:])
+                )
+                if described is not None:
+                    return described
+        return None
+
+    @staticmethod
+    def module_file(source_root: Path, module: PythonModule) -> Path | None:
+        """
+        :return: The file holding *module* below *source_root*, or ``None``.
+        """
+        directory = source_root / module.path
+        return next(
+            (
+                path
+                for path in (
+                    directory.with_suffix(FileSuffix.PYTHON),
+                    directory / f"{INITIALIZER_STEM}{FileSuffix.PYTHON}",
+                )
+                if path.is_file()
+            ),
+            None,
+        )
 
 
 @dataclass
@@ -626,9 +699,9 @@ class FlowFileBuilder:
         :return: The call of the flow's method *method_name* on *line* of the run, as
             the source states it, for a statement that did not run.
         """
-        module = self.trace.run.function.removesuffix(self.trace.run.qualified_name)
+        module = self.trace.run.module.dotted_name
         return FlowFileCall(
-            call=f"{module}{self.skeleton.class_name}.{method_name}",
+            call=f"{module}{SEPARATOR}{self.skeleton.class_name}{SEPARATOR}{method_name}",
             why=self.catalog.reasons_of(self.trace.run.path).reasons.get(line),
         )
 
@@ -657,9 +730,6 @@ class FlowFileBuilder:
         :return: *call* and everything below it, with the caller's reason for it and the
             actions its function's comments describe.
         """
-        docstring = self.catalog.definitions_of(call.path).docstring_of(
-            call.qualified_name
-        )
         items: list[FlowFileItem] = [self.call_item(below) for below in call.calls]
         for action in reversed(self.actions_of(call)):
             position = next(
@@ -672,10 +742,14 @@ class FlowFileBuilder:
                 len(call.calls),
             )
             items.insert(position, action.text)
+        returned = self.catalog.return_text_of(call)
         return FlowFileCall(
             call=call.function,
             why=self.catalog.reason_for(call),
-            returns=None if docstring is None else docstring.return_description,
+            returns=None if returned is None else returned.shown,
+            returns_in_full=None
+            if returned is None or returned.in_full == returned.shown
+            else returned.in_full,
             loop=REPEAT_WORDING.format(count=call.count) if call.count > 1 else None,
             do=tuple(items) or None,
         )
@@ -712,8 +786,8 @@ class FlowFileBuilder:
             call = pending.pop(0)
             pending[:0] = call.calls
             owner, _, _ = call.qualified_name.rpartition(".")
-            module = call.function.removesuffix(f".{call.qualified_name}")
-            name = f"{module}.{owner}" if owner else module
+            module = call.module.dotted_name
+            name = f"{module}{SEPARATOR}{owner}" if owner else module
             if name in roles:
                 continue
             definitions = self.catalog.definitions_of(call.path)

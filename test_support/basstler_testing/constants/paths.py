@@ -1546,6 +1546,16 @@ class FlowsSnippet(PathEnumeration):
     A module defining a class, imported while a run is recorded.
     """
 
+    RETURN_TEXTS_SOURCES = DIRECTORY / "return-texts" / "src"
+    """
+    The only source root of a questionnaire whose answers point to their questions.
+    """
+
+    ANSWERS = RETURN_TEXTS_SOURCES / "questionnaire" / "answers.py"
+    """
+    Answers whose returns point to a question, run long or hold references.
+    """
+
     EXPECTED_FLOW_FILES = DIRECTORY / "expected"
     """
     The flow file each example's extraction writes, in a directory named after it.

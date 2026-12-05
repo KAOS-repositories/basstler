@@ -445,6 +445,11 @@ class FileSuffix(StrEnum):
     A Markdown document.
     """
 
+    PYTHON = ".py"
+    """
+    A Python module's source.
+    """
+
     YAML = ".yaml"
     """
     A YAML document.

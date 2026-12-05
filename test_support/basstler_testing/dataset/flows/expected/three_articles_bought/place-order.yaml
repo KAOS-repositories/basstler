@@ -40,7 +40,7 @@ entry:
       do:
       - call: toy_shop.ordering.Pricing.price_of
         why: to add the article's price
-        returns: The article's price, in cents.
+        returns: The article's price, in cents
         loop: 3 times
         explained: true
   - call: toy_shop.ordering.PlaceOrder.basket_is_empty

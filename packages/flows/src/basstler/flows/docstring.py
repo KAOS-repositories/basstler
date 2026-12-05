@@ -1,17 +1,31 @@
 """
-A docstring read into the parts a flow file shows: its summary, the paragraphs after it
-and its field list.
+A docstring read into the parts a flow file shows: its summary, the paragraphs after it,
+its field list and what its function returns, in plain words.
 """
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Self
 
+from basstler.regular_expression import (
+    BacktickQuoted,
+    CharacterClass,
+    CharacterSet,
+    RegularExpression,
+    Separator,
+)
+
 FIELD_MARKER = ":"
 """
 What opens a field of a reStructuredText field list, and closes its name.
+"""
+
+ELLIPSIS = "…"
+"""
+What ends a text cut short.
 """
 
 
@@ -118,3 +132,216 @@ class Docstring:
         The summary without its closing full stop, to read as a title or a phrase.
         """
         return self.summary.removesuffix(".")
+
+
+# %% references and what a function returns
+
+
+class ReferenceGroup(StrEnum):
+    """
+    The parts of a Sphinx cross-reference or an inline literal read back from a match.
+    """
+
+    ROLE = "role"
+    """
+    The role, such as ``attr`` or ``meth``.
+    """
+
+    TARGET = "target"
+    """
+    The name referenced, as written between the backticks.
+    """
+
+    LITERAL = "literal"
+    """
+    The text of an inline literal, between its double backticks.
+    """
+
+
+class ReferenceMark(StrEnum):
+    """
+    What a reference's target may carry besides the name it references.
+    """
+
+    LAST_PART_ONLY = "~"
+    """
+    Leads a target shown by its last part.
+    """
+
+    CALL = "()"
+    """
+    Ends a target that names a function.
+    """
+
+
+SPHINX_MARKUP = RegularExpression.either(
+    RegularExpression.sequence(
+        ":",
+        CharacterClass.WORD_CHARACTER.one_or_more().captured_as(ReferenceGroup.ROLE),
+        ":",
+        BacktickQuoted(
+            CharacterSet.any_except("`")
+            .one_or_more()
+            .captured_as(ReferenceGroup.TARGET)
+        ),
+    ),
+    BacktickQuoted(
+        BacktickQuoted(
+            CharacterSet.any_except("`")
+            .one_or_more()
+            .captured_as(ReferenceGroup.LITERAL)
+        )
+    ),
+).compiled()
+"""
+A Sphinx cross-reference such as ``:attr:`Question.BUDGET```, or an inline literal.
+"""
+
+SENTENCE_END = RegularExpression.sequence(
+    RegularExpression.lookbehind(CharacterSet.any_of(".?!;")), Separator.WHITESPACE
+).compiled()
+"""
+The space after a full stop, question mark, exclamation mark or semicolon.
+"""
+
+
+@dataclass(frozen=True)
+class SphinxReference:
+    """
+    A Sphinx cross-reference in a docstring.
+    """
+
+    role: str
+    """
+    The kind of thing referenced, such as ``attr`` or ``meth``.
+    """
+
+    target: str
+    """
+    The dotted name referenced, without the marks around it.
+    """
+
+    @classmethod
+    def from_match(cls, match: re.Match[str]) -> Self:
+        """
+        :param match: A match of :data:`SPHINX_MARKUP` that is a cross-reference.
+        """
+        return cls(
+            role=match[ReferenceGroup.ROLE],
+            target=match[ReferenceGroup.TARGET]
+            .removeprefix(ReferenceMark.LAST_PART_ONLY)
+            .removesuffix(ReferenceMark.CALL),
+        )
+
+    @classmethod
+    def find_all(cls, text: str) -> tuple[Self, ...]:
+        """
+        :return: The cross-references in *text*, in order.
+        """
+        return tuple(
+            cls.from_match(match)
+            for match in SPHINX_MARKUP.finditer(text)
+            if match[ReferenceGroup.LITERAL] is None
+        )
+
+    @classmethod
+    def pointed_to(cls, sentence: str, most_words: int = 4) -> Self | None:
+        """
+        :param most_words: The most words a sentence that only points elsewhere holds
+            besides its reference.
+        :return: The one reference *sentence* holds when it says little else, or
+            ``None``.
+        """
+        references = cls.find_all(sentence)
+        other_words = SPHINX_MARKUP.sub("", sentence).split()
+        if len(references) != 1 or len(other_words) > most_words:
+            return None
+        return references[0]
+
+    @property
+    def plain_name(self) -> str:
+        """
+        The last part of the target, as a reader names it.
+        """
+        return self.target.rpartition(".")[2]
+
+    @classmethod
+    def plain_text(cls, text: str) -> str:
+        """
+        :return: *text* with each cross-reference replaced by its plain name and each
+            inline literal by its text.
+        """
+        return SPHINX_MARKUP.sub(cls.plain_words, text)
+
+    @classmethod
+    def plain_words(cls, match: re.Match[str]) -> str:
+        """
+        :param match: A match of :data:`SPHINX_MARKUP`.
+        :return: The literal's text, or the reference's plain name.
+        """
+        if match[ReferenceGroup.LITERAL] is not None:
+            return match[ReferenceGroup.LITERAL]
+        return cls.from_match(match).plain_name
+
+
+class ClauseMark(StrEnum):
+    """
+    What ends a clause a long sentence can be cut after.
+    """
+
+    COMMA = ", "
+    """
+    A comma, ending a clause or one item of a list.
+    """
+
+    COLON = ": "
+    """
+    A colon, before what explains the clause.
+    """
+
+    SEMICOLON = "; "
+    """
+    A semicolon, between two clauses that stand on their own.
+    """
+
+    AND = " and "
+    """
+    The word joining a last clause or item.
+    """
+
+
+@dataclass(frozen=True)
+class ReturnText:
+    """
+    What a function returns, in plain words: a short form to show and the whole
+    sentence to show on hovering.
+    """
+
+    shown: str
+    """
+    The first sentence, cut near the limit when it runs longer.
+    """
+
+    in_full: str
+    """
+    The whole first sentence.
+    """
+
+    @classmethod
+    def from_description(
+        cls, description: str, limit: int = 90, shortest_cut: int = 30
+    ) -> Self:
+        """
+        :param description: A ``:return:`` field's text, or the text it points to.
+        :param limit: The most characters shown before the text is cut.
+        :param shortest_cut: The fewest characters a cut at a clause keeps; a cut that
+            keeps fewer falls back to the last word before the limit.
+        """
+        plain = SphinxReference.plain_text(" ".join(description.split()))
+        sentence = SENTENCE_END.split(plain, maxsplit=1)[0].rstrip(".;")
+        if len(sentence) <= limit:
+            return cls(shown=sentence, in_full=sentence)
+        cut = max(sentence.rfind(mark, 0, limit) for mark in ClauseMark)
+        if cut < shortest_cut:
+            cut = sentence.rfind(" ", 0, limit)
+        return cls(shown=f"{sentence[:cut].rstrip(',;:')}{ELLIPSIS}", in_full=sentence)

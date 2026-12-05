@@ -6,11 +6,13 @@ its syntax tree, without importing it.
 from __future__ import annotations
 
 import ast
+import inspect
 from dataclasses import dataclass
 from functools import cached_property
 
 from basstler.flows.docstring import Docstring
-from basstler.python_source_file import PythonSourceFile
+from basstler.python_module import SEPARATOR, PythonModule
+from basstler.python_source_file import INITIALIZER_STEM, PythonSourceFile
 
 type Definition = ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef
 """
@@ -96,6 +98,92 @@ class SourceDefinitions:
         """
         text = ast.get_docstring(self.tree)
         return None if text is None else Docstring.from_text(text)
+
+    def imported_names(self, module: PythonModule) -> dict[str, PythonModule]:
+        """
+        :param module: The module this file holds.
+        :return: The dotted name each name the file imports stands for, by that name.
+        """
+        package_parts = (
+            module.parts
+            if self.source.path.stem == INITIALIZER_STEM
+            else module.parts[:-1]
+        )
+        names: dict[str, PythonModule] = {}
+        for statement in ast.walk(self.tree):
+            if isinstance(statement, ast.Import):
+                for alias in statement.names:
+                    imported = PythonModule.from_dotted_name(alias.name)
+                    if alias.asname is None:
+                        imported = PythonModule(imported.parts[:1])
+                    names[alias.asname or imported.dotted_name] = imported
+            if isinstance(statement, ast.ImportFrom):
+                level = statement.level
+                origin = PythonModule(
+                    (
+                        *(
+                            package_parts[: len(package_parts) - level + 1]
+                            if level
+                            else ()
+                        ),
+                        *PythonModule.from_dotted_name(statement.module or "").parts,
+                    )
+                )
+                for alias in statement.names:
+                    names[alias.asname or alias.name] = PythonModule(
+                        (*origin.parts, alias.name)
+                    )
+        return names
+
+    def attribute_description(self, qualified_name: str) -> str | None:
+        """
+        :param qualified_name: An attribute of a class, such as ``Question.BUDGET``, or
+            of the module.
+        :return: The attribute's docstring, else the first text its value holds, or
+            ``None`` when it has neither or the file assigns no such attribute.
+        """
+        owner, _, attribute = qualified_name.rpartition(SEPARATOR)
+        definition = self.by_qualified_name.get(owner) if owner else self.tree
+        if not isinstance(definition, ast.ClassDef | ast.Module):
+            return None
+        body = definition.body
+        for index, statement in enumerate(body):
+            if attribute not in self.assigned_names(statement):
+                continue
+            following = body[index + 1] if index + 1 < len(body) else None
+            if isinstance(following, ast.Expr) and self.is_text(following.value):
+                return inspect.cleandoc(following.value.value)
+            return next(
+                (
+                    inspect.cleandoc(node.value)
+                    for node in ast.walk(statement)
+                    if self.is_text(node)
+                ),
+                None,
+            )
+        return None
+
+    @staticmethod
+    def assigned_names(statement: ast.stmt) -> frozenset[str]:
+        """
+        :return: The plain names *statement* assigns, none when it assigns nothing.
+        """
+        if isinstance(statement, ast.Assign):
+            targets = statement.targets
+        elif isinstance(statement, ast.AnnAssign):
+            targets = [statement.target]
+        else:
+            return frozenset()
+        return frozenset(
+            target.id for target in targets if isinstance(target, ast.Name)
+        )
+
+    @staticmethod
+    def is_text(node: ast.AST) -> bool:
+        """
+        :return: Whether *node* is a string written in the source.
+        """
+        return isinstance(node, ast.Constant) and isinstance(node.value, str)
 
     def line(self, number: int) -> str:
         """

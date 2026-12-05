@@ -30,7 +30,7 @@ from basstler.flows.exceptions import (
 )
 from basstler.json_model import ValidatedJSONModel
 from basstler.python_module import PythonModule
-from basstler.python_source_file import PythonSourceFile
+from basstler.python_source_file import INITIALIZER_STEM, PythonSourceFile
 from basstler.text_file import UTF_8
 
 MONITORING_TOOL_COUNT = 6
@@ -108,6 +108,23 @@ class TracedCall(ValidatedJSONModel):
     """
     The calls it made, in order.
     """
+
+    @property
+    def module(self) -> PythonModule:
+        """
+        The module defining the function, named below its source root.
+        """
+        return PythonModule.from_dotted_name(
+            self.function.removesuffix(f".{self.qualified_name}")
+        )
+
+    @property
+    def source_root(self) -> Path:
+        """
+        The directory the module's name is relative to.
+        """
+        is_package = self.path.stem == INITIALIZER_STEM
+        return self.path.parents[len(self.module.parts) - (0 if is_package else 1)]
 
     def repeats(self, other: TracedCall) -> bool:
         """

@@ -18,10 +18,10 @@ from basstler.plan_site.publication_scope import EveryRepository
 from basstler.plan_site.hub import PlanHub, SiteAddress
 
 from basstler_testing.constants.paths import DatasetLocation
+from basstler_testing.plan_site.notes_remote import publish_notes
 from basstler_testing.constants.site import SitePlan, SiteRepository, SiteSampleText
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
 from .test_build_site import PUBLISHED_PLANS
-from .test_hub import publish_notes
 
 # %% the whole site from the dataset
 

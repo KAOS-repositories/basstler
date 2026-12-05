@@ -24,6 +24,21 @@ def test_the_words_of_a_class_name_are_hyphenated_in_lower_case():
     assert PlanItemKickoffExample.hyphenated_class_name() == "plan-item-kickoff-example"
 
 
+class SendPDFReceiptExample(HyphenatedClassName):
+    """
+    A class whose name holds an acronym.
+    """
+
+
+def test_an_acronym_in_a_class_name_is_hyphenated_as_one_word():
+    """
+    An acronym stays one word, as :meth:`ClassNameWords.hyphenated` spells it.
+    """
+    assert SendPDFReceiptExample.hyphenated_class_name() == ClassNameWords.hyphenated(
+        SendPDFReceiptExample.__name__
+    )
+
+
 def test_a_suffix_is_left_out_of_the_hyphenated_name():
     """
     The suffix named is dropped before the words are split.
@@ -31,28 +46,6 @@ def test_a_suffix_is_left_out_of_the_hyphenated_name():
     assert (
         PlanItemKickoffExample.hyphenated_class_name("Example") == "plan-item-kickoff"
     )
-
-
-# %% where a word starts
-
-
-@pytest.mark.parametrize(
-    ("name", "has_word_start"),
-    [
-        ("PlanItem", True),
-        ("planItem", True),
-        ("Plan", False),
-        ("plan", False),
-        ("", False),
-    ],
-)
-def test_a_word_starts_before_each_capital_but_the_first_character(
-    name: str, has_word_start: bool
-):
-    """
-    Each name is listed beside whether a word starts inside it.
-    """
-    assert (HyphenatedClassName.word_start.search(name) is not None) is has_word_start
 
 
 # %% the words of a class name
@@ -66,8 +59,12 @@ def test_a_word_starts_before_each_capital_but_the_first_character(
         ("HTTPSettings", ["HTTP", "Settings"]),
         ("PRReview", ["PR", "Review"]),
         ("Python3Wheel", ["Python3", "Wheel"]),
+        ("HTTP2Upload", ["HTTP2", "Upload"]),
+        ("Order_V2", ["Order", "V2"]),
+        ("ÄnderungSenden", ["Änderung", "Senden"]),
+        ("placeOrder", ["place", "Order"]),
         ("Plan", ["Plan"]),
-        ("lowercase", []),
+        ("lowercase", ["lowercase"]),
         ("", []),
     ],
 )
@@ -75,7 +72,8 @@ def test_the_words_of_a_class_name_start_at_each_capital_and_keep_an_acronym_who
     name: str, words: list[str]
 ):
     """
-    Each name is listed beside the words it is spelled in.
+    Each name is listed beside the words it is spelled in; every character but an
+    underscore between words is kept.
     """
     assert ClassNameWords.split(name) == words
 
@@ -85,6 +83,7 @@ def test_the_words_of_a_class_name_start_at_each_capital_and_keep_an_acronym_who
     [
         ("PlaceOrder", "place-order"),
         ("SendPDFReceipt", "send-pdf-receipt"),
+        ("HTTP2Upload", "http2-upload"),
     ],
 )
 def test_a_class_name_hyphenated_is_its_words_in_lower_case(name: str, hyphenated: str):

@@ -30,6 +30,7 @@ items:
 - id: evidence-cost
   title: "Measure what running tests at base and head costs per pull request on business_consulting"
   track: runs
+  difficulty: open-ended
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -42,6 +43,7 @@ items:
 - id: test-markers
   title: "Markers that say why a test exists: regression, benchmark and partition"
   track: runs
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -54,6 +56,7 @@ items:
 - id: base-head-runner
   title: "Run the tests a change affects at base and head in one pinned job"
   track: runs
+  difficulty: intricate
   depends_on:
   - test-markers
   - evidence-cost
@@ -68,6 +71,7 @@ items:
 - id: failure-classifier
   title: "Tell an assertion failure from a missing name when a head test fails on the base"
   track: runs
+  difficulty: routine
   depends_on:
   - base-head-runner
   status: not started
@@ -80,6 +84,7 @@ items:
 - id: evidence-record
   title: "One evidence record per head commit, signed by the CI run as an in-toto attestation"
   track: runs
+  difficulty: design
   depends_on:
   - base-head-runner
   - review-model/review-graph-model
@@ -93,6 +98,7 @@ items:
 - id: evidence-workflow
   title: "A workflow the reviewed repository installs once runs the evidence on every push"
   track: runs
+  difficulty: routine
   depends_on:
   - evidence-record
   status: not started
@@ -106,6 +112,7 @@ items:
 - id: claim-derivation
   title: "Derive each change's claims from its markers and base and head outcomes"
   track: claims
+  difficulty: intricate
   depends_on:
   - failure-classifier
   - evidence-record
@@ -122,6 +129,7 @@ items:
 - id: benchmark-claims
   title: "Faster or slower, with a confidence interval, on the function or flow the benchmark names"
   track: claims
+  difficulty: intricate
   depends_on:
   - claim-derivation
   status: not started
@@ -135,6 +143,7 @@ items:
 - id: mutation-strength
   title: "Mutate only the changed lines and report which mutants the cited tests kill"
   track: claims
+  difficulty: intricate
   depends_on:
   - claim-derivation
   status: not started
@@ -148,6 +157,7 @@ items:
 - id: flakiness-scores
   title: "Keep a flakiness score per test from its history and show it beside every claim"
   track: claims
+  difficulty: intricate
   depends_on:
   - base-head-runner
   status: not started
@@ -160,6 +170,7 @@ items:
 - id: problem-links
   title: "A fixed claim addresses its problem, and its regression test becomes the problem's evidence"
   track: claims
+  difficulty: routine
   depends_on:
   - claim-derivation
   - problems/problem-post
@@ -173,6 +184,7 @@ items:
 - id: test-weakening
   title: "Flag tests a pull request weakens, and judge the head with the base's copies of changed tests"
   track: integrity
+  difficulty: design
   depends_on:
   - base-head-runner
   - agentic-loops/checker-tamper-guard
@@ -187,6 +199,7 @@ items:
 - id: agent-final-report
   title: "The coding agent ends with a structured report of special cases, tests changed and anything not run"
   track: integrity
+  difficulty: routine
   depends_on:
   - test-markers
   status: not started

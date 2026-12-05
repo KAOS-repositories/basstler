@@ -33,6 +33,22 @@ class DownstreamDistribution(StrEnum):
     """
 
 
+class TomlQuote(StrEnum):
+    """
+    A quotation mark a TOML string is written between.
+    """
+
+    BASIC = '"'
+    """
+    The quote of a basic string, which reads escapes.
+    """
+
+    LITERAL = "'"
+    """
+    The quote of a literal string, which reads none.
+    """
+
+
 # %% the checker
 
 
@@ -74,7 +90,10 @@ class DownstreamRequirementChecker(CodeRuleChecker):
             line = next(
                 number
                 for number, line_text in enumerate(lines, start=1)
-                if requirement.text in line_text
+                if any(
+                    f"{quote}{requirement.text}{quote}" in line_text
+                    for quote in TomlQuote
+                )
             )
             yield CodeRuleViolation(
                 path,

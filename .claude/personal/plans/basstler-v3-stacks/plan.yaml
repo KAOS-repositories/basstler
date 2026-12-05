@@ -30,9 +30,10 @@ items:
   status: in progress
   recommended_model: opus
   kind: feature
-  notes: 'No local stack metadata. Every command takes one stack (an item, a pull request
-    or a branch); pushes use --force-with-lease; conflicts are reported per branch, never
-    resolved by the tool.
+  notes: 'No local stack metadata. Every command takes one stack (a pull request or a
+    branch; an item reaches it through the branch its brief names, as the owner decided
+    on 2026-12-05); pushes use --force-with-lease; conflicts are reported per branch,
+    never resolved by the tool.
 
     '
 - id: upstream-promotion

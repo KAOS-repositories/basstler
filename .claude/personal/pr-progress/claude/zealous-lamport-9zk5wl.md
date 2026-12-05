@@ -4,9 +4,10 @@
 - New item set agreed and posted on #58 (new: `shared-focus-areas`).
 
 ## Done
-- Implemented and pushed (c0a9eb26), kickoff review fixes pushed (9763d050).
+- Implemented (c0a9eb26), kickoff review fixes (9763d050); CI green at 9763d050.
 - Plan saved, #58 commented, owner's `_priorities.yaml` declares phd, tooling, startup, side.
+- PR description current, labelled `release:major`.
 
 ## Next
-- Confirm the meta package and hub command suites on 9763d050, then CI.
-- Update the PR description; label `release:major`.
+- Owner's review of draft PR #412.
+- Open: whether a failed plans checkout should leave a repository out of `check-focus`.

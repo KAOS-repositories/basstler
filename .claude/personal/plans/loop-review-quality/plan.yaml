@@ -83,8 +83,14 @@ items:
 
 - id: review-session-effort
   title: "Run the kickoff's code review at the session's effort, between medium and xhigh"
-  branch: null
+  branch: claude/kind-hamilton-1s5pxi
   track: review-quality
+  pull_request_number: 405
+  notes: >
+    The kickoff's /code-review runs at the session's CLAUDE_EFFORT, kept between medium and xhigh by
+    ReviewEffortBounds. OwedReview records the effort it was handed out at, so the turn-end
+    transcript check matches it. A max review needs the highest bound raised. The model is
+    unchanged: /code-review takes none (see review-model).
   depends_on: []
   status: in progress
   recommended_model: sonnet

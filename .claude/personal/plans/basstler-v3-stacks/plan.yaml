@@ -58,11 +58,14 @@ items:
   track: stacks
   depends_on:
   - stack-engine
-  status: not started
+  status: deferred
   recommended_model: sonnet
   kind: feature
   notes: 'Restacks stacks whose base moved and retargets pull requests whose base landed.
-    A session never runs a whole-fork pass.
+    A session never runs a whole-fork pass. Deferred by the owner on 2026-12-05: GitHub
+    retargets a pull request when its base branch is deleted on merge, and a stack is
+    restacked when a session works on it, so the Action only adds earlier restacks and
+    conflict warnings for stacks nobody is working on.
 
     '
 - id: upstream-review-mirror

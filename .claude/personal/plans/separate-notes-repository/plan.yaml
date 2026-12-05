@@ -30,6 +30,7 @@ items:
 - id: setup-creates-notes-branch-on-notes-repository
   title: Setup with a separate notes repository creates the notes branch there, not on origin
   track: notes-setup
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -44,6 +45,7 @@ items:
 - id: setup-remote-name-resolution
   title: Setup resolves a --remote given as a remote name to its GitHub repository
   track: notes-setup
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: haiku
@@ -57,6 +59,7 @@ items:
   title: /setup-personal-notes offers a separate notes repository for a private project, and
     teammates join it
   track: notes-setup
+  difficulty: intricate
   depends_on:
   - setup-creates-notes-branch-on-notes-repository
   status: not started
@@ -73,6 +76,7 @@ items:
 - id: stale-plugin-copy-warning
   title: Session start warns when an older copy of the basstler plugin is also enabled
   track: plugin-health
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -91,6 +95,7 @@ items:
   recommended_model: sonnet
   kind: feature
   track: sync-safety
+  difficulty: routine
   depends_on: []
   notes: 'Found 2026-11-22: tomsch420/business_consulting-notes is public and holds PR progress
     for branches of the private KAOS-repositories/business_consulting. Nothing compares the

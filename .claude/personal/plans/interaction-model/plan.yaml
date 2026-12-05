@@ -27,6 +27,7 @@ items:
 - id: explanations
   title: An explanation states a failure and the commands that fix it, rendered in one place
   track: model
+  difficulty: design
   depends_on: []
   status: not started
   recommended_model: opus
@@ -40,6 +41,7 @@ items:
 - id: attempts
   title: Attempts try techniques in order, and every attempt and check verdict is recorded
   track: model
+  difficulty: intricate
   depends_on:
   - explanations
   status: not started
@@ -55,6 +57,7 @@ items:
 - id: reactions
   title: A failed interaction names who acts next, with options and a recommended one
   track: model
+  difficulty: design
   depends_on:
   - explanations
   status: not started
@@ -69,6 +72,7 @@ items:
 - id: port-build-start
   title: The plan site build start runs as attempts and reactions
   track: ports
+  difficulty: routine
   depends_on:
   - attempts
   - reactions
@@ -83,6 +87,7 @@ items:
 - id: port-user-steps
   title: Publishing's user steps are reactions for the user
   track: ports
+  difficulty: routine
   depends_on:
   - reactions
   status: not started
@@ -95,6 +100,7 @@ items:
 - id: port-corrections
   title: Exceptions and credentials explain themselves with explanations
   track: ports
+  difficulty: intricate
   depends_on:
   - explanations
   status: not started
@@ -108,6 +114,7 @@ items:
 - id: port-setup-report
   title: Setup report rows carry explanations and reactions
   track: ports
+  difficulty: routine
   depends_on:
   - reactions
   status: not started
@@ -121,6 +128,7 @@ items:
 - id: port-upstream-routes
   title: Upstream reads try their routes as an attempt sequence
   track: ports
+  difficulty: routine
   depends_on:
   - attempts
   status: not started
@@ -135,6 +143,7 @@ items:
 - id: session-actions
   title: Research a deterministic way for basstler to have the session act
   track: model
+  difficulty: open-ended
   depends_on:
   - reactions
   status: not started

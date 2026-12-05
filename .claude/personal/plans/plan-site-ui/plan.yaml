@@ -28,6 +28,7 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
+  difficulty: routine
   depends_on: []
   notes: A plan's last activity is the later of the last notes commit touching its directory
     and the newest updated_at of its items' pull requests; the notes fetch keeps enough history
@@ -40,6 +41,7 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
+  difficulty: design
   depends_on: []
   notes: Design tokens, one type scale, light and dark; sticky header with breadcrumbs, search
     and a slot for the Refresh button; keyboard-accessible item menu; toasts. The plan page
@@ -57,6 +59,7 @@ items:
   branch: claude/plan-site-ui-themes-8hqtdk
   pull_request_number: 212
   session: https://claude.ai/code/session_018wfiv8TNFzr6VY6TbNCbE6
+  difficulty: intricate
   depends_on: []
   notes: Themes restyle colours, chip tones, borders, ornaments, type and motion via CSS tokens
     on site.css; ship Classic, Rosé, Forge and an original high-fantasy one, plus /site-theme-create
@@ -71,6 +74,7 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
+  difficulty: routine
   depends_on: []
   notes: 'The build reads each item''s pull request base from GitHub. A card gets a base chip,
     always a link: the default branch, linking to its branch page; a branch some plan item
@@ -80,6 +84,7 @@ items:
 - id: remove-site
   title: One command removes a repository from the plan site
   track: lifecycle
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -93,6 +98,7 @@ items:
   title: The local plan site starts at login and opens from the Start menu on Windows and
     macOS
   track: lifecycle
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -110,6 +116,7 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
+  difficulty: intricate
   depends_on: []
   notes: The plan page shows account rules and notes, repository rules and notes, plan rules
     (roadmap.md) and plan and item notes, each labelled with where it lives. Selecting text
@@ -122,6 +129,7 @@ items:
   track: lifecycle
   branch: claude/private-plans-issue
   pull_request_number: 349
+  difficulty: intricate
   depends_on: []
   status: in progress
   recommended_model: sonnet
@@ -138,6 +146,7 @@ items:
   title: Item cards show their pull request's CI, merge status and open review threads as
     they are now
   track: display
+  difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: opus
@@ -154,6 +163,7 @@ items:
   title: Setup offers a private repository the workflow that keeps each plan's board on its
     tracking issue
   track: lifecycle
+  difficulty: routine
   depends_on: [private-plans-issue]
   status: not started
   recommended_model: sonnet
@@ -173,6 +183,7 @@ items:
   branch: claude/session-links
   pull_request_number: 350
   session: https://claude.ai/code/session_01JxHGiMYgAxLft8hCKmoxop
+  difficulty: routine
   depends_on: []
   status: in progress
   recommended_model: sonnet

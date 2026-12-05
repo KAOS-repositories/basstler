@@ -493,22 +493,29 @@ class CallTracer:
         """
         :return: *record* and the calls below it, as their traced tree.
         """
-        path = Path(record.code.co_filename)
-        root = next(
-            root
-            for root in self.source_roots
-            if path.resolve().is_relative_to(root.resolve())
-        )
-        module = PythonSourceFile(path).module_below(root, PythonModule(()))
         return TracedCall(
-            function=f"{module.absolute.dotted_name}.{record.code.co_qualname}",
-            path=path,
+            function=self.qualify(record.code),
+            path=Path(record.code.co_filename),
             qualified_name=record.code.co_qualname,
             caller_path=record.caller_path,
             call_line=record.call_line,
             returned_truth=record.returned_truth,
             calls=tuple(self.build_traced_call(call) for call in record.calls),
         )
+
+    def qualify(self, code: CodeType) -> str:
+        """
+        :return: The dotted name of the function *code* runs, its module named below
+            the source root holding it.
+        """
+        path = Path(code.co_filename)
+        root = next(
+            root
+            for root in self.source_roots
+            if path.resolve().is_relative_to(root.resolve())
+        )
+        module = PythonSourceFile(path).module_below(root, PythonModule(()))
+        return f"{module.absolute.dotted_name}.{code.co_qualname}"
 
 
 @dataclass(frozen=True)

@@ -1259,6 +1259,12 @@ class PlaybookSnippet(PathEnumeration):
     A project whose playbook module assigns something other than a playbook.
     """
 
+    MAXIMUM_REVIEW = DIRECTORY / "maximum-review"
+    """
+    A project whose playbook module declares only a kickoff review that may run at
+    maximum effort.
+    """
+
     PLUGIN = DIRECTORY / "plugin"
     """
     A plugin shipping a declared skill's instructions, a skill nothing

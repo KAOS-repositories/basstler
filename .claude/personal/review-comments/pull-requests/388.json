@@ -1,9 +1,9 @@
 {
   "number": 388,
-  "read_at": "2026-12-04T23:54:44.648383Z",
+  "read_at": "2026-12-05T00:24:15.481555Z",
   "threads": {
     "4804928466": {
-      "id": "4804928466",
+      "id": "PRRT_kwDOVMbtZs6_3-Dw",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
@@ -32,7 +32,7 @@
       ]
     },
     "4804933142": {
-      "id": "4804933142",
+      "id": "PRRT_kwDOVMbtZs6_3-sr",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
@@ -61,7 +61,7 @@
       ]
     },
     "4804947478": {
-      "id": "4804947478",
+      "id": "PRRT_kwDOVMbtZs6_4Ary",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
@@ -90,7 +90,7 @@
       ]
     },
     "4804980768": {
-      "id": "4804980768",
+      "id": "PRRT_kwDOVMbtZs6_4FYi",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
@@ -119,7 +119,7 @@
       ]
     },
     "4804991492": {
-      "id": "4804991492",
+      "id": "PRRT_kwDOVMbtZs6_4G44",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
@@ -148,11 +148,11 @@
       ]
     },
     "4805006747": {
-      "id": "4805006747",
+      "id": "PRRT_kwDOVMbtZs6_4I9x",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 145,
+      "line": 151,
       "comments": [
         {
           "databaseId": 4805006747,
@@ -177,7 +177,7 @@
       ]
     },
     "4805016970": {
-      "id": "4805016970",
+      "id": "PRRT_kwDOVMbtZs6_4KeX",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
@@ -206,7 +206,7 @@
       ]
     },
     "4805030858": {
-      "id": "4805030858",
+      "id": "PRRT_kwDOVMbtZs6_4MZl",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
@@ -235,11 +235,11 @@
       ]
     },
     "4805061642": {
-      "id": "4805061642",
+      "id": "PRRT_kwDOVMbtZs6_4Q6G",
       "isResolved": true,
-      "isOutdated": false,
+      "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 176,
+      "line": null,
       "comments": [
         {
           "databaseId": 4805061642,
@@ -264,7 +264,7 @@
       ]
     },
     "4805070442": {
-      "id": "4805070442",
+      "id": "PRRT_kwDOVMbtZs6_4SOu",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
@@ -313,11 +313,11 @@
       ]
     },
     "4805101132": {
-      "id": "4805101132",
+      "id": "PRRT_kwDOVMbtZs6_4Wt4",
       "isResolved": true,
-      "isOutdated": false,
+      "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 169,
+      "line": null,
       "comments": [
         {
           "databaseId": 4805101132,
@@ -342,11 +342,11 @@
       ]
     },
     "4805295937": {
-      "id": "4805295937",
+      "id": "PRRT_kwDOVMbtZs6_4ztU",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 235,
+      "line": 253,
       "comments": [
         {
           "databaseId": 4805295937,
@@ -371,11 +371,11 @@
       ]
     },
     "4805312633": {
-      "id": "4805312633",
+      "id": "PRRT_kwDOVMbtZs6_42HX",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 267,
+      "line": 285,
       "comments": [
         {
           "databaseId": 4805312633,
@@ -410,11 +410,11 @@
       ]
     },
     "4805336343": {
-      "id": "4805336343",
+      "id": "PRRT_kwDOVMbtZs6_45jX",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 311,
+      "line": 329,
       "comments": [
         {
           "databaseId": 4805336343,
@@ -439,7 +439,7 @@
       ]
     },
     "4805343456": {
-      "id": "4805343456",
+      "id": "PRRT_kwDOVMbtZs6_46oK",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
@@ -478,11 +478,11 @@
       ]
     },
     "4807441110": {
-      "id": "4807441110",
-      "isResolved": false,
-      "isOutdated": false,
+      "id": "PRRT_kwDOVMbtZs6_9umq",
+      "isResolved": true,
+      "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
-      "line": 169,
+      "line": null,
       "comments": [
         {
           "databaseId": 4807441110,
@@ -493,6 +493,16 @@
           "diffHunk": "@@ -206,7 +168,9 @@ def distinguishing_name(self) -> str:\n \n class Topic(NamedPolicyEntry):",
           "createdAt": "2026-12-04T23:52:11Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/388#discussion_r4807441110"
+        },
+        {
+          "databaseId": 4807508041,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "They are related, and now the code says how (f6b387b4). A focus area is *why* work is done: a goal a weekly target splits points across. A topic is *what* work is about, within one area: a thesis chapter within `phd`.\n\n- `Topic` now has a required `focus_area_name`, checked against the playbook like a weekly target's. Work matched to a chapter can then count toward its area. The field sits in a `HasFocusAreaName` mixin that `WeeklyTarget` and `Topic` share.\n- The matchers moved into `WorkMatcher` (`repositories`, `path_patterns`, `labels`, `keywords`), held as `Topic.work_matcher`. A matcher naming nothing raises `EmptyWorkMatcher`. The planned `focus-inference` item gives `FocusArea` the same kind of matchers, so it can move `WorkMatcher` to basstler-plan and reuse it rather than adding a second copy. I noted that on the item.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_",
+          "diffHunk": "@@ -206,7 +168,9 @@ def distinguishing_name(self) -> str:\n \n class Topic(NamedPolicyEntry):",
+          "createdAt": "2026-12-04T23:59:44Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/388#discussion_r4807508041"
         }
       ]
     }

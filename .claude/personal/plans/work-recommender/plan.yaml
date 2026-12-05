@@ -21,7 +21,8 @@ items:
   branch: null
   pull_request_number: null
   track: recommender
-  depends_on: []
+  depends_on:
+  - recommender-redesign
   status: not started
   recommended_model: opus
   kind: feature
@@ -106,7 +107,8 @@ items:
   branch: null
   pull_request_number: null
   track: recommender
-  depends_on: []
+  depends_on:
+  - recommender-redesign
   status: not started
   recommended_model: opus
   kind: feature
@@ -168,7 +170,8 @@ items:
   branch: null
   pull_request_number: null
   track: recommender
-  depends_on: []
+  depends_on:
+  - recommender-redesign
   status: not started
   recommended_model: opus
   kind: feature
@@ -200,7 +203,8 @@ items:
   title: Name the policy's size buckets and topics through krrood's HasName
   branch: null
   track: recommender
-  depends_on: []
+  depends_on:
+  - recommender-redesign
   notes: 'From the owner''s review of #388: SizeBucket.name and Topic.name, and NamedPolicyEntry''s
     distinguishing_name, become krrood.patterns.identifier_and_name.HasName[str]. krrood-core
     26.11.0''s SubClassSafeGeneric makes every subclass a non-frozen dataclass, so a frozen
@@ -211,22 +215,20 @@ items:
   status: blocked
   recommended_model: sonnet
   kind: maintenance
-- id: personal-playbook
-  title: Keep the owner's own playbook components on their notes branch, layered over the
-    project's
-  branch: claude/determined-goldberg-fx7g3u
+
+- id: recommender-redesign
+  title: Redesign the recommender as a personal plan-site feature, free of the playbook
+  branch: null
   track: recommender
-  pull_request_number: 403
-  session: https://claude.ai/code/session_018wfiv7oqYTr8z2332m41hY
   depends_on: []
-  notes: 'From the owner, on #388: the owner''s focus areas, PhdArea first, are theirs alone
-    and must not reach other contributors through the project root''s basstler_playbook.py.
-    A playbook module on the personal-notes branch adds its components to the project''s playbook
-    wherever basstler reads one (CLI, hooks, plan validation, show-policy). Until it lands,
-    _priorities.yaml''s phd weekly target is refused as undeclared. A component moves to the
-    root playbook only once it proves reusable by others; the owner decides. Ask before running
-    code read from the notes branch.'
-  status: in progress
+  notes: 'From the owner, closing #403: the recommender is a personal plan-site feature deciding
+    what to implement and in which order, not a playbook component. Take a fresh look at
+    the idea, its features and how best to build them, not at the items below. Focus areas
+    are data in the priority policy: a person''s own, or shared project areas a team keeps
+    together. Decide what becomes of the recommender''s playbook opt-in (RecommenderContribution)
+    and of FocusArea as a playbook component behind plan focus validation (#353, #388). Agree
+    the new items with the owner on #58 before any item below starts.'
+  status: not started
   recommended_model: opus
   kind: feature
 landed_item_count: 2

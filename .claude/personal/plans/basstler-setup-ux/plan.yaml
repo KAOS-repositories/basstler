@@ -32,6 +32,7 @@ items:
 - id: run-as-proof
   title: A successful run after the last config change counts as proof
   track: status
+  difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -42,6 +43,7 @@ items:
 - id: short-summary
   title: One-line plan_site in the session-start summary
   track: status
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: haiku
@@ -53,6 +55,7 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
+  difficulty: routine
   notes: 'Do not ask when the notes branch records the site repository. State which repositories
     need add_repo and with what access before asking; the session attached stack-board with
     push access and never needed it. From Hesham87/Platform_maintainer: the Claude App must
@@ -61,6 +64,7 @@ items:
 - id: trigger-and-done
   title: Start the site build without a no-op push and print done
   track: setup-flow
+  difficulty: routine
   depends_on:
   - run-as-proof
   status: not started
@@ -75,6 +79,7 @@ items:
   status: not started
   recommended_model: haiku
   kind: feature
+  difficulty: routine
   notes: setup.steps lists missing labels, or a cached list is used, when the session has
     no token, instead of one get_label call per label. An invalid GH_TOKEN made setup skip
     its owner and label checks silently (main-red went unnoticed); report them unchecked.
@@ -84,6 +89,7 @@ items:
   status: not started
   recommended_model: haiku
   kind: bug
+  difficulty: mechanical
   notes: Dispatch run 76 failed with a 502 from gh workflow run, so a notes push started no
     build. Retry the step with a growing wait in templates/plan_site_dispatch_workflow.yml.
     test_publication.py pins the step's command and must change with it; deployed workflows
@@ -92,6 +98,7 @@ items:
   title: Setup turns on Issues in the fork, or says how
   branch: null
   track: setup-flow
+  difficulty: routine
   notes: 'GitHub starts forks with Issues off, and plan tracking issues need them; no setup
     step said so. Add a ForkIssues SetupStep beside ForkActions in setup/steps.py, in SetupChecklist.for_clone:
     read has_issues, set it with gh api -X PATCH repos/<fork> -f has_issues=true, and print
@@ -108,6 +115,7 @@ items:
   title: Every printed gh line comes after the steps to install and log in to gh
   branch: null
   track: setup-flow
+  difficulty: routine
   notes: 'Printed gh lines (gh label create in ForkLabels, gh repo create, gh api .../pages
     and gh secret set in plan_site/user_steps.py) assume gh is installed and logged in. Print
     one prerequisite block ahead of the first gh line in both SetupChecklist.render and UserSteps:
@@ -124,6 +132,7 @@ items:
     failed
   branch: null
   track: setup-flow
+  difficulty: intricate
   notes: >
     Depends on gh-prerequisite and fork-issues. In a local session with gh logged in, setup runs
     every step it can itself (labels, Issues, Actions, site repository, Pages, storing secrets
@@ -139,6 +148,7 @@ items:
 - id: build-failure-report
   title: Report the plan site's failed builds, with GitHub's reason, where the user sees them
   track: status
+  difficulty: routine
   depends_on:
   - run-as-proof
   status: not started
@@ -156,6 +166,7 @@ items:
   title: "One command stores every token basstler needs, and session start names any still missing"
   branch: null
   track: setup-flow
+  difficulty: design
   notes: >
     One command, run once by the user or a session, stores every secret basstler declares
     (PLAN_SITE_TOKEN, the fork's optional BASSTLER_UPSTREAM_READ_TOKEN, the review triage viewer

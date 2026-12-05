@@ -346,6 +346,7 @@ what the hook input and git show:
    session's own effort (Claude Code's `CLAUDE_EFFORT`), but never below `medium` or above `xhigh`, so a session
    at `max` effort is reviewed at `xhigh`. A project sets other bounds by replacing the step in its playbook:
    `DefaultPlaybook().without_components(KickoffReviewStep()).with_components(KickoffReviewStep(ReviewEffortBounds(highest=ReviewEffort.MAXIMUM)))`.
+   A playbook that declares no kickoff review step is still handed the review, at the default bounds.
 2. While an agent runs in the background (the hook input's `background_tasks`), as the review does, the later steps
    wait. Its result starts a new turn.
 3. At a turn end with no agent running and everything pushed, the review is settled and the later steps run. If the

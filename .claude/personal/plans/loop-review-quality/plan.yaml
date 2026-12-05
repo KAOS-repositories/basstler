@@ -86,6 +86,7 @@ items:
   branch: claude/kind-hamilton-1s5pxi
   track: review-quality
   pull_request_number: 405
+  session: https://claude.ai/code/session_018wfiv8RxBPwwrcES3ofb7m
   notes: >
     The kickoff's /code-review runs at the session's CLAUDE_EFFORT, kept between medium and xhigh by
     ReviewEffortBounds. OwedReview records the effort it was handed out at, so the turn-end

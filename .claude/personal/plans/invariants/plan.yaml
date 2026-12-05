@@ -31,6 +31,7 @@ items:
 - id: invariant-model
   title: "Declare invariants and measurements in the reviewed repository, each with its kind and how it is checked"
   track: model
+  difficulty: design
   depends_on:
   - change-evidence/test-markers
   status: not started
@@ -45,6 +46,7 @@ items:
 - id: golden-outputs
   title: "Golden outputs of queries and rules: pinned results a change keeps or declares changed"
   track: kinds
+  difficulty: routine
   depends_on:
   - invariant-model
   status: not started
@@ -58,6 +60,7 @@ items:
 - id: ratchet-invariants
   title: "Debt counts that may only fall: rule violations and guardrails with recorded baselines"
   track: kinds
+  difficulty: routine
   depends_on:
   - invariant-model
   status: not started
@@ -71,6 +74,7 @@ items:
 - id: benchmark-invariants
   title: "Speed bounds on named functions and flows, checked base against head"
   track: kinds
+  difficulty: routine
   depends_on:
   - invariant-model
   - change-evidence/benchmark-claims
@@ -85,6 +89,7 @@ items:
 - id: quality-measurements
   title: "Track design-review's measures per commit, as measurements with a direction"
   track: kinds
+  difficulty: routine
   depends_on:
   - invariant-model
   - design-review/knowledge-accessibility
@@ -100,6 +105,7 @@ items:
 - id: safety-net-first
   title: "A refactoring item declares its invariants before its first change"
   track: loop
+  difficulty: routine
   depends_on:
   - golden-outputs
   - ratchet-invariants
@@ -116,6 +122,7 @@ items:
 - id: invariant-loop
   title: "Check the declared invariants on every agent commit and in CI, stopping at the first broken one"
   track: loop
+  difficulty: intricate
   depends_on:
   - invariant-model
   - change-evidence/base-head-runner
@@ -132,6 +139,7 @@ items:
 - id: invariant-evidence
   title: "Show each invariant's result at base and head in the review document"
   track: loop
+  difficulty: routine
   depends_on:
   - invariant-loop
   - review-model/review-document
@@ -146,6 +154,7 @@ items:
 - id: competency-questions
   title: "Competency questions: what an item's code must answer, as queries over the static catalogue"
   track: kinds
+  difficulty: design
   depends_on:
   - invariant-model
   - review-model/shared-definition-catalogue

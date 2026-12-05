@@ -82,6 +82,8 @@ Work the plan with tests first, committing in the user's own identity. Keep the 
 request a draft and its description and progress note true to the work; record
 decisions as they are made, and stop to ask only past the bar in
 [`execution-modes.md`](../plan-item-mode/execution-modes.md). Work that needs more than
-this pull request goes to the plan's tracking issue and the user. Finish by pushing the
+this pull request goes to the plan's tracking issue and the user. Where the tests define
+flow examples, run `<project python> -m basstler.flows.command_line check --source-root
+<root>` and do what it lists, tests first, until it exits 0. Finish by pushing the
 work, then at once run `"${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh" plan.kickoff_review`
 and run the code review it prints; push its fixes, then report what was built and decided.

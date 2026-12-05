@@ -32,7 +32,7 @@ class SkillDocumentLimit(IntEnum):
     One skill document.
     """
 
-    KICKOFF_READING_LENGTH = 20_000
+    KICKOFF_READING_LENGTH = 20_250
     """
     Everything ``plan-item-kickoff`` hands a session: about 5k tokens.
     """

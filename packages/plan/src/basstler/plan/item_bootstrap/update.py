@@ -11,9 +11,11 @@ from typing import Any
 from basstler.plan.item_bootstrap.documents import PlanDocuments
 from basstler.plan.item_bootstrap.manifest_text import ManifestText
 from basstler.plan.item_bootstrap.report import BootstrapReport
+from basstler.plan.item_bootstrap.sources_to_add import HasSourcesToAdd
 from basstler.plan.item_bootstrap.vocabulary import BlockScalarStyle
 from basstler.plan.model import (
     ManifestKey,
+    PlanItem,
     Prose,
 )
 
@@ -56,7 +58,7 @@ class RecordedNote:
 
 
 @dataclass(frozen=True)
-class ItemUpdateRequest:
+class ItemUpdateRequest(HasSourcesToAdd):
     """
     What updating one item needs: which item, and which fields to set on it.
     """
@@ -92,7 +94,12 @@ class ItemUpdateRequest:
         """
         documents = PlanDocuments.load(self.plan_identifier, project_root)
         manifest = ManifestText.from_text(documents.manifest_text)
-        values_by_key = dict(self.values_by_key)
+        values_by_key = {
+            **self.values_by_key,
+            **PlanItem(documents.item(self.item_identifier)).values_adding_sources(
+                self.sources_to_add
+            ),
+        }
         if self.notes_to_append is not None:
             recorded = RecordedNote(
                 text=documents.item(self.item_identifier).get(ManifestKey.NOTES.key),

@@ -51,3 +51,15 @@ def test_a_class_that_names_no_value_stays_abstract():
     assert not inspect.isabstract(OneKind)
     with pytest.raises(TypeError):
         Kind()
+
+
+class SilentKind(Kind):
+    """
+    A subclass that names no value of its own.
+    """
+
+
+def test_a_subclass_that_names_no_value_stays_abstract():
+    assert inspect.isabstract(SilentKind)
+    with pytest.raises(TypeError):
+        SilentKind()

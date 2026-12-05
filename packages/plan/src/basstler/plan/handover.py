@@ -19,7 +19,7 @@ from basstler.github.repository import Repository
 from basstler.locations import ProjectLocation
 from basstler.plan.locations import PlanProjectLocation, PlanHandoverLocation
 from basstler.personal_notes.branch import NotesBranchWriter, NotesFileChanges
-from basstler.personal_notes.progress_notes import ProgressNotesFile
+from basstler.locations import FileSuffix
 from basstler.plan.dependencies import DependencyReference
 from basstler.plan.exceptions import (
     HandoverPlanCycleError,
@@ -298,7 +298,7 @@ class PlanHandover:
         :param branch: A branch.
         :return: Where its progress note is, relative to a progress-notes directory.
         """
-        return PurePosixPath(f"{branch}{ProgressNotesFile.SUFFIX}")
+        return PurePosixPath(f"{branch}{FileSuffix.MARKDOWN}")
 
     @classmethod
     def from_notes_branch(

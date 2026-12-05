@@ -7,6 +7,8 @@ from __future__ import annotations
 import json
 import subprocess
 
+import yaml
+
 from basstler.plan.item_bootstrap.commands import BootstrapCommand
 from basstler.plan.item_bootstrap.vocabulary import PlanItemBootstrapExitCode, ReportKey
 from basstler.plan.model_alias import ModelAlias
@@ -14,8 +16,10 @@ from basstler.plan.work_classification import ItemKind
 from basstler.plan.model import (
     ItemStatus,
     ManifestKey,
+    PlanItem,
 )
 
+from basstler_testing.manifest_builders import ITEM_SOURCE
 from basstler_testing.scratch_repository import ScratchRepository
 from basstler_testing.script_runner import PythonModuleRunner
 from .bootstrap_scenario import (
@@ -122,6 +126,23 @@ def test_the_record_subcommand_writes_the_kind_it_is_given(
     )
 
 
+def test_the_record_subcommand_writes_the_sources_a_file_lists(
+    bootstrap_repository: ScratchRepository,
+):
+    sources = bootstrap_repository.write(
+        "sources.yaml", yaml.safe_dump([ITEM_SOURCE.manifest_entry])
+    )
+
+    result = run_bootstrap(
+        bootstrap_repository,
+        *record_arguments(PLAN_IDENTIFIER, "--sources", str(sources)),
+    )
+
+    assert result.returncode == PlanItemBootstrapExitCode.SUCCESS, result.stderr
+    item = PlanItem(published_items(bootstrap_repository)[EXISTING_ITEM])
+    assert item.sources == [ITEM_SOURCE]
+
+
 def test_the_record_subcommand_refuses_a_kind_that_is_no_member(
     bootstrap_repository: ScratchRepository,
 ):
@@ -189,6 +210,29 @@ def test_the_update_subcommand_writes_a_note_from_a_file(
     item = published_items(bootstrap_repository)[EXISTING_ITEM]
     assert item[ManifestKey.NOTES.key] == "What the run found.\n"
     assert item[ManifestKey.STATUS.key] == ItemStatus.BLOCKED
+
+
+def test_the_update_subcommand_writes_the_sources_a_file_lists(
+    bootstrap_repository: ScratchRepository,
+):
+    sources = bootstrap_repository.write(
+        "sources.yaml", yaml.safe_dump([ITEM_SOURCE.manifest_entry])
+    )
+
+    result = run_bootstrap(
+        bootstrap_repository,
+        "update",
+        "--plan",
+        PLAN_IDENTIFIER,
+        "--item",
+        EXISTING_ITEM,
+        "--sources",
+        str(sources),
+    )
+
+    assert result.returncode == PlanItemBootstrapExitCode.SUCCESS, result.stderr
+    item = PlanItem(published_items(bootstrap_repository)[EXISTING_ITEM])
+    assert item.sources == [ITEM_SOURCE]
 
 
 def test_replacing_a_note_and_extending_it_cannot_be_asked_for_at_once(

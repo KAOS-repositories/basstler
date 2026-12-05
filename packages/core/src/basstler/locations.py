@@ -441,6 +441,22 @@ class SkillLocation(PathEnumeration):
     """
 
 
+class FileSuffix(StrEnum):
+    """
+    The extensions that say what kind of file a file is.
+    """
+
+    JSON = ".json"
+    """
+    A JSON document.
+    """
+
+    MARKDOWN = ".md"
+    """
+    A Markdown document.
+    """
+
+
 class ProjectFile(PathEnumeration):
     """
     A file in a project, relative to its root.

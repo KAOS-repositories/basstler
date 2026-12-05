@@ -8,7 +8,10 @@ import itertools
 from dataclasses import dataclass
 from typing import Any
 
-from basstler.plan.item_bootstrap.exceptions import UnknownItemError
+from basstler.plan.item_bootstrap.exceptions import (
+    TopLevelKeyMissingError,
+    UnknownItemError,
+)
 from basstler.plan.item_bootstrap.vocabulary import (
     BlockScalarStyle,
     ManifestLinePattern,
@@ -52,19 +55,26 @@ class ManifestText:
     def item_block_bounds(self) -> list[tuple[int, int]]:
         """
         :return: The half-open line range of every item block, in manifest order; the
-            entries of ``waves`` and ``tracks`` are not item blocks.
+            entries of ``waves`` and ``tracks`` are not item blocks, nor is an entry
+            nested in an item that opens as an item does.
         """
         section = self.top_level_section(ManifestKey.ITEMS.key)
         if section is None:
             return []
         section_start, section_end = section
-        starts = [
+        candidates = [
             index
             for index in range(section_start + 1, section_end)
             if ManifestLinePattern.ITEM_START.matches(self.lines[index])
         ]
-        if not starts:
+        if not candidates:
             return []
+        item_indent = self.indentation_width(self.lines[candidates[0]])
+        starts = [
+            index
+            for index in candidates
+            if self.indentation_width(self.lines[index]) == item_indent
+        ]
         end_of_items = next(
             (
                 index
@@ -140,6 +150,32 @@ class ManifestText:
         """
         start, end = bounds
         return "\n".join(self.lines[:start] + replacement + self.lines[end:])
+
+    def with_top_level_field(
+        self, manifest_key: ManifestKey, value: Any, following: ManifestKey
+    ) -> str:
+        """
+        Set a top-level scalar key, replacing its line where the manifest sets it and
+        otherwise inserting it after the section of *following*.
+
+        :param manifest_key: The key to set.
+        :param value: Its value.
+        :param following: The key whose section the new line follows.
+        :raises TopLevelKeyMissingError: If the key is unset and the manifest does not
+            set *following* either.
+        :return: The patched manifest text.
+        """
+        line = manifest_key.render_scalar(value)
+        existing = self.top_level_section(manifest_key.key)
+        if existing is not None:
+            start, _ = existing
+            return self.with_lines_replaced((start, start + 1), [line])
+        preceding = self.top_level_section(following.key)
+        if preceding is None:
+            raise TopLevelKeyMissingError(missing_key=following)
+        start, end = preceding
+        insertion = self.last_populated_line(start, end) + 1
+        return self.with_lines_replaced((insertion, insertion), [line])
 
     def with_empty_items_written_out(self) -> str:
         """

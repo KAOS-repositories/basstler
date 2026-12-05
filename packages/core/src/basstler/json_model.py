@@ -6,6 +6,8 @@ read from outside as pydantic dataclasses.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any, Self, get_args
 
 from pydantic import (
@@ -66,8 +68,7 @@ class ValidatedJSONModel(JSONModel, JSONSerializable):
     A frozen pydantic dataclass by subclassing alone, whose fields are the object's
     keys, each spelled as its field name or alias.
 
-    Copied from krrood's ``ValidatedDataclass`` :cite:`krrood` until krrood's light core
-    is released.
+    Copied from krrood's ``ValidatedDataclass`` :cite:`krrood`.
     """
 
     __pydantic_config__ = ConfigDict(validate_by_name=True, validate_by_alias=True)
@@ -176,6 +177,29 @@ class ValidatedJSONModel(JSONModel, JSONSerializable):
             for argument in get_args(annotation)
             for model in ValidatedJSONModel.nested_models(argument)
         ]
+
+
+# %% the keys one shape of a payload renames
+
+
+@dataclass(frozen=True)
+class RenamedKeys:
+    """
+    The keys one shape of a payload spells differently from its model's field names,
+    given as that shape's ``alias_generator``.
+    """
+
+    keys: Mapping[str, str]
+    """
+    Each renamed field's key, by the field's name.
+    """
+
+    def __call__(self, field_name: str) -> str:
+        """
+        :param field_name: A field of the model.
+        :return: The key the shape spells it as.
+        """
+        return self.keys.get(field_name, field_name)
 
 
 # %% reading a field out of an object

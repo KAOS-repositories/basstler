@@ -37,6 +37,33 @@ class PagesAction(StrEnum):
     UPLOAD = "actions/upload-pages-artifact"
 
 
+class CacheAction(StrEnum):
+    """
+    The cache actions that carry the stored GitHub answers from one build to the next.
+    """
+
+    RESTORE = "actions/cache/restore"
+    SAVE = "actions/cache/save"
+
+
+class CacheInput(StrEnum):
+    """
+    The inputs of the cache actions the tests read.
+    """
+
+    PATH = "path"
+    KEY = "key"
+    RESTORE_KEYS = "restore-keys"
+
+
+class BuildVariable(StrEnum):
+    """
+    The build job's environment variables the tests read.
+    """
+
+    RESPONSE_STORE_KEY = "RESPONSE_STORE_KEY"
+
+
 class BuildStep(StrEnum):
     """
     The identifiers of the build job's steps the tests read.
@@ -121,3 +148,42 @@ def test_git_fetches_the_notes_with_the_build_s_credential(build_workflow: Workf
     )
 
     assert build.command.splitlines()[0] == "gh auth setup-git"
+
+
+# %% the answers kept between builds
+
+
+def test_the_build_reads_github_with_the_answers_the_previous_build_stored(
+    build_workflow: Workflow,
+):
+    """
+    The store the cache restores is the one the build reads with and the cache saves.
+    """
+    build = build_workflow.jobs[PlanSiteBuildJob.BUILD]
+    restore = build.step_using(CacheAction.RESTORE)
+    save = build.step_using(CacheAction.SAVE)
+    store_file = restore.inputs[CacheInput.PATH]
+
+    assert save.inputs[CacheInput.PATH] == store_file
+    assert (
+        f'--response-store "{store_file}"'
+        in build.step_identified_as(BuildStep.BUILD).command
+    )
+
+
+def test_each_build_saves_its_answers_under_a_key_the_next_build_restores(
+    build_workflow: Workflow,
+):
+    """
+    Each run saves under a key of its own, which the next run finds by its prefix.
+    """
+    build = build_workflow.jobs[PlanSiteBuildJob.BUILD]
+    restore = build.step_using(CacheAction.RESTORE)
+    save = build.step_using(CacheAction.SAVE)
+    key = f"${{{{ env.{BuildVariable.RESPONSE_STORE_KEY} }}}}"
+
+    assert restore.inputs[CacheInput.KEY] == key
+    assert save.inputs[CacheInput.KEY] == key
+    assert build.environment[BuildVariable.RESPONSE_STORE_KEY].startswith(
+        restore.inputs[CacheInput.RESTORE_KEYS]
+    )

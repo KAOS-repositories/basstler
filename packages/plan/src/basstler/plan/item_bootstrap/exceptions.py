@@ -7,8 +7,9 @@ from __future__ import annotations
 from abc import ABC
 from dataclasses import dataclass
 
+from krrood.exceptions import DataclassException
+
 from basstler.class_property import classproperty
-from basstler.exceptions import DataclassException
 from basstler.exit_codes import CommandFailure
 from basstler.locations import PluginLocation
 from basstler.plan.item_bootstrap.vocabulary import PlanItemBootstrapExitCode
@@ -297,3 +298,45 @@ class NotesBranchUnavailableError(BootstrapError):
 
     def suggest_correction(self) -> str:
         return f"Run {PluginLocation.PERSONAL_NOTES_BRANCH_CREATION_SCRIPT.path_under_exported_root} first."
+
+
+@dataclass
+class PlanAddressUnavailableError(DataclassException, LookupError):
+    """
+    Raised when a plan has nowhere to be linked: no page on the plan site, and a notes
+    remote that names no GitHub repository.
+    """
+
+    plan_identifier: str
+    """
+    The plan's id.
+    """
+
+    def error_message(self) -> str:
+        return f"plan {self.plan_identifier!r} has no plan site page and no notes repository on GitHub"
+
+    def suggest_correction(self) -> str:
+        return (
+            "Run /setup-personal-notes, which keeps the notes on a GitHub repository."
+        )
+
+
+@dataclass
+class TopLevelKeyMissingError(DataclassException, LookupError):
+    """
+    Raised when a manifest lacks the top-level key a new line is to follow.
+    """
+
+    missing_key: ManifestKey
+    """
+    The key the manifest does not set.
+    """
+
+    def error_message(self) -> str:
+        return f"the manifest sets no top-level {self.missing_key.key}"
+
+    def suggest_correction(self) -> str:
+        return (
+            f"Set {self.missing_key.key} in plan.yaml (see "
+            "plugin/skills/plan-create/plan-schema.md) and save the plan first."
+        )

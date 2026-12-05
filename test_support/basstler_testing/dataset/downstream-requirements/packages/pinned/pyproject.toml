@@ -1,0 +1,12 @@
+[project]
+name = "basstler-pinned"
+dynamic = ["version", "dependencies"]
+
+# Requiring krrood-development-tools>=26.11 would close a dependency cycle.
+[tool.hatch.metadata.hooks.basstler-sibling-pins]
+family = "basstler"
+dependencies = [
+    "krrood-core>=26.11",
+    "krrood-development-tools>=26.11",  # violation
+    "basstler-core",
+]

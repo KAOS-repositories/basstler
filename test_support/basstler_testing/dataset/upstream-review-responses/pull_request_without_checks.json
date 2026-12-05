@@ -39,6 +39,7 @@
                   "databaseId": 3728039105,
                   "author": {"login": "second-reviewer"},
                   "body": "does quit mean here it is not printing it?",
+                  "diffHunk": "@@ -880,4 +880,5 @@ def report(run):\n     if run.quiet:\n+        quit()",
                   "createdAt": "2026-08-06T11:02:30Z",
                   "url": "https://github.com/example-upstream/example-repo/pull/513#discussion_r3728039105"
                 }

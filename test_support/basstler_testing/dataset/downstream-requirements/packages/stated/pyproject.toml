@@ -1,0 +1,7 @@
+[project]
+name = "basstler-stated"
+dynamic = ["version"]
+dependencies = [
+    "pydantic>=2",
+    "Krrood_Development.Tools>=26.11",  # violation
+]

@@ -14,7 +14,7 @@ from basstler.plan.model import ItemStatus, ManifestKey
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.structure import Item, Plan
 
-from basstler_testing.manifest_builders import manifest_item, minimal_plan
+from basstler_testing.manifest_builders import ITEM_SOURCE, manifest_item, minimal_plan
 
 # %% plan items by identifier
 
@@ -231,6 +231,14 @@ def test_item_from_mapping_defaults_every_optional_field_when_omitted():
     assert item_instance.notes is None
     assert item_instance.depends_on == []
     assert item_instance.blockers == []
+    assert item_instance.sources == []
+
+
+def test_item_from_mapping_reads_the_sources():
+    item_instance = Item.from_mapping(
+        manifest_item("a", sources=[ITEM_SOURCE.to_json()])
+    )
+    assert item_instance.sources == [ITEM_SOURCE]
 
 
 # %% progress stages

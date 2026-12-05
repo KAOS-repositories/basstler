@@ -88,7 +88,7 @@ if git -C "${SCRATCH_DIR}" diff --cached --quiet -- "${NOTES_PATH}"; then
   exit 0
 fi
 
-git -C "${SCRATCH_DIR}" commit --quiet -m "Update personal notes"
+commit_personal_notes "${SCRATCH_DIR}" "Update personal notes"
 # Push back to ACTIVE_NOTES_REMOTE (wherever the branch was actually read
 # from above), not unconditionally to NOTES_REMOTE, so a save always lands on
 # the same remote the notes came from - see fetch_personal_notes_branch.

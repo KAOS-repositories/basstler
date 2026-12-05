@@ -7,7 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-from basstler.exceptions import DataclassException
+from krrood.exceptions import DataclassException
+
 from basstler.locations import PluginLocation
 
 # %% the personal-notes branch

@@ -8,21 +8,27 @@ The dependency runs one way only.
 
 from __future__ import annotations
 
+import dataclasses
 import re
 import sys
 import textwrap
-import dataclasses
+from abc import abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum, StrEnum
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
+import pydantic
 import yaml
+from krrood.patterns.mixin import Mixin
+from pydantic import TypeAdapter
 
 from basstler.class_property import classproperty
 from basstler.github.repository import Repository
+from basstler.json_model import ValidatedJSONModel
 from basstler.locations import ProjectLocation
+from basstler.plan.citation_type import CitationType
 from basstler.regular_expression import Anchor, RegularExpression, Separator, Wildcard
 from basstler.text_file import TextFile
 
@@ -415,6 +421,11 @@ class ManifestKey(KeySpecification, Enum):
     Why the item is stuck, written as a sequence.
     """
 
+    SOURCES = ("sources", ValueStyle.SEQUENCE)
+    """
+    The pages to read while implementing the item - see :class:`ReferenceSource`.
+    """
+
     ITEMS = ("items",)
     """
     The manifest's top-level list of items.
@@ -473,8 +484,8 @@ class ManifestKey(KeySpecification, Enum):
         caller, so a style that spans the lines beneath the key returns those lines too.
         Every value reads back as exactly what it was given.
 
-        :param value: The value to write: a sequence of strings for a sequence-styled
-            key, otherwise a scalar in the type it is to be read back as.
+        :param value: The value to write: a sequence of strings or of mappings for a
+            sequence-styled key, otherwise a scalar in the type it is to be read back as.
         :param opening_the_item: Whether this is the item block's first line, which
             carries the list marker instead of the key indent.
         :param indentation: How the manifest being edited indents its items.
@@ -485,7 +496,10 @@ class ManifestKey(KeySpecification, Enum):
             if not value:
                 return f"{prefix}{self.key}: []\n"
             entries = "".join(
-                self.render_sequence_entry(str(entry), indentation) for entry in value
+                self.render_mapping_entry(entry, indentation)
+                if isinstance(entry, Mapping)
+                else self.render_sequence_entry(str(entry), indentation)
+                for entry in value
             )
             return f"{prefix}{self.key}:\n{entries}"
         if self.style is ValueStyle.BLOCK:
@@ -541,6 +555,25 @@ class ManifestKey(KeySpecification, Enum):
         body = prose.folded(indentation.nested + ItemLayout.NESTING_STEP)
         return f"{indentation.nested}- >-\n{body}"
 
+    @staticmethod
+    def render_mapping_entry(
+        entry: Mapping[str, Any], indentation: ItemIndentation
+    ) -> str:
+        """
+        One entry of a sequence-styled value that is a mapping, newline-terminated.
+
+        :param entry: The entry's keys and values, in the order they are written.
+        :param indentation: How the manifest the entry is written into indents its
+            items.
+        :return: The entry's lines.
+        """
+        return textwrap.indent(
+            yaml.safe_dump(
+                [dict(entry)], sort_keys=False, allow_unicode=True, width=sys.maxsize
+            ),
+            indentation.nested,
+        )
+
     @property
     def pattern(self) -> re.Pattern[str]:
         r"""
@@ -581,8 +614,22 @@ class ManifestKey(KeySpecification, Enum):
 # %% manifest reading
 
 
+class HasGuidance(Mixin):
+    """
+    An entry of an item's list that comes with what the session working the item is told
+    to do with the list.
+    """
+
+    @classproperty
+    @abstractmethod
+    def guidance(cls) -> str:
+        """
+        What whoever works an item holding such entries is told to do with them.
+        """
+
+
 @dataclass(frozen=True)
-class ExternalDependency:
+class ExternalDependency(HasGuidance):
     """
     An item of a plan not kept alongside the plan whose item stacked on it, as it stood
     when that plan was handed over.
@@ -625,9 +672,6 @@ class ExternalDependency:
 
     @classproperty
     def guidance(cls) -> str:
-        """
-        What whoever continues an item stacked on external work is told to do with it.
-        """
         return (
             "This item stacked on work that was not handed over, described in "
             "external_dependencies. Whoever continues the item decides whether to "
@@ -697,6 +741,82 @@ class ExternalDependency:
         return {**fields, ManifestKey.STATUS.key: self.status.value}
 
 
+class ReferenceSource(
+    ValidatedJSONModel, HasGuidance, config=pydantic.ConfigDict(extra="forbid")
+):
+    """
+    A page discussed while planning an item, to read while implementing it and compare
+    the implementation with, written as a Citation Style Language (CSL) item.
+
+    Only the CSL fields declared here are accepted, so every source is a valid CSL item.
+    """
+
+    citation_key: Annotated[str, pydantic.Field(alias="id")]
+    """
+    The key the page is cited by.
+    """
+
+    citation_type: Annotated[CitationType, pydantic.Field(alias="type")]
+    """
+    What kind of work the page is.
+    """
+
+    title: str
+    """
+    What the page is, as its link reads.
+    """
+
+    web_url: Annotated[pydantic.HttpUrl, pydantic.Field(alias="URL")]
+    """
+    Where the page is.
+    """
+
+    relevance: Annotated[str | None, pydantic.Field(alias="note")] = None
+    """
+    What to look for in the page or compare with the implementation, ``None`` when the
+    title says it.
+    """
+
+    @classproperty
+    def guidance(cls) -> str:
+        return (
+            "Read each of the item's sources before planning the work, and compare the "
+            "implementation with them before finishing; say in the pull request "
+            "description where it differs and why."
+        )
+
+    @classmethod
+    def is_readable(cls, content: Any) -> bool:
+        """
+        :param content: One entry of an item's ``sources``, as parsed.
+        :return: Whether it is a CSL item :meth:`from_json` can read, every key spelled
+            as CSL spells it.
+        """
+        return TypeAdapter(cls).validator.isinstance_python(content, by_name=False)
+
+    @classmethod
+    def read_list(cls, path: Path) -> list[ReferenceSource]:
+        """
+        :param path: A YAML file listing sources as an item's ``sources`` lists them.
+        :raises pydantic.ValidationError: If the file lists anything but CSL items
+            whose keys are spelled as CSL spells them.
+        :return: The sources the file lists, in its order.
+        """
+        return TypeAdapter(list[cls]).validate_python(
+            yaml.safe_load(TextFile(path).read()), by_name=False
+        )
+
+    @property
+    def manifest_entry(self) -> dict[str, Any]:
+        """
+        The source as an item's ``sources`` writes it, a CSL item without the fields
+        that are empty.
+        """
+        return {
+            key: value for key, value in self.to_json().items() if value is not None
+        }
+
+
 @dataclass(frozen=True)
 class PlanItem:
     """
@@ -759,6 +879,31 @@ class PlanItem:
             " ".join(str(blocker).split())
             for blocker in self.content.get(ManifestKey.BLOCKERS.key) or []
         ]
+
+    @property
+    def sources(self) -> list[ReferenceSource]:
+        """
+        :return: The pages to read while implementing the item.
+        """
+        return [
+            ReferenceSource.from_json(entry)
+            for entry in self.content.get(ManifestKey.SOURCES.key) or []
+        ]
+
+    def values_adding_sources(
+        self, added: list[ReferenceSource]
+    ) -> dict[ManifestKey, list[dict[str, Any]]]:
+        """
+        :param added: Sources to add, each replacing the item's source at its address.
+        :return: The manifest value of the item's sources with *added* among them; none
+            when adding them changes nothing, so no source is ever dropped.
+        """
+        added_by_web_url = {source.web_url: source for source in added}
+        kept = [added_by_web_url.pop(source.web_url, source) for source in self.sources]
+        sources = [*kept, *added_by_web_url.values()]
+        if sources == self.sources:
+            return {}
+        return {ManifestKey.SOURCES: [source.manifest_entry for source in sources]}
 
     @property
     def dependencies(self) -> list[str]:

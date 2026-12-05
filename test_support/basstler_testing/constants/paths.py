@@ -355,6 +355,17 @@ class DatasetLocation(PathEnumeration):
     The issue reporting main's failing tests, as GitHub answers its opening.
     """
 
+    PLAN_TRACKING_OPENED_ISSUE = DIRECTORY / "plan-tracking" / "opened-issue.json"
+    """
+    A plan's tracking issue, as GitHub answers its opening.
+    """
+
+    PLAN_TRACKING_OPEN_ISSUES = DIRECTORY / "plan-tracking" / "open-issues.json"
+    """
+    The open tracking issues of two plans, as the issues API lists them: one of
+    ``another-plan`` and one of ``test-plan``.
+    """
+
     MAIN_FAILURE_RUN_JOBS = DIRECTORY / "main-failure" / "failed-run-jobs.json"
     """
     The jobs of a failed run of the tests: one failed, one timed out, two passed.
@@ -562,6 +573,12 @@ class DatasetLocation(PathEnumeration):
     The recorded GraphQL responses the upstream review reader is replayed against.
     """
 
+    ISSUES_UPDATED_SINCE = DIRECTORY / "review-comments" / "issues_updated_since.json"
+    """
+    The issues and pull requests the recorded upstream lists as updated since its last
+    review-comment collection, as ``gh api --slurp`` pages them.
+    """
+
     BRIEF_PLAN = DIRECTORY / "brief-plan.yaml"
     """
     A plan whose one item depends on a merged item, a draft item and an item of
@@ -571,6 +588,18 @@ class DatasetLocation(PathEnumeration):
     BRIEF_ROADMAP = DIRECTORY / "brief-roadmap.md"
     """
     The standing rules of :attr:`BRIEF_PLAN`, one of them wrapped across two lines.
+    """
+
+    UNREADABLE_ITEM_SOURCES = DIRECTORY / "item-sources" / "unreadable-sources.yaml"
+    """
+    Entries of an item's ``sources`` that are no CSL item of a web page, each under what
+    is wrong with it.
+    """
+
+    PLAN_CITING_SOURCES = DIRECTORY / "item-sources" / "plan-citing-sources.yaml"
+    """
+    A plan whose first item lists CSL items as its sources, each opening with ``- id:``
+    as an item does.
     """
 
     REPOSITORY_RULES = DIRECTORY / "repository-rules.yaml"
@@ -1225,6 +1254,11 @@ class PlaybookSnippet(PathEnumeration):
     A project whose playbook module declares two feature hints and nothing else.
     """
 
+    FOCUS_AREAS = DIRECTORY / "focus-areas"
+    """
+    A project whose playbook module declares two focus areas and nothing else.
+    """
+
     UNDECLARED = DIRECTORY / "undeclared"
     """
     A project whose playbook module assigns something other than a playbook.
@@ -1436,4 +1470,110 @@ class ThirdPartyImportSnippet(PathEnumeration):
     """
     The higher distribution importing ``pydantic``, which the lower one it lists
     requires.
+    """
+
+
+class DownstreamRequirementSnippet(PathEnumeration):
+    """
+    A workspace whose distributions' metadata require distributions that require
+    basstler.
+    """
+
+    DIRECTORY = DatasetLocation.DIRECTORY / "downstream-requirements"
+    """
+    The workspace's root.
+    """
+
+    WORKSPACE_METADATA = DIRECTORY / "pyproject.toml"
+    """
+    The workspace's own metadata, declaring no distribution, requiring one in a
+    dependency group.
+    """
+
+    SIBLING_PINS = DIRECTORY / "packages" / "pinned" / "pyproject.toml"
+    """
+    A distribution requiring one through the sibling-pins hook, beside
+    ``krrood-core``.
+    """
+
+    PROJECT_DEPENDENCIES = DIRECTORY / "packages" / "stated" / "pyproject.toml"
+    """
+    A distribution requiring one in ``[project]``, spelled in another case and with
+    other separators.
+    """
+
+
+class PriorityPolicyFile(PathEnumeration):
+    """
+    Priority policy files: valid ones, and one breaking each rule the policy holds to.
+    """
+
+    DIRECTORY = DatasetLocation.DIRECTORY / "priority-policy"
+    """
+    The policy files' directory.
+    """
+
+    EVERY_SECTION = DIRECTORY / "priorities.yaml"
+    """
+    A policy setting every section.
+    """
+
+    REQUIRED_SECTIONS = DIRECTORY / "required-sections.yaml"
+    """
+    A policy setting only the sections every policy needs.
+    """
+
+    REPEATED_KIND = DIRECTORY / "repeated-kind.yaml"
+    """
+    A kind order naming one kind twice and leaving another out.
+    """
+
+    REPEATED_SLOT_SOURCE = DIRECTORY / "repeated-slot-source.yaml"
+    """
+    A daily queue giving one source slots in two entries.
+    """
+
+    SHARES_OVER_WHOLE = DIRECTORY / "shares-over-whole.yaml"
+    """
+    Weekly targets asking for more than all of a week's points.
+    """
+
+    SIZE_BUCKETS_OUT_OF_ORDER = DIRECTORY / "size-buckets-out-of-order.yaml"
+    """
+    A size bucket ending below the one before it, its points rising.
+    """
+
+    SIZE_WITHOUT_BUCKET = DIRECTORY / "size-without-bucket.yaml"
+    """
+    Size buckets that all end, leaving the largest changes without one.
+    """
+
+    SIZE_POINTS_NOT_RISING = DIRECTORY / "size-points-not-rising.yaml"
+    """
+    A size bucket counting no more points than the one before it.
+    """
+
+    TOPIC_WITHOUT_MATCH = DIRECTORY / "topic-without-match.yaml"
+    """
+    A topic whose work matcher names nothing it matches.
+    """
+
+    UNDECLARED_FOCUS_AREA = DIRECTORY / "undeclared-focus-area.yaml"
+    """
+    A weekly target on a focus area the playbook does not declare.
+    """
+
+    TOPIC_IN_UNDECLARED_FOCUS_AREA = DIRECTORY / "topic-in-undeclared-focus-area.yaml"
+    """
+    A topic in a focus area the playbook does not declare.
+    """
+
+    UNKNOWN_KEY = DIRECTORY / "unknown-key.yaml"
+    """
+    A policy with a key no section reads.
+    """
+
+    MALFORMED_REPOSITORY = DIRECTORY / "malformed-repository.yaml"
+    """
+    A writing project naming its repository without its owner.
     """

@@ -111,7 +111,7 @@
 - Put each exception in the `exceptions.py` closest to the code that raises it:
   - An exception raised only within one subpackage goes in that subpackage's `exceptions.py`; create the file if the subpackage has none
   - An exception raised across several subpackages goes in the `exceptions.py` of their nearest common package
-- Custom exceptions subclass `basstler.exceptions.DataclassException`, implementing its `error_message` and `suggest_correction`
+- Custom exceptions subclass `krrood.exceptions.DataclassException`, implementing its `error_message` and `suggest_correction`
 
 ### Constants and class level values
 <!-- from ConstantsAndClassLevelValuesRules in basstler/code_rules/rules/code_quality.py -->
@@ -178,7 +178,8 @@
 - A skill that follows another skill's steps, adding to them, is declared as a subclass of that skill's `basstler.playbook.skill.Skill` class, whose generated part links the base, and declares only the tools it adds; extensions may chain. Its `SKILL.md` only adds, never replacing a step: every section is headed `## At step <n>:`, naming a `## <n>. ` step of its root skill (checked by `basstler skills build`)
 - Instructions only some skills need are a `basstler.playbook.skill.SkillPart` mixin: a document beside the skills' directories with one section per `basstler.playbook.skill.ProcedureStep` it adds to, which the generated part of each skill mixing it in links at the step its root skill carries that stage out in (checked by `basstler skills build`)
 - Name every file and directory once, in the `locations` module of the distribution whose code alone names it, or in `basstler.locations` when several distributions name it or only the plugin's shell scripts and the tests that check them do; every environment variable once, in that distribution's `environment` module, or in `basstler.environment` on the same terms
-- Each distribution depends only on the libraries its `pyproject.toml` lists, and `uv.lock` pins what the workspace installs; change a requirement there and run `uv lock`. Code that comes from `krrood` is copied, never imported; until krrood's light core is released, a copied module says so and cites krrood with `` :cite:`krrood` ``, whose entry is in `docs/references.bib`
+- Each distribution depends only on the libraries its `pyproject.toml` lists, and `uv.lock` pins what the workspace installs; change a requirement there and run `uv lock`. Code that comes from `krrood` is imported from the released krrood distribution that ships it, listed in `pyproject.toml`; code no release ships in a form basstler can use is copied, and the copied module says so and cites krrood with `` :cite:`krrood` ``, whose entry is in `docs/references.bib`
+- No basstler distribution requires `krrood-development-tools`, which requires basstler: dependencies run from `krrood-core` to basstler to `krrood-development-tools` (checked by `basstler code-rules check`)
 - A package imports only the basstler packages its pyproject lists: every module belongs to the distribution whose `packages/<part>` folder holds it, and imports only from that distribution and the ones its `pyproject.toml` lists, which `basstler.package_map` reads into layers; it imports only the third-party libraries that `pyproject.toml` or a distribution it lists requires, directly or through what those libraries require (checked by `basstler code-rules check`)
 
 ## Portability

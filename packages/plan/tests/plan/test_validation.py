@@ -18,6 +18,7 @@ from basstler.plan.exceptions import (
     InvalidLandedItemCount,
     InvalidManifestRoot,
     InvalidSchemaVersion,
+    InvalidSources,
     MalformedDependencyReference,
     MissingPlanDirectory,
     MissingRecommendedModel,
@@ -45,6 +46,7 @@ from basstler.plan.model import (
 )
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.validation import PlanValidator
+from basstler.text_file import TextFile
 
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.fixture_plans import (
@@ -54,7 +56,7 @@ from basstler_testing.fixture_plans import (
     fixture_item,
     foreign_reference,
 )
-from basstler_testing.manifest_builders import manifest_item, minimal_plan
+from basstler_testing.manifest_builders import ITEM_SOURCE, manifest_item, minimal_plan
 
 # %% plan validation
 
@@ -175,6 +177,44 @@ def test_validation_accepts_external_dependencies_that_resolve_to_nothing():
     items = [manifest_item("a", external_dependencies=[record.content])]
 
     PlanValidator(minimal_plan(items=items)).validate()
+
+
+# %% sources
+
+
+UNREADABLE_SOURCES: dict[str, Any] = yaml.safe_load(
+    TextFile(DatasetLocation.UNREADABLE_ITEM_SOURCES).read()
+)
+"""
+Entries of an item's ``sources`` that are no CSL item of a web page, by what is wrong
+with each.
+"""
+
+
+def test_validation_accepts_an_item_with_sources():
+    items = [manifest_item("a", sources=[ITEM_SOURCE.to_json()])]
+
+    assert PlanValidator(minimal_plan(items=items)).problems == []
+
+
+def test_validation_rejects_sources_that_is_not_a_list():
+    source = ITEM_SOURCE.to_json()
+    items = [manifest_item("a", sources=source)]
+
+    assert PlanValidator(minimal_plan(items=items)).problems == [
+        InvalidSources("a", source)
+    ]
+
+
+@pytest.mark.parametrize(
+    "entry", list(UNREADABLE_SOURCES.values()), ids=list(UNREADABLE_SOURCES)
+)
+def test_validation_rejects_a_source_that_is_no_csl_item_of_a_web_page(entry: Any):
+    items = [manifest_item("a", sources=[ITEM_SOURCE.to_json(), entry])]
+
+    assert PlanValidator(minimal_plan(items=items)).problems == [
+        InvalidSources("a", entry)
+    ]
 
 
 def test_validation_rejects_unknown_status():

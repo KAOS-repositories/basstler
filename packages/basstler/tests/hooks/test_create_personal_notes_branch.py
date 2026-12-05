@@ -57,3 +57,30 @@ def test_creates_the_branch_from_a_branch_with_no_upstream(
         ScratchBranch.PERSONAL_NOTES,
     )
     assert published.returncode == 0
+
+
+# %% the project's commit hooks
+
+
+def test_the_projects_commit_hooks_do_not_stop_creating_the_branch(
+    branch_creation_repository: ScratchRepository,
+) -> None:
+    """
+    The project's pre-commit checks do not run on the notes branch, which carries none
+    of the files they check.
+    """
+    branch_creation_repository.reject_every_commit()
+
+    result = branch_creation_repository.run_hook_script(
+        PluginLocation.PERSONAL_NOTES_BRANCH_CREATION_SCRIPT.name
+    )
+
+    assert result.returncode == 0, result.stderr
+    published = branch_creation_repository.run_git_allowing_failure(
+        "ls-remote",
+        "--exit-code",
+        "--heads",
+        str(branch_creation_repository.notes_remote_path),
+        ScratchBranch.PERSONAL_NOTES,
+    )
+    assert published.returncode == 0

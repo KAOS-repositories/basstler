@@ -21,6 +21,7 @@ from basstler.plan.item_bootstrap.update import ItemUpdateRequest
 from basstler.plan.model import (
     ItemStatus,
     ManifestKey,
+    ReferenceSource,
 )
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.work_classification import ItemKind
@@ -60,6 +61,24 @@ class BootstrapCommand(Command):
             )
         return parser
 
+    @staticmethod
+    def declare_sources_argument(parser: argparse.ArgumentParser) -> None:
+        """
+        Let the command set the pages to read while implementing the item.
+
+        :param parser: The command's own parser.
+        """
+        parser.add_argument(
+            "--sources",
+            type=lambda path: ReferenceSource.read_list(Path(path)),
+            default=[],
+            help=(
+                "A YAML file listing pages to read while implementing the item, as CSL "
+                "items with an id, type, title, URL and optionally a note; each is added "
+                "to the item's sources, replacing the one at its address"
+            ),
+        )
+
 
 @dataclass(frozen=True)
 class RecordCommand(BootstrapCommand):
@@ -80,6 +99,7 @@ class RecordCommand(BootstrapCommand):
         parser.add_argument("--track")
         parser.add_argument("--recommended-model", type=ModelAlias)
         parser.add_argument("--kind", type=ItemKind)
+        self.declare_sources_argument(parser)
 
     def run(self, arguments: argparse.Namespace, project_root: Path) -> BootstrapReport:
         return ItemRecordRequest(
@@ -91,6 +111,7 @@ class RecordCommand(BootstrapCommand):
             track=arguments.track,
             recommended_model=arguments.recommended_model,
             kind=arguments.kind,
+            sources_to_add=arguments.sources,
         ).record(project_root)
 
 
@@ -179,6 +200,7 @@ class UpdateCommand(BootstrapCommand):
             action="append",
             help="A file whose text becomes one blocker; repeat for each",
         )
+        self.declare_sources_argument(parser)
 
     def run(self, arguments: argparse.Namespace, project_root: Path) -> BootstrapReport:
         values_by_key: dict[ManifestKey, Any] = {
@@ -208,6 +230,7 @@ class UpdateCommand(BootstrapCommand):
                 if arguments.append_notes
                 else None
             ),
+            sources_to_add=arguments.sources,
         ).update(project_root)
 
 

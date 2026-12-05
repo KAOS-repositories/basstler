@@ -11,8 +11,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
+from krrood.exceptions import DataclassException
+
 from basstler.environment import GitHubCredentialVariable
-from basstler.exceptions import DataclassException
 from basstler.git.commands import GitCommandRunner
 from basstler.github.client import GitHubRestClient
 from basstler.github.pull_request_record import (
@@ -23,23 +24,13 @@ from basstler.github.pull_request_record import (
 from basstler.github.pull_request_state import PullRequestState
 from basstler.github.repository import Repository
 from basstler.github.repository_access import GitHubRepository
+from basstler.locations import FileSuffix
 from basstler.standard_streams import StandardStreamHandler
 
 logger = StandardStreamHandler.logger_for(__name__)
 """
 This module's logger, which is also what its command prints through.
 """
-
-
-class ProgressNotesFile(StrEnum):
-    """
-    How a branch's progress notes are named within their directory.
-    """
-
-    SUFFIX = ".md"
-    """
-    The extension every progress-notes file carries.
-    """
 
 
 @dataclass(frozen=True)
@@ -105,63 +96,32 @@ class ProgressNotesDirectory:
         :return: The branch every progress-notes file in the directory belongs to.
         """
         return sorted(
-            file.relative_to(self.path).as_posix()[: -len(ProgressNotesFile.SUFFIX)]
-            for file in self.path.rglob(f"*{ProgressNotesFile.SUFFIX}")
+            file.relative_to(self.path).as_posix()[: -len(FileSuffix.MARKDOWN)]
+            for file in self.path.rglob(f"*{FileSuffix.MARKDOWN}")
         )
 
     def remove_finished(
         self,
         pull_requests: BranchPullRequests,
-        remote_branches: frozenset[str],
         kept_branch: str,
     ) -> list[str]:
         """
-        Delete the progress notes no session will read again: those of a branch that is
-        gone from the remote, or whose pull requests have all merged or closed.
+        Delete the progress notes no session will read again: those of a branch whose
+        pull requests have all merged or closed.
 
         :param pull_requests: The repository's branches, grouped by pull request state.
-        :param remote_branches: Every branch the remote still has.
         :param kept_branch: A branch whose notes stay whatever its state, because they are
             being saved.
-        :raises EmptyRemoteBranchListError: If *remote_branches* is empty, which would
-            read every branch as gone.
         :return: The branches whose notes were deleted.
         """
-        if not remote_branches:
-            raise EmptyRemoteBranchListError(directory=self.path)
         removed = [
             branch
             for branch in self.branches()
-            if branch != kept_branch
-            and (
-                branch not in remote_branches
-                or branch in pull_requests.finished_branches
-            )
+            if branch != kept_branch and branch in pull_requests.finished_branches
         ]
         for branch in removed:
-            (self.path / f"{branch}{ProgressNotesFile.SUFFIX}").unlink()
+            (self.path / f"{branch}{FileSuffix.MARKDOWN}").unlink()
         return removed
-
-
-@dataclass
-class EmptyRemoteBranchListError(DataclassException, ValueError):
-    """
-    Raised when pruning is asked to judge branches against a remote that lists none.
-    """
-
-    directory: Path
-    """
-    The progress-notes directory that was to be pruned.
-    """
-
-    def error_message(self) -> str:
-        return (
-            f"no remote branches were listed, so every note in {self.directory} would "
-            "read as belonging to a deleted branch; nothing was pruned"
-        )
-
-    def suggest_correction(self) -> str:
-        return ""
 
 
 # %% pruning against the remote
@@ -208,8 +168,8 @@ class NoGitHubCredentialError(PruningSkipped):
 @dataclass
 class UnreadableRemoteError(PruningSkipped):
     """
-    Raised when the remote's URL or branches cannot be read, so which branches still
-    exist is unknown.
+    Raised when the remote's URL cannot be read as a GitHub repository, so its pull
+    requests cannot be listed.
     """
 
     remote: str
@@ -219,14 +179,14 @@ class UnreadableRemoteError(PruningSkipped):
 
     def reason(self) -> str:
         return (
-            f"the URL or branches of remote {self.remote!r} could not be read, so which "
-            "branches still exist is unknown"
+            f"the URL of remote {self.remote!r} does not name a GitHub repository, so "
+            "its pull requests cannot be listed"
         )
 
     def suggest_correction(self) -> str:
         return (
-            f"Make sure remote {self.remote!r} names a GitHub repository and can be "
-            "reached, then save again."
+            f"Make sure remote {self.remote!r} names a GitHub repository, then save "
+            "again."
         )
 
 
@@ -259,32 +219,22 @@ class ProgressNotesPruning:
     def run(self) -> list[str]:
         """
         :raises NoGitHubCredentialError: If no GitHub token is set.
-        :raises UnreadableRemoteError: If the remote's URL or branches cannot be read.
+        :raises UnreadableRemoteError: If the remote's URL does not name a GitHub
+            repository.
         :return: The branches whose notes were deleted.
         """
         token = GitHubCredentialVariable.first_token()
         if token is None:
             raise NoGitHubCredentialError()
         url = self.git.attempt("remote", "get-url", self.remote)
-        heads = self.git.attempt("ls-remote", "--heads", self.remote)
-        if not (
-            url.succeeded
-            and Repository.names_a_repository(url.output)
-            and heads.succeeded
-            and heads.output
-        ):
+        if not (url.succeeded and Repository.names_a_repository(url.output)):
             raise UnreadableRemoteError(remote=self.remote)
         repository = Repository.from_remote_url(url.output)
         pull_requests = BranchPullRequests.from_pull_requests(
             GitHubRepository(repository, GitHubRestClient(token)).all_pull_requests(),
             repository,
         )
-        remote_branches = frozenset(
-            line.split("refs/heads/", 1)[1] for line in heads.output.splitlines()
-        )
-        return self.directory.remove_finished(
-            pull_requests, remote_branches, self.kept_branch
-        )
+        return self.directory.remove_finished(pull_requests, self.kept_branch)
 
 
 # %% command line

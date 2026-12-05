@@ -12,7 +12,7 @@ authors = [{name = "Abdelrhman Bassiouny", email = "bido.bassuny@gmail.com"}]
 dynamic = ["version", "dependencies"]
 
 [project.scripts]
-basstler = "basstler.__main__:app"
+basstler = "basstler.__main__:main"
 
 [project.urls]
 "Source" = "https://github.com/KAOS-repositories/basstler"
@@ -52,8 +52,8 @@ packages = ["src/basstler"]
 # What this distribution's tests need besides itself.
 [dependency-groups]
 dev = [
-    "pytest",
-    "pytest-xdist",
+    "pytest>=9.1",
+    "pytest-xdist>=3.5",
     "basstler-build",
     "basstler-core",
     "basstler-git",

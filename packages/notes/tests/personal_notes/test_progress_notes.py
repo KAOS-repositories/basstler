@@ -5,6 +5,8 @@ requests.
 
 from __future__ import annotations
 
+from basstler.locations import FileSuffix
+
 import json
 from pathlib import Path
 
@@ -16,10 +18,8 @@ from basstler.github.repository import Repository
 from basstler.github.repository_access import GitHubRepository
 from basstler.personal_notes.progress_notes import (
     BranchPullRequests,
-    EmptyRemoteBranchListError,
     NoGitHubCredentialError,
     ProgressNotesDirectory,
-    ProgressNotesFile,
     ProgressNotesPruning,
     UnreadableRemoteError,
 )
@@ -57,7 +57,7 @@ def progress_directory(tmp_path: Path, *branches: str) -> ProgressNotesDirectory
     :return: A directory holding one progress-notes file per branch.
     """
     for branch in branches:
-        file = tmp_path / f"{branch}{ProgressNotesFile.SUFFIX}"
+        file = tmp_path / f"{branch}{FileSuffix.MARKDOWN}"
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text("- Next: a step.\n", encoding="utf-8")
     return ProgressNotesDirectory(tmp_path)
@@ -82,48 +82,21 @@ def test_a_branch_whose_pull_requests_all_closed_is_finished():
 
 def test_the_notes_of_a_finished_branch_are_removed(tmp_path):
     directory = progress_directory(tmp_path, ProgressBranch.MERGED, ProgressBranch.OPEN)
-    removed = directory.remove_finished(
-        branch_pull_requests(),
-        frozenset({ProgressBranch.MERGED, ProgressBranch.OPEN}),
-        "other",
-    )
+    removed = directory.remove_finished(branch_pull_requests(), "other")
     assert removed == [ProgressBranch.MERGED]
     assert directory.branches() == [ProgressBranch.OPEN]
 
 
-def test_the_notes_of_a_branch_gone_from_the_remote_are_removed(tmp_path):
-    directory = progress_directory(
-        tmp_path, ProgressBranch.DELETED, ProgressBranch.OPEN
-    )
-    removed = directory.remove_finished(
-        branch_pull_requests(), frozenset({ProgressBranch.OPEN}), "other"
-    )
-    assert removed == [ProgressBranch.DELETED]
-
-
 def test_the_notes_of_a_branch_with_no_pull_request_yet_stay(tmp_path):
     directory = progress_directory(tmp_path, ProgressBranch.UNOPENED)
-    removed = directory.remove_finished(
-        branch_pull_requests(), frozenset({ProgressBranch.UNOPENED}), "other"
-    )
+    removed = directory.remove_finished(branch_pull_requests(), "other")
     assert removed == []
 
 
 def test_the_branch_being_saved_keeps_its_notes(tmp_path):
     directory = progress_directory(tmp_path, ProgressBranch.MERGED)
-    removed = directory.remove_finished(
-        branch_pull_requests(),
-        frozenset({ProgressBranch.MERGED}),
-        ProgressBranch.MERGED,
-    )
+    removed = directory.remove_finished(branch_pull_requests(), ProgressBranch.MERGED)
     assert removed == []
-
-
-def test_an_empty_remote_branch_list_prunes_nothing(tmp_path):
-    directory = progress_directory(tmp_path, ProgressBranch.OPEN)
-    with pytest.raises(EmptyRemoteBranchListError):
-        directory.remove_finished(branch_pull_requests(), frozenset(), "other")
-    assert directory.branches() == [ProgressBranch.OPEN]
 
 
 # %% pruning against the remote
@@ -192,7 +165,19 @@ def test_pruning_against_an_unreadable_remote_removes_nothing(
     assert directory.branches() == [ProgressBranch.MERGED]
 
 
-def test_pruning_removes_the_finished_and_deleted_branches_notes(
+def test_pruning_keeps_the_notes_of_a_branch_not_yet_pushed(
+    checkout_with_remote, tmp_path, monkeypatch
+):
+    monkeypatch.setenv(GitHubCredentialVariable.GH_TOKEN, "token")
+    monkeypatch.setattr(
+        GitHubRepository, "all_pull_requests", lambda self: PULL_REQUESTS
+    )
+    directory = progress_directory(tmp_path / "notes", ProgressBranch.UNPUSHED)
+    assert pruning(checkout_with_remote, directory).run() == []
+    assert directory.branches() == [ProgressBranch.UNPUSHED]
+
+
+def test_pruning_removes_the_finished_branches_notes(
     checkout_with_remote, tmp_path, monkeypatch
 ):
     without_credentials(monkeypatch)
@@ -205,10 +190,9 @@ def test_pruning_removes_the_finished_and_deleted_branches_notes(
         ProgressBranch.OPEN,
         ProgressBranch.MERGED,
         ProgressBranch.REOPENED,
-        ProgressBranch.DELETED,
     )
     outcome = pruning(checkout_with_remote, directory).run()
-    assert outcome == sorted([ProgressBranch.DELETED, ProgressBranch.MERGED])
+    assert outcome == [ProgressBranch.MERGED]
     assert directory.branches() == sorted(
         [ProgressBranch.OPEN, ProgressBranch.REOPENED]
     )

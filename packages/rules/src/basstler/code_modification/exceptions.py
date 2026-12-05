@@ -8,9 +8,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
+from krrood.exceptions import DataclassException
 from libcst.metadata import CodeRange
-
-from basstler.exceptions import DataclassException
 
 
 @dataclass

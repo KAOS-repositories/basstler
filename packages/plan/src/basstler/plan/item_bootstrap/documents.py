@@ -15,12 +15,14 @@ from typing import Any
 import yaml
 
 from basstler.bash import Bash
+from basstler.git.branch import Branch
 from basstler.github.repository import Repository
 from basstler.locations import ProjectLocation
 from basstler.plan.locations import PlanPluginLocation
 from basstler.plan.dependencies import PlanDirectory
 from basstler.plan.item_bootstrap.exceptions import (
     NotesBranchUnavailableError,
+    PlanAddressUnavailableError,
     PlanNotWrittenError,
     PlanSaveRefusedError,
     UnknownItemError,
@@ -34,6 +36,8 @@ from basstler.plan.model import (
     PlanItem,
     PlanManifest,
 )
+from basstler.personal_notes.access import NotesRepositoryAccess
+from basstler.personal_notes.branch import PersonalNotesLocation
 from basstler.plugin_root import PluginRoot
 from basstler.shell_configuration import (
     FetchedBranchReference,
@@ -135,6 +139,33 @@ class ProjectCheckout:
                 + "\n"
             )
         return PlanDirectory(destination)
+
+    def plan_address(self, plan_identifier: str) -> str:
+        """
+        Where a plan is read, per the fetched notes branch: its page on the plan site
+        when the hub file gives one, else its manifest on the notes branch.
+
+        :param plan_identifier: The plan's id.
+        :raises PlanAddressUnavailableError: If there is no page and the notes remote
+            names no GitHub repository.
+        :return: The address.
+        """
+        page = ShellConfigurationFunction.PLAN_SITE_PAGE_URL.run(
+            self.project_root, plan_identifier
+        ).stdout.strip()
+        if page:
+            return page
+        access = NotesRepositoryAccess.of_clone(self.project_root, os.environ)
+        if access is None:
+            raise PlanAddressUnavailableError(plan_identifier=plan_identifier)
+        notes_repository = access.notes_repository
+        return notes_repository.file_url(
+            Branch(
+                notes_repository,
+                PersonalNotesLocation.resolve(self.project_root, os.environ).branch,
+            ),
+            PlanDocument.MANIFEST.path_within_notes_branch(plan_identifier),
+        )
 
     def plan_tracking(self, branch: str) -> str | None:
         """

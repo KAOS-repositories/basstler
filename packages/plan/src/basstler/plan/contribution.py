@@ -10,6 +10,7 @@ from basstler.class_property import classproperty
 from basstler.plan.handover_command import plan_handover_app
 from basstler.plan.kickoff_review import KickoffReviewStep
 from basstler.plan.repository_rules_command import repository_rules_app
+from basstler.plan.tracking_issue_command import plan_tracking_issue_app
 from basstler.plan.work_classification import NewItemRequirement
 from basstler.playbook.command_group import CommandGroup
 from basstler.playbook.component import PlaybookComponent
@@ -285,6 +286,7 @@ class PlanContribution(PackageContribution):
         return (
             CommandGroup(plan_handover_app),
             CommandGroup(repository_rules_app),
+            CommandGroup(plan_tracking_issue_app),
             AddPlanItemSkill(),
             PlanCreateSkill(),
             PlanItemKickoffSkill(),

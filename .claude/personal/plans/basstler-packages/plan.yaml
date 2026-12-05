@@ -210,6 +210,14 @@ items:
   title: "A project's playbook inherits the default playbook's components unless it overrides or removes them"
   branch: null
   track: playbook
+  notes: >
+    A project's basstler_playbook.py declares changes to the default playbook, not a full component
+    list: components it adds, components that replace a default of their kind (such as a
+    KickoffReviewStep with other review_efforts), and defaults it removes explicitly. Every playbook
+    reader reads the result, building on personal-playbook's CheckoutPlaybook layering; #405's
+    per-step fallback in kickoff_review.request_review goes. Decide with the owner whether skills
+    build and the code rules follow it, and how it fits project-plugin-files. Raised in review of
+    #405.
   depends_on: []
   status: not started
   recommended_model: opus

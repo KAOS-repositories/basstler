@@ -96,3 +96,21 @@ items:
     label - setup creates the new one and a pass relabels pull requests carrying the old one.
     Open at kickoff - how long the old label is read, and whether the old commands stay as
     aliases for a release. Follows promote-button, which adds files it renames.
+
+- id: engine-restack-swap
+  title: Session restacks use basstler stack restack, and v2's merge-based restack is deleted
+  branch: null
+  pull_request_number: null
+  track: stacks
+  depends_on:
+  - stack-engine
+  status: not started
+  recommended_model: opus
+  kind: maintenance
+  notes: 'Points the restack step of stacked-pr-maintenance, plan-item-kickoff and plan-item-resolve
+    at the stack engine for the one stack the session works on, and deletes restack_procedure,
+    restack_steps and the merge-based IntegrateParent. Contributing upstream, landed closing
+    and upstream synchronization stay. Added by the owner on 2026-12-05, when maintenance-action
+    was deferred.
+
+    '

@@ -18,13 +18,15 @@ from typing import Annotated
 from cyclopts import App, Parameter
 
 from basstler.exit_codes import CommandFailure, ExitCode, ManifestToolsExitCode
-from basstler.github.pull_request_source import PullRequestSource
+from basstler.github.pull_request_source import (
+    GitHubPullRequestSource,
+    PullRequestSource,
+)
 from basstler.locations import ProjectLocation
 from basstler.plan.dependencies import PlanDirectory
 from basstler.plan.manifest_tools import BranchIndex, PlanManifest
 from basstler.plan.merge import PlanMerge, PlanVersion
 from basstler.plan.merged_items.plan_items import MergedItems
-from basstler.plan.merged_items.pull_requests import pull_request_source
 from basstler.plan.model import PlanDocument
 from basstler.plan.size_limits import PlanFiles, StagedPlan
 from basstler.standard_streams import StandardStreamHandler
@@ -233,7 +235,9 @@ def stage_plan_save(
         session=session,
         notes_checkout=notes_checkout,
         origin_url=origin_url,
-        pull_request_source=pull_request_source(),
+        pull_request_source=GitHubPullRequestSource.from_environment(
+            reads_check_states=False
+        ),
     ).stage()
     return ManifestToolsExitCode.SUCCESS
 

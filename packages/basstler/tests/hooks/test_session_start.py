@@ -40,7 +40,7 @@ from basstler.setup.locations import SetupPluginLocation
 from basstler.plan.locations import PlanPluginLocation
 from basstler.plan_site.environment import SiteBasstlerVariable
 from basstler.personal_notes import access
-from basstler.plan.merged_items import pull_requests
+import basstler.github
 from basstler.plan.merged_items.every_plan import (
     MergedItemsCommand,
     MergedItemsSummary,
@@ -237,7 +237,7 @@ def session_start_repository(
     )
     scratch_repository.install_package()
     scratch_repository.replace_package_module(
-        pull_requests, DatasetLocation.PULL_REQUESTS_STUB
+        basstler.github, DatasetLocation.PULL_REQUEST_SOURCE_RECORDING
     )
     scratch_repository.replace_package_module(
         merge_workflow_refresh, DatasetLocation.MERGE_WORKFLOW_REFRESH_STUB

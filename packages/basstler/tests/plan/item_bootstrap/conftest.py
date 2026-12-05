@@ -11,7 +11,7 @@ import yaml
 from basstler.locations import ClaudeCodeVariable, PluginLocation
 from basstler.plan.locations import PlanPluginLocation
 from basstler.plan.item_bootstrap.manifest_text import ManifestText
-from basstler.plan.merged_items import pull_requests
+import basstler.github
 from basstler.plan.model import ManifestKey, PlanDocument, PlanManifest
 from basstler.plan_site import build_start
 from basstler.plan_site.hub import PlanHub
@@ -87,7 +87,9 @@ def untracked_plan_repository(
         ),
     )
     repository.replace_package_module(build_start, DatasetLocation.BUILD_START_STUB)
-    repository.replace_package_module(pull_requests, DatasetLocation.PULL_REQUESTS_STUB)
+    repository.replace_package_module(
+        basstler.github, DatasetLocation.PULL_REQUEST_SOURCE_RECORDING
+    )
     monkeypatch.delenv(ClaudeCodeVariable.REMOTE, raising=False)
     repository.serve_notes_remote_as(SiteRepository.NOTES.value.clone_url)
     repository.update_notes_branch_file(

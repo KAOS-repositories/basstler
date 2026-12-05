@@ -25,7 +25,7 @@ from basstler.plan_site.locations import SiteProjectLocation
 from basstler.personal_notes import access
 from basstler.plan.item_bootstrap.vocabulary import PlanSavingOption
 from basstler.plan.merge import PlanVersion
-from basstler.plan.merged_items import pull_requests
+import basstler.github
 from basstler.plan.model import ItemStatus, ManifestKey, PlanDocument, PlanManifest
 from basstler.plan_site import build_start
 from basstler.plan_site.hub import HubFileKey, PlanHub, SiteAddress
@@ -105,7 +105,7 @@ def save_plan_repository(scratch_repository: ScratchRepository) -> ScratchReposi
         build_start, DatasetLocation.BUILD_START_STUB
     )
     scratch_repository.replace_package_module(
-        pull_requests, DatasetLocation.PULL_REQUESTS_STUB
+        basstler.github, DatasetLocation.PULL_REQUEST_SOURCE_RECORDING
     )
     scratch_repository.write("README.md", "scratch repo\n")
     scratch_repository.commit_everything("initial commit")

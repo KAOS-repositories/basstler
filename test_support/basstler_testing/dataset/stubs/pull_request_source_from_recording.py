@@ -1,8 +1,8 @@
 """
-Stands in for :mod:`basstler.plan.merged_items.pull_requests`, reading pull requests
-from the ``pr_data.json``-shaped file ``STUB_PULL_REQUESTS`` names instead of GitHub:
-
-unset, no pull request exists; naming a missing file, every read gets no answer.
+Stands in for the empty :mod:`basstler.github` package module, so every pull request
+source built from the environment reads the ``pr_data.json``-shaped file
+``STUB_PULL_REQUESTS`` names instead of GitHub: unset, no pull request exists; naming a
+missing file, every read gets no answer.
 """
 
 from __future__ import annotations
@@ -14,7 +14,10 @@ from pathlib import Path
 
 from basstler.github.client import HttpMethod
 from basstler.github.exceptions import GitHubUnreachableError
-from basstler.github.pull_request_source import PullRequestSource
+from basstler.github.pull_request_source import (
+    GitHubPullRequestSource,
+    PullRequestSource,
+)
 from basstler.github.pull_request_state import PullRequestRecord
 from basstler.github.repository import PullRequestReference, Repository
 
@@ -51,9 +54,18 @@ class RecordingPullRequestSource(PullRequestSource):
 # %% the stand-in
 
 
-def pull_request_source() -> PullRequestSource:
+def recording_from_environment(
+    source_class: type[GitHubPullRequestSource], **reads: bool
+) -> PullRequestSource:
     """
+    Stands in for :meth:`GitHubPullRequestSource.from_environment`.
+
+    :param source_class: The class the source was asked of.
+    :param reads: What the source was asked to read, which the recording ignores.
     :return: The recording ``STUB_PULL_REQUESTS`` names.
     """
     recording = os.environ.get("STUB_PULL_REQUESTS")
     return RecordingPullRequestSource(recording and Path(recording))
+
+
+GitHubPullRequestSource.from_environment = classmethod(recording_from_environment)

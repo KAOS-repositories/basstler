@@ -1,6 +1,6 @@
 {
   "number": 412,
-  "read_at": "2026-12-05T21:49:14.017623Z",
+  "read_at": "2026-12-05T22:05:25.476390Z",
   "threads": {
     "4812675963": {
       "id": "4812675963",
@@ -261,6 +261,35 @@
           "diffHunk": "@@ -301,19 +300,14 @@ def item_problems(self, item: dict[str, Any]) -> list[ValidationProblem]:\n \n     def plan_focus_problems(self) -> list[ValidationProblem]:\n         \"\"\"\n-        :return: A problem for a plan ``focus`` that is no list, or for each entry the\n-            configuration does not accept.\n+        :return: A problem for a plan ``focus`` that is no list of area names.\n         \"\"\"\n         focus = self.manifest.get(ManifestKey.FOCUS.key)\n         if focus is None:\n             return []\n-        if not isinstance(focus, list):\n-            return [InvalidFocus(focus, None)]\n-        return [\n-            UnknownManifestValue(ManifestKey.FOCUS, entry, None)\n-            for entry in focus\n-            if not self.configuration.accepts_focus(entry)\n-        ]\n+        if isinstance(focus, list) and all(isinstance(entry, str) for entry in focus):",
           "createdAt": "2026-12-05T21:18:12Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/412#discussion_r4813383176"
+        }
+      ]
+    },
+    "4813477048": {
+      "id": "4813477048",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/recommender_command.py",
+      "line": 74,
+      "comments": [
+        {
+          "databaseId": 4813477048,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "why do we name it registry? should it be notes_repository instead? or is there a better name here? I get confused betweem registery and repository currently.",
+          "diffHunk": "@@ -43,87 +45,89 @@ class RecommenderExitCode(ExitCode):\n     The command did what it was asked.\n     \"\"\"\n \n-    NO_REGISTRY = 1\n-    \"\"\"\n-    No registry was given and the checkout's notes name none.\n-    \"\"\"\n-\n-    NO_POLICY = 2\n-    \"\"\"\n-    The registry's notes hold no priority policy.\n-    \"\"\"\n-\n-    UNDECLARED_FOCUS = 3\n+    UNDECLARED_FOCUS = 1\n     \"\"\"\n     A plan or an item serves a focus area the policy does not declare.\n     \"\"\"\n \n-    NO_HUB = 4\n-    \"\"\"\n-    The registry's notes hold no hub file, so there are no plans to check.\n-    \"\"\"\n-\n \n-# %% the registry's policy\n+# %% a hub's policy\n \n \n @dataclass(frozen=True)\n-class RegistryPolicy:\n+class HubPriorityPolicy:\n     \"\"\"\n-    The priority policy a registry's notes hold, beside the hub file naming the\n-    repositories whose plans it ranks.\n+    The priority policy the plans of one plan hub's repositories are ranked by.\n     \"\"\"\n \n-    registry: Repository\n+    hub: PlanHub\n     \"\"\"\n-    The repository whose notes hold the policy and the hub file.\n+    The hub file naming the repositories whose plans the policy ranks.\n     \"\"\"\n \n     policy: PriorityPolicy\n     \"\"\"\n-    The policy as read.\n+    The policy kept beside the hub file.\n     \"\"\"\n \n-    remote_root: str = GitHubAddress.WEB\n-    \"\"\"\n-    Where repositories are fetched from, as :meth:`Repository.clone_url_under` takes it.\n-    \"\"\"\n+    @staticmethod\n+    def registry_or_the_checkouts(registry: Repository | None) -> Repository:",
+          "createdAt": "2026-12-05T21:40:46Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/412#discussion_r4813477048"
+        },
+        {
+          "databaseId": 4813483216,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Also I do not really like static methods, I prefer methods to be in the class where they use that class somehow like cls in classmethod or self in instance methods.",
+          "diffHunk": "@@ -43,87 +45,89 @@ class RecommenderExitCode(ExitCode):\n     The command did what it was asked.\n     \"\"\"\n \n-    NO_REGISTRY = 1\n-    \"\"\"\n-    No registry was given and the checkout's notes name none.\n-    \"\"\"\n-\n-    NO_POLICY = 2\n-    \"\"\"\n-    The registry's notes hold no priority policy.\n-    \"\"\"\n-\n-    UNDECLARED_FOCUS = 3\n+    UNDECLARED_FOCUS = 1\n     \"\"\"\n     A plan or an item serves a focus area the policy does not declare.\n     \"\"\"\n \n-    NO_HUB = 4\n-    \"\"\"\n-    The registry's notes hold no hub file, so there are no plans to check.\n-    \"\"\"\n-\n \n-# %% the registry's policy\n+# %% a hub's policy\n \n \n @dataclass(frozen=True)\n-class RegistryPolicy:\n+class HubPriorityPolicy:\n     \"\"\"\n-    The priority policy a registry's notes hold, beside the hub file naming the\n-    repositories whose plans it ranks.\n+    The priority policy the plans of one plan hub's repositories are ranked by.\n     \"\"\"\n \n-    registry: Repository\n+    hub: PlanHub\n     \"\"\"\n-    The repository whose notes hold the policy and the hub file.\n+    The hub file naming the repositories whose plans the policy ranks.\n     \"\"\"\n \n     policy: PriorityPolicy\n     \"\"\"\n-    The policy as read.\n+    The policy kept beside the hub file.\n     \"\"\"\n \n-    remote_root: str = GitHubAddress.WEB\n-    \"\"\"\n-    Where repositories are fetched from, as :meth:`Repository.clone_url_under` takes it.\n-    \"\"\"\n+    @staticmethod\n+    def registry_or_the_checkouts(registry: Repository | None) -> Repository:",
+          "createdAt": "2026-12-05T21:41:44Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/412#discussion_r4813483216"
         }
       ]
     }

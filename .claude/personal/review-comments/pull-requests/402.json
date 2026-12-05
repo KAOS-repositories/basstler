@@ -1,13 +1,13 @@
 {
   "number": 402,
-  "read_at": "2026-12-05T08:23:09.070793Z",
+  "read_at": "2026-12-05T08:32:49.766124Z",
   "threads": {
     "4809927418": {
       "id": "4809927418",
       "isResolved": false,
-      "isOutdated": false,
+      "isOutdated": true,
       "path": "packages/github/src/basstler/github/client.py",
-      "line": 355,
+      "line": null,
       "comments": [
         {
           "databaseId": 4809927418,
@@ -24,9 +24,9 @@
     "4809934749": {
       "id": "4809934749",
       "isResolved": false,
-      "isOutdated": false,
+      "isOutdated": true,
       "path": "packages/github/src/basstler/github/client.py",
-      "line": 360,
+      "line": null,
       "comments": [
         {
           "databaseId": 4809934749,
@@ -43,9 +43,9 @@
     "4809945464": {
       "id": "4809945464",
       "isResolved": false,
-      "isOutdated": false,
+      "isOutdated": true,
       "path": "packages/github/src/basstler/github/client.py",
-      "line": 372,
+      "line": null,
       "comments": [
         {
           "databaseId": 4809945464,
@@ -72,9 +72,9 @@
     "4809962988": {
       "id": "4809962988",
       "isResolved": false,
-      "isOutdated": false,
+      "isOutdated": true,
       "path": "packages/github/tests/github/api_stand_in.py",
-      "line": 43,
+      "line": null,
       "comments": [
         {
           "databaseId": 4809962988,
@@ -91,9 +91,9 @@
     "4809964815": {
       "id": "4809964815",
       "isResolved": false,
-      "isOutdated": false,
+      "isOutdated": true,
       "path": "packages/github/tests/github/api_stand_in.py",
-      "line": 127,
+      "line": null,
       "comments": [
         {
           "databaseId": 4809964815,
@@ -110,9 +110,9 @@
     "4809967766": {
       "id": "4809967766",
       "isResolved": false,
-      "isOutdated": false,
+      "isOutdated": true,
       "path": "packages/github/tests/github/api_stand_in.py",
-      "line": 215,
+      "line": null,
       "comments": [
         {
           "databaseId": 4809967766,

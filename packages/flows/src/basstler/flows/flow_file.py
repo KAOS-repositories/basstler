@@ -12,9 +12,9 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Any
 
-import yaml
 from pydantic import ConfigDict, Field, TypeAdapter
 
+from basstler.block_style_yaml import BlockStyleYaml
 from basstler.class_name import ClassNameWords
 from basstler.flows.call_reasons import CallReasons, SourceAction
 from basstler.flows.command_names import FlowsCommand
@@ -40,11 +40,6 @@ GENERATED_HEADER = (
 )
 """
 The comment opening every generated flow file.
-"""
-
-LINE_WIDTH = 88
-"""
-The width the flow file's long texts are folded at, the project's line length.
 """
 
 REPEAT_WORDING = "{count} times"
@@ -255,8 +250,8 @@ class FlowFile(ValidatedJSONModel, config=STRICT):
         :param flow_class: The dotted name of the flow class it was generated from.
         :return: The file's text, opened by a comment saying it is generated.
         """
-        return GENERATED_HEADER.format(flow=flow_class) + yaml.safe_dump(
-            self.to_json(), sort_keys=False, allow_unicode=True, width=LINE_WIDTH
+        return GENERATED_HEADER.format(flow=flow_class) + BlockStyleYaml().render(
+            self.to_json()
         )
 
 

@@ -1462,6 +1462,23 @@ class ThirdPartyImportSnippet(PathEnumeration):
     """
 
 
+class BlockStyleYamlSnippet(PathEnumeration):
+    """
+    Documents written as YAML in block style.
+    """
+
+    DIRECTORY = DatasetLocation.DIRECTORY / "block-style-yaml"
+    """
+    The documents' directory.
+    """
+
+    ORDER = DIRECTORY / "order.yaml"
+    """
+    An order, its keys out of alphabetical order, its title outside ASCII and its
+    description folded.
+    """
+
+
 class SourceCommentSnippet(PathEnumeration):
     """
     Sources whose comments are read.

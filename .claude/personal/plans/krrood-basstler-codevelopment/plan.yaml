@@ -29,28 +29,10 @@ tracks:
   name: krrood side
   wave: co-development
 items:
-- id: krrood-classproperty-fix
-  title: Keep an inherited abstract classproperty abstract in krrood
-  repository: AbdelrhmanBassiouny/cognitive_robot_abstract_machine
-  track: krrood-fixes
-  branch: ccr-b4b6bbf5-gdr3op
-  pull_request_number: 628
-  session: https://claude.ai/code/session_018wfiv89DcXKwCVXkhZUZ28
-  depends_on: []
-  status: in progress
-  recommended_model: haiku
-  kind: bug
-  notes: 'krrood-core''s classproperty calls an abstract accessor on class access, so a subclass
-    that supplies no value can be instantiated. The fix returns the descriptor while the accessor
-    is abstract and carries its docstring, with failing-first tests. PR #628 on the fork is
-    out of draft; next it is contributed to cram2.
-
-    '
 - id: classproperty-from-krrood
   title: Import classproperty from krrood-core and drop basstler's copy
   track: basstler-imports-krrood
-  depends_on:
-  - krrood-classproperty-fix
+  depends_on: []
   status: not started
   recommended_model: haiku
   kind: maintenance
@@ -78,4 +60,4 @@ items:
   blockers:
   - A basstler release carrying basstler-owns-rule-modules.
 tracking_issue: 398
-landed_item_count: 3
+landed_item_count: 4

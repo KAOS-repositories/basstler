@@ -1,6 +1,6 @@
 {
   "number": 369,
-  "read_at": "2026-12-05T14:38:10.620083Z",
+  "read_at": "2026-12-05T14:52:39.412658Z",
   "threads": {
     "4791326229": {
       "id": "4791326229",
@@ -402,7 +402,7 @@
     },
     "4810633568": {
       "id": "4810633568",
-      "isResolved": false,
+      "isResolved": true,
       "isOutdated": false,
       "path": "packages/core/src/basstler/playbook/skill.py",
       "line": 538,
@@ -523,6 +523,63 @@
           "diffHunk": "@@ -13,7 +13,8 @@ Plan-agnostic: never hardcode a plan id, item or branch. Step 1 creates nothing.\n \n ## 1. Gather\n \n-Follow [`plan-item-gathering.md`](../plan-item-kickoff/plan-item-gathering.md), with this setup gate:\n+Follow [`pull-request-gathering.md`](../pull-request-gathering.md), then",
           "createdAt": "2026-12-05T13:58:19Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/369#discussion_r4811317122"
+        }
+      ]
+    },
+    "4811477302": {
+      "id": "4811477302",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/core/src/basstler/playbook/skill.py",
+      "line": 82,
+      "comments": [
+        {
+          "databaseId": 4811477302,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "why is a step an enum and not a SkillPart? What is the relationship between a step and a part? can a part be a step? Should a step know about its parts? can a part take multiple steps?  can a skill not be procedural and if so can it still contain parts? so can parts exist without steps?",
+          "diffHunk": "@@ -79,8 +81,8 @@ class StepHeading(StrEnum):\n \n class ProcedureStep(StrEnum):",
+          "createdAt": "2026-12-05T14:43:06Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/369#discussion_r4811477302"
+        }
+      ]
+    },
+    "4811499876": {
+      "id": "4811499876",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/core/src/basstler/playbook/skill.py",
+      "line": 320,
+      "comments": [
+        {
+          "databaseId": 4811499876,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "should this be called StepPart? because if i understand correctly a part is part of the step not the other way around, or is it that the part is the whole step?",
+          "diffHunk": "@@ -316,24 +319,31 @@ def document_sections(cls, plugin_root: PluginRoot) -> tuple[str, ...]:\n @dataclass(frozen=True)\n class PartStep:",
+          "createdAt": "2026-12-05T14:46:50Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/369#discussion_r4811499876"
+        }
+      ]
+    },
+    "4811504693": {
+      "id": "4811504693",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/core/src/basstler/playbook/skill.py",
+      "line": 452,
+      "comments": [
+        {
+          "databaseId": 4811504693,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "uh a part can extend multiple steps?",
+          "diffHunk": "@@ -432,15 +442,15 @@ def base_instructions_link(self) -> str | None:\n     @property\n     def part_steps(self) -> tuple[PartStep, ...]:\n         \"\"\"\n-        Every stage the skill's parts add to that its root skill has a step for, in the\n-        order of the parts and their stages.\n+        Every step the skill's parts add to that its root skill has, in the order of the\n+        parts and their steps.\n         \"\"\"\n-        steps = self.skill.root_skill.steps\n+        root_skill = self.skill.root_skill\n         return tuple(\n-            PartStep(part, stage, steps.index(stage) + 1)\n+            PartStep(part, step, root_skill)\n             for part in self.skill.parts\n-            for stage in part.extended_steps\n-            if stage in steps\n+            for step in part.extended_steps",
+          "createdAt": "2026-12-05T14:47:38Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/369#discussion_r4811504693"
         }
       ]
     }

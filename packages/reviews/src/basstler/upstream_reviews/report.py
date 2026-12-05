@@ -119,7 +119,7 @@ class UpstreamPullRequestReport:
         for failure in self.failure_logs:
             lines.extend([f"### {failure.check_name}", ""])
             if failure.source is not FailureLogSource.JOB_LOG:
-                lines.extend([f"_Read from {failure.source}._", ""])
+                lines.extend([failure.source.note, ""])
             if failure.lines:
                 lines.append(CodeBlockLanguage.fence)
                 lines.extend(failure.lines)

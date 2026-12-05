@@ -161,6 +161,11 @@ class FailureLogSource(StrEnum):
     Neither could be read, so only the check's own link is left.
     """
 
+    @property
+    def note(self) -> str:
+        """:return: The line a report puts above a failure read from this source."""
+        return f"_Read from {self}._"
+
 
 @dataclass(frozen=True)
 class FailureLog:

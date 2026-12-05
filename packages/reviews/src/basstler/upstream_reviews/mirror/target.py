@@ -34,14 +34,16 @@ class ForkPullRequestTarget(HasRepository):
         """
         :param github: What lists the fork's pull requests.
         :return: The fork pull request's number.
-        :raises ForkPullRequestNotFound: If the branch has no open pull request.
+        :raises ForkPullRequestNotFound: If neither a number nor a branch is named, or
+            the branch has no open pull request.
         """
         if self.pull_request is not None:
             return self.pull_request
-        branch = self.branch or ""
+        if self.branch is None:
+            raise ForkPullRequestNotFound(None, self.repository)
         listed = github.get_entries(
-            self.repository.open_pull_requests_from_branch_path(branch)
+            self.repository.open_pull_requests_from_branch_path(self.branch)
         )
         if not listed:
-            raise ForkPullRequestNotFound(branch, self.repository)
+            raise ForkPullRequestNotFound(self.branch, self.repository)
         return PullRequestNumber.from_json(listed[0]).number

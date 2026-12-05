@@ -210,12 +210,13 @@ class MirrorNotInstalled(ActionUnavailable):
 @dataclass
 class ForkPullRequestNotFound(UpstreamReadError):
     """
-    Raised when a branch has no open pull request on the fork to mirror onto.
+    Raised when no fork pull request to mirror onto is named, or a branch has no open
+    one.
     """
 
-    branch: str
+    branch: str | None
     """
-    The fork branch that was looked up.
+    The fork branch that was looked up, ``None`` when neither it nor a number was named.
     """
 
     fork: Repository
@@ -224,6 +225,8 @@ class ForkPullRequestNotFound(UpstreamReadError):
     """
 
     def error_message(self) -> str:
+        if self.branch is None:
+            return f"no pull request on {self.fork} was named"
         return f"'{self.branch}' has no open pull request on {self.fork}"
 
     def suggest_correction(self) -> str:

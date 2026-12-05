@@ -117,6 +117,16 @@ def test_a_branch_without_an_open_pull_request_is_refused_by_name():
     assert raised.value.branch == Example.BRANCH
 
 
+def test_a_target_naming_neither_a_number_nor_a_branch_is_refused():
+    github = RecordedGitHubClient()
+
+    with pytest.raises(ForkPullRequestNotFound) as raised:
+        ForkPullRequestTarget(FORK, None, None).number(github)
+
+    assert raised.value.branch is None
+    assert github.reads == []
+
+
 # %% the run publishing it
 
 

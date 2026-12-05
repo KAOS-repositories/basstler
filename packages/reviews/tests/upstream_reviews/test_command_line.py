@@ -1341,7 +1341,7 @@ def test_the_report_says_where_a_failure_not_read_from_its_log_was_read_from(
 
     rendered = UpstreamPullRequestReport(snapshot, failure_logs=[failure]).render()
 
-    assert f"_Read from {source}._" in rendered
+    assert source.note in rendered
 
 
 def test_the_report_names_no_source_for_a_failure_read_from_its_log(paginated_client):
@@ -1354,7 +1354,11 @@ def test_the_report_names_no_source_for_a_failure_read_from_its_log(paginated_cl
 
     rendered = UpstreamPullRequestReport(snapshot, failure_logs=[excerpt]).render()
 
-    assert "_Read from" not in rendered
+    assert all(
+        source.note not in rendered
+        for source in FailureLogSource
+        if source is not FailureLogSource.JOB_LOG
+    )
 
 
 def test_a_report_given_no_logs_leaves_the_section_out(paginated_client):

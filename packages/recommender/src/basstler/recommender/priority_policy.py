@@ -85,7 +85,7 @@ class HasFocusAreaName(PolicySection):
 class FocusArea(NamedPolicyEntry):
     """
     An area of work plans and items serve, such as a degree or a product: why work is
-    done. One person's own, or a project's that its team keeps together.
+    done.
     """
 
     name: str

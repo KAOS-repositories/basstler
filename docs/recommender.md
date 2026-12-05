@@ -2,9 +2,8 @@
 
 The recommender decides what to implement and in which order, across every plan of every
 repository a plan hub lists. It is a personal feature of the plan site: each person ranks
-by a policy they keep themselves, and a team ranks shared work by a policy it keeps
-together. It is not part of a project's playbook, which configures a repository's hooks,
-skills and tools for everyone who works on it.
+by a policy they keep themselves. It is not part of a project's playbook, which configures
+a repository's hooks, skills and tools for everyone who works on it.
 
 ## How it is built
 
@@ -20,12 +19,8 @@ checks the policy and the plans' focus; the ranking and its page are the next it
 ## The policy file
 
 Every rule the ranking follows comes from one file, `_priorities.yaml`, in the plans
-directory of a registry's notes branch, next to `_hub.yaml`. The recommender itself names
-no repository, plan, topic or focus area.
-
-- **A person's own policy** is the file on the notes of their own registry.
-- **A team's policy** is the same file on the notes of the registry the team shares. Its
-  focus areas are the project's, kept by the team together.
+directory of the notes branch of a person's own registry, next to `_hub.yaml`. The
+recommender itself names no repository, plan, topic or focus area.
 
 A policy that breaks a rule is refused with an error naming the rule and how to fix it,
 and a key no section reads is refused rather than ignored.

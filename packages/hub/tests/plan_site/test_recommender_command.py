@@ -14,12 +14,16 @@ from basstler.github.repository import Repository
 from basstler.plan.exceptions import UnknownManifestValue
 from basstler.plan.model import ManifestKey, PlanDocument
 from basstler.plan_site.contribution import HubContribution
-from basstler.plan_site.exceptions import RegistryUnreadableError
+from basstler.plan_site.exceptions import (
+    NoRegistryNamed,
+    RegistryFileMissing,
+    RegistryUnreadableError,
+)
 from basstler.plan_site.hub import PlanHub
 from basstler.plan_site.locations import SiteProjectLocation
 from basstler.plan_site.recommender_command import (
+    HubPriorityPolicy,
     RecommenderExitCode,
-    RegistryPolicy,
     check_focus,
     recommender_app,
     show_policy,
@@ -51,7 +55,6 @@ POLICY = PriorityPolicy.from_yaml(POLICY_TEXT)
 """
 The policy :data:`POLICY_TEXT` holds.
 """
-
 
 HUB = PlanHub(registry=str(REGISTRY), repositories=[str(REGISTRY)])
 """
@@ -96,16 +99,21 @@ def test_the_policy_is_printed_as_it_renders(
     )
 
 
-def test_a_registry_without_a_policy_fails_for_that(tmp_path: Path):
+def test_a_registry_without_a_policy_is_refused_for_the_missing_file(tmp_path: Path):
     """
     A registry whose owner has written no policy yet.
     """
     publish_notes(tmp_path, REGISTRY, {})
 
-    assert show_policy(REGISTRY, str(tmp_path)) == RecommenderExitCode.NO_POLICY
+    with pytest.raises(RegistryFileMissing) as refused:
+        show_policy(REGISTRY, str(tmp_path))
+
+    assert refused.value == RegistryFileMissing(
+        REGISTRY, RecommenderProjectLocation.PRIORITY_POLICY
+    )
 
 
-def test_a_checkout_naming_no_registry_fails_for_that(
+def test_a_checkout_naming_no_registry_is_refused_for_that(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
     """
@@ -113,7 +121,10 @@ def test_a_checkout_naming_no_registry_fails_for_that(
     """
     monkeypatch.chdir(tmp_path)
 
-    assert show_policy() == RecommenderExitCode.NO_REGISTRY
+    with pytest.raises(NoRegistryNamed) as refused:
+        show_policy()
+
+    assert refused.value.working_directory == tmp_path
 
 
 def test_a_registry_whose_notes_cannot_be_fetched_is_refused(tmp_path: Path):
@@ -121,7 +132,7 @@ def test_a_registry_whose_notes_cannot_be_fetched_is_refused(tmp_path: Path):
     A registry with no notes branch fails as the hub file's read does.
     """
     with pytest.raises(RegistryUnreadableError) as refused:
-        RegistryPolicy.read(REGISTRY, str(tmp_path))
+        HubPriorityPolicy.read_policy(REGISTRY, str(tmp_path))
 
     assert refused.value.registry == REGISTRY
 
@@ -146,9 +157,9 @@ def test_a_plan_and_an_item_serving_undeclared_areas_are_named_by_plan(
     """
     items = [manifest_item("a", focus="side-work")]
     publish_registry(tmp_path, {"focus": ["hobby"], "items": items})
-    registry_policy = RegistryPolicy(REGISTRY, POLICY, str(tmp_path))
+    hub_policy = HubPriorityPolicy(HUB, POLICY)
 
-    assert registry_policy.undeclared_focus_by_plan(HUB) == {
+    assert hub_policy.undeclared_focus_for_hub_plans(str(tmp_path)) == {
         f"{REGISTRY}/{PLAN_UNDER_TEST_ID}": (
             UnknownManifestValue(ManifestKey.FOCUS, "hobby", None),
             UnknownManifestValue(ManifestKey.FOCUS, "side-work", "a"),
@@ -170,18 +181,21 @@ def test_a_plan_that_is_not_valid_is_left_out_of_the_focus_check(tmp_path: Path)
     A plan whose ``focus`` has the wrong shape is plan validation's to report.
     """
     publish_registry(tmp_path, {"focus": "hobby"})
-    registry_policy = RegistryPolicy(REGISTRY, POLICY, str(tmp_path))
+    hub_policy = HubPriorityPolicy(HUB, POLICY)
 
-    assert registry_policy.undeclared_focus_by_plan(HUB) == {}
+    assert hub_policy.undeclared_focus_for_hub_plans(str(tmp_path)) == {}
 
 
-def test_a_registry_without_a_hub_file_fails_the_focus_check_for_that(tmp_path: Path):
+def test_a_registry_without_a_hub_file_is_refused_by_the_focus_check(tmp_path: Path):
     """
     With no hub file no plan is checked, which is not a pass.
     """
     publish_registry(tmp_path)
 
-    assert check_focus(REGISTRY, str(tmp_path)) == RecommenderExitCode.NO_HUB
+    with pytest.raises(RegistryFileMissing) as refused:
+        check_focus(REGISTRY, str(tmp_path))
+
+    assert refused.value == RegistryFileMissing(REGISTRY, SiteProjectLocation.PLAN_HUB)
 
 
 # %% joining the default playbook

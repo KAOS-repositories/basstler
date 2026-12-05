@@ -19,8 +19,10 @@ from basstler.plan.exceptions import UnknownManifestValue
 from basstler.plan.structure import Plan
 from basstler.plan.validation import PlanValidator
 from basstler.plan_site.__main__ import PlanSource
+from basstler.plan_site.exceptions import NoRegistryNamed, RegistryFileMissing
 from basstler.plan_site.hub import NotesBranch, PlanHub
 from basstler.plan_site.local_commands import ServeSettings
+from basstler.plan_site.locations import SiteProjectLocation
 from basstler.recommender.locations import RecommenderProjectLocation
 from basstler.recommender.priority_policy import PriorityPolicy
 from basstler.standard_streams import StandardStreamHandler
@@ -43,87 +45,89 @@ class RecommenderExitCode(ExitCode):
     The command did what it was asked.
     """
 
-    NO_REGISTRY = 1
-    """
-    No registry was given and the checkout's notes name none.
-    """
-
-    NO_POLICY = 2
-    """
-    The registry's notes hold no priority policy.
-    """
-
-    UNDECLARED_FOCUS = 3
+    UNDECLARED_FOCUS = 1
     """
     A plan or an item serves a focus area the policy does not declare.
     """
 
-    NO_HUB = 4
-    """
-    The registry's notes hold no hub file, so there are no plans to check.
-    """
 
-
-# %% the registry's policy
+# %% a hub's policy
 
 
 @dataclass(frozen=True)
-class RegistryPolicy:
+class HubPriorityPolicy:
     """
-    The priority policy a registry's notes hold, beside the hub file naming the
-    repositories whose plans it ranks.
+    The priority policy the plans of one plan hub's repositories are ranked by.
     """
 
-    registry: Repository
+    hub: PlanHub
     """
-    The repository whose notes hold the policy and the hub file.
+    The hub file naming the repositories whose plans the policy ranks.
     """
 
     policy: PriorityPolicy
     """
-    The policy as read.
+    The policy kept beside the hub file.
     """
 
-    remote_root: str = GitHubAddress.WEB
-    """
-    Where repositories are fetched from, as :meth:`Repository.clone_url_under` takes it.
-    """
-
-    @classmethod
-    def read(
-        cls, registry: Repository | None, remote_root: str = GitHubAddress.WEB
-    ) -> RegistryPolicy | RecommenderExitCode:
+    @staticmethod
+    def registry_or_the_checkouts(registry: Repository | None) -> Repository:
         """
-        :param registry: The repository whose notes hold the policy, ``None`` for the
-            registry the notes of the checkout in the working directory name.
-        :param remote_root: Where repositories are fetched from.
-        :raises RegistryUnreadableError: If the registry's notes branch cannot be
-            fetched.
-        :raises pydantic.ValidationError: If the policy file breaks a rule of the policy.
-        :return: The registry's policy, or the status saying why there is none, which is
-            also logged.
+        :param registry: The repository a command was given, ``None`` for none.
+        :raises NoRegistryNamed: If none was given and the notes of the checkout in the
+            working directory name none.
+        :return: The given registry, else the one that checkout's notes name.
         """
         registry = registry or ServeSettings.registry_of_checkout(Path.cwd())
         if registry is None:
-            logger.error("Name the registry: this checkout's notes name none.")
-            return RecommenderExitCode.NO_REGISTRY
+            raise NoRegistryNamed(Path.cwd())
+        return registry
+
+    @staticmethod
+    def read_policy(
+        registry: Repository, remote_root: str = GitHubAddress.WEB
+    ) -> PriorityPolicy:
+        """
+        :param registry: The repository whose notes hold the policy.
+        :param remote_root: Where repositories are fetched from, as
+            :meth:`Repository.clone_url_under` takes it.
+        :raises RegistryUnreadableError: If the registry's notes branch cannot be
+            fetched.
+        :raises RegistryFileMissing: If the registry's notes hold no policy.
+        :raises pydantic.ValidationError: If the policy file breaks a rule of the policy.
+        :return: The policy the registry's notes hold.
+        """
         text = NotesBranch.read_registry_file(
             registry, RecommenderProjectLocation.PRIORITY_POLICY, remote_root
         )
         if text is None:
-            logger.error(
-                f"{registry}'s notes hold no "
-                f"{RecommenderProjectLocation.PRIORITY_POLICY}."
+            raise RegistryFileMissing(
+                registry, RecommenderProjectLocation.PRIORITY_POLICY
             )
-            return RecommenderExitCode.NO_POLICY
-        return cls(registry, PriorityPolicy.from_yaml(text), remote_root)
+        return PriorityPolicy.from_yaml(text)
 
-    def undeclared_focus_by_plan(
-        self, hub: PlanHub
+    @classmethod
+    def from_registry(
+        cls, registry: Repository, remote_root: str = GitHubAddress.WEB
+    ) -> HubPriorityPolicy:
+        """
+        :param registry: The repository whose notes hold the policy and the hub file.
+        :param remote_root: Where repositories are fetched from.
+        :raises RegistryFileMissing: If the registry's notes lack either file.
+        :return: The registry's policy beside its hub file; otherwise as
+            :meth:`read_policy`.
+        """
+        policy = cls.read_policy(registry, remote_root)
+        hub = PlanHub.from_registry(registry, remote_root)
+        if hub is None:
+            raise RegistryFileMissing(registry, SiteProjectLocation.PLAN_HUB)
+        return cls(hub, policy)
+
+    def undeclared_focus_for_hub_plans(
+        self, remote_root: str = GitHubAddress.WEB
     ) -> dict[str, tuple[UnknownManifestValue, ...]]:
         """
-        :param hub: The registry's hub file, naming the repositories whose plans to
-            check.
+        :param remote_root: Where repositories are fetched from.
         :raises PlansCheckoutFailedError: If a repository's plans cannot be written out.
         :return: For each valid plan of the hub's repositories that serves an area the
             policy does not declare, by ``<owner>/<repository>/<plan>``, each such
@@ -133,26 +137,28 @@ class RegistryPolicy:
             fetched = [
                 NotesBranch.fetch(
                     Repository.parse(listed),
-                    hub.notes_branch,
-                    self.remote_root,
+                    self.hub.notes_branch,
+                    remote_root,
                     Path(scratch) / str(position),
                 )
-                for position, listed in enumerate(hub.repositories)
+                for position, listed in enumerate(self.hub.repositories)
             ]
             return {
                 plan_path: found
                 for notes in fetched
                 if notes is not None
-                for plan_path, found in self.undeclared_focus_in(notes).items()
+                for plan_path, found in self.undeclared_focus_for_notes_branch_plans(
+                    notes
+                ).items()
             }
 
-    def undeclared_focus_in(
+    def undeclared_focus_for_notes_branch_plans(
         self, notes: NotesBranch
     ) -> dict[str, tuple[UnknownManifestValue, ...]]:
         """
         :param notes: One repository's fetched notes branch.
         :raises PlansCheckoutFailedError: If its plans cannot be written out.
-        :return: As :meth:`undeclared_focus_by_plan`, for that repository's plans.
+        :return: As :meth:`undeclared_focus_for_hub_plans`, for that repository's plans.
         """
         plans_directory = notes.check_out_plans()
         plan_directory = PlanDirectory(plans_directory)
@@ -190,12 +196,14 @@ def show_policy(
         registry the checkout's notes name.
     :param remote_root: Where repositories are fetched from: GitHub, or a directory
         standing in for it.
+    :raises NoRegistryNamed: If no registry is given and the checkout's notes name none.
+    :raises RegistryFileMissing: If the registry's notes hold no policy.
     :raises pydantic.ValidationError: If the policy file breaks a rule of the policy.
     """
-    registry_policy = RegistryPolicy.read(registry, remote_root)
-    if isinstance(registry_policy, RecommenderExitCode):
-        return registry_policy
-    logger.info(registry_policy.policy.render().rstrip("\n"))
+    policy = HubPriorityPolicy.read_policy(
+        HubPriorityPolicy.registry_or_the_checkouts(registry), remote_root
+    )
+    logger.info(policy.render().rstrip("\n"))
     return RecommenderExitCode.SUCCESS
 
 
@@ -211,25 +219,20 @@ def check_focus(
         default the registry the checkout's notes name.
     :param remote_root: Where repositories are fetched from: GitHub, or a directory
         standing in for it.
+    :raises NoRegistryNamed: If no registry is given and the checkout's notes name none.
+    :raises RegistryFileMissing: If the registry's notes lack the policy or the hub file.
     :raises pydantic.ValidationError: If the policy file breaks a rule of the policy.
     """
-    registry_policy = RegistryPolicy.read(registry, remote_root)
-    if isinstance(registry_policy, RecommenderExitCode):
-        return registry_policy
-    hub = PlanHub.from_registry(registry_policy.registry, remote_root)
-    if hub is None:
-        logger.error(
-            f"{registry_policy.registry}'s notes hold no hub file, so no plan was "
-            "checked."
-        )
-        return RecommenderExitCode.NO_HUB
-    undeclared = registry_policy.undeclared_focus_by_plan(hub)
+    hub_policy = HubPriorityPolicy.from_registry(
+        HubPriorityPolicy.registry_or_the_checkouts(registry), remote_root
+    )
+    undeclared = hub_policy.undeclared_focus_for_hub_plans(remote_root)
     if not undeclared:
         return RecommenderExitCode.SUCCESS
     for plan_path, found in undeclared.items():
         for focus in found:
             logger.error(f"{plan_path}: {focus.error_message()}")
-    declared = ", ".join(registry_policy.policy.focus_area_names) or "none so far"
+    declared = ", ".join(hub_policy.policy.focus_area_names) or "none so far"
     logger.error(
         f"Name one of the policy's focus areas ({declared}), or declare the area in "
         f"focus_areas of {RecommenderProjectLocation.PRIORITY_POLICY.name}."

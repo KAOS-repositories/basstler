@@ -23,10 +23,12 @@ basstler-recommender = { workspace = true }
 
 [dependency-groups]
 dev = [
+    "docformatter==1.7.8",
     "playwright>=1.61",
     "pytest>=9.1",
     "pytest-xdist>=3.5",
     "ruff==0.17.3",
+    "tqdm>=4.66",
 ]
 # Docstrings are formatted by docformatter on top of ruff format - scripts/format_docstrings.py
 # runs both, keeping docformatter's change only where ruff leaves it alone.

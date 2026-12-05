@@ -61,3 +61,12 @@ items:
   status: in progress
   recommended_model: sonnet
   kind: bug
+
+- id: suite-start-up-time
+  title: "Cut the Python start-ups the hooks make, so the suites and session start run faster"
+  branch: null
+  track: manifest
+  depends_on: []
+  status: not started
+  recommended_model: opus
+  kind: maintenance

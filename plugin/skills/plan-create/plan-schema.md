@@ -92,6 +92,10 @@ items:                         # the actual trackable units of work - flat,
     kind: bug | maintenance | feature  # required on new items by default: what the item does to the code
     focus: <area>  # optional: the one area the item serves, replacing the plan's focus
     session: <url or omitted>
+    problem: >                  # required on new items by default: what is wrong or missing,
+      The problem in a sentence.  # and why it matters - never how; see "The problem"
+
+      Why it matters, if more needs saying.
     notes: "short, freeform"
     blockers: ["freeform reasons", ...]   # optional, defaults to []
 ```
@@ -137,6 +141,21 @@ Every value is validated on save. A save refuses a new item without a `kind` whi
 playbook holds a `NewItemRequirement` for it, which the default playbook does; a project
 that leaves the component out of its own playbook makes `kind` optional. Items saved
 before the requirement may keep none.
+
+### The problem
+
+`problem` says what is wrong or missing that the item addresses, and why it matters to the
+people who meet it. It never says how the item solves it: the solution's decisions belong in
+`notes` and on the pull request. Its first paragraph is the problem in one sentence; any
+further paragraph says what it costs and who it affects.
+
+`basstler info <plan-id> <item-id>` (or `--branch <branch>` in place of the item id) prints
+that first paragraph as the item's summary, then the whole problem, the item's wave, track,
+dependencies and dependents, and how many of the plan's unfinished items wait on it.
+
+A save refuses a new item without a `problem` while the playbook holds a
+`NewItemRequirement` for it, which the default playbook does. Items saved before the
+requirement may keep none; `item_bootstrap update --problem <file>` sets one later.
 
 ### Why `status` is deliberately thin
 
@@ -246,7 +265,7 @@ the limits `packages/plan/src/basstler/plan/size_limits.py` names (`Measure`):
   them: the work is in the code and its history in git. A plan left with no
   items is removed.
 - **Fields are bounded**: items per plan, characters of the description,
-  characters of each item's `notes`, blockers per item and characters of each.
+  characters of each item's `problem` and `notes`, blockers per item and characters of each.
   `notes` hold the item's scope and the decisions that bind it, not a log of
   sessions; a blocker names what is awaited and from whom, in a sentence.
 - **`roadmap.md` is a list of standing rules**: a `# ` title, then `- `

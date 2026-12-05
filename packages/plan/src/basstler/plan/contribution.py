@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from basstler.class_property import classproperty
 from basstler.plan.handover_command import plan_handover_app
+from basstler.plan.item_info import info_app
 from basstler.plan.kickoff_review import KickoffReviewStep
 from basstler.plan.repository_rules_command import repository_rules_app
 from basstler.plan.tracking_issue_command import plan_tracking_issue_app
@@ -228,6 +229,7 @@ class PlanContribution(PackageContribution):
             CommandGroup(plan_handover_app),
             CommandGroup(repository_rules_app),
             CommandGroup(plan_tracking_issue_app),
+            CommandGroup(info_app),
             AddPlanItemSkill(),
             PlanCreateSkill(),
             PlanItemKickoffSkill(),

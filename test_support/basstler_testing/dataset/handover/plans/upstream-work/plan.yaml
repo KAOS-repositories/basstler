@@ -21,6 +21,7 @@ items:
   status: in_progress
   recommended_model: sonnet
   kind: feature
+  problem: Nothing else can be built until a base layer exists.
   session: https://claude.ai/code/session_handover_fixture
   notes: Stands on main alone.
 - id: top-layer
@@ -31,3 +32,4 @@ items:
   status: not_started
   recommended_model: haiku
   kind: feature
+  problem: The base layer alone does not yet do what users need.

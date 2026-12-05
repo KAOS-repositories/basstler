@@ -64,6 +64,12 @@ class ItemRecordRequest:
     What the item does to the code; ``None`` leaves an existing item's as it is.
     """
 
+    problem: str | None = None
+    """
+    What is wrong or missing that the item addresses, and why it matters; ``None``
+    leaves an existing item's as it is.
+    """
+
     roadmap_entry: str | None = None
     """
     A standing rule of the plan the item settled, added to its roadmap; ``None`` leaves
@@ -71,23 +77,17 @@ class ItemRecordRequest:
     """
 
     @property
-    def recommended_model_value(self) -> dict[ManifestKey, str]:
+    def optional_values(self) -> dict[ManifestKey, str]:
         """
-        :return: The manifest value to write for :attr:`recommended_model`, empty when it
-            is not set.
+        :return: The manifest value to write for each of :attr:`recommended_model`,
+            :attr:`kind` and :attr:`problem` that is set.
         """
-        if self.recommended_model is None:
-            return {}
-        return {ManifestKey.RECOMMENDED_MODEL: self.recommended_model.value}
-
-    @property
-    def kind_value(self) -> dict[ManifestKey, str]:
-        """
-        :return: The manifest value to write for :attr:`kind`, empty when it is not set.
-        """
-        if self.kind is None:
-            return {}
-        return {ManifestKey.KIND: self.kind.value}
+        values = {
+            ManifestKey.RECOMMENDED_MODEL: self.recommended_model,
+            ManifestKey.KIND: self.kind,
+            ManifestKey.PROBLEM: self.problem,
+        }
+        return {key: str(value) for key, value in values.items() if value is not None}
 
     def render_new_item(self, indentation: ItemIndentation) -> str:
         """
@@ -115,8 +115,7 @@ class ItemRecordRequest:
             ManifestKey.TRACK: self.track,
             ManifestKey.DEPENDS_ON: (),
             ManifestKey.STATUS: self.status.value,
-            **self.recommended_model_value,
-            **self.kind_value,
+            **self.optional_values,
         }
         return ManifestKey.IDENTIFIER.render(
             self.item_identifier, opening_the_item=True, indentation=indentation
@@ -157,11 +156,7 @@ class ItemRecordRequest:
             manifest_text = manifest.with_item_fields(
                 self.plan_identifier,
                 self.item_identifier,
-                {
-                    ManifestKey.STATUS: self.status.value,
-                    **self.recommended_model_value,
-                    **self.kind_value,
-                },
+                {ManifestKey.STATUS: self.status.value, **self.optional_values},
             )
         documents.save(
             manifest_text, self.roadmap_after(documents.roadmap_text), project_root

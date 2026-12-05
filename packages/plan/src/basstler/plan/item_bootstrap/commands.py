@@ -80,6 +80,9 @@ class RecordCommand(BootstrapCommand):
         parser.add_argument("--track")
         parser.add_argument("--recommended-model", type=ModelAlias)
         parser.add_argument("--kind", type=ItemKind)
+        parser.add_argument(
+            "--problem", type=Path, help="A file whose text becomes the item's problem"
+        )
 
     def run(self, arguments: argparse.Namespace, project_root: Path) -> BootstrapReport:
         return ItemRecordRequest(
@@ -91,6 +94,7 @@ class RecordCommand(BootstrapCommand):
             track=arguments.track,
             recommended_model=arguments.recommended_model,
             kind=arguments.kind,
+            problem=TextFile(arguments.problem).read() if arguments.problem else None,
         ).record(project_root)
 
 
@@ -164,6 +168,9 @@ class UpdateCommand(BootstrapCommand):
         parser.add_argument("--session")
         parser.add_argument("--recommended-model", type=ModelAlias)
         parser.add_argument("--kind", type=ItemKind)
+        parser.add_argument(
+            "--problem", type=Path, help="A file whose text becomes the item's problem"
+        )
         notes = parser.add_mutually_exclusive_group()
         notes.add_argument(
             "--notes", type=Path, help="A file whose text becomes the item's notes"
@@ -193,6 +200,8 @@ class UpdateCommand(BootstrapCommand):
             )
             if value is not None
         }
+        if arguments.problem:
+            values_by_key[ManifestKey.PROBLEM] = TextFile(arguments.problem).read()
         if arguments.notes:
             values_by_key[ManifestKey.NOTES] = TextFile(arguments.notes).read()
         if arguments.blockers:

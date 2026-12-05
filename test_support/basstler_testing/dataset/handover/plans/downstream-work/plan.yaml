@@ -21,6 +21,7 @@ items:
   status: in_progress
   recommended_model: opus
   kind: feature
+  problem: Users cannot yet use what the base layer offers.
   session: https://claude.ai/code/session_handover_fixture
   blockers:
   - Waiting on the base layer's review.

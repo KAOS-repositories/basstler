@@ -1,0 +1,21 @@
+Describe one plan item on request (test-plan/a, in progress, feature)
+
+Summary
+  Nobody can tell what a plan item is for without reading its whole plan.
+  2 of the plan's 3 other unfinished items wait on it, and it lies on the plan's longest remaining chain of work.
+
+Details
+  Problem
+    Nobody can tell what a plan item is for without reading its whole plan.
+    A reviewer joining a plan halfway has to read every item and its notes to learn which problem one item addresses, and the notes mix that problem with the decisions about its solution.
+  Place in the plan
+    Wave 1 of 2: Foundations; track Core
+    Builds on:
+      finished - Record every plan item's problem (done)
+    Needed by:
+      b - Show how much waits on an item (not started)
+    Needed by other plans:
+      other-plan/foreign-depending-back - A foreign item that depends on the plan under validation (not started)
+  Importance
+    Waiting on it: b, c
+    Longest chain of work through it: a -> b -> c (3 items; the plan's longest has 3)

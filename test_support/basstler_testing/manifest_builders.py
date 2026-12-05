@@ -68,6 +68,7 @@ def manifest_item(identifier: str, **overrides: Any) -> dict[str, Any]:
         ManifestKey.STATUS.key: ItemStatus.NOT_STARTED.value,
         ManifestKey.RECOMMENDED_MODEL.key: ModelAlias.SONNET.value,
         ManifestKey.KIND.key: ItemKind.FEATURE.value,
+        ManifestKey.PROBLEM.key: f"{identifier.upper()} is missing.",
     }
     entry.update(
         {

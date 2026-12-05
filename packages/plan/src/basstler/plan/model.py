@@ -405,6 +405,11 @@ class ManifestKey(KeySpecification, Enum):
     The session doing the work.
     """
 
+    PROBLEM = ("problem", ValueStyle.BLOCK)
+    """
+    What is wrong or missing that the item addresses, and why it matters; never how.
+    """
+
     NOTES = ("notes", ValueStyle.BLOCK)
     """
     Freeform detail, routinely folded over many lines.
@@ -748,7 +753,15 @@ class PlanItem:
         """
         :return: The item's notes with their line folding undone, empty when it has none.
         """
-        return " ".join(str(self.content.get(ManifestKey.NOTES.key) or "").split())
+        return self.unfolded_prose(ManifestKey.NOTES)
+
+    def unfolded_prose(self, key: ManifestKey) -> str:
+        """
+        :param key: A key whose value is prose.
+        :return: The item's value for it with its line folding undone, empty when it
+            has none.
+        """
+        return " ".join(str(self.content.get(key.key) or "").split())
 
     @property
     def blockers(self) -> list[str]:

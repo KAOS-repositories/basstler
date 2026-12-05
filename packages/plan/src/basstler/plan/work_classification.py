@@ -78,4 +78,4 @@ class NewItemRequirement(PlaybookComponent):
         """
         The requirements basstler itself makes of a new item beyond its model.
         """
-        return (cls(ManifestKey.KIND),)
+        return (cls(ManifestKey.KIND), cls(ManifestKey.PROBLEM))

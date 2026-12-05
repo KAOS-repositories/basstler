@@ -83,6 +83,11 @@ NEW_ITEM = "a-brand-new-item"
 An item the fixture plan does not track, for the entry-creating path.
 """
 
+NEW_ITEM_PROBLEM = "Nothing in the plan covers the new work yet."
+"""
+The problem a new item is recorded with, as every new item needs one.
+"""
+
 
 NEW_BRANCH = "claude/a-new-branch"
 """

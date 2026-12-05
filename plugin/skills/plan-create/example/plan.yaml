@@ -28,6 +28,8 @@ items:
     track: retry-logic
     status: done
     recommended_model: sonnet
+    problem: >
+      A failed delivery is retried at once, again and again, so a struggling provider is flooded exactly when it can least cope.
     pull_request_number: 101
     notes: Landed the core backoff calculation and its unit tests.
 
@@ -37,6 +39,8 @@ items:
     track: retry-logic
     status: in progress
     recommended_model: sonnet
+    problem: >
+      Retries continue against a provider that is down, wasting work and delaying every other notification behind them.
     pull_request_number: 102
     depends_on: [retry-backoff-strategy]
     notes: Stacks directly on the backoff strategy branch.
@@ -47,6 +51,8 @@ items:
     track: retry-logic
     status: blocked
     recommended_model: sonnet
+    problem: >
+      Nobody knows how the retry path behaves under heavy failure, so its first real test would be a production outage.
     depends_on: [retry-backoff-strategy]
     blockers:
       - Waiting on load-test cluster capacity.
@@ -57,6 +63,8 @@ items:
     track: observability
     status: not started
     recommended_model: sonnet
+    problem: >
+      Nothing shows how often notifications are retried or give up, so a provider degrading goes unnoticed until users complain.
     depends_on: [retry-backoff-strategy]
 
   - id: retry-fallback-queue
@@ -65,6 +73,8 @@ items:
     track: retry-logic
     status: done
     recommended_model: sonnet
+    problem: >
+      A notification that runs out of retries is silently dropped, and nobody can find or resend it.
     pull_request_number: 103
     notes: Marked done here on purpose - see the plan page's drift flag.
 
@@ -74,5 +84,7 @@ items:
     track: observability
     status: in progress
     recommended_model: sonnet
+    problem: >
+      The new retry behaviour cannot be switched off, so a fault in it can only be undone by a redeploy.
     pull_request_number: 104
     notes: No dependencies, so it can be reviewed independently.

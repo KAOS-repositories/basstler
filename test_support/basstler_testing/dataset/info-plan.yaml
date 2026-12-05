@@ -1,0 +1,67 @@
+schema_version: 1
+id: test-plan
+title: Info Plan
+description: A plan whose items each describe the problem they address.
+default_repository: owner/repo
+waves:
+- id: foundations
+  name: Foundations
+- id: rollout
+  name: Rollout
+tracks:
+- id: core
+  name: Core
+  wave: foundations
+- id: release
+  name: Release
+  wave: rollout
+items:
+  - id: finished
+    title: Record every plan item's problem
+    branch: finished
+    track: core
+    depends_on: []
+    status: done
+    recommended_model: sonnet
+    kind: feature
+    problem: >
+      A plan item says what it does but not why it exists.
+  - id: a
+    title: Describe one plan item on request
+    branch: describe-item
+    track: core
+    depends_on: [finished]
+    status: in_progress
+    recommended_model: sonnet
+    kind: feature
+    problem: >
+      Nobody can tell what a plan item is for without reading its whole plan.
+
+      A reviewer joining a plan halfway has to read every item and its notes to learn
+      which problem one item addresses, and the notes mix that problem with the
+      decisions about its solution.
+  - id: b
+    title: Show how much waits on an item
+    track: core
+    depends_on: [a]
+    status: not_started
+    recommended_model: sonnet
+    kind: feature
+    problem: >
+      Nothing says which items hold up the most work.
+  - id: c
+    title: Announce the description command
+    track: release
+    depends_on: [b]
+    status: not_started
+    recommended_model: haiku
+    kind: maintenance
+  - id: leaf
+    title: Spell the problem out in the schema reference
+    track: release
+    depends_on: [finished]
+    status: not_started
+    recommended_model: haiku
+    kind: maintenance
+    problem: >
+      The schema reference does not say what an item's problem holds.

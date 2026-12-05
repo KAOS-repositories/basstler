@@ -11,7 +11,6 @@ never read, so it need not be reachable. Prints YAML.
 from __future__ import annotations
 
 import sys
-import tempfile
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import StrEnum
@@ -27,14 +26,12 @@ from basstler.github.pull_request_source import (
     PullRequestSource,
 )
 from basstler.plan.check_dependency_readiness import DependencyReadiness
+from basstler.plan.checked_out_plan import CheckedOutPlan
 from basstler.plan.dependencies import DependencyResolver
-from basstler.plan.item_bootstrap.documents import PlanDocuments, ProjectCheckout
 from basstler.plan.model import ExternalDependency, PlanItem, PlanManifest
 from basstler.plan.repository_rules import RepositoryRules
 from basstler.plan.repository_rules_store import RepositoryRulesStore
 from basstler.plan.size_limits import Roadmap
-from basstler.plan.structure import Plan
-from basstler.plan.validation import PlanValidator
 from basstler.standard_streams import StandardStreamHandler
 
 logger = StandardStreamHandler.logger_for(__name__)
@@ -170,28 +167,25 @@ class ItemBrief:
         :raises PlanValidationError: If the manifest breaks a rule.
         :return: The brief.
         """
-        documents = PlanDocuments.load(plan_identifier, project_root)
-        manifest = PlanManifest(documents.manifest)
-        item = selection.select(manifest)
-        with tempfile.TemporaryDirectory() as scratch:
-            plan_directory = ProjectCheckout(project_root).check_out_manifests(
-                Path(scratch)
-            )
-            PlanValidator(manifest.content, plan_directory).validate()
-            plan = Plan.from_mapping(manifest.content)
+        with CheckedOutPlan.open(project_root, plan_identifier) as checked_out:
+            item = selection.select(checked_out.manifest)
             dependencies = DependencyReadiness.of_item(
-                plan,
+                checked_out.plan,
                 item.identifier,
                 pull_request_source.live_pull_requests_of(
-                    DependencyResolver(plan, plan_directory).pull_request_references
+                    DependencyResolver(
+                        checked_out.plan, checked_out.plan_directory
+                    ).pull_request_references
                 ),
-                plan_directory,
+                checked_out.plan_directory,
             )
         return cls(
-            manifest=manifest,
+            manifest=checked_out.manifest,
             item=item,
             dependencies=dependencies,
-            standing_rules=Roadmap.from_text(documents.roadmap_text).entries,
+            standing_rules=Roadmap.from_text(
+                checked_out.documents.roadmap_text
+            ).entries,
             repository_rules=RepositoryRulesStore.from_project_root(
                 project_root
             ).read_fetched(),

@@ -329,6 +329,14 @@ def test_an_unchanged_item_over_its_limit_is_a_warning_not_a_violation():
     ]
 
 
+def test_an_item_whose_problem_is_over_its_limit_is_refused():
+    measured = Measure.PROBLEM_LENGTH.maximum + 1
+    manifest = manifest_with_open_item_fields(problem="x" * measured)
+    assert manifest_violations(manifest) == [
+        SizeViolation(Measure.PROBLEM_LENGTH, open_item_location(), measured)
+    ]
+
+
 def test_an_item_the_stored_plan_lacks_is_held_to_its_limits():
     measured = Measure.NOTE_LENGTH.maximum + 1
     manifest = manifest_with_open_item_fields(notes="x" * measured)

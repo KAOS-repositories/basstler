@@ -109,7 +109,9 @@ drafted `plan.yaml` before the first save.
 
 Write only what a future session needs to act, whether drafting fresh or
 migrating a source doc. Structured facts (branch, PR, status, blockers)
-become `plan.yaml` items, with each item's scope and binding decisions in its
+become `plan.yaml` items, with what each item addresses in its `problem` (the problem
+or the missing feature and why it matters, never the solution - see "The problem" in
+[`plan-schema.md`](./plan-schema.md)) and its scope and binding decisions in its
 `notes`; the plan's standing rules become `roadmap.md`, a title and a short
 list of one-sentence entries. History, rationale already settled in code, and
 work that has landed are left out: they live in git and on the pull requests.

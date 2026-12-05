@@ -579,6 +579,18 @@ class DatasetLocation(PathEnumeration):
     review-comment collection, as ``gh api --slurp`` pages them.
     """
 
+    INFO_PLAN = DIRECTORY / "info-plan.yaml"
+    """
+    A plan in two waves whose items form a chain of work beside a finished item and a
+    leaf, one item of which another plan depends on.
+    """
+
+    INFO_DESCRIBED_ITEM = DIRECTORY / "info-plan-described-item.txt"
+    """
+    The description ``basstler info`` prints of the in-progress item of
+    :attr:`INFO_PLAN`.
+    """
+
     BRIEF_PLAN = DIRECTORY / "brief-plan.yaml"
     """
     A plan whose one item depends on a merged item, a draft item and an item of

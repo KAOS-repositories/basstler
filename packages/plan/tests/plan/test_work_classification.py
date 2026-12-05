@@ -178,6 +178,14 @@ def test_a_save_accepts_a_new_item_that_has_a_kind():
     ).validate()
 
 
+def test_a_save_requires_a_problem_on_an_item_the_saved_plan_lacks():
+    items = [manifest_item("old", problem=None), manifest_item("new", problem=None)]
+    validator = PlanValidator(
+        minimal_plan(items=items), saved_item_identifiers=frozenset({"old"})
+    )
+    assert validator.problems == [MissingRequiredKey("new", ManifestKey.PROBLEM)]
+
+
 def test_a_playbook_without_the_requirement_leaves_the_kind_optional():
     playbook = DefaultPlaybook().without_components(*NewItemRequirement.defaults)
     items = [manifest_item("new", kind=None)]

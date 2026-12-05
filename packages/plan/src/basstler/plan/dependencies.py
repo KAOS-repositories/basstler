@@ -16,7 +16,7 @@ import yaml
 from basstler.class_property import classproperty
 from basstler.github.pull_request_state import LivePullRequests, LiveState
 from basstler.github.repository import PullRequestReference, Repository
-from basstler.plan.model import PlanDocument, PlanManifest
+from basstler.plan.model import ItemStatus, PlanDocument, PlanManifest
 from basstler.plan.structure import Item, Plan
 from basstler.text_file import TextFile
 
@@ -147,6 +147,14 @@ class Dependency(ABC):
 
     @property
     @abstractmethod
+    def status(self) -> ItemStatus | None:
+        """
+        The referenced item's status in its plan, or ``None`` when nothing resolves this
+        entry.
+        """
+
+    @property
+    @abstractmethod
     def live_state(self) -> LiveState | None:
         """
         The referenced item's live GitHub state as last classified, or ``None`` when
@@ -212,6 +220,10 @@ class ResolvedDependency(Dependency):
         return self.item.title
 
     @property
+    def status(self) -> ItemStatus | None:
+        return self.item.status
+
+    @property
     def live_state(self) -> LiveState | None:
         """
         See :attr:`Dependency.live_state`.
@@ -267,6 +279,10 @@ class UnresolvedDependency(Dependency):
     @property
     def title(self) -> str | None:
         """See :attr:`Dependency.title` - always ``None``."""
+        return None
+
+    @property
+    def status(self) -> ItemStatus | None:
         return None
 
     @property

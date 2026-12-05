@@ -18,7 +18,7 @@ from basstler.class_property import classproperty
 from basstler.directory_tree import DirectoryTree
 from basstler.exit_codes import CommandFailure, ExitCode, SizeLimitExitCode
 from basstler.plan.dependencies import DependencyReference
-from basstler.plan.model import PlanDocument, PlanItem, PlanManifest
+from basstler.plan.model import ManifestKey, PlanDocument, PlanItem, PlanManifest
 from basstler.regular_expression import Anchor, CharacterClass, RegularExpression
 from basstler.standard_streams import StandardStreamHandler
 from basstler.text_file import TextFile
@@ -66,6 +66,11 @@ class Measure(SizeLimit, Enum):
     NOTE_LENGTH = ("characters in an item's notes", 600)
     """
     What the item's next session needs: its scope and the decisions that bind it.
+    """
+
+    PROBLEM_LENGTH = ("characters in an item's problem", 600)
+    """
+    What is wrong or missing that the item addresses, and why it matters.
     """
 
     BLOCKER_COUNT = ("blockers on an item", 2)
@@ -537,6 +542,9 @@ class Plan(MeasuredDocument):
         location = ItemLocation(item.identifier)
         violations: list[Violation] = []
         violations += Measure.NOTE_LENGTH.violations(location, len(item.notes))
+        violations += Measure.PROBLEM_LENGTH.violations(
+            location, len(item.unfolded_prose(ManifestKey.PROBLEM))
+        )
         violations += Measure.BLOCKER_COUNT.violations(location, len(item.blockers))
         for blocker in item.blockers:
             violations += Measure.BLOCKER_LENGTH.violations(location, len(blocker))

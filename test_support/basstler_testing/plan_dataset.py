@@ -1,11 +1,12 @@
 """
-The plan the size-limit, manifest-tool and hook suites share, with its items picked out
-by the state each one stands for rather than by a retyped id.
+The plans several suites share, with their items picked out by the part each one plays
+rather than by a retyped id.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 
 from basstler.plan.model import ItemStatus, PlanItem, PlanManifest
 
@@ -41,3 +42,38 @@ class LandedItemsPlan:
         """
         (item,) = [item for item in self.manifest.items if item.status is status]
         return item
+
+
+# %% the plan whose items are described
+
+
+class InfoPlanItemId(StrEnum):
+    """
+    The items of :attr:`DatasetLocation.INFO_PLAN`, by the part each plays in it.
+    """
+
+    FINISHED = "finished"
+    """
+    Done; the described item and the leaf build on it.
+    """
+
+    DESCRIBED = "a"
+    """
+    In progress, with a two-paragraph problem; the first of a chain of three, and named
+    by an item of :attr:`FixturePlanId.OTHER`.
+    """
+
+    WAITING = "b"
+    """
+    Depends on :attr:`DESCRIBED`.
+    """
+
+    LAST = "c"
+    """
+    Depends on :attr:`WAITING`, in the plan's second wave, with no problem recorded.
+    """
+
+    LEAF = "leaf"
+    """
+    Depends only on :attr:`FINISHED`, and nothing depends on it.
+    """

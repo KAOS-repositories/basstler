@@ -122,6 +122,22 @@ def test_the_record_subcommand_writes_the_kind_it_is_given(
     )
 
 
+def test_the_record_subcommand_writes_the_problem_its_file_holds(
+    bootstrap_repository: ScratchRepository,
+):
+    problem = bootstrap_repository.write("problem.md", "Nothing says why it exists.\n")
+
+    result = run_bootstrap(
+        bootstrap_repository,
+        *record_arguments(PLAN_IDENTIFIER, "--problem", str(problem)),
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert published_items(bootstrap_repository)[EXISTING_ITEM][
+        ManifestKey.PROBLEM.key
+    ] == problem.read_text(encoding="utf-8")
+
+
 def test_the_record_subcommand_refuses_a_kind_that_is_no_member(
     bootstrap_repository: ScratchRepository,
 ):
@@ -189,6 +205,28 @@ def test_the_update_subcommand_writes_a_note_from_a_file(
     item = published_items(bootstrap_repository)[EXISTING_ITEM]
     assert item[ManifestKey.NOTES.key] == "What the run found.\n"
     assert item[ManifestKey.STATUS.key] == ItemStatus.BLOCKED
+
+
+def test_the_update_subcommand_writes_a_problem_from_a_file(
+    bootstrap_repository: ScratchRepository,
+):
+    problem = bootstrap_repository.write("problem.md", "Nothing says why it exists.\n")
+
+    result = run_bootstrap(
+        bootstrap_repository,
+        "update",
+        "--plan",
+        PLAN_IDENTIFIER,
+        "--item",
+        EXISTING_ITEM,
+        "--problem",
+        str(problem),
+    )
+
+    assert result.returncode == PlanItemBootstrapExitCode.SUCCESS, result.stderr
+    assert published_items(bootstrap_repository)[EXISTING_ITEM][
+        ManifestKey.PROBLEM.key
+    ] == problem.read_text(encoding="utf-8")
 
 
 def test_replacing_a_note_and_extending_it_cannot_be_asked_for_at_once(

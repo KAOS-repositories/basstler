@@ -145,7 +145,10 @@ in the same turn, whose push rebuilds the plan's page on the plan site.
 
 **If the outcome is a new item**, invoke the `plan-recommend-models` skill (`Skill` tool) for the item to get the `recommended_model`
 its difficulty calls for, and pass it as
-`--recommended-model <alias>`, which `record` requires for a new item. The `record` operation of
+`--recommended-model <alias>`, which `record` requires for a new item. Write the item's
+problem - what is wrong or missing and why it matters, never how it is solved - to a file
+and pass it as `--problem <file>`, which a save requires of a new item; `basstler info
+<plan-id> <item-id>` reads it back. The `record` operation of
 `"${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh" plan.item_bootstrap` writes its `plan.yaml` entry and `roadmap.md` section and runs the save
 for you — `record` only, never `open`, which creates the branch and pull request
 this skill does not.

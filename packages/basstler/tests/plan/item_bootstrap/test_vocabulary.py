@@ -266,6 +266,7 @@ def test_a_paragraph_break_still_separates_paragraphs_after_a_hyphen():
 
 def test_only_the_keys_whose_values_run_over_lines_are_block_styled():
     assert ManifestKey.block_styled() == {
+        ManifestKey.PROBLEM,
         ManifestKey.NOTES,
         ManifestKey.BLOCKERS,
         ManifestKey.DEPENDS_ON,

@@ -17,6 +17,7 @@ from .bootstrap_scenario import (
     EXISTING_ITEM,
     INDENTLESS_PLAN_MANIFEST,
     NEW_ITEM,
+    NEW_ITEM_PROBLEM,
     PLAN_IDENTIFIER,
     PULL_REQUEST_NUMBER,
     SECOND_ITEM,
@@ -116,6 +117,7 @@ def test_recording_a_new_item_in_an_indentless_plan_publishes_it(
         track="a-track",
         status=ItemStatus.NOT_STARTED,
         kind=ItemKind.FEATURE,
+        problem=NEW_ITEM_PROBLEM,
     ).record(project_root=indentless_plan_repository.project_root)
 
     item = published_items(indentless_plan_repository)[NEW_ITEM]

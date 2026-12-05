@@ -26,6 +26,7 @@ from basstler.plan.size_limits import (
 from basstler_testing.scratch_repository import ScratchRepository
 from .bootstrap_scenario import (
     NEW_ITEM,
+    NEW_ITEM_PROBLEM,
     PLAN_MANIFEST,
     PLAN_ROADMAP,
     an_entry_over_the_length_limit,
@@ -133,6 +134,7 @@ def test_recording_a_new_item_appends_it_to_the_manifest(
         status=ItemStatus.NOT_STARTED,
         kind=ItemKind.FEATURE,
         recommended_model=ModelAlias.SONNET,
+        problem=NEW_ITEM_PROBLEM,
     ).record(project_root=bootstrap_repository.project_root)
 
     manifest = published_plan(bootstrap_repository)[PlanDocument.MANIFEST]
@@ -146,6 +148,7 @@ def test_recording_a_new_item_appends_it_to_the_manifest(
         + manifest_line(ManifestKey.STATUS, ItemStatus.NOT_STARTED.value)
         + manifest_line(ManifestKey.RECOMMENDED_MODEL, ModelAlias.SONNET.value)
         + manifest_line(ManifestKey.KIND, ItemKind.FEATURE.value)
+        + manifest_line(ManifestKey.PROBLEM, NEW_ITEM_PROBLEM)
     )
 
 
@@ -160,6 +163,7 @@ def test_recording_a_new_item_writes_its_recommended_model(
         status=ItemStatus.NOT_STARTED,
         kind=ItemKind.FEATURE,
         recommended_model=ModelAlias.OPUS,
+        problem=NEW_ITEM_PROBLEM,
     ).record(project_root=bootstrap_repository.project_root)
 
     manifest = published_plan(bootstrap_repository)[PlanDocument.MANIFEST]
@@ -167,6 +171,7 @@ def test_recording_a_new_item_writes_its_recommended_model(
         manifest_line(ManifestKey.STATUS, ItemStatus.NOT_STARTED.value)
         + manifest_line(ManifestKey.RECOMMENDED_MODEL, ModelAlias.OPUS.value)
         + manifest_line(ManifestKey.KIND, ItemKind.FEATURE.value)
+        + manifest_line(ManifestKey.PROBLEM, NEW_ITEM_PROBLEM)
     )
 
 

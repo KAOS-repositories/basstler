@@ -175,6 +175,11 @@ class Item:
     The areas of work the item serves: the one it names, else its plan's.
     """
 
+    problem: str | None = None
+    """
+    What is wrong or missing that the item addresses, and why it matters; never how.
+    """
+
     notes: str | None = None
     """
     Free-text notes shown on the item's card.
@@ -325,6 +330,7 @@ class Item:
         :param plan_focus: The focus the item serves when it names none.
         """
         notes = data.get(ManifestKey.NOTES.key)
+        problem = data.get(ManifestKey.PROBLEM.key)
         recommended_model = data.get(ManifestKey.RECOMMENDED_MODEL.key)
         kind = data.get(ManifestKey.KIND.key)
         own_focus = data.get(ManifestKey.FOCUS.key)
@@ -342,6 +348,7 @@ class Item:
             ),
             kind=ItemKind(kind) if kind else None,
             focus=[own_focus] if own_focus else list(plan_focus or []),
+            problem=problem.strip() if problem else None,
             notes=notes.strip() if notes else None,
             depends_on=list(data.get(ManifestKey.DEPENDS_ON.key) or []),
             external_dependencies=[
@@ -350,6 +357,18 @@ class Item:
             ],
             blockers=list(data.get(ManifestKey.BLOCKERS.key) or []),
         )
+
+    @property
+    def problem_paragraphs(self) -> list[str]:
+        """
+        The paragraphs of :attr:`problem`, the first of which summarizes it; empty when
+        the item has none.
+        """
+        return [
+            " ".join(line.split())
+            for line in (self.problem or "").splitlines()
+            if line.strip()
+        ]
 
     def is_effectively_done(self) -> bool:
         """

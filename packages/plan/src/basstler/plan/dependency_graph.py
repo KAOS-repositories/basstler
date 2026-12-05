@@ -1,9 +1,11 @@
 """
-The ``depends_on`` graph of a plan, in which a validation finds dependency cycles.
+The ``depends_on`` graph of a plan, in which a validation finds dependency cycles and an
+item's dependents and longest chain of work are found.
 """
 
 from __future__ import annotations
 
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -14,6 +16,7 @@ from basstler.plan.dependencies import (
     PlanDirectory,
     ResolvedDependency,
 )
+from basstler.plan.structure import Plan
 
 # %% dependency cycles
 
@@ -73,6 +76,24 @@ class DependencyGraph:
         for identifier, references in references_by_identifier.items():
             graph.add_node(identifier, None, references)
         return graph
+
+    @classmethod
+    def of_plan(cls, plan: Plan, plan_directory: PlanDirectory) -> DependencyGraph:
+        """
+        :param plan: A validated plan.
+        :param plan_directory: The plans a cross-plan reference resolves against.
+        :return: The graph the plan's items reach.
+        """
+        return cls.reachable_from(
+            plan.id,
+            {
+                item.identifier: [
+                    DependencyReference.from_text(entry) for entry in item.depends_on
+                ]
+                for item in plan.items
+            },
+            plan_directory,
+        )
 
     def find_cycle(self) -> list[str] | None:
         """
@@ -190,3 +211,75 @@ class DependencyGraph:
         if target_plan_id == self.plan_id:
             return None
         return target_plan_id
+
+    def keys_at(self, node_indices: Iterable[int]) -> list[str]:
+        """
+        :param node_indices: Indices of nodes in :attr:`graph`.
+        :return: Those nodes' keys, in the order the nodes were reached.
+        """
+        return [self.graph[node_index] for node_index in sorted(node_indices)]
+
+    def dependents_of(self, node_key: str) -> list[str]:
+        """
+        :param node_key: A node of this graph.
+        :return: The nodes whose own ``depends_on`` names it.
+        """
+        return self.keys_at(
+            self.graph.predecessor_indices(self.node_indices_by_key[node_key])
+        )
+
+    def transitive_dependents_of(self, node_key: str) -> list[str]:
+        """
+        :param node_key: A node of this graph.
+        :return: Every node that waits on it, directly or through another.
+        """
+        return self.keys_at(
+            rustworkx.ancestors(self.graph, self.node_indices_by_key[node_key])
+        )
+
+    def restricted_to(self, node_keys: Collection[str]) -> DependencyGraph:
+        """
+        :param node_keys: Keys of nodes of this graph; a key it lacks is ignored.
+        :return: The graph of only those nodes and the edges between them.
+        """
+        subgraph = self.graph.subgraph(
+            [
+                self.node_indices_by_key[node_key]
+                for node_key in node_keys
+                if node_key in self.node_indices_by_key
+            ]
+        )
+        node_indices_by_key = {
+            subgraph[node_index]: node_index for node_index in subgraph.node_indices()
+        }
+        return DependencyGraph(
+            plan_id=self.plan_id,
+            graph=subgraph,
+            node_indices_by_key=node_indices_by_key,
+            walked_keys=set(node_indices_by_key),
+        )
+
+    def longest_chain(self) -> list[str]:
+        """
+        The longest chain of nodes each depending on the one before it, in the order
+        their work is done; this graph must have no cycle.
+        """
+        return [
+            self.graph[node_index]
+            for node_index in reversed(rustworkx.dag_longest_path(self.graph))
+        ]
+
+    def longest_chain_through(self, node_key: str) -> list[str]:
+        """
+        :param node_key: A node of this graph, which must have no cycle.
+        :return: The longest chain of nodes each depending on the one before it that
+            passes through the node, in the order their work is done.
+        """
+        node_index = self.node_indices_by_key[node_key]
+        leading = self.restricted_to(
+            [node_key, *self.keys_at(rustworkx.descendants(self.graph, node_index))]
+        ).longest_chain()
+        following = self.restricted_to(
+            [node_key, *self.transitive_dependents_of(node_key)]
+        ).longest_chain()
+        return [*leading, *following[1:]]

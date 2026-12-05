@@ -112,16 +112,14 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      # From the lock, and at the lowest version every requirement allows, so a lower
-      # bound the code outgrew fails.
+      # The oldest Python at the lowest version every requirement allows, so a lower
+      # bound the code outgrew fails, and the newest from the lock.
       matrix:
         include:
           - python-version: "3.12"
-            sync-options: --frozen
+            sync-options: --resolution lowest-direct
           - python-version: "3.13"
             sync-options: --frozen
-          - python-version: "3.12"
-            sync-options: --resolution lowest-direct
     steps:
       # The tags give the installed package its release version, which the tests read.
       - uses: actions/checkout@v4

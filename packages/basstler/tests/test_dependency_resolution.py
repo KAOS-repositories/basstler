@@ -103,6 +103,11 @@ class MatrixVariable(StrEnum):
     How a run of the suites resolves what it installs.
     """
 
+    PYTHON_VERSION = "python-version"
+    """
+    The interpreter a run of the suites uses.
+    """
+
 
 # %% the tests workflow
 
@@ -127,6 +132,18 @@ def test_the_suites_run_from_the_lock_and_at_the_lowest_versions_allowed():
         SyncOptions(combination[MatrixVariable.SYNC_OPTIONS])
         for combination in suite_job().matrix_includes
     } == set(SyncOptions)
+
+
+def test_each_python_version_runs_the_suites_once():
+    """
+    Each interpreter and each way of resolving is covered by one run, not every pairing.
+    """
+    versions = [
+        combination[MatrixVariable.PYTHON_VERSION]
+        for combination in suite_job().matrix_includes
+    ]
+
+    assert len(versions) == len(set(versions))
 
 
 def test_each_run_syncs_with_its_own_options():

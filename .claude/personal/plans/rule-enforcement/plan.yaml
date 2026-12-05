@@ -39,6 +39,7 @@ items:
 - id: rule-model
   title: One declarative Rule model behind every rule a session follows
   track: model
+  difficulty: design
   depends_on: []
   status: not started
   recommended_model: opus
@@ -52,6 +53,7 @@ items:
 - id: session-actions
   title: A typed model of the git and GitHub actions a session takes
   track: model
+  difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: opus
@@ -64,6 +66,7 @@ items:
 - id: rule-layers
   title: Shipped, repository and personal rules layered with one precedence
   track: model
+  difficulty: intricate
   depends_on:
   - rule-model
   status: not started
@@ -77,6 +80,7 @@ items:
 - id: action-guard
   title: A PreToolUse guard allows, asks or blocks each git and GitHub call by the rules
   track: guard
+  difficulty: intricate
   depends_on:
   - rule-model
   - session-actions
@@ -92,6 +96,7 @@ items:
 - id: git-hooks
   title: Git hooks enforce the same rules on commits and pushes made outside Claude
   track: guard
+  difficulty: routine
   depends_on:
   - action-guard
   status: not started
@@ -105,6 +110,7 @@ items:
 - id: decision-log
   title: Every guard decision is logged, and an answered ask can become a personal rule
   track: guard
+  difficulty: routine
   depends_on:
   - action-guard
   status: not started
@@ -118,6 +124,7 @@ items:
 - id: ported-rules
   title: The pull-request and session rules that are prose today are enforced rules
   track: guard
+  difficulty: routine
   depends_on:
   - action-guard
   status: not started
@@ -131,6 +138,7 @@ items:
 - id: playbook-guard
   title: Each playbook command declares who may run it, and the guard enforces it
   track: guard
+  difficulty: intricate
   depends_on:
   - action-guard
   - basstler-packages/playbook-settings
@@ -145,6 +153,7 @@ items:
 - id: rules-cli
   title: 'basstler rules: list the rules, show one, and explain which decide an action'
   track: authoring
+  difficulty: routine
   depends_on:
   - rule-layers
   - action-guard
@@ -158,6 +167,7 @@ items:
 - id: rdr-engine
   title: An EQL ripple-down rule tree is a RuleEngine for session actions
   track: authoring
+  difficulty: intricate
   depends_on:
   - rule-model
   - session-actions
@@ -175,6 +185,7 @@ items:
 - id: session-expert
   title: 'The session is the RDR''s expert: its LLM proposes conditions and the user confirms them'
   track: authoring
+  difficulty: design
   depends_on:
   - rdr-engine
   status: not started
@@ -188,6 +199,7 @@ items:
 - id: add-rule-skill
   title: /add-rule fits a described rule and reports conflicts with a recommended fix
   track: authoring
+  difficulty: routine
   depends_on:
   - session-expert
   - rules-cli
@@ -203,6 +215,7 @@ items:
 - id: rules-page
   title: A rules page on the plan site and a rules line in the session start
   track: visibility
+  difficulty: routine
   depends_on:
   - rule-layers
   - decision-log
@@ -217,6 +230,7 @@ items:
 - id: rules-guide
   title: A guide to adding, changing and trusting rules
   track: visibility
+  difficulty: routine
   depends_on:
   - add-rule-skill
   - rules-page

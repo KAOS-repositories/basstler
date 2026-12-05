@@ -205,4 +205,13 @@ items:
   status: not started
   recommended_model: sonnet
   kind: maintenance
+
+- id: playbook-inheritance
+  title: "A project's playbook inherits the default playbook's components unless it overrides or removes them"
+  branch: null
+  track: playbook
+  depends_on: []
+  status: not started
+  recommended_model: opus
+  kind: feature
 landed_item_count: 10

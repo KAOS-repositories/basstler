@@ -15,6 +15,7 @@ import yaml
 from basstler.github.repository import Repository
 from basstler.locations import ProjectLocation
 from basstler.plan import model
+from basstler.plan.difficulty import ItemDifficulty
 from basstler.plan.model import (
     ItemStatus,
     ManifestKey,
@@ -23,6 +24,7 @@ from basstler.plan.model import (
     PlanManifest,
     ReferenceSource,
 )
+from basstler.plan.model_alias import ModelAlias
 from basstler.text_file import TextFile
 
 from basstler_testing.constants.paths import DatasetLocation
@@ -207,22 +209,41 @@ def test_a_plan_document_path_is_slash_separated_on_windows(document, monkeypatc
     )
 
 
-# %% items without a recommended model
+# %% items without a difficulty
 
 
-def test_a_manifest_lists_the_items_that_carry_no_recommended_model():
+def test_a_manifest_lists_the_items_whose_difficulty_was_never_judged():
+    """
+    An item holding only a recorded model counts as judged.
+    """
     manifest = PlanManifest(
         minimal_plan(
             items=[
-                manifest_item("a", recommended_model=None),
-                manifest_item("b", recommended_model="opus"),
+                manifest_item("unjudged", difficulty=None),
+                manifest_item("judged", difficulty=ItemDifficulty.DESIGN.value),
+                manifest_item(
+                    "judged-as-a-model",
+                    difficulty=None,
+                    recommended_model=ModelAlias.OPUS.value,
+                ),
             ]
         )
     )
 
-    assert [item.identifier for item in manifest.items_without_recommended_model] == [
-        "a"
+    assert [item.identifier for item in manifest.items_without_difficulty] == [
+        "unjudged"
     ]
+
+
+def test_a_plan_item_reads_a_recorded_model_as_its_difficulty():
+    """
+    An item saved before items had a difficulty still has one.
+    """
+    item = PlanItem(
+        manifest_item("a", difficulty=None, recommended_model=ModelAlias.SONNET.value)
+    )
+
+    assert item.difficulty is ItemDifficulty.from_recommended_model(ModelAlias.SONNET)
 
 
 # %% a file of sources

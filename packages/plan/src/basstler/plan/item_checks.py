@@ -15,7 +15,7 @@ from basstler.plan.exceptions import (
     InvalidFocus,
     InvalidSources,
     ItemServesSeveralAreas,
-    MissingRecommendedModel,
+    MissingDifficulty,
     MissingRequiredKey,
     UnknownManifestValue,
     UnknownRecommendedModel,
@@ -23,6 +23,7 @@ from basstler.plan.exceptions import (
     UnknownTrack,
     ValidationProblem,
 )
+from basstler.plan.difficulty import ItemDifficulty
 from basstler.plan.model import (
     ExternalDependency,
     ItemStatus,
@@ -91,20 +92,42 @@ class StatusCheck(ItemCheck):
 
 
 @dataclass(frozen=True)
+class DifficultyCheck(ItemCheck):
+    """
+    A new item has a ``difficulty`` or the model recorded in its place, and any item's
+    ``difficulty`` is an :class:`ItemDifficulty`.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        difficulty = item.get(ManifestKey.DIFFICULTY.key)
+        if difficulty in list(ItemDifficulty):
+            return []
+        if difficulty is not None:
+            return [
+                UnknownManifestValue(
+                    ManifestKey.DIFFICULTY, difficulty, item_identifier
+                )
+            ]
+        if item.get(ManifestKey.RECOMMENDED_MODEL.key) is not None:
+            return []
+        if self.validator.is_new_item(item_identifier):
+            return [MissingDifficulty(item_identifier)]
+        return []
+
+
+@dataclass(frozen=True)
 class RecommendedModelCheck(ItemCheck):
     """
-    A new item has a ``recommended_model``, and any item's is a :class:`ModelAlias`.
+    The model an item recorded in place of a difficulty is a :class:`ModelAlias`.
     """
 
     def problems(
         self, item: dict[str, Any], item_identifier: str
     ) -> list[ValidationProblem]:
         recommended_model = item.get(ManifestKey.RECOMMENDED_MODEL.key)
-        if recommended_model is None:
-            if self.validator.is_new_item(item_identifier):
-                return [MissingRecommendedModel(item_identifier)]
-            return []
-        if recommended_model in list(ModelAlias):
+        if recommended_model is None or recommended_model in list(ModelAlias):
             return []
         return [UnknownRecommendedModel(item_identifier, recommended_model)]
 

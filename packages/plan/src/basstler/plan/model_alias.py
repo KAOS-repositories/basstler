@@ -12,9 +12,14 @@ class ModelAlias(StrEnum):
     A Claude Code model alias, which always resolves to the newest model of its family.
     """
 
+    FABLE = "fable"
+    """
+    The family above Opus.
+    """
+
     OPUS = "opus"
     """
-    The most capable family.
+    The most capable family below Fable.
     """
 
     SONNET = "sonnet"

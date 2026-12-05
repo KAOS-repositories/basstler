@@ -16,5 +16,5 @@ items:
     branch: item-a-branch
     track: track-1
     status: not_started
-    recommended_model: sonnet
+    difficulty: routine
     kind: feature

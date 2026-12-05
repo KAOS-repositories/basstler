@@ -62,7 +62,7 @@ class ManifestToolsCommand(StrEnum):
 
     UNMODELLED_ITEMS = "unmodelled-items"
     """
-    Print the identifiers of the items that carry no recommended model.
+    Print the identifiers of the items whose difficulty was never judged.
     """
 
     MERGE = "merge"
@@ -382,7 +382,7 @@ def validate(
     :param origin_url: The origin of the checkout saving the manifest; a plan for
         another repository, or an origin naming none, is refused.
     :param saving: Refuse an item the saved copy of the plan lacks unless it has a
-        recommended_model.
+        difficulty.
     """
     manifest = PlanManifest(manifest_path)
     manifest.validate(
@@ -423,13 +423,13 @@ def regenerate_branch_index(
 @manifest_tools_app.command(name=ManifestToolsCommand.UNMODELLED_ITEMS)
 def unmodelled_items(manifest_path: Path, /) -> ManifestToolsExitCode:
     """
-    Print the items that carry no recommended model, comma separated.
+    Print the items whose difficulty was never judged, comma separated.
 
     :param manifest_path: The manifest to read.
     """
     manifest = model.PlanManifest.from_file(manifest_path)
     logger.info(
-        ", ".join(item.identifier for item in manifest.items_without_recommended_model)
+        ", ".join(item.identifier for item in manifest.items_without_difficulty)
     )
     return ManifestToolsExitCode.SUCCESS
 

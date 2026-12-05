@@ -9,12 +9,15 @@ from dataclasses import dataclass
 from basstler.class_property import classproperty
 from basstler.plan.handover_command import plan_handover_app
 from basstler.plan.kickoff_review import KickoffReviewStep
+from basstler.plan.model_scale import ModelScale
+from basstler.plan.model_scale_command import model_scale_app
 from basstler.plan.repository_rules_command import repository_rules_app
 from basstler.plan.tracking_issue_command import plan_tracking_issue_app
 from basstler.plan.work_classification import NewItemRequirement
 from basstler.playbook.command_group import CommandGroup
 from basstler.playbook.component import PlaybookComponent
 from basstler.playbook.contribution import PackageContribution
+from basstler.playbook.feature_hint import FeatureHint
 from basstler.playbook.skill import ProcedureStep, Skill, SkillPart
 from basstler.session_tool import BuiltInTool, CloudSessionTool, GitHubTool, SessionTool
 
@@ -259,8 +262,8 @@ class PlanRecommendModelsSkill(Skill):
     @classproperty
     def description(cls) -> str:
         return (
-            "Judge and set the recommended model (opus, sonnet or haiku) of plan "
-            'items by task difficulty. Invoke as "/plan-recommend-models '
+            "Judge and set the difficulty of plan items, which decides the model "
+            'and effort each is recommended on. Invoke as "/plan-recommend-models '
             '{plan-id} [{item-id}...]". Use when session start lists items '
             "without a recommended model, and from plan-create and add-plan-item "
             "when they add items."
@@ -289,6 +292,13 @@ class PlanContribution(PackageContribution):
             CommandGroup(plan_handover_app),
             CommandGroup(repository_rules_app),
             CommandGroup(plan_tracking_issue_app),
+            CommandGroup(model_scale_app),
+            FeatureHint(
+                "model-scale",
+                "On a Claude Max subscription? Run `basstler model-scale set "
+                f"{ModelScale.MAX}` to have your plan items recommended on Opus and "
+                "Fable.",
+            ),
             AddPlanItemSkill(),
             PlanCreateSkill(),
             PlanItemKickoffSkill(),

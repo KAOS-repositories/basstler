@@ -21,19 +21,21 @@ from basstler.plan.exceptions import (
     InvalidSources,
     MalformedDependencyReference,
     MissingPlanDirectory,
-    MissingRecommendedModel,
+    MissingDifficulty,
     PlanInAnotherRepository,
     PlanValidationError,
     SelfPlanReference,
     SharedBranch,
     UnknownDependency,
     UnknownDependencyPlan,
+    UnknownManifestValue,
     UnknownRecommendedModel,
     UnknownStatus,
     UnknownTrack,
     UnknownWave,
 )
 from basstler.github.repository import Repository
+from basstler.plan.difficulty import ItemDifficulty
 from basstler.plan.dependencies import (
     DependencyReference,
     PlanDirectory,
@@ -233,46 +235,91 @@ def test_validation_rejects_a_recommended_model_that_is_no_alias():
     )
 
 
-def test_validation_accepts_an_item_with_no_recommended_model():
-    items = [manifest_item("a", recommended_model=None)]
+def test_validation_rejects_a_difficulty_that_is_no_level():
+    """
+    A difficulty outside the five levels is a problem on any item, new or saved.
+    """
+    items = [manifest_item("a", difficulty="hard")]
+    validator = PlanValidator(minimal_plan(items=items))
+    assert validator.problems == [
+        UnknownManifestValue(ManifestKey.DIFFICULTY, "hard", item_identifier="a")
+    ]
+
+
+def test_validation_accepts_an_item_with_no_difficulty():
+    """
+    Without the saved plan to compare with, no item is known to be new.
+    """
+    items = [manifest_item("a", difficulty=None)]
     PlanValidator(minimal_plan(items=items)).validate()
 
 
-def test_a_save_requires_a_recommended_model_on_an_item_the_saved_plan_lacks():
+def test_a_save_requires_a_difficulty_on_an_item_the_saved_plan_lacks():
+    """
+    Only the item the saved plan lacks is refused; the one it holds may stay unjudged.
+    """
     items = [
-        manifest_item("old", recommended_model=None),
-        manifest_item("new", recommended_model=None),
+        manifest_item("old", difficulty=None),
+        manifest_item("new", difficulty=None),
     ]
     validator = PlanValidator(
         minimal_plan(items=items), saved_item_identifiers=frozenset({"old"})
     )
-    assert validator.problems == [MissingRecommendedModel(item_identifier="new")]
+    assert validator.problems == [MissingDifficulty(item_identifier="new")]
 
 
-def test_a_save_of_a_plan_not_saved_before_requires_a_model_on_every_item():
+def test_a_save_of_a_plan_not_saved_before_requires_a_difficulty_on_every_item():
+    """
+    Every item of a plan saved for the first time is new.
+    """
     items = [
-        manifest_item("a", recommended_model=None),
-        manifest_item("b", recommended_model=None),
+        manifest_item("a", difficulty=None),
+        manifest_item("b", difficulty=None),
     ]
     validator = PlanValidator(
         minimal_plan(items=items), saved_item_identifiers=frozenset()
     )
     assert validator.problems == [
-        MissingRecommendedModel(item_identifier="a"),
-        MissingRecommendedModel(item_identifier="b"),
+        MissingDifficulty(item_identifier="a"),
+        MissingDifficulty(item_identifier="b"),
     ]
 
 
-def test_a_save_accepts_a_new_item_that_has_a_recommended_model():
-    items = [manifest_item("new", recommended_model=ModelAlias.OPUS)]
+@pytest.mark.parametrize("recommended_model", list(ModelAlias))
+def test_a_save_accepts_a_new_item_that_records_a_model_in_place_of_a_difficulty(
+    recommended_model,
+):
+    """
+    A plan written before items had a difficulty, such as a handed-over one, still
+    saves.
+    """
+    items = [
+        manifest_item("new", difficulty=None, recommended_model=recommended_model.value)
+    ]
+    PlanValidator(
+        minimal_plan(items=items), saved_item_identifiers=frozenset()
+    ).validate()
+
+
+@pytest.mark.parametrize("difficulty", list(ItemDifficulty))
+def test_a_save_accepts_a_new_item_of_every_difficulty(difficulty):
+    """
+    Each of the five levels satisfies the check on a new item.
+    """
+    items = [manifest_item("new", difficulty=difficulty.value)]
     PlanValidator(
         minimal_plan(items=items), saved_item_identifiers=frozenset()
     ).validate()
 
 
 @pytest.mark.parametrize("recommended_model", list(ModelAlias))
-def test_validation_accepts_every_alias(recommended_model):
-    items = [manifest_item("a", recommended_model=recommended_model)]
+def test_validation_accepts_every_alias_an_item_recorded_before(recommended_model):
+    """
+    Every model an old item may hold is still a valid value.
+    """
+    items = [
+        manifest_item("a", difficulty=None, recommended_model=recommended_model.value)
+    ]
     PlanValidator(minimal_plan(items=items)).validate()
 
 

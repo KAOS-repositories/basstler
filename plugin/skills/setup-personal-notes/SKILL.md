@@ -322,12 +322,19 @@ settings or plugin records for them. Tell them the steps the row names - in
 An `info` row is context: a cloud session, the account's synced copy or a
 checkout, which that setting does not reach.
 
-## 10. Optional: marking mechanical files viewed, and feature tips
+## 10. Optional: marking mechanical files viewed, the model scale, and feature tips
 
 Ask once, with `AskUserQuestion` ("Not now (Recommended)", "Set it up"), whether
 `basstler review-triage` should mark the mechanical files of pull requests they review
 *Viewed*. On "Set it up", follow
 [`setup-review-triage`](../setup-review-triage/SKILL.md) from its step 1.
+
+Unless `basstler model-scale show` already prints `max:`, ask once, with `AskUserQuestion`
+("Claude Max", "Another plan"), which Claude subscription they work on: it decides the
+models their plan items are recommended on, and basstler cannot read it. On "Claude Max",
+run `basstler model-scale set max`, which recommends from Opus to Fable instead of from
+Haiku to Opus ([`plan-schema.md`](../plan-create/plan-schema.md)'s "Choosing the
+difficulty").
 
 Offer the `feature_tips` row's settings as [`feature-tips.md`](feature-tips.md) says.
 

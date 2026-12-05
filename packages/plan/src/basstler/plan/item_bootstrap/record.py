@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from basstler.plan.difficulty import ItemDifficulty
 from basstler.plan.item_bootstrap.documents import PlanDocuments
 from basstler.plan.item_bootstrap.exceptions import IncompleteNewItemError
 from basstler.plan.item_bootstrap.manifest_text import ManifestText
@@ -18,7 +19,6 @@ from basstler.plan.model import (
     ManifestKey,
     PlanItem,
 )
-from basstler.plan.model_alias import ModelAlias
 from basstler.plan.work_classification import ItemKind
 
 # %% recording an item
@@ -55,10 +55,10 @@ class ItemRecordRequest(HasSourcesToAdd):
     The track the item belongs to, required only when the entry does not exist yet.
     """
 
-    recommended_model: ModelAlias | None = None
+    difficulty: ItemDifficulty | None = None
     """
-    The model suited to the item's difficulty, required only when the entry does not
-    exist yet; ``None`` leaves an existing item's as it is.
+    How hard the item is, required only when the entry does not exist yet; ``None``
+    leaves an existing item's as it is.
     """
 
     kind: ItemKind | None = None
@@ -73,14 +73,14 @@ class ItemRecordRequest(HasSourcesToAdd):
     """
 
     @property
-    def recommended_model_value(self) -> dict[ManifestKey, str]:
+    def difficulty_value(self) -> dict[ManifestKey, str]:
         """
-        :return: The manifest value to write for :attr:`recommended_model`, empty when it
-            is not set.
+        :return: The manifest value to write for :attr:`difficulty`, empty when it is
+            not set.
         """
-        if self.recommended_model is None:
+        if self.difficulty is None:
             return {}
-        return {ManifestKey.RECOMMENDED_MODEL: self.recommended_model.value}
+        return {ManifestKey.DIFFICULTY: self.difficulty.value}
 
     @property
     def kind_value(self) -> dict[ManifestKey, str]:
@@ -102,7 +102,7 @@ class ItemRecordRequest(HasSourcesToAdd):
         required = {
             ManifestKey.TITLE: self.title,
             ManifestKey.TRACK: self.track,
-            ManifestKey.RECOMMENDED_MODEL: self.recommended_model,
+            ManifestKey.DIFFICULTY: self.difficulty,
         }
         missing = tuple(
             manifest_key for manifest_key, value in required.items() if not value
@@ -117,7 +117,7 @@ class ItemRecordRequest(HasSourcesToAdd):
             ManifestKey.TRACK: self.track,
             ManifestKey.DEPENDS_ON: (),
             ManifestKey.STATUS: self.status.value,
-            **self.recommended_model_value,
+            **self.difficulty_value,
             **self.kind_value,
             **PlanItem({}).values_adding_sources(self.sources_to_add),
         }
@@ -162,7 +162,7 @@ class ItemRecordRequest(HasSourcesToAdd):
                 self.item_identifier,
                 {
                     ManifestKey.STATUS: self.status.value,
-                    **self.recommended_model_value,
+                    **self.difficulty_value,
                     **self.kind_value,
                     **PlanItem(
                         documents.item(self.item_identifier)

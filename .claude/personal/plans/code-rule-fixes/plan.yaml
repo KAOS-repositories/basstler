@@ -22,6 +22,7 @@ items:
   branch: claude/kind-bohr-db512e
   pull_request_number: 227
   session: https://claude.ai/code/session_018wfiv9JCt7E3PATWtKuv68
+  difficulty: routine
   depends_on: []
   status: in progress
   recommended_model: sonnet
@@ -39,6 +40,7 @@ items:
   branch: claude/loving-maxwell-s1y58z
   pull_request_number: 228
   session: https://claude.ai/code/session_018wfiv7tGSxnxF2wRvV9Fa4
+  difficulty: intricate
   depends_on: []
   status: in progress
   recommended_model: opus
@@ -57,6 +59,7 @@ items:
   branch: claude/awesome-cray-jrpb8w
   pull_request_number: 270
   session: https://claude.ai/code/session_01JxHGiP2V2V3B23gZGVSCXY
+  difficulty: intricate
   depends_on:
   - review-triage/move-triage
   status: in progress
@@ -72,6 +75,7 @@ items:
 - id: reduced-review-diff
   title: Show a reviewer only what is left once rule fixes are reversed
   track: pattern-fixes
+  difficulty: routine
   depends_on:
   - rule-fix-triage
   status: not started
@@ -86,6 +90,7 @@ items:
   branch: claude/code-rule-fixes-action-plan-qafasv
   pull_request_number: 271
   session: https://claude.ai/code/session_01JxHGiKYVhhFPDBc4ZnnE7y
+  difficulty: intricate
   depends_on:
   - rule-fix-triage
   status: in progress
@@ -101,6 +106,7 @@ items:
 - id: recorded-release-replay
   title: Replay a recorded plan with the basstler release its trailer names
   track: pattern-fixes
+  difficulty: intricate
   depends_on:
   - action-plan-triage
   status: not started
@@ -112,6 +118,7 @@ items:
 - id: verified-action-commits
   title: Trust a plan's commit without replay when the tool's own verified identity made it
   track: pattern-fixes
+  difficulty: design
   depends_on:
   - action-plan-triage
   status: not started
@@ -126,6 +133,7 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
+  difficulty: intricate
   depends_on:
   - action-plan-triage
   notes: 'review-triage fix-overrides: for each INCOMPATIBLE_OVERRIDES call (#266), rename
@@ -140,6 +148,7 @@ items:
   branch: feature/rename-symbol-action
   pull_request_number: 245
   session: https://claude.ai/code/session_018wfiv9ZTuSyVJjxRueXDTi
+  difficulty: routine
   depends_on: []
   status: in progress
   recommended_model: sonnet
@@ -150,6 +159,7 @@ items:
 - id: field-to-mixin
   title: Move a redeclared field into its Has<Field> mixin
   track: refactorings
+  difficulty: intricate
   depends_on:
   - symbol-rename-actions
   status: not started
@@ -162,6 +172,7 @@ items:
 - id: shared-receiver-inference
   title: Share receiver inference between the review triage and code modification
   track: refactorings
+  difficulty: routine
   depends_on:
   - review-triage/pyrefly-receiver-fallback
   - symbol-rename-actions
@@ -174,6 +185,7 @@ items:
 - id: field-through-holder
   title: Reach a moved field through the object that holds it
   track: refactorings
+  difficulty: intricate
   depends_on:
   - shared-receiver-inference
   status: not started
@@ -185,6 +197,7 @@ items:
 - id: method-move
   title: Move a method to another class, swapping receiver and argument
   track: refactorings
+  difficulty: intricate
   depends_on:
   - shared-receiver-inference
   status: not started
@@ -197,6 +210,7 @@ items:
 - id: json-file-model
   title: A model kept in a JSON file reads and writes itself through one base, and a rule fix moves hand-written ones onto it
   track: pattern-fixes
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet

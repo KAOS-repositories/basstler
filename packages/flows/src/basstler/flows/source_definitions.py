@@ -185,6 +185,23 @@ class SourceDefinitions:
         """
         return isinstance(node, ast.Constant) and isinstance(node.value, str)
 
+    @staticmethod
+    def written_name(expression: ast.expr) -> str:
+        """
+        :return: The last part of the name *expression* is written with, such as a
+            decorator or a base class, without its arguments or type arguments; empty
+            for an expression that is no name.
+        """
+        if isinstance(expression, ast.Call):
+            expression = expression.func
+        if isinstance(expression, ast.Subscript):
+            expression = expression.value
+        if isinstance(expression, ast.Attribute):
+            return expression.attr
+        if isinstance(expression, ast.Name):
+            return expression.id
+        return ""
+
     def line(self, number: int) -> str:
         """
         :param number: A line number, counted from 1.

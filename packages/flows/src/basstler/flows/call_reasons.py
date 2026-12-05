@@ -53,24 +53,6 @@ class CallDecision(StrEnum):
 
 
 @dataclass(frozen=True)
-class SourceAction:
-    """
-    A plain action a function takes that is not a call, as the comment above the
-    statement taking it says.
-    """
-
-    line: int
-    """
-    The first line of the statement the comment is above.
-    """
-
-    text: str
-    """
-    The action, such as *checks the total is more than nothing*.
-    """
-
-
-@dataclass(frozen=True)
 class CallReasons:
     """
     The decisions one source file's comments make on its calls, by the lines they
@@ -82,9 +64,10 @@ class CallReasons:
     statement is an action.
     """
 
-    reasons: dict[int, str]
+    story_reasons: dict[int, str]
     """
-    The reason given for the calls on each line it covers.
+    The reason given for the calls on each line it covers, which makes them part of
+    the story.
     """
 
     detail_lines: frozenset[int]
@@ -92,9 +75,10 @@ class CallReasons:
     The lines whose calls are marked as details.
     """
 
-    actions: tuple[SourceAction, ...]
+    actions: dict[int, str]
     """
-    The actions, in the order of their lines.
+    Each action a comment describes, such as *checks the total is more than nothing*,
+    by the first line of the statement below it, in the order of their lines.
     """
 
     @classmethod
@@ -105,7 +89,7 @@ class CallReasons:
         spans = StatementSpans.from_tree(definitions.tree)
         statement_wide: dict[int, str] = {}
         one_line: dict[int, str] = {}
-        actions: list[SourceAction] = []
+        actions: dict[int, str] = {}
         for comment in SourceComment.read_all(definitions.text):
             if comment.kind is not CommentKind.PROSE:
                 continue
@@ -127,10 +111,10 @@ class CallReasons:
             if decides:
                 statement_wide.update(dict.fromkeys(below, comment.text))
                 continue
-            actions.append(SourceAction(line=below.start, text=comment.text))
+            actions[below.start] = comment.text
         decided = statement_wide | one_line
         return cls(
-            reasons={
+            story_reasons={
                 line: text
                 for line, text in decided.items()
                 if text.lower() != CallDecision.DETAIL
@@ -140,7 +124,7 @@ class CallReasons:
                 for line, text in decided.items()
                 if text.lower() == CallDecision.DETAIL
             ),
-            actions=tuple(actions),
+            actions=actions,
         )
 
     @staticmethod
@@ -158,7 +142,7 @@ class CallReasons:
         """
         :return: The decision on the calls made on *line*.
         """
-        if line in self.reasons:
+        if line in self.story_reasons:
             return CallDecision.STORY
         if line in self.detail_lines:
             return CallDecision.DETAIL
@@ -185,22 +169,36 @@ class StatementSpans:
         """
         :param tree: A module's syntax tree.
         """
-        spans: list[range] = []
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.stmt):
-                continue
-            spans.append(range(node.lineno, cls.header_end(node) + 1))
+        spans = [
+            cls.header_lines(node)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.stmt)
+        ]
         return cls(spans=tuple(sorted(spans, key=lambda span: span.start)))
 
     @staticmethod
-    def header_end(statement: ast.stmt) -> int:
+    def lines_of(node: ast.expr | ast.stmt) -> range:
+        """
+        :return: The lines *node* spans.
+        """
+        return range(node.lineno, (node.end_lineno or node.lineno) + 1)
+
+    @classmethod
+    def header_lines(cls, statement: ast.stmt) -> range:
+        """
+        :return: The lines of a simple *statement*, or of a compound one's header.
+        """
+        return range(statement.lineno, cls.header_end(statement) + 1)
+
+    @classmethod
+    def header_end(cls, statement: ast.stmt) -> int:
         """
         :return: The last line of a simple *statement*, or of a compound one's header:
             the last line of the expressions it holds outside its body and decorators.
         """
         children = list(ast.iter_child_nodes(statement))
         if not any(isinstance(child, ast.stmt) for child in children):
-            return statement.end_lineno or statement.lineno
+            return cls.lines_of(statement).stop - 1
         decorators = (
             statement.decorator_list
             if isinstance(
@@ -232,8 +230,7 @@ class StatementSpans:
         ]
         if not running:
             return range(0)
-        first = running[0]
-        return range(first.lineno, cls.header_end(first) + 1)
+        return cls.header_lines(running[0])
 
     def covering(self, line: int) -> range | None:
         """

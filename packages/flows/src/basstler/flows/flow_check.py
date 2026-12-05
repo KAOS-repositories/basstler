@@ -12,11 +12,12 @@ from functools import cached_property
 from enum import StrEnum
 from pathlib import Path
 
-from basstler.flows.call_reasons import CallDecision, ReasonOpening
+from basstler.flows.call_reasons import CallDecision, ReasonOpening, StatementSpans
 from basstler.flows.construct import FlowExample
-from basstler.flows.flow_view import CallSelection, KeptCall
+from basstler.flows.flow_view import KeptCall
 from basstler.flows.skeleton import FlowSkeleton
 from basstler.flows.source_catalog import SourceCatalog
+from basstler.flows.source_definitions import SourceDefinitions
 from basstler.flows.suite_lines import SuiteLines, SuiteRun
 from basstler.flows.tracing import FlowTrace, FlowTracing, TracedCall
 from basstler.flows.untested_code import UntestedCode
@@ -155,7 +156,7 @@ class FlowExampleFinder:
                 .module_below(project_root, PythonModule(()))
                 .absolute.dotted_name,
                 name=node.name,
-                base_names=tuple(map(self.base_name, node.bases)),
+                base_names=tuple(map(SourceDefinitions.written_name, node.bases)),
             )
             for path in self.source_files()
             for node in ast.walk(ast.parse(PythonSourceFile(path).read()))
@@ -178,20 +179,6 @@ class FlowExampleFinder:
                 yield test_path
                 continue
             yield from sorted(test_path.rglob(f"*{FileSuffix.PYTHON}"))
-
-    @staticmethod
-    def base_name(base: ast.expr) -> str:
-        """
-        :return: The last part of the name a base class is written with, without its
-            type arguments.
-        """
-        if isinstance(base, ast.Subscript):
-            base = base.value
-        if isinstance(base, ast.Attribute):
-            return base.attr
-        if isinstance(base, ast.Name):
-            return base.id
-        return ""
 
     @staticmethod
     def bases_of(
@@ -302,11 +289,11 @@ class FlowCheck:
                 instruction=f"write {part}",
             )
         for step_call in trace.run.calls:
-            kept = KeptCall(
-                call=step_call, below=CallSelection(catalog).kept_below(step_call)
+            yield from self.decision_findings(
+                KeptCall.from_step(step_call, catalog), trace, catalog
             )
-            yield from self.decision_findings(kept, trace, catalog)
-        for branch in UntestedCode(catalog, suite_lines).branches_of(trace):
+        untested = UntestedCode(catalog, suite_lines).branches_of(trace)
+        for branch, path in untested.items():
             would_call = (
                 f"; it calls {', '.join(branch.would_call)}"
                 if branch.would_call
@@ -314,12 +301,12 @@ class FlowCheck:
             )
             yield FlowCheckFinding(
                 kind=FindingKind.UNTESTED_BRANCH,
-                path=branch.path,
+                path=path,
                 line=branch.line,
                 source=branch.source,
                 instruction=(
                     f"write a test that takes the {branch.kind} side of "
-                    f"'{branch.decision}' in {branch.function}{would_call}"
+                    f"'{branch.choice}' in {branch.function}{would_call}"
                 ),
             )
 
@@ -363,17 +350,16 @@ class FlowCheck:
         """
         if call.outside_the_project:
             return
-        definitions = catalog.definitions_of(call.path)
-        definition = definitions.by_qualified_name.get(call.qualified_name)
+        definition = catalog.definition_of(call)
         if definition is None:
             return
-        described = {action.line for action in catalog.reasons_of(call.path).actions}
+        definitions = catalog.definitions_of(call.path)
+        described = catalog.reasons_of(call.path).actions
         ran = frozenset(trace.ran_lines.get(call.path, ()))
         for node in ast.walk(definition):
             if not isinstance(node, ast.If) or node.lineno in described:
                 continue
-            tested = range(node.test.lineno, (node.test.end_lineno or node.lineno) + 1)
-            if ran.isdisjoint(tested):
+            if ran.isdisjoint(StatementSpans.lines_of(node.test)):
                 continue
             yield FlowCheckFinding(
                 kind=FindingKind.UNDESCRIBED_DECISION,

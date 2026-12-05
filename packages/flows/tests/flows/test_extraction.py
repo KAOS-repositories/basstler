@@ -18,7 +18,7 @@ from basstler.flows.extraction import FlowExtraction
 from basstler.flows.flow_file import FlowFile, FlowFileCall
 from basstler.flows.flow_view import FlowView
 from basstler.flows.suite_lines import SuiteRun
-from basstler.flows.untested_code import BranchKind
+from basstler.flows.branches import BranchKind
 from basstler.flows.tracing import FlowTracing
 from basstler.locations import FileSuffix
 from basstler.text_file import TextFile
@@ -157,6 +157,6 @@ def test_given_the_suite_s_lines_the_file_lists_the_branches_no_test_runs(
 
     flow_file = FlowFile.from_json(yaml.safe_load(TextFile(report.path).read()))
     assert [
-        (branch.source, branch.side, branch.decision)
+        (branch.source, branch.kind, branch.choice)
         for branch in flow_file.untested_branches
     ] == [("return 5", BranchKind.TAKEN, "age < 12")]

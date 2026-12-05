@@ -178,8 +178,7 @@ class FlowSkeleton:
         if method is None:
             return False
         return any(
-            (isinstance(decorator, ast.Name) and decorator.id == marker)
-            or (isinstance(decorator, ast.Attribute) and decorator.attr == marker)
+            SourceDefinitions.written_name(decorator) == marker
             for decorator in method.decorator_list
         )
 

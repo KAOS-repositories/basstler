@@ -70,3 +70,14 @@ def tally(flags):
     for flag in flags:
         count_one(flag)
     return total
+
+
+def settle(paid, log):
+    """
+    Settle a bill: nothing more when it was not paid, else refund it and close the log.
+    """
+    if not paid:
+        return None
+    else:
+        log.refund(paid)
+    log.close()

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from basstler.flows.call_reasons import CallReasons
 from basstler.flows.docstring import SENTENCE_END, ReturnText, SphinxReference
-from basstler.flows.source_definitions import SourceDefinitions
+from basstler.flows.source_definitions import Definition, SourceDefinitions
 from basstler.flows.tracing import TracedCall
 from basstler.locations import FileSuffix
 from basstler.python_module import SEPARATOR, PythonModule
@@ -51,13 +51,20 @@ class SourceCatalog:
             self.reasons[path] = CallReasons.from_source(self.definitions_of(path))
         return self.reasons[path]
 
+    def definition_of(self, call: TracedCall) -> Definition | None:
+        """
+        :return: The definition of the function *call* runs, or ``None`` when its file
+            defines no function of that name.
+        """
+        return self.definitions_of(call.path).by_qualified_name.get(call.qualified_name)
+
     def reason_for(self, call: TracedCall) -> str | None:
         """
         :return: The reason the caller gives for *call*, or ``None``.
         """
         if call.caller_path is None or call.call_line is None:
             return None
-        return self.reasons_of(call.caller_path).reasons.get(call.call_line)
+        return self.reasons_of(call.caller_path).story_reasons.get(call.call_line)
 
     def return_text_of(self, call: TracedCall) -> ReturnText | None:
         """

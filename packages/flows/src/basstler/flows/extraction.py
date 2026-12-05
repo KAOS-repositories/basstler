@@ -15,6 +15,7 @@ from basstler.flows.suite_lines import SuiteLines
 from basstler.flows.source_catalog import SourceCatalog
 from basstler.flows.skeleton import FlowShapeFinding, FlowSkeleton
 from basstler.flows.tracing import FlowTrace, FlowTracing
+from basstler.flows.untested_code import UntestedCode
 from basstler.locations import FileSuffix
 from basstler.text_file import TextFile
 
@@ -80,12 +81,17 @@ class FlowExtraction:
         catalog = SourceCatalog()
         definitions = catalog.definitions_of(trace.run.path)
         skeleton = FlowSkeleton.from_source(definitions, trace.flow_class)
+        untested = (
+            {}
+            if self.suite_lines is None
+            else UntestedCode(catalog, self.suite_lines).branches_of(trace)
+        )
         flow_file = FlowFileBuilder(
             skeleton=skeleton,
             trace=trace,
             catalog=catalog,
             view=self.view,
-            suite_lines=self.suite_lines,
+            untested_branches=tuple(untested),
         ).build()
         path = (self.output_directory / flow_file.identifier).with_suffix(
             FileSuffix.YAML

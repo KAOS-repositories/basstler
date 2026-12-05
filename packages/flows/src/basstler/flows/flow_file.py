@@ -8,7 +8,6 @@ from __future__ import annotations
 import ast
 from collections import deque
 from dataclasses import dataclass, field, replace
-from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -16,10 +15,11 @@ from pydantic import ConfigDict, Field, TypeAdapter
 
 from basstler.block_style_yaml import BlockStyleYaml
 from basstler.class_name import ClassNameWords
+from basstler.flows.branches import Branch, BranchKind
 from basstler.flows.call_reasons import CallDecision, StatementSpans
 from basstler.flows.command_names import FlowsCommand
 from basstler.flows.exceptions import FlowSourceIncomplete
-from basstler.flows.flow_view import CallSelection, FlowView, KeptCall
+from basstler.flows.flow_view import FlowView, KeptCall
 from basstler.flows.skeleton import (
     FlowSkeleton,
     SelfMethodCall,
@@ -27,8 +27,6 @@ from basstler.flows.skeleton import (
 )
 from basstler.flows.source_catalog import SourceCatalog
 from basstler.flows.tracing import FlowTrace, TracedCall
-from basstler.flows.suite_lines import SuiteLines
-from basstler.flows.untested_code import Branch, BranchKind, UntestedCode
 from basstler.json_model import ValidatedJSONModel
 from basstler.python_module import SEPARATOR
 
@@ -49,27 +47,6 @@ REPEAT_WORDING = "{count} times"
 """
 How a call made several times in a row says so.
 """
-
-
-class BranchWording(StrEnum):
-    """
-    The words a choice labels its branches with.
-    """
-
-    TAKEN = "yes"
-    """
-    The branch taken when the condition holds.
-    """
-
-    NOT_TAKEN = "no"
-    """
-    The branch taken when a negated condition holds.
-    """
-
-    OTHERWISE = "otherwise"
-    """
-    The other branch.
-    """
 
 
 # %% the file's parts
@@ -141,9 +118,9 @@ class FlowFileBranch(ValidatedJSONModel, config=STRICT):
     One branch of a choice.
     """
 
-    when: Annotated[str, Field(min_length=1)]
+    when: BranchKind
     """
-    When this branch is taken.
+    Which side of the choice it is.
     """
 
     do: tuple[FlowFileItem, ...] | None = None
@@ -190,10 +167,9 @@ One entry of a do list: an action, a step switch, a call or a choice.
 """
 
 
-class FlowFileUntestedBranch(ValidatedJSONModel, config=STRICT):
+class UntestedBranch(ValidatedJSONModel, config=STRICT):
     """
-    A branch of one of the flow's functions that no test ran when the file was
-    written.
+    A branch of one of the flow's functions that no test runs.
     """
 
     function: Annotated[str, Field(min_length=1)]
@@ -211,14 +187,14 @@ class FlowFileUntestedBranch(ValidatedJSONModel, config=STRICT):
     That line's text.
     """
 
-    side: BranchKind
+    kind: BranchKind
     """
     Which side of which decision the branch is.
     """
 
-    decision: Annotated[str, Field(min_length=1)]
+    choice: Annotated[str, Field(min_length=1)]
     """
-    What decides it.
+    What chooses it, as :attr:`Branch.choice` says.
     """
 
     would_call: tuple[str, ...] = ()
@@ -308,12 +284,10 @@ class FlowFile(ValidatedJSONModel, config=STRICT):
     The call receiving the input.
     """
 
-    untested_branches: tuple[FlowFileUntestedBranch, ...] = field(
-        default=(), kw_only=True
-    )
+    untested_branches: tuple[UntestedBranch, ...] = field(default=(), kw_only=True)
     """
-    The branches of the flow's functions no test ran, when the suite's lines were
-    given.
+    The branches of the flow's functions no test ran when the file was written, when
+    the suite's lines were given.
     """
 
     def to_json(self) -> dict[str, Any]:
@@ -364,10 +338,9 @@ class FlowFileBuilder:
     How much of the calls below the steps the file shows.
     """
 
-    suite_lines: SuiteLines | None = None
+    untested_branches: tuple[UntestedBranch, ...] = ()
     """
-    The lines the whole test suite ran, to list the branches no test runs; ``None``
-    leaves them out.
+    The branches of the flow's functions no test runs, to list in the file.
     """
 
     def build(self) -> FlowFile:
@@ -404,7 +377,7 @@ class FlowFileBuilder:
                 for step in self.skeleton.steps
             ),
             roles=self.roles(),
-            untested_branches=self.untested_branches(),
+            untested_branches=self.untested_branches,
             entry=FlowFileCall(
                 call=self.trace.run.function,
                 do=tuple(
@@ -434,15 +407,10 @@ class FlowFileBuilder:
                 if isinstance(statement, ast.Return | ast.Raise):
                     return items
                 continue
-            ends = bool(statement.body) and isinstance(
-                statement.body[-1], ast.Return | ast.Raise
-            )
-            if not ends:
-                items.extend(self.choice_items(statement, statement.orelse, calls))
-                continue
-            otherwise = statement.orelse + statements[index + 1 :]
-            items.extend(self.choice_items(statement, otherwise, calls))
-            return items
+            otherwise = Branch.otherwise_of(statement, statements[index + 1 :])
+            items.extend(self.run_choice_items(statement, otherwise, calls))
+            if Branch.leaves(statement.body):
+                return items
         return items
 
     def statement_items(
@@ -455,7 +423,7 @@ class FlowFileBuilder:
         """
         if isinstance(statement, ast.For | ast.AsyncFor | ast.While):
             return self.loop_items(statement, calls)
-        items = self.call_items(StatementHeader(statement).own_calls, calls)
+        items = self.own_call_items(StatementHeader(statement).own_calls, calls)
         if isinstance(statement, ast.With | ast.AsyncWith):
             items.extend(self.run_items(statement.body, calls))
         if isinstance(statement, ast.Try | ast.TryStar):
@@ -496,7 +464,7 @@ class FlowFileBuilder:
             it when it never ran.
         """
         header = StatementHeader(statement).own_calls
-        items = self.call_items(header, calls)
+        items = self.own_call_items(header, calls)
         if calls is None:
             return items + self.run_items(statement.body, None)
         first: list[FlowFileItem] | None = None
@@ -505,7 +473,7 @@ class FlowFileBuilder:
             unmatched = len(calls)
             iteration = self.run_items(statement.body, calls)
             if isinstance(statement, ast.While):
-                self.call_items(header, calls)
+                self.own_call_items(header, calls)
             if len(calls) == unmatched:
                 break
             first = iteration if first is None else first
@@ -519,19 +487,21 @@ class FlowFileBuilder:
             for item in first
         ]
 
-    def choice_items(
+    def run_choice_items(
         self,
         statement: ast.If,
         otherwise: list[ast.stmt],
         calls: deque[TracedCall] | None,
     ) -> list[FlowFileItem]:
         """
-        :return: The test's calls and the choice it makes, the branch that ran drawn
-            from the trace and the other from the source.
+        :return: The test's calls and the choice the run makes, the branch that ran
+            drawn from the trace and the other from the source.
         """
         tested = self.condition_tested(statement)
         matched: list[TracedCall] = []
-        items = self.call_items(StatementHeader(statement).own_calls, calls, matched)
+        items = self.own_call_items(
+            StatementHeader(statement).own_calls, calls, matched
+        )
         holds = (
             None
             if calls is None
@@ -552,13 +522,11 @@ class FlowFileBuilder:
                 choose=wording,
                 branches=(
                     FlowFileBranch(
-                        when=BranchWording.NOT_TAKEN
-                        if negated
-                        else BranchWording.TAKEN,
+                        when=BranchKind.NOT_TAKEN if negated else BranchKind.TAKEN,
                         do=tuple(body_items) or None,
                     ),
                     FlowFileBranch(
-                        when=BranchWording.OTHERWISE, do=tuple(otherwise_items) or None
+                        when=BranchKind.OTHERWISE, do=tuple(otherwise_items) or None
                     ),
                 ),
             )
@@ -594,7 +562,7 @@ class FlowFileBuilder:
             return not self.runs_next(otherwise, calls)
         return None
 
-    def call_items(
+    def own_call_items(
         self,
         own_calls: list[SelfMethodCall],
         calls: deque[TracedCall] | None,
@@ -686,7 +654,7 @@ class FlowFileBuilder:
         module = self.trace.run.module.dotted_name
         return FlowFileCall(
             call=f"{module}{SEPARATOR}{self.skeleton.class_name}{SEPARATOR}{method_name}",
-            why=self.catalog.reasons_of(self.trace.run.path).reasons.get(line),
+            why=self.catalog.reasons_of(self.trace.run.path).story_reasons.get(line),
         )
 
     def condition_tested(self, statement: ast.If) -> tuple[str, bool] | None:
@@ -714,31 +682,9 @@ class FlowFileBuilder:
         :return: *call* of one of the flow's own methods, with the caller's reason for
             it and what the view shows below it.
         """
-        kept = KeptCall(call=call, below=CallSelection(self.catalog).kept_below(call))
         return KeptCallItems(
             catalog=self.catalog, trace=self.trace, view=self.view
-        ).described_call(kept, decision=None)
-
-    def untested_branches(self) -> tuple[FlowFileUntestedBranch, ...]:
-        """
-        :return: The branches of the flow's functions no test runs, none when the
-            suite's lines are not given.
-        """
-        if self.suite_lines is None:
-            return ()
-        return tuple(
-            FlowFileUntestedBranch(
-                function=branch.function,
-                line=branch.line,
-                source=branch.source,
-                side=branch.kind,
-                decision=branch.decision,
-                would_call=branch.would_call,
-            )
-            for branch in UntestedCode(self.catalog, self.suite_lines).branches_of(
-                self.trace
-            )
-        )
+        ).described_call(KeptCall.from_step(call, self.catalog), decision=None)
 
     # %% roles
 
@@ -837,9 +783,7 @@ class KeptCallItems:
             its statements and decisions, then any it made from elsewhere.
         """
         call = kept.call
-        definition = self.catalog.definitions_of(call.path).by_qualified_name.get(
-            call.qualified_name
-        )
+        definition = self.catalog.definition_of(call)
         pending = list(kept.below)
         items: list[FlowFileItem] = []
         if definition is not None and not call.outside_the_project:
@@ -862,26 +806,23 @@ class KeptCallItems:
             decisions, never reached.
         """
         ran = self.ran_lines(path)
-        actions = {
-            action.line: action.text for action in self.catalog.reasons_of(path).actions
-        }
+        actions = self.catalog.reasons_of(path).actions
         items: list[FlowFileItem] = []
         for index, statement in enumerate(statements):
             if isinstance(statement, ast.If):
-                ends = isinstance(statement.body[-1], ast.Return | ast.Raise)
-                rest = statements[index + 1 :] if ends and not statement.orelse else []
+                sides = Branch.sides_of(statement, statements[index + 1 :], actions)
+                described = statement.lineno in actions
                 items.extend(
-                    self.choice_items(
-                        statement, statement.orelse + rest, path, pending, actions
-                    )
+                    self.choice_items(statement, sides, described, path, pending)
                 )
-                if rest:
+                if Branch.leaves(statement.body):
                     return items
                 continue
             if statement.lineno in actions and statement.lineno in ran:
                 items.append(actions[statement.lineno])
-            header = range(statement.lineno, StatementSpans.header_end(statement) + 1)
-            items.extend(self.placed_items(header, path, pending))
+            items.extend(
+                self.placed_items(StatementSpans.header_lines(statement), path, pending)
+            )
             for block in Branch.inner_blocks(statement):
                 items.extend(self.block_items(block, path, pending))
         return items
@@ -889,46 +830,42 @@ class KeptCallItems:
     def choice_items(
         self,
         statement: ast.If,
-        otherwise: list[ast.stmt],
+        sides: tuple[Branch, Branch],
+        described: bool,
         path: Path,
         pending: list[KeptCall],
-        actions: dict[int, str],
     ) -> list[FlowFileItem]:
         """
+        :param sides: The side run when the test holds, and the side run otherwise.
+        :param described: Whether a comment above the ``if`` says what it decides.
         :return: The calls of the ``if``'s test, then the choice it makes with both
-            branches; in the reasoned view, an ``if`` no comment describes shows only
-            what its branches do.
+            sides; in the reasoned view, an ``if`` no comment describes shows only what
+            its sides do.
         """
-        test = statement.test
-        tested = range(test.lineno, (test.end_lineno or test.lineno) + 1)
+        tested = StatementSpans.lines_of(statement.test)
         items = self.placed_items(tested, path, pending)
-        action = actions.get(statement.lineno)
-        if self.view is FlowView.REASONED and action is None:
-            return (
-                items
-                + self.block_items(statement.body, path, pending)
-                + self.block_items(otherwise, path, pending)
-            )
+        if self.view is FlowView.REASONED and not described:
+            for side in sides:
+                items.extend(self.block_items(side.statements, path, pending))
+            return items
+        ran = self.ran_lines(path)
         branches = tuple(
             FlowFileBranch(
-                when=wording,
-                do=tuple(self.block_items(body, path, pending)) or None,
-                ran=self.has_run(body, path),
+                when=side.kind,
+                do=tuple(self.block_items(side.statements, path, pending)) or None,
+                ran=side.has_run(ran),
                 would_call=()
-                if self.has_run(body, path)
-                else Branch.names_called(body),
+                if side.has_run(ran)
+                else Branch.names_called(side.statements),
             )
-            for wording, body in (
-                (BranchWording.TAKEN, statement.body),
-                (BranchWording.OTHERWISE, otherwise),
-            )
-            if body
+            for side in sides
+            if side.statements
         )
         items.append(
             FlowFileChoice(
-                choose=action or ast.unparse(test),
+                choose=sides[0].choice,
                 branches=branches,
-                reached=not self.ran_lines(path).isdisjoint(tested),
+                reached=not ran.isdisjoint(tested),
             )
         )
         return items
@@ -949,14 +886,6 @@ class KeptCallItems:
             pending.remove(kept)
             items.extend(self.call_items(kept))
         return items
-
-    def has_run(self, statements: list[ast.stmt], path: Path) -> bool:
-        """
-        :return: Whether any line of the first of *statements* ran.
-        """
-        return not self.ran_lines(path).isdisjoint(
-            StatementSpans.first_header(statements)
-        )
 
     def ran_lines(self, path: Path) -> frozenset[int]:
         """

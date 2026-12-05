@@ -11,6 +11,7 @@ from enum import StrEnum
 
 from basstler.flows.skeleton import SELF
 from basstler.flows.source_catalog import SourceCatalog
+from basstler.flows.source_definitions import SourceDefinitions
 from basstler.flows.tracing import TracedCall
 
 DUNDER = "__"
@@ -77,6 +78,15 @@ class KeptCall:
     The calls kept below it, in order.
     """
 
+    @classmethod
+    def from_step(cls, step_call: TracedCall, catalog: SourceCatalog) -> KeptCall:
+        """
+        :param step_call: A call of one of the flow's own methods.
+        :return: *step_call* with the calls kept below it, each function kept the first
+            time each caller reaches it within this call.
+        """
+        return cls(call=step_call, below=CallSelection(catalog).kept_below(step_call))
+
 
 @dataclass
 class CallSelection:
@@ -115,15 +125,13 @@ class CallSelection:
             dunder method, a property, or a body returning one attribute of ``self``;
             a function with no source is trivial unless it lies outside the project.
         """
-        definition = self.catalog.definitions_of(call.path).by_qualified_name.get(
-            call.qualified_name
-        )
+        definition = self.catalog.definition_of(call)
         if not isinstance(definition, ast.FunctionDef | ast.AsyncFunctionDef):
             return not call.outside_the_project
         if definition.name.startswith(DUNDER) and definition.name.endswith(DUNDER):
             return True
         if any(
-            self.decorator_name(decorator) in PropertyDecorator
+            SourceDefinitions.written_name(decorator) in PropertyDecorator
             for decorator in definition.decorator_list
         ):
             return True
@@ -142,17 +150,3 @@ class CallSelection:
             and isinstance(body[0].value.value, ast.Name)
             and body[0].value.value.id == SELF
         )
-
-    @staticmethod
-    def decorator_name(decorator: ast.expr) -> str:
-        """
-        :return: The last part of the name *decorator* is written with, without its
-            arguments.
-        """
-        if isinstance(decorator, ast.Call):
-            decorator = decorator.func
-        if isinstance(decorator, ast.Attribute):
-            return decorator.attr
-        if isinstance(decorator, ast.Name):
-            return decorator.id
-        return ""

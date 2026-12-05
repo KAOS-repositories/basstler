@@ -20,7 +20,7 @@ def test_a_reason_covers_the_statement_it_ends_or_stands_above():
     """
     definitions = SourceDefinitions(PythonSourceFile(FlowsSnippet.ORDERING))
 
-    reasons = CallReasons.from_source(definitions).reasons
+    reasons = CallReasons.from_source(definitions).story_reasons
 
     assert {(definitions.line(line), reason) for line, reason in reasons.items()} == {
         (
@@ -48,7 +48,7 @@ def test_a_comment_above_a_statement_that_gives_no_reason_is_an_action():
 
     actions = CallReasons.from_source(definitions).actions
 
-    assert [(definitions.line(action.line), action.text) for action in actions] == [
+    assert [(definitions.line(line), text) for line, text in actions.items()] == [
         ("if total <= 0:", "checks the total is more than nothing")
     ]
 
@@ -60,7 +60,7 @@ def test_a_comment_ending_a_multi_line_string_and_a_capital_to_give_reasons():
     """
     definitions = SourceDefinitions(PythonSourceFile(FlowsSnippet.COMMENTED_CALLS))
 
-    reasons = CallReasons.from_source(definitions).reasons
+    reasons = CallReasons.from_source(definitions).story_reasons
 
     assert {(definitions.line(line), reason) for line, reason in reasons.items()} == {
         ('note = """Thanks', "to keep a note"),
@@ -102,7 +102,7 @@ def test_each_line_takes_the_decision_of_the_comment_covering_it():
     }
 
     decided = {
-        source: (reasons.decision_on(line), reasons.reasons.get(line))
+        source: (reasons.decision_on(line), reasons.story_reasons.get(line))
         for source, line in lines.items()
     }
 
@@ -117,4 +117,4 @@ def test_comments_written_for_a_tool_are_no_actions():
 
     actions = CallReasons.from_source(definitions).actions
 
-    assert actions == ()
+    assert actions == {}

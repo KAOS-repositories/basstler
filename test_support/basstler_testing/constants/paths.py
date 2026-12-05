@@ -1576,6 +1576,11 @@ class FlowsSnippet(PathEnumeration):
     A function deciding in every way a branch can be written.
     """
 
+    DERIVED_EXAMPLES = DIRECTORY / "derived_examples.py"
+    """
+    Flow examples sharing a base example, beside a class that is no example.
+    """
+
     INCOMPLETE_KIOSK = DIRECTORY / "kiosk" / "incomplete"
     """
     A project whose flow leaves a call undecided, an ``if`` undescribed and a branch

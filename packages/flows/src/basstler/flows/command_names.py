@@ -23,3 +23,7 @@ class FlowsCommand(BasstlerCommand):
     """
     Trace a flow example and write the file of the flow it runs.
     """
+    CHECK = "check"
+    """
+    List what the flows the project's tests run still lack, until nothing is left.
+    """

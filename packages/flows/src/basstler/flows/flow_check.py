@@ -1,0 +1,320 @@
+"""
+Checks that a project's flows are complete: every call they show decided as part of the
+story or a detail, every decision described, and every branch run by some test.
+"""
+
+from __future__ import annotations
+
+import ast
+from collections.abc import Iterator
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+
+from basstler.flows.call_reasons import CallDecision
+from basstler.flows.construct import FlowExample
+from basstler.flows.flow_view import CallSelection, KeptCall
+from basstler.flows.skeleton import FlowSkeleton
+from basstler.flows.source_catalog import SourceCatalog
+from basstler.flows.suite_lines import SuiteLines, SuiteRun
+from basstler.flows.tracing import FlowTrace, FlowTracing, TracedCall
+from basstler.flows.untested_code import UntestedCode
+from basstler.locations import FileSuffix
+from basstler.python_module import PythonModule
+from basstler.python_source_file import PythonSourceFile
+
+
+class FindingKind(StrEnum):
+    """
+    What a flow's source still lacks.
+    """
+
+    UNDESCRIBED_FLOW = "undescribed flow"
+    """
+    A docstring the flow file needs leaves a part out.
+    """
+
+    UNDECIDED_CALL = "undecided call"
+    """
+    A call the flow shows has neither a ``# to`` reason nor ``# detail``.
+    """
+
+    UNDESCRIBED_DECISION = "undescribed decision"
+    """
+    An ``if`` in a function the flow shows has no comment saying what it decides.
+    """
+
+    UNTESTED_BRANCH = "untested branch"
+    """
+    A branch of a function the flow shows that no test runs.
+    """
+
+
+@dataclass(frozen=True)
+class FlowCheckFinding:
+    """
+    One thing a flow's source still lacks, at the line it is missing on.
+    """
+
+    kind: FindingKind
+    """
+    What is missing.
+    """
+
+    path: Path
+    """
+    The file it is missing in.
+    """
+
+    line: int
+    """
+    The line it is missing on.
+    """
+
+    source: str
+    """
+    That line's text.
+    """
+
+    instruction: str
+    """
+    What to write to complete it.
+    """
+
+    def text(self, directory: Path) -> str:
+        """
+        :param directory: The directory the path is shown relative to, when it holds
+            the file.
+        :return: The finding as ``path:line: source``, with the instruction below it.
+        """
+        path = self.path.resolve()
+        shown = (
+            path.relative_to(directory.resolve())
+            if path.is_relative_to(directory.resolve())
+            else path
+        )
+        return (
+            f"{shown}:{self.line}: {self.source}\n    {self.kind}: {self.instruction}"
+        )
+
+
+# %% the examples
+
+
+@dataclass(frozen=True)
+class FlowExampleFinder:
+    """
+    Finds the flow examples a project's tests define, by reading their source.
+    """
+
+    test_paths: tuple[Path, ...]
+    """
+    The test files and directories searched.
+    """
+
+    def examples(self, project_root: Path) -> tuple[str, ...]:
+        """
+        :param project_root: The directory the examples' modules are named below.
+        :return: Each class deriving from :class:`FlowExample` that no other class
+            found derives from, as ``<module>:<class>``.
+        """
+        bases: dict[str, tuple[str, ...]] = {}
+        located: dict[str, str] = {}
+        for path in self.source_files():
+            module = PythonSourceFile(path).module_below(project_root, PythonModule(()))
+            tree = ast.parse(PythonSourceFile(path).read())
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ClassDef):
+                    bases[node.name] = tuple(map(self.base_name, node.bases))
+                    located[node.name] = f"{module.absolute.dotted_name}:{node.name}"
+        deriving = {name for name in bases if self.derives(name, bases)}
+        extended = {base for name in deriving for base in bases[name]}
+        return tuple(located[name] for name in located if name in deriving - extended)
+
+    def source_files(self) -> Iterator[Path]:
+        """
+        :return: The Python files of the test paths, in a stable order.
+        """
+        for test_path in self.test_paths:
+            if test_path.is_file():
+                yield test_path
+                continue
+            yield from sorted(test_path.rglob(f"*{FileSuffix.PYTHON}"))
+
+    @staticmethod
+    def base_name(base: ast.expr) -> str:
+        """
+        :return: The last part of the name a base class is written with, without its
+            type arguments.
+        """
+        if isinstance(base, ast.Subscript):
+            base = base.value
+        if isinstance(base, ast.Attribute):
+            return base.attr
+        if isinstance(base, ast.Name):
+            return base.id
+        return ""
+
+    @classmethod
+    def derives(cls, name: str, bases: dict[str, tuple[str, ...]]) -> bool:
+        """
+        :return: Whether the class *name* derives from :class:`FlowExample`, through
+            the classes *bases* lists.
+        """
+        pending = list(bases.get(name, ()))
+        seen: set[str] = set()
+        while pending:
+            base = pending.pop()
+            if base == FlowExample.__name__:
+                return True
+            if base not in seen:
+                seen.add(base)
+                pending.extend(bases.get(base, ()))
+        return False
+
+
+# %% the check
+
+
+@dataclass(frozen=True)
+class FlowCheck:
+    """
+    Lists what each flow a project's tests run still lacks.
+    """
+
+    test_paths: tuple[Path, ...]
+    """
+    The project's test files and directories.
+    """
+
+    source_roots: tuple[Path, ...]
+    """
+    The directories holding the project's own code.
+    """
+
+    def findings(self, suite_lines: SuiteLines) -> tuple[FlowCheckFinding, ...]:
+        """
+        :param suite_lines: The lines the whole test suite ran.
+        :return: What every flow example's flow lacks, each finding once.
+        """
+        catalog = SourceCatalog()
+        found: dict[tuple[FindingKind, Path, int], FlowCheckFinding] = {}
+        for example in FlowExampleFinder(self.test_paths).examples(Path.cwd()):
+            trace = FlowTracing(example=example, source_roots=self.source_roots).trace()
+            for finding in self.flow_findings(trace, catalog, suite_lines):
+                found.setdefault(
+                    (finding.kind, finding.path.resolve(), finding.line), finding
+                )
+        return tuple(found.values())
+
+    def suite_lines(self, output_directory: Path) -> SuiteLines:
+        """
+        :param output_directory: Where each test process writes its lines.
+        :return: The lines the whole test suite runs.
+        """
+        return SuiteRun(
+            test_paths=self.test_paths, source_roots=self.source_roots
+        ).lines(output_directory)
+
+    def flow_findings(
+        self, trace: FlowTrace, catalog: SourceCatalog, suite_lines: SuiteLines
+    ) -> Iterator[FlowCheckFinding]:
+        """
+        :return: What the flow *trace* runs lacks: its docstrings' parts, then for each
+            function it shows, its undecided calls and undescribed decisions, then the
+            branches no test runs.
+        """
+        definitions = catalog.definitions_of(trace.run.path)
+        skeleton = FlowSkeleton.from_source(definitions, trace.flow_class)
+        class_line = definitions.by_qualified_name[trace.flow_class].lineno
+        for part in skeleton.missing_parts():
+            yield FlowCheckFinding(
+                kind=FindingKind.UNDESCRIBED_FLOW,
+                path=trace.run.path,
+                line=class_line,
+                source=definitions.line(class_line),
+                instruction=f"write {part}",
+            )
+        for step_call in trace.run.calls:
+            kept = KeptCall(
+                call=step_call, below=CallSelection(catalog).kept_below(step_call)
+            )
+            yield from self.decision_findings(kept, trace, catalog)
+        for branch in UntestedCode(catalog, suite_lines).branches_of(trace):
+            would_call = (
+                f"; it calls {', '.join(branch.would_call)}"
+                if branch.would_call
+                else ""
+            )
+            yield FlowCheckFinding(
+                kind=FindingKind.UNTESTED_BRANCH,
+                path=branch.path,
+                line=branch.line,
+                source=branch.source,
+                instruction=(
+                    f"write a test that takes the {branch.kind} side of "
+                    f"'{branch.decision}' in {branch.function}{would_call}"
+                ),
+            )
+
+    def decision_findings(
+        self, kept: KeptCall, trace: FlowTrace, catalog: SourceCatalog
+    ) -> Iterator[FlowCheckFinding]:
+        """
+        :return: The ``if`` statements of *kept*'s function that the example reached
+            without a comment, then for each call kept below it, whether it is
+            undecided and what its own function lacks.
+        """
+        yield from self.undescribed_ifs(kept.call, trace, catalog)
+        for below in kept.below:
+            call = below.call
+            if call.caller_path is not None and call.call_line is not None:
+                reasons = catalog.reasons_of(call.caller_path)
+                if reasons.decision_on(call.call_line) is CallDecision.UNDECIDED:
+                    yield FlowCheckFinding(
+                        kind=FindingKind.UNDECIDED_CALL,
+                        path=call.caller_path,
+                        line=call.call_line,
+                        source=catalog.definitions_of(call.caller_path).line(
+                            call.call_line
+                        ),
+                        instruction=(
+                            f"say why {call.function} is called: end the statement "
+                            "with '# to <why>', or with '# detail' when it is no part "
+                            "of the story, or put either above it"
+                        ),
+                    )
+            yield from self.decision_findings(below, trace, catalog)
+
+    @staticmethod
+    def undescribed_ifs(
+        call: TracedCall, trace: FlowTrace, catalog: SourceCatalog
+    ) -> Iterator[FlowCheckFinding]:
+        """
+        :return: The ``if`` statements of the function *call* runs that the example
+            reached and no comment above describes.
+        """
+        if call.outside_the_project:
+            return
+        definitions = catalog.definitions_of(call.path)
+        definition = definitions.by_qualified_name.get(call.qualified_name)
+        if definition is None:
+            return
+        described = {action.line for action in catalog.reasons_of(call.path).actions}
+        ran = frozenset(trace.ran_lines.get(call.path, ()))
+        for node in ast.walk(definition):
+            if not isinstance(node, ast.If) or node.lineno in described:
+                continue
+            tested = range(node.test.lineno, (node.test.end_lineno or node.lineno) + 1)
+            if ran.isdisjoint(tested):
+                continue
+            yield FlowCheckFinding(
+                kind=FindingKind.UNDESCRIBED_DECISION,
+                path=call.path,
+                line=node.lineno,
+                source=definitions.line(node.lineno),
+                instruction=(
+                    "say what it decides in a comment above it, such as "
+                    "'# checks the visitor is a child'"
+                ),
+            )

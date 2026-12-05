@@ -7,7 +7,6 @@
 - Helper session, attach route, request-branch review read retired; skill and docs rewritten
 - Review fixes; refresh fetch warns instead of ending the pass; main merged; job logs read without --allow-escape-sequences (df5908e0)
 - Suites at 9cfad391: basstler 1327 passed, hub 588 passed (44 browser launches unavailable here); reviews 226 at df5908e0
-
 - Token command recorded as basstler-setup-ux/one-token-command (opus)
 
 ## Next

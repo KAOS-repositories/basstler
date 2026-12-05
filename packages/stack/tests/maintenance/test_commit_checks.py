@@ -9,9 +9,9 @@ from pathlib import PurePath
 
 import pytest
 
+from basstler.github.client import GitHubPath
 from basstler.github.repository_access import (
     CommitReport,
-    GitHubPath,
     GitHubRepository,
     GitHubRepositoryPath,
     ListingParameter,

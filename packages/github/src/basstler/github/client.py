@@ -53,6 +53,17 @@ class HttpMethod(StrEnum):
     PATCH = "PATCH"
 
 
+class GitHubPath(StrEnum):
+    """
+    The API routes that are not below a repository, ``/``-separated on every platform.
+    """
+
+    AUTHENTICATED_USER = "/user"
+    """
+    The account the request's credential belongs to.
+    """
+
+
 class GitHubReader(ABC):
     """
     Reading REST resources.

@@ -154,4 +154,13 @@ items:
     the site''s latest run, and a failure shows its annotations (check-runs annotations API),
     e.g. the billing lock and the settings page that fixes it. A build start says it started
     a run, never that the site is updated.'
+
+- id: one-token-command
+  title: "One command stores every token basstler needs, and session start names any still missing"
+  branch: null
+  track: setup-flow
+  depends_on: []
+  status: not started
+  recommended_model: opus
+  kind: feature
 tracking_issue: 135

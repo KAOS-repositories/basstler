@@ -327,6 +327,13 @@ class ReturnText:
     The whole first sentence.
     """
 
+    @property
+    def sentence_cut_short(self) -> str | None:
+        """
+        The whole sentence where :attr:`shown` cuts it short, else ``None``.
+        """
+        return None if self.in_full == self.shown else self.in_full
+
     @classmethod
     def from_description(
         cls, description: str, limit: int = 90, shortest_cut: int = 30

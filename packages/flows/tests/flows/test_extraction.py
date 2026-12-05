@@ -6,6 +6,7 @@ time.
 from __future__ import annotations
 
 import logging
+import pkgutil
 from pathlib import Path
 
 import pytest
@@ -14,8 +15,10 @@ import yaml
 from basstler.flows.command_line import extract
 from basstler.flows.construct import Flow
 from basstler.flows.extraction import FlowExtraction
-from basstler.flows.flow_file import FlowFile
+from basstler.flows.flow_file import FlowFile, FlowFileCall
+from basstler.flows.flow_view import FlowView
 from basstler.flows.tracing import FlowTracing
+from basstler.locations import FileSuffix
 from basstler.text_file import TextFile
 from basstler_testing.constants.paths import FlowsSnippet
 from basstler_testing.flow_examples import ParcelExample, ToyShopExample
@@ -101,3 +104,25 @@ def test_extracting_a_run_calling_more_than_its_steps_warns_of_the_statement(
         if record.levelno == logging.WARNING
     ]
     assert warnings == ["label = parcel.upper()"]
+
+
+def test_the_command_writes_the_view_asked_for(tmp_path, toy_shop_importable):
+    """
+    Asked for the details, the command shows the call its caller marks as a detail,
+    which the reasoned view leaves out.
+    """
+    reorder = pkgutil.resolve_name("toy_shop.reordering:ReorderStock")
+
+    extract(
+        ToyShopExample.APPLES_REORDERED,
+        source_root=(FlowsSnippet.TOY_SHOP_SOURCES,),
+        output=tmp_path,
+        view=FlowView.DETAILS,
+    )
+
+    (written,) = tmp_path.glob(f"*{FileSuffix.YAML}")
+    flow_file = FlowFile.from_json(yaml.safe_load(TextFile(written).read()))
+    step = next(item for item in flow_file.entry.do if isinstance(item, FlowFileCall))
+    assert [item.call for item in step.do if isinstance(item, FlowFileCall)] == [
+        f"{reorder.__module__}.{reorder.planned.__qualname__}"
+    ]

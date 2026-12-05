@@ -26,25 +26,22 @@ roles:
   toy_shop.ordering.Mailbox: Sends receipts to customers
 entry:
   call: toy_shop.ordering.PlaceOrder.run
-  explained: false
   do:
   - step: price-the-basket
   - call: toy_shop.ordering.PlaceOrder.price_the_basket
     why: to know what the customer owes
-    explained: true
     do:
     - call: toy_shop.ordering.Pricing.total_of
       why: to add up the articles' prices
       returns: the basket's total, in cents
-      explained: true
+      decision: story
       do:
       - call: toy_shop.ordering.Pricing.price_of
         why: to add the article's price
         returns: The article's price, in cents
         loop: 3 times
-        explained: true
+        decision: story
   - call: toy_shop.ordering.PlaceOrder.basket_is_empty
-    explained: false
   - choose: whether the basket holds no article
     branches:
     - when: 'yes'
@@ -52,13 +49,16 @@ entry:
       do:
       - step: take-the-payment
       - call: toy_shop.ordering.PlaceOrder.take_the_payment
-        explained: false
         do:
-        - checks the total is more than nothing
+        - choose: checks the total is more than nothing
+          branches:
+          - when: 'yes'
+            ran: false
+            would_call:
+            - ValueError
       - step: send-the-receipt
       - call: toy_shop.ordering.PlaceOrder.send_the_receipt
-        explained: false
         do:
         - call: toy_shop.ordering.Mailbox.send
           why: to hand the receipt to the customer
-          explained: true
+          decision: story

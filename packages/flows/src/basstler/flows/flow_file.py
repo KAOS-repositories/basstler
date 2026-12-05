@@ -9,15 +9,17 @@ import ast
 from collections import deque
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
+from pathlib import Path
 from typing import Annotated, Any
 
 from pydantic import ConfigDict, Field, TypeAdapter
 
 from basstler.block_style_yaml import BlockStyleYaml
 from basstler.class_name import ClassNameWords
-from basstler.flows.call_reasons import SourceAction
+from basstler.flows.call_reasons import CallDecision, StatementSpans
 from basstler.flows.command_names import FlowsCommand
 from basstler.flows.exceptions import FlowNotDescribed
+from basstler.flows.flow_view import CallSelection, FlowView, KeptCall
 from basstler.flows.skeleton import (
     FlowSkeleton,
     SelfMethodCall,
@@ -114,9 +116,16 @@ class FlowFileCall(ValidatedJSONModel, config=STRICT):
     How often the call was made in a row, when more than once.
     """
 
-    explained: bool = Field(default_factory=lambda fields: fields["why"] is not None)
+    decision: CallDecision | None = None
     """
-    Whether the caller gave a reason for the call.
+    Whether the caller's comment makes the call part of the story or a detail, for a
+    call below a step.
+    """
+
+    outside_the_project: bool = False
+    """
+    Whether the call ran code outside the project's source roots, such as a test's
+    fake, so nothing below it shows.
     """
 
     do: tuple[FlowFileItem, ...] | None = None
@@ -140,6 +149,16 @@ class FlowFileBranch(ValidatedJSONModel, config=STRICT):
     What happens on it, in time order.
     """
 
+    ran: bool = True
+    """
+    Whether the example ran the branch, for a branch inside a function below a step.
+    """
+
+    would_call: tuple[str, ...] = ()
+    """
+    The functions a branch that did not run calls, by the names its source uses.
+    """
+
 
 class FlowFileChoice(ValidatedJSONModel, config=STRICT):
     """
@@ -151,9 +170,15 @@ class FlowFileChoice(ValidatedJSONModel, config=STRICT):
     What is decided.
     """
 
-    branches: Annotated[tuple[FlowFileBranch, ...], Field(min_length=2)]
+    branches: Annotated[tuple[FlowFileBranch, ...], Field(min_length=1)]
     """
-    The branches, in source order.
+    The branches, in source order; an ``if`` without an ``else`` inside a function
+    below a step has only one.
+    """
+
+    reached: bool = True
+    """
+    Whether the example reached the decision at all.
     """
 
 
@@ -245,10 +270,11 @@ class FlowFile(ValidatedJSONModel, config=STRICT):
 
     def to_json(self) -> dict[str, Any]:
         """
-        :meth:`ValidatedJSONModel.to_json`, leaving out the keys of absent values.
+        :meth:`ValidatedJSONModel.to_json`, leaving out the keys of absent values and
+        of values left at their default.
         """
         return TypeAdapter(FlowFile).dump_python(
-            self, mode="json", by_alias=True, exclude_none=True
+            self, mode="json", by_alias=True, exclude_none=True, exclude_defaults=True
         )
 
     def yaml_text(self, flow_class: str) -> str:
@@ -282,6 +308,11 @@ class FlowFileBuilder:
     catalog: SourceCatalog = field(default_factory=SourceCatalog)
     """
     The sources read so far.
+    """
+
+    view: FlowView = FlowView.REASONED
+    """
+    How much of the calls below the steps the file shows.
     """
 
     def build(self) -> FlowFile:
@@ -619,51 +650,13 @@ class FlowFileBuilder:
 
     def call_item(self, call: TracedCall) -> FlowFileCall:
         """
-        :return: *call* and everything below it, with the caller's reason for it and the
-            actions its function's comments describe.
+        :return: *call* of one of the flow's own methods, with the caller's reason for
+            it and what the view shows below it.
         """
-        items: list[FlowFileItem] = [self.call_item(below) for below in call.calls]
-        for action in reversed(self.actions_of(call)):
-            position = next(
-                (
-                    index
-                    for index, below in enumerate(call.calls)
-                    if below.caller_path == call.path
-                    and (below.call_line or 0) >= action.line
-                ),
-                len(call.calls),
-            )
-            items.insert(position, action.text)
-        returned = self.catalog.return_text_of(call)
-        return FlowFileCall(
-            call=call.function,
-            why=self.catalog.reason_for(call),
-            returns=None if returned is None else returned.shown,
-            returns_in_full=None
-            if returned is None or returned.in_full == returned.shown
-            else returned.in_full,
-            loop=REPEAT_WORDING.format(count=call.count) if call.count > 1 else None,
-            do=tuple(items) or None,
-        )
-
-    def actions_of(self, call: TracedCall) -> list[SourceAction]:
-        """
-        :return: The actions the comments in the body of *call*'s function describe, on
-            lines that ran.
-        """
-        definition = self.catalog.definitions_of(call.path).by_qualified_name.get(
-            call.qualified_name
-        )
-        if definition is None or not definition.body:
-            return []
-        start = definition.body[0].lineno
-        end = definition.end_lineno or start
-        ran = self.trace.ran_lines.get(call.path, ())
-        return [
-            action
-            for action in self.catalog.reasons_of(call.path).actions
-            if start <= action.line <= end and action.line in ran
-        ]
+        kept = KeptCall(call=call, below=CallSelection(self.catalog).kept_below(call))
+        return KeptCallItems(
+            catalog=self.catalog, trace=self.trace, view=self.view
+        ).described_call(kept, decision=None)
 
     # %% roles
 
@@ -691,3 +684,236 @@ class FlowFileBuilder:
             if docstring is not None and docstring.summary:
                 roles[name] = docstring.summary_phrase
         return roles
+
+
+# %% what a step's functions do
+
+
+@dataclass
+class KeptCallItems:
+    """
+    Shows the calls kept below a step inside the decisions of the functions making
+    them, as much of them as the view shows.
+    """
+
+    catalog: SourceCatalog
+    """
+    The sources the functions are read from.
+    """
+
+    trace: FlowTrace
+    """
+    The traced run, whose lines that ran tell the branches taken.
+    """
+
+    view: FlowView
+    """
+    How much the file shows.
+    """
+
+    def call_items(self, kept: KeptCall) -> list[FlowFileItem]:
+        """
+        :return: *kept* as a call with what it does; in the reasoned view, a call its
+            caller makes no part of the story shows only what it does.
+        """
+        call = kept.call
+        decision = (
+            CallDecision.UNDECIDED
+            if call.caller_path is None or call.call_line is None
+            else self.catalog.reasons_of(call.caller_path).decision_on(call.call_line)
+        )
+        if self.view is FlowView.REASONED and decision is not CallDecision.STORY:
+            return self.body_items(kept)
+        return [self.described_call(kept, decision)]
+
+    def described_call(
+        self, kept: KeptCall, decision: CallDecision | None
+    ) -> FlowFileCall:
+        """
+        :param decision: What the caller's comment decides on the call, or ``None``
+            for a call of the flow's own method.
+        :return: *kept* with its caller's reason, what it returns, and what it does.
+        """
+        call = kept.call
+        returned = self.catalog.return_text_of(call)
+        return FlowFileCall(
+            call=call.function,
+            why=self.catalog.reason_for(call),
+            returns=None if returned is None else returned.shown,
+            returns_in_full=None if returned is None else returned.sentence_cut_short,
+            loop=REPEAT_WORDING.format(count=call.count) if call.count > 1 else None,
+            decision=decision,
+            outside_the_project=call.outside_the_project,
+            do=tuple(self.body_items(kept)) or None,
+        )
+
+    def body_items(self, kept: KeptCall) -> list[FlowFileItem]:
+        """
+        :return: What the function of *kept* does: the calls kept below it, placed in
+            its statements and decisions, then any it made from elsewhere.
+        """
+        call = kept.call
+        definition = self.catalog.definitions_of(call.path).by_qualified_name.get(
+            call.qualified_name
+        )
+        pending = list(kept.below)
+        items: list[FlowFileItem] = []
+        if definition is not None and not call.outside_the_project:
+            body = definition.body
+            if ast.get_docstring(definition) is not None:
+                body = body[1:]
+            items = self.block_items(body, call.path, pending)
+        for left in pending:
+            items.extend(self.call_items(left))
+        return items
+
+    def block_items(
+        self, statements: list[ast.stmt], path: Path, pending: list[KeptCall]
+    ) -> list[FlowFileItem]:
+        """
+        :param path: The file the statements are read from.
+        :param pending: The kept calls not placed yet, in the order they were made;
+            those made in *statements* are taken from it.
+        :return: What *statements* show, in order; nothing when they did not run.
+        """
+        if not self.has_run(statements, path):
+            return []
+        ran = self.ran_lines(path)
+        actions = {
+            action.line: action.text for action in self.catalog.reasons_of(path).actions
+        }
+        items: list[FlowFileItem] = []
+        for index, statement in enumerate(statements):
+            if isinstance(statement, ast.If):
+                ends = isinstance(statement.body[-1], ast.Return | ast.Raise)
+                rest = statements[index + 1 :] if ends and not statement.orelse else []
+                items.extend(
+                    self.choice_items(
+                        statement, statement.orelse + rest, path, pending, actions
+                    )
+                )
+                if rest:
+                    return items
+                continue
+            if statement.lineno in actions and statement.lineno in ran:
+                items.append(actions[statement.lineno])
+            header = range(statement.lineno, StatementSpans.header_end(statement) + 1)
+            items.extend(self.placed_items(header, path, pending))
+            for block in self.inner_blocks(statement):
+                items.extend(self.block_items(block, path, pending))
+        return items
+
+    def choice_items(
+        self,
+        statement: ast.If,
+        otherwise: list[ast.stmt],
+        path: Path,
+        pending: list[KeptCall],
+        actions: dict[int, str],
+    ) -> list[FlowFileItem]:
+        """
+        :return: The calls of the ``if``'s test, then the choice it makes with both
+            branches; in the reasoned view, an ``if`` no comment describes shows only
+            what its branches do.
+        """
+        test = statement.test
+        tested = range(test.lineno, (test.end_lineno or test.lineno) + 1)
+        items = self.placed_items(tested, path, pending)
+        action = actions.get(statement.lineno)
+        if self.view is FlowView.REASONED and action is None:
+            return (
+                items
+                + self.block_items(statement.body, path, pending)
+                + self.block_items(otherwise, path, pending)
+            )
+        branches = tuple(
+            FlowFileBranch(
+                when=wording,
+                do=tuple(self.block_items(body, path, pending)) or None,
+                ran=self.has_run(body, path),
+                would_call=() if self.has_run(body, path) else self.names_called(body),
+            )
+            for wording, body in (
+                (BranchWording.TAKEN, statement.body),
+                (BranchWording.OTHERWISE, otherwise),
+            )
+            if body
+        )
+        items.append(
+            FlowFileChoice(
+                choose=action or ast.unparse(test),
+                branches=branches,
+                reached=not self.ran_lines(path).isdisjoint(tested),
+            )
+        )
+        return items
+
+    def placed_items(
+        self, lines: range, path: Path, pending: list[KeptCall]
+    ) -> list[FlowFileItem]:
+        """
+        :return: The kept calls made on *lines* of *path*, taken from *pending*.
+        """
+        placed = [
+            kept
+            for kept in pending
+            if kept.call.caller_path == path and kept.call.call_line in lines
+        ]
+        items: list[FlowFileItem] = []
+        for kept in placed:
+            pending.remove(kept)
+            items.extend(self.call_items(kept))
+        return items
+
+    def has_run(self, statements: list[ast.stmt], path: Path) -> bool:
+        """
+        :return: Whether any line of the first of *statements* ran.
+        """
+        if not statements:
+            return False
+        first = statements[0]
+        lines = range(first.lineno, (first.end_lineno or first.lineno) + 1)
+        return not self.ran_lines(path).isdisjoint(lines)
+
+    def ran_lines(self, path: Path) -> frozenset[int]:
+        """
+        :return: The lines of *path* the example ran.
+        """
+        return frozenset(self.trace.ran_lines.get(path, ()))
+
+    @staticmethod
+    def inner_blocks(statement: ast.stmt) -> list[list[ast.stmt]]:
+        """
+        :return: The blocks of statements *statement* holds, in source order.
+        """
+        if isinstance(statement, ast.Try | ast.TryStar):
+            return [
+                statement.body,
+                *(handler.body for handler in statement.handlers),
+                statement.orelse,
+                statement.finalbody,
+            ]
+        if isinstance(statement, ast.Match):
+            return [case.body for case in statement.cases]
+        if isinstance(statement, ast.For | ast.AsyncFor | ast.While):
+            return [statement.body, statement.orelse]
+        if isinstance(statement, ast.With | ast.AsyncWith):
+            return [statement.body]
+        return []
+
+    @staticmethod
+    def names_called(statements: list[ast.stmt]) -> tuple[str, ...]:
+        """
+        :return: The names of the functions *statements* call, each once, in source
+            order.
+        """
+        names: list[str] = []
+        for statement in statements:
+            for node in ast.walk(statement):
+                if not isinstance(node, ast.Call):
+                    continue
+                if isinstance(node.func, ast.Attribute):
+                    names.append(node.func.attr)
+                if isinstance(node.func, ast.Name):
+                    names.append(node.func.id)
+        return tuple(dict.fromkeys(names))

@@ -47,6 +47,12 @@ class ToyShopExample(StrEnum):
     A shelf counted more than once, from more than one place.
     """
 
+    APPLES_REORDERED = "toy_shop.examples:ApplesReordered"
+    """
+    A step whose calls are decided as story and detail, inside decisions commented on
+    and not.
+    """
+
     BASKET_NEVER_PLACED = "toy_shop.unfinished_examples:BasketNeverPlaced"
     """
     An example that never runs its flow.

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from basstler.flows.construct import Flow
 from basstler.flows.flow_file import FlowFileBuilder
+from basstler.flows.flow_view import FlowView
 from basstler.flows.source_catalog import SourceCatalog
 from basstler.flows.skeleton import FlowShapeFinding, FlowSkeleton
 from basstler.flows.tracing import FlowTrace, FlowTracing
@@ -57,6 +58,11 @@ class FlowExtraction:
     Where flow files are written, such as ``.reviewer/flows``.
     """
 
+    view: FlowView = FlowView.REASONED
+    """
+    How much of the calls below the steps the file shows.
+    """
+
     def extract(self) -> FlowExtractionReport:
         """
         Trace the example in a process of its own and write the flow's file, named by
@@ -69,7 +75,7 @@ class FlowExtraction:
         definitions = catalog.definitions_of(trace.run.path)
         skeleton = FlowSkeleton.from_source(definitions, trace.flow_class)
         flow_file = FlowFileBuilder(
-            skeleton=skeleton, trace=trace, catalog=catalog
+            skeleton=skeleton, trace=trace, catalog=catalog, view=self.view
         ).build()
         path = (self.output_directory / flow_file.identifier).with_suffix(
             FileSuffix.YAML

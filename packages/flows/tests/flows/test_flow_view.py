@@ -9,13 +9,20 @@ import pkgutil
 
 import pytest
 
-from basstler.flows.flow_view import CallSelection, KeptCall
+from basstler.flows.flow_file import (
+    FlowFileBuilder,
+    FlowFileCall,
+    FlowFileChoice,
+    FlowFileItem,
+)
+from basstler.flows.flow_view import CallSelection, FlowView, KeptCall
+from basstler.flows.skeleton import FlowSkeleton
 from basstler.flows.source_catalog import SourceCatalog
 from basstler.flows.source_definitions import SourceDefinitions
 from basstler.flows.tracing import CallTracer, TracedCall
 from basstler.python_source_file import PythonSourceFile
 from basstler_testing.constants.paths import FlowsSnippet
-from basstler_testing.flow_examples import ToyShopExample
+from basstler_testing.flow_examples import StandInExample, ToyShopExample
 
 # %% helpers
 
@@ -31,6 +38,56 @@ def kept_with_their_source(kept: KeptCall) -> tuple[object, ...]:
         SourceDefinitions(PythonSourceFile(call.caller_path)).line(call.call_line),
         tuple(kept_with_their_source(below) for below in kept.below),
     )
+
+
+def step_items_in(
+    view: FlowView, example: str = ToyShopExample.APPLES_REORDERED
+) -> tuple[FlowFileItem, ...] | None:
+    """
+    :return: What the first step of the flow *example* runs shows in *view*.
+    """
+    trace = CallTracer(source_roots=(FlowsSnippet.TOY_SHOP_SOURCES,)).trace(
+        pkgutil.resolve_name(example)(), example
+    )
+    catalog = SourceCatalog()
+    skeleton = FlowSkeleton.from_source(
+        catalog.definitions_of(trace.run.path), trace.flow_class
+    )
+    flow_file = FlowFileBuilder(
+        skeleton=skeleton, trace=trace, catalog=catalog, view=view
+    ).build()
+    step_call = next(
+        item for item in flow_file.entry.do if isinstance(item, FlowFileCall)
+    )
+    return step_call.do
+
+
+def view_outline(items: tuple[FlowFileItem, ...] | None, indent: str = "") -> list[str]:
+    """
+    :return: *items* as lines: a call with its reason and decision, a choice with
+        whether it was reached, and each branch with whether it ran and what it would
+        call.
+    """
+    lines: list[str] = []
+    for item in items or ():
+        if isinstance(item, FlowFileCall):
+            reason = f" - {item.why}" if item.why else ""
+            outside = " outside the project" if item.outside_the_project else ""
+            lines.append(
+                f"{indent}call {item.call.rpartition('.')[2]}{reason} "
+                f"[{item.decision}]{outside}"
+            )
+            lines.extend(view_outline(item.do, indent + "  "))
+        if isinstance(item, FlowFileChoice):
+            reached = "" if item.reached else " (never reached)"
+            lines.append(f"{indent}choose {item.choose}{reached}")
+            for branch in item.branches:
+                not_run = f" (not run, would call {list(branch.would_call)})"
+                lines.append(
+                    f"{indent}  when {branch.when}{'' if branch.ran else not_run}"
+                )
+                lines.extend(view_outline(branch.do, indent + "    "))
+    return lines
 
 
 # %% which calls are kept
@@ -96,3 +153,59 @@ def test_a_function_is_trivial_when_it_only_reads_what_the_object_holds(
     )
 
     assert CallSelection(SourceCatalog()).is_trivial(call) is is_trivial
+
+
+# %% what each view shows
+
+
+def test_the_reasoned_view_shows_only_the_story_inside_the_decisions_commented_on(
+    toy_shop_importable,
+):
+    """
+    A call marked as a detail shows only the calls below it that are part of the story,
+    in its place; an ``if`` without a comment shows only what ran inside it, and a
+    commented one shows both branches, the one not run with what it would call.
+    """
+    assert view_outline(step_items_in(FlowView.REASONED)) == [
+        "call available - to see what is left [story]",
+        "call reserve - to take what is there [story]",
+        "  choose checks the warehouse holds enough",
+        "    when yes",
+        "      call shortfall - to tell what is missing [story]",
+        "    when otherwise (not run, would call ['confirmed'])",
+    ]
+
+
+def test_the_details_view_shows_every_kept_call_and_every_decision(
+    toy_shop_importable,
+):
+    """
+    Details and calls nobody decided on show with their decision, and an ``if`` without
+    a comment shows as a choice worded by its test.
+    """
+    assert view_outline(step_items_in(FlowView.DETAILS)) == [
+        "call planned [detail]",
+        "  call available - to see what is left [story]",
+        "choose wanted == 0",
+        "  when yes (not run, would call [])",
+        "  when otherwise",
+        "    call reserve - to take what is there [story]",
+        "      call available [detail]",
+        "      choose checks the warehouse holds enough",
+        "        when yes",
+        "          call shortfall - to tell what is missing [story]",
+        "        when otherwise (not run, would call ['confirmed'])",
+    ]
+
+
+def test_a_call_outside_the_project_shows_alone(toy_shop_importable):
+    """
+    A call into a stand-in shows by the name the project knows it under, marked as
+    outside the project and with nothing below it.
+    """
+    items = step_items_in(FlowView.DETAILS, StandInExample.TWELVE_APPLES_RESTOCKED)
+
+    assert view_outline(items) == [
+        "call deliver - to receive the articles [story] outside the project",
+        "call weigh - to check the weight [story] outside the project",
+    ]

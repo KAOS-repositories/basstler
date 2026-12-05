@@ -186,6 +186,15 @@ def test_the_sources_leave_pull_requests_check_states_unread(tmp_path: Path):
     assert sources.pull_requests.reads_check_states is False
 
 
+def test_the_sources_read_each_pull_request_on_its_own(tmp_path: Path):
+    """
+    The brief reads only the pull requests the item names, never a whole repository's.
+    """
+    sources = LiveStateSources.from_environment(tmp_path)
+
+    assert sources.pull_requests.lists_pull_requests is False
+
+
 # %% one section's reading
 
 

@@ -97,6 +97,45 @@ def test_fast_forwards_a_session_branch_with_no_commits_of_its_own(
     assert report.checked_out_branch_behind == 0
 
 
+def test_drops_a_tracking_ref_the_fork_has_no_branch_for_when_fast_forwarding(
+    forked: ForkedScratchRepository,
+):
+    """
+    A tracking ref left at the old tip would count the fast-forwarded commits as
+    unpushed work, though the session made none.
+    """
+    forked.advance_upstream(2)
+    forked.start_a_session_branch()
+    forked.track_the_session_branch_without_publishing_it()
+
+    report = sync(forked)
+
+    assert report.checked_out_branch_fast_forwarded == 2
+    assert (
+        forked.repository.git.commit_or_none(forked.session_branch_tracking_reference)
+        is None
+    )
+    assert report.dropped_tracking_reference == forked.session_branch_tracking_reference
+
+
+def test_keeps_the_tracking_ref_of_a_session_branch_the_fork_has(
+    forked: ForkedScratchRepository,
+):
+    """
+    A tracking ref the fork backs is the real state of a published branch, so it stays.
+    """
+    forked.advance_upstream(2)
+    forked.start_a_session_branch()
+    forked.publish_the_session_branch()
+    published_tip = forked.commit_at(forked.session_branch_tracking_reference)
+
+    report = sync(forked)
+
+    assert report.checked_out_branch_fast_forwarded == 2
+    assert forked.commit_at(forked.session_branch_tracking_reference) == published_tip
+    assert report.dropped_tracking_reference == ""
+
+
 def test_leaves_a_session_branch_alone_when_its_uncommitted_changes_are_in_the_way(
     forked: ForkedScratchRepository,
 ):

@@ -262,6 +262,21 @@ class ForkedScratchRepository:
             "checkout", "--quiet", "-B", SESSION_BRANCH, DEFAULT_BRANCH
         )
 
+    def track_the_session_branch_without_publishing_it(self) -> None:
+        """
+        Point the fork's tracking ref for the session branch at its tip without pushing
+        it, as a cloud session's setup does for a branch the fork does not have yet.
+        """
+        self.repository.run_git(
+            "update-ref", self.session_branch_tracking_reference, "HEAD"
+        )
+
+    def publish_the_session_branch(self) -> None:
+        """
+        Push the session branch to the fork, which records its tracking ref too.
+        """
+        self.repository.run_git("push", "--quiet", FORK_REMOTE, SESSION_BRANCH)
+
     def publish_default_branch_to(self, destination: str) -> None:
         """
         Push this clone's default branch to a remote or a URL.
@@ -325,6 +340,13 @@ class ForkedScratchRepository:
         self.repository.run_git("remote", "remove", FORK_REMOTE)
 
     # %% reading the copies back
+
+    @property
+    def session_branch_tracking_reference(self) -> str:
+        """
+        :return: The ref this clone keeps the fork's copy of the session branch under.
+        """
+        return f"refs/remotes/{FORK_REMOTE}/{SESSION_BRANCH}"
 
     def commit_at(self, reference: str) -> str:
         """

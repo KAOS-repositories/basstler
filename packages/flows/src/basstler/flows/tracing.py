@@ -23,10 +23,13 @@ from enum import StrEnum
 from functools import cached_property
 from pathlib import Path
 from types import CodeType, FrameType, FunctionType
+from typing import Annotated, Literal, Self
 from unittest.mock import NonCallableMock
 
 from cyclopts import App
+from pydantic import Field
 
+from basstler.class_property import classproperty
 from basstler.environment import EnvironmentFlag, InterpreterVariable
 from basstler.flows.construct import Flow, FlowExample
 from basstler.flows.exceptions import (
@@ -141,67 +144,87 @@ class CodeOwner(StrEnum):
 
 class TracedCall(ValidatedJSONModel):
     """
-    One call into the project's own code, and the calls it made in turn.
+    One call a flow example's run made, and the calls it made in turn.
+
+    Each shape a call is recorded in is a subclass carrying a tag of its own.
     """
 
     function: str
     """
-    The function's dotted name, such as ``toy_shop.ordering.Pricing.price_of``; for a
-    call outside the project no project function stands for, the name the calling line
-    uses, such as ``self.ledger.record``.
+    The dotted name the call is shown by, such as
+    ``toy_shop.ordering.Pricing.price_of``.
     """
 
-    path: Path
-    """
-    The file defining the function; for a call named from its calling line, that line's
-    file.
-    """
-
-    qualified_name: str
-    """
-    The function's name within its module, such as ``Pricing.price_of``; for a call
-    named from its calling line, the name that line uses.
-    """
-
-    caller_path: Path | None = None
+    caller_path: Path | None = field(default=None, kw_only=True)
     """
     The file of the code that made the call, ``None`` for the root and where that code
     is not the project's.
     """
 
-    call_line: int | None = None
+    call_line: int | None = field(default=None, kw_only=True)
     """
     The line of that file the call was made on, ``None`` wherever the file is.
     """
 
-    returned_truth: bool | None = None
-    """
-    What the call returned when it returned a truth value, else ``None``.
-    """
-
-    count: int = 1
+    count: int = field(default=1, kw_only=True)
     """
     How many times in a row the call was made with this same tree below it.
     """
 
-    outside_the_project: bool = False
+    calls: tuple[AnyTracedCall, ...] = field(default=(), kw_only=True)
     """
-    Whether the call ran code outside the project's source roots, such as a test's fake
-    or a mock; nothing below it is kept.
-    """
-
-    calls: tuple[TracedCall, ...] = ()
-    """
-    The calls it made, in order.
+    The calls it made, in order; none below a call outside the project.
     """
 
-    @property
-    def named_from_its_line(self) -> bool:
+    @classproperty
+    def outside_the_project(cls) -> bool:
         """
-        Whether no function of the project stands for the call, so it is named as its
-        calling line names it and has no module.
+        Whether the call ran code outside the project's source roots, such as a test's
+        fake or a mock, so nothing below it is kept.
         """
-        return self.function == self.qualified_name
+        return True
+
+    def repeats(self, other: TracedCall) -> bool:
+        """
+        :return: Whether this call is *other* made again: the same in everything but
+            how many times it was made.
+        """
+        return replace(self, count=other.count) == other
+
+    def folded(self) -> Self:
+        """
+        :return: This call with consecutive calls of the same shape below it merged
+            into one, counting how many it stands for.
+        """
+        merged: list[AnyTracedCall] = []
+        for call in (call.folded() for call in self.calls):
+            if merged and call.repeats(merged[-1]):
+                merged[-1] = replace(merged[-1], count=merged[-1].count + call.count)
+                continue
+            merged.append(call)
+        return replace(self, calls=tuple(merged))
+
+    def calls_counted(self) -> int:
+        """
+        :return: How many calls this tree stands for, itself included.
+        """
+        return self.count * (1 + sum(call.calls_counted() for call in self.calls))
+
+
+class DefinedCall(TracedCall):
+    """
+    A call shown as a function the project defines.
+    """
+
+    path: Path = field(kw_only=True)
+    """
+    The file defining the function.
+    """
+
+    qualified_name: str = field(kw_only=True)
+    """
+    The function's name within its module, such as ``Pricing.price_of``.
+    """
 
     @property
     def module(self) -> PythonModule:
@@ -220,31 +243,60 @@ class TracedCall(ValidatedJSONModel):
         is_package = self.path.stem == INITIALIZER_STEM
         return self.path.parents[len(self.module.parts) - (0 if is_package else 1)]
 
-    def repeats(self, other: TracedCall) -> bool:
-        """
-        :return: Whether this call is *other* made again: the same in everything but
-            how many times it was made.
-        """
-        return replace(self, count=other.count) == other
 
-    def folded(self) -> TracedCall:
-        """
-        :return: This call with consecutive calls of the same shape below it merged
-            into one, counting how many it stands for.
-        """
-        merged: list[TracedCall] = []
-        for call in (call.folded() for call in self.calls):
-            if merged and call.repeats(merged[-1]):
-                merged[-1] = replace(merged[-1], count=merged[-1].count + call.count)
-                continue
-            merged.append(call)
-        return replace(self, calls=tuple(merged))
+class ProjectCall(DefinedCall):
+    """
+    A call into the project's own code.
+    """
 
-    def calls_counted(self) -> int:
-        """
-        :return: How many calls this tree stands for, itself included.
-        """
-        return self.count * (1 + sum(call.calls_counted() for call in self.calls))
+    kind: Literal["ProjectCall"] = field(default="ProjectCall", kw_only=True)
+    """
+    The tag a call of this shape carries.
+    """
+
+    returned_truth: bool | None = field(default=None, kw_only=True)
+    """
+    What the call returned when it returned a truth value, else ``None``.
+    """
+
+    @classproperty
+    def outside_the_project(cls) -> bool:
+        return False
+
+
+class StandInCall(DefinedCall):
+    """
+    A call into a stand-in, such as a test's fake subclass, shown as the project's
+    method it overrides.
+    """
+
+    kind: Literal["StandInCall"] = field(default="StandInCall", kw_only=True)
+    """
+    The tag a call of this shape carries.
+    """
+
+
+class CallNamedByItsLine(TracedCall):
+    """
+    A call outside the project that no project function stands for, such as a mock's
+    or a duck-typed fake's, shown as its calling line names it, such as
+    ``self.ledger.record``.
+    """
+
+    kind: Literal["CallNamedByItsLine"] = field(
+        default="CallNamedByItsLine", kw_only=True
+    )
+    """
+    The tag a call of this shape carries.
+    """
+
+
+AnyTracedCall = Annotated[
+    ProjectCall | StandInCall | CallNamedByItsLine, Field(discriminator="kind")
+]
+"""
+One traced call, read as the shape its tag names.
+"""
 
 
 class FlowTrace(ValidatedJSONModel):
@@ -267,7 +319,7 @@ class FlowTrace(ValidatedJSONModel):
     Its :attr:`Flow.tags`.
     """
 
-    run: TracedCall
+    run: ProjectCall
     """
     The call of the flow's run and everything below it.
     """
@@ -753,7 +805,7 @@ class CallTracer:
             trigger=type(flow).trigger,
             tags=type(flow).tags,
             run=replace(
-                self.build_traced_call(run), caller_path=None, call_line=None
+                self.build_project_call(run), caller_path=None, call_line=None
             ).folded(),
             ran_lines={
                 Path(name): tuple(sorted(lines))
@@ -761,30 +813,32 @@ class CallTracer:
             },
         )
 
-    def build_traced_call(self, record: CallRecord) -> TracedCall:
+    def build_traced_call(self, record: CallRecord) -> AnyTracedCall:
         """
         :return: *record* and the calls below it, as their traced tree; a call outside
             the project as one call, named as the project knows it.
         """
         if isinstance(record.stands_in_for, CodeType):
-            return TracedCall(
+            return StandInCall(
                 function=self.qualify(record.stands_in_for),
                 path=Path(record.stands_in_for.co_filename),
                 qualified_name=record.stands_in_for.co_qualname,
                 caller_path=record.caller_path,
                 call_line=record.call_line,
-                outside_the_project=True,
             )
         if isinstance(record.stands_in_for, str):
-            return TracedCall(
+            return CallNamedByItsLine(
                 function=record.stands_in_for,
-                path=record.caller_path,
-                qualified_name=record.stands_in_for,
                 caller_path=record.caller_path,
                 call_line=record.call_line,
-                outside_the_project=True,
             )
-        return TracedCall(
+        return self.build_project_call(record)
+
+    def build_project_call(self, record: CallRecord) -> ProjectCall:
+        """
+        :return: *record*, a call into the project's code, and the calls below it.
+        """
+        return ProjectCall(
             function=self.qualify(record.code),
             path=Path(record.code.co_filename),
             qualified_name=record.code.co_qualname,

@@ -19,7 +19,7 @@ from basstler.flows.skeleton import FlowSkeleton
 from basstler.flows.source_catalog import SourceCatalog
 from basstler.flows.source_definitions import SourceDefinitions
 from basstler.flows.suite_lines import SuiteLines, SuiteRun
-from basstler.flows.tracing import FlowTrace, FlowTracing, TracedCall
+from basstler.flows.tracing import FlowTrace, FlowTracing, ProjectCall, TracedCall
 from basstler.flows.untested_code import UntestedCode
 from basstler.locations import FileSuffix
 from basstler.python_module import PythonModule
@@ -346,12 +346,10 @@ class FlowCheck:
     ) -> Iterator[FlowCheckFinding]:
         """
         :return: The ``if`` statements of the function *call* runs that the example
-            reached and no comment above describes.
+            reached and no comment above describes; none outside the project.
         """
-        if call.outside_the_project:
-            return
         definition = catalog.definition_of(call)
-        if definition is None:
+        if not isinstance(call, ProjectCall) or definition is None:
             return
         definitions = catalog.definitions_of(call.path)
         described = catalog.reasons_of(call.path).actions

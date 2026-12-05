@@ -26,7 +26,7 @@ from basstler.flows.skeleton import (
     StatementHeader,
 )
 from basstler.flows.source_catalog import SourceCatalog
-from basstler.flows.tracing import FlowTrace, TracedCall
+from basstler.flows.tracing import DefinedCall, FlowTrace, ProjectCall, TracedCall
 from basstler.json_model import ValidatedJSONModel
 from basstler.python_module import SEPARATOR
 
@@ -634,6 +634,8 @@ class FlowFileBuilder:
         :return: The name of the flow's method *call* runs, or ``None`` for another
             function.
         """
+        if not isinstance(call, DefinedCall):
+            return None
         owner, _, method_name = call.qualified_name.rpartition(".")
         return method_name if owner == self.skeleton.class_name else None
 
@@ -698,7 +700,7 @@ class FlowFileBuilder:
         while pending:
             call = pending.pop(0)
             pending[:0] = call.calls
-            if call.named_from_its_line:
+            if not isinstance(call, DefinedCall):
                 continue
             owner, _, _ = call.qualified_name.rpartition(".")
             module = call.module.dotted_name
@@ -786,7 +788,7 @@ class KeptCallItems:
         definition = self.catalog.definition_of(call)
         pending = list(kept.below)
         items: list[FlowFileItem] = []
-        if definition is not None and not call.outside_the_project:
+        if isinstance(call, ProjectCall) and definition is not None:
             body = definition.body
             if ast.get_docstring(definition) is not None:
                 body = body[1:]

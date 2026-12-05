@@ -11,7 +11,7 @@ from pathlib import Path
 from basstler.flows.call_reasons import CallReasons
 from basstler.flows.docstring import SENTENCE_END, ReturnText, SphinxReference
 from basstler.flows.source_definitions import Definition, SourceDefinitions
-from basstler.flows.tracing import TracedCall
+from basstler.flows.tracing import DefinedCall, TracedCall
 from basstler.locations import FileSuffix
 from basstler.python_module import SEPARATOR, PythonModule
 from basstler.python_source_file import INITIALIZER_STEM, PythonSourceFile
@@ -53,9 +53,11 @@ class SourceCatalog:
 
     def definition_of(self, call: TracedCall) -> Definition | None:
         """
-        :return: The definition of the function *call* runs, or ``None`` when its file
-            defines no function of that name.
+        :return: The definition of the function *call* is shown as, or ``None`` when no
+            function of the project stands for it or its file defines none of that name.
         """
+        if not isinstance(call, DefinedCall):
+            return None
         return self.definitions_of(call.path).by_qualified_name.get(call.qualified_name)
 
     def reason_for(self, call: TracedCall) -> str | None:
@@ -69,8 +71,11 @@ class SourceCatalog:
     def return_text_of(self, call: TracedCall) -> ReturnText | None:
         """
         :return: What the function of *call* returns, or what its return points to, or
-            ``None`` when its docstring describes no return.
+            ``None`` when no function of the project stands for it or its docstring
+            describes no return.
         """
+        if not isinstance(call, DefinedCall):
+            return None
         docstring = self.definitions_of(call.path).docstring_of(call.qualified_name)
         if docstring is None or docstring.return_description is None:
             return None
@@ -83,7 +88,7 @@ class SourceCatalog:
         return ReturnText.from_description(description)
 
     def referenced_text(
-        self, call: TracedCall, reference: SphinxReference
+        self, call: DefinedCall, reference: SphinxReference
     ) -> str | None:
         """
         :return: The description of the attribute *reference* names in the module of

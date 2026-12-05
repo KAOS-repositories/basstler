@@ -22,7 +22,7 @@ from basstler.flows.flow_file import (
 )
 from basstler.flows.skeleton import FlowSkeleton
 from basstler.flows.source_definitions import SourceDefinitions
-from basstler.flows.tracing import CallTracer, FlowTrace, TracedCall
+from basstler.flows.tracing import CallTracer, FlowTrace, ProjectCall
 from basstler.python_source_file import PythonSourceFile
 from basstler_testing.constants.paths import FlowsSnippet
 from basstler_testing.flow_examples import (
@@ -278,7 +278,7 @@ def test_a_flow_without_its_input_and_output_is_refused():
         flow_class="WeighParcel",
         trigger=None,
         tags=(),
-        run=TracedCall(
+        run=ProjectCall(
             function="misshapen_flow.WeighParcel.run",
             path=FlowsSnippet.MISSHAPEN_FLOW,
             qualified_name="WeighParcel.run",

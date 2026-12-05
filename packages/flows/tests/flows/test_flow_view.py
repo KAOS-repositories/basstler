@@ -19,7 +19,7 @@ from basstler.flows.flow_view import CallSelection, FlowView, KeptCall
 from basstler.flows.skeleton import FlowSkeleton
 from basstler.flows.source_catalog import SourceCatalog
 from basstler.flows.source_definitions import SourceDefinitions
-from basstler.flows.tracing import CallTracer, TracedCall
+from basstler.flows.tracing import CallTracer, ProjectCall
 from basstler.python_source_file import PythonSourceFile
 from basstler_testing.constants.paths import FlowsSnippet
 from basstler_testing.flow_examples import StandInExample, ToyShopExample
@@ -146,7 +146,7 @@ def test_a_function_is_trivial_when_it_only_reads_what_the_object_holds(
     Dunder methods, properties and a body that only returns an attribute of ``self`` are
     trivial; anything else is not.
     """
-    call = TracedCall(
+    call = ProjectCall(
         function=f"toy_shop.stocktaking.{qualified_name}",
         path=FlowsSnippet.STOCKTAKING,
         qualified_name=qualified_name,

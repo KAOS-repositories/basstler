@@ -9,7 +9,7 @@ import pytest
 
 from basstler.flows.docstring import ReturnText
 from basstler.flows.source_catalog import SourceCatalog
-from basstler.flows.tracing import TracedCall
+from basstler.flows.tracing import ProjectCall
 from basstler_testing.constants.paths import FlowsSnippet
 
 # %% returns of the questionnaire's answers
@@ -20,7 +20,7 @@ def return_text_of(method_name: str) -> ReturnText | None:
     :return: What the questionnaire's answer *method_name* returns, as a flow shows it.
     """
     qualified_name = f"Answers.{method_name}"
-    call = TracedCall(
+    call = ProjectCall(
         function=f"questionnaire.answers.{qualified_name}",
         path=FlowsSnippet.ANSWERS,
         qualified_name=qualified_name,
@@ -139,7 +139,7 @@ def test_a_function_without_a_return_field_shows_none():
     """
     A function whose docstring describes no return shows none.
     """
-    call = TracedCall(
+    call = ProjectCall(
         function="questionnaire.answers.Answers",
         path=FlowsSnippet.ANSWERS,
         qualified_name="Answers",

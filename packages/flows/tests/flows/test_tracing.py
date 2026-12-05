@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from basstler.environment import InterpreterVariable
 from basstler.flows.exceptions import (
     FlowRunNotTraced,
     FlowSourceIncomplete,
@@ -25,12 +26,15 @@ from basstler.flows.tracing import (
     MONITORING_TOOL_COUNT,
     RESERVED_MONITORING_TOOLS,
     TOOL_NAME,
+    CallNamedByItsLine,
     CallRecord,
     CallRecorder,
     CallTracer,
     CodeOwner,
     FlowTracing,
     LineRecorder,
+    ProjectCall,
+    StandInCall,
     TracedCall,
 )
 from basstler.flows.source_definitions import SourceDefinitions
@@ -579,6 +583,39 @@ def test_a_call_into_a_stand_in_is_one_call_named_as_the_project_knows_it(
                     ),
                 ),
             ),
+        ),
+    )
+
+
+def shapes_of(call: TracedCall) -> tuple[object, ...]:
+    """
+    :return: The class of *call*, and the same for the calls below it.
+    """
+    return (type(call), tuple(shapes_of(below) for below in call.calls))
+
+
+def test_each_call_keeps_its_shape_through_the_trace_file(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """
+    A call of the project's code, a stand-in shown as the method it overrides and a call
+    named by its line are read back from the tracing process's file as recorded.
+    """
+    monkeypatch.setenv(
+        InterpreterVariable.IMPORT_PATH, str(FlowsSnippet.TOY_SHOP_TESTS)
+    )
+    tracing = FlowTracing(
+        example=StandInExample.TWELVE_APPLES_RESTOCKED,
+        source_roots=(FlowsSnippet.TOY_SHOP_SOURCES,),
+    )
+
+    trace = tracing.trace()
+
+    assert shapes_of(trace.run) == (
+        ProjectCall,
+        (
+            (ProjectCall, ((StandInCall, ()), (CallNamedByItsLine, ()))),
+            (ProjectCall, ((CallNamedByItsLine, ()),)),
         ),
     )
 

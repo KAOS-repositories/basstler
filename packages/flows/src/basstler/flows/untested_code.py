@@ -14,7 +14,7 @@ from basstler.flows.flow_file import UntestedBranch
 from basstler.flows.flow_view import KeptCall
 from basstler.flows.source_catalog import SourceCatalog
 from basstler.flows.suite_lines import SuiteLines
-from basstler.flows.tracing import FlowTrace, TracedCall
+from basstler.flows.tracing import FlowTrace, ProjectCall
 
 # %% finding them
 
@@ -69,7 +69,7 @@ class UntestedCode:
                 untested[listed] = call.path
         return untested
 
-    def kept(self, trace: FlowTrace) -> Iterator[TracedCall]:
+    def kept(self, trace: FlowTrace) -> Iterator[ProjectCall]:
         """
         :return: The run, then each call it makes with the calls kept below it, those
             outside the project left out.
@@ -78,11 +78,12 @@ class UntestedCode:
         for call in trace.run.calls:
             yield from self.flattened(KeptCall.from_step(call, self.catalog))
 
-    def flattened(self, kept: KeptCall) -> Iterator[TracedCall]:
+    def flattened(self, kept: KeptCall) -> Iterator[ProjectCall]:
         """
-        :return: *kept*'s call and those kept below it, depth first.
+        :return: *kept*'s call and those kept below it, depth first, none outside the
+            project.
         """
-        if kept.call.outside_the_project:
+        if not isinstance(kept.call, ProjectCall):
             return
         yield kept.call
         for below in kept.below:

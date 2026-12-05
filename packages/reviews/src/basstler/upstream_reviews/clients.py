@@ -12,7 +12,6 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any
 
-from basstler.class_property import classproperty
 from basstler.github.constants import GitHubExecutable
 from basstler.github.graphql import GraphQLRequest, GraphQLResponse
 from basstler.environment import GitHubCredentialVariable
@@ -94,15 +93,6 @@ class GitHubCommandLineClient(GraphQLClient, FailedJobReader):
     The token ``gh`` authenticates with, ``None`` for the one it finds itself.
     """
 
-    @classproperty
-    def allow_escape_sequences(cls) -> str:
-        """
-        What ``gh`` wants before it will print a log at all: a test runner colours its
-        own output, and ``gh`` refuses to write terminal escape sequences it was not
-        asked for.
-        """
-        return "--allow-escape-sequences"
-
     def execute(self, query: str, variables: dict[str, Any]) -> dict[str, Any]:
         """
         Run one GraphQL query through ``gh``.
@@ -119,13 +109,7 @@ class GitHubCommandLineClient(GraphQLClient, FailedJobReader):
         ).result()
 
     def read_job_log(self, repository: Repository, job_identifier: int) -> str | None:
-        completed = self._attempt(
-            [
-                "api",
-                self.allow_escape_sequences,
-                repository.job_log_path(job_identifier),
-            ]
-        )
+        completed = self._attempt(["api", repository.job_log_path(job_identifier)])
         return completed.stdout if completed.returncode == 0 else None
 
     def read_check_annotations(

@@ -983,14 +983,18 @@ def test_graphql_errors_are_raised_rather_than_returned(stubbed_gh, monkeypatch)
 def test_a_job_log_is_asked_for_by_the_job_s_own_endpoint(
     stubbed_gh, monkeypatch, tmp_path
 ):
+    """
+    The call carries no flag beside the path: ``gh`` refuses one it does not know,
+    such as ``--allow-escape-sequences``, as an unknown flag.
+    """
     call_log = tmp_path / "calls.txt"
     monkeypatch.setenv(StubEnvironmentVariable.CALL_LOG, str(call_log))
     monkeypatch.setenv(StubEnvironmentVariable.JOB_LOG, "")
 
     GitHubCommandLineClient().read_job_log(UPSTREAM, RECORDED_JOB_IDENTIFIER)
 
-    assert call_log.read_text(encoding="utf-8").strip() == UPSTREAM.job_log_path(
-        RECORDED_JOB_IDENTIFIER
+    assert call_log.read_text(encoding="utf-8").strip() == (
+        f"api {UPSTREAM.job_log_path(RECORDED_JOB_IDENTIFIER)}"
     )
 
 

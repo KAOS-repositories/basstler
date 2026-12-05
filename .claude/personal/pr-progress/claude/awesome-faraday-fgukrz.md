@@ -1,12 +1,13 @@
 ## Plan
-- Resolve the review of PR 369, with the design agreed with the user: extensions only add (`## At step N:`), may chain, inherit tools (`added_tools`); optional parts are `SkillPart` mixins tied to `ProcedureStep` stages.
-- Also fold in: a base skill's commands name `${BASSTLER_PLUGIN_ROOT}`, since an extension's session reads the base as a linked document.
+- Resolve the 2026-12-05 review of PR 369 and its conflict with `main`.
+- Merge `main`: carry its `review_comments save` step into `/pull-request-resolve` (the PR moved that text there).
+- `SkillPart` becomes a frozen dataclass subclassing krrood's `Mixin` (threads: dataclass, krrood mixin).
+- One word, "step", everywhere: `PartStep.stage` becomes `step`, and docstrings, messages, tests and the rule stop saying "stage".
+- Drop `DocumentSuffix` for main's `FileSuffix.MARKDOWN`.
+- Reply without changing code: why a step's number is the root skill's, not the step's; why the part lines are stripped from the body; how Anthropic recommends linking documents (Markdown links, not `@`).
 
 ## Done
-- Redesign implemented and committed (`1d718162`), plugin-root fix (`79b73f7e`), `main` merged at `4e13d311`.
-- Plan recorded: item notes, standing rule, new item `skill-description-parts`, #366 comment.
-- Progress-note pruning bug split out as PR 375.
+- Merged `main` at `7e285b05`; every distribution's suite passes locally except the hub browser tests, which need a Chromium build this container lacks.
 
 ## Next
-- Push with `maintenance push`, rewrite the PR description, reply to the 9 threads (leave report-or-raise and router open).
-- Clear the item's blocker; PR 371 (kickoff-split) must move to `## At step` sections, `added_tools` and parts.
+- Implement, check, `maintenance push`, update the description, reply on the threads; record the item's blocker.

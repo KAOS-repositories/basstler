@@ -390,6 +390,16 @@ class BasstlerRepositoryLocation(BasstlerRepositoryFile):
     The Claude Code plugin.
     """
 
+    DOCUMENTATION = Path("docs")
+    """
+    The source of the documentation site: its Sphinx configuration and its pages.
+    """
+
+    DOCUMENTATION_BUILD = DOCUMENTATION / "_build"
+    """
+    Where Sphinx writes the documentation site it builds; never committed.
+    """
+
 
 class PluginSkillLocation(PluginFile):
     """

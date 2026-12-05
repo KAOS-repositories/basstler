@@ -3,7 +3,7 @@
 Five steps, once per person and project. They give you personal notes that follow you
 across sessions, per-pull-request progress tracking, and multi-PR plans on a live plan site.
 
-Details of everything below: [`hooks/README.md`](../plugin/hooks/README.md).
+Details of everything below: [`hooks/README.md`](https://github.com/KAOS-repositories/basstler/blob/main/plugin/hooks/README.md).
 
 ## 0. Add the plugin
 
@@ -58,7 +58,7 @@ labels your fork lacks.
 "$BASSTLER_PYTHON" -m basstler.setup.steps
 ```
 
-The session start created that environment; see the repository's [`README.md`](../README.md).
+The session start created that environment; see the repository's [`README.md`](https://github.com/KAOS-repositories/basstler/blob/main/README.md).
 
 It prints these three, already filled in for your fork:
 

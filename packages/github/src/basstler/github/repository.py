@@ -365,6 +365,13 @@ class Repository(GitRepository):
         """
         return f"{self.issue_path(number)}/comments"
 
+    def issue_comment_path(self, comment: int) -> str:
+        """
+        :param comment: The comment's own number, unique across the repository.
+        :return: The REST path that edits that comment on an issue or pull request.
+        """
+        return f"{self.issues_path}/comments/{comment}"
+
     @property
     def labels_path(self) -> str:
         """

@@ -1,0 +1,204 @@
+schema_version: 1
+id: basstler-docs-distributions
+title: 'basstler docs: a page and a README for every distribution'
+description: 'One docs page and one README for each of basstler''s fourteen distributions, on
+  the site basstler-docs builds: what the distribution is for, when you would use it, how it works
+  in one picture, its commands and skills, and a link into the API reference. Each page is a small
+  pull request of its own, following the distribution page template of the documentation rules,
+  with the facts the code declares generated onto it. The existing docs/ pages are restructured
+  into the pages of their subject.'
+default_repository: KAOS-repositories/basstler
+waves:
+- id: pages
+  name: Distribution pages
+  description: Every page can be written once the template and the generated facts exist.
+tracks:
+- id: planning
+  name: Notes, plans and the plan site
+  wave: pages
+- id: review
+  name: Rules, review and stacks
+  wave: pages
+- id: foundation
+  name: Foundation and packaging
+  wave: pages
+items:
+- id: notes-page
+  title: 'basstler-notes: notes that follow you across sessions'
+  track: planning
+  depends_on:
+  - basstler-docs/documentation-rules
+  - basstler-docs/distribution-facts
+  status: not started
+  recommended_model: sonnet
+  kind: maintenance
+  notes: 'User-facing: personal notes, progress per pull request, the personal-notes branch and
+    why nothing on it is merged, /setup-personal-notes and the setup gate. Restructure docs/SETUP.md
+    into the page and a set-up how-to under it. Picture: what a session start loads, and from
+    where.'
+- id: plan-page
+  title: 'basstler-plan: plans and their items'
+  track: planning
+  depends_on:
+  - basstler-docs/documentation-rules
+  - basstler-docs/distribution-facts
+  status: not started
+  recommended_model: sonnet
+  kind: maintenance
+  notes: 'User-facing: plan.yaml, waves, tracks, depends_on, statuses, the size limits and why
+    they exist, and the skills that work a plan (plan-create, add-plan-item, plan-item-kickoff,
+    plan-item-resolve, plan-item-mode). Restructure docs/plan-handover.md into a how-to under
+    it. Picture: an item''s life from idea to merged pull request. The schema reference stays
+    plugin/skills/plan-create/plan-schema.md: link it, never copy it.'
+- id: hub-page
+  title: 'basstler-hub: the plan site'
+  track: planning
+  depends_on:
+  - basstler-docs/documentation-rules
+  - basstler-docs/distribution-facts
+  status: not started
+  recommended_model: sonnet
+  kind: maintenance
+  notes: 'User-facing: the hub, a repository''s index and a plan''s page; what a page reads live
+    from GitHub; how the site is published to Pages (plan-site-build.yml and the site repository).
+    Show real pages: decide with the owner whether Playwright takes the screenshots in the build,
+    so they never go stale, or static ones are enough.'
+- id: recommender-page
+  title: 'basstler-recommender: what to work on next'
+  track: planning
+  depends_on:
+  - basstler-docs/documentation-rules
+  - basstler-docs/distribution-facts
+  status: not started
+  recommended_model: haiku
+  kind: maintenance
+  notes: 'User-facing and opt-in: ranking what to work on next by the owner''s priority policy.
+    Restructure docs/recommender.md into it. Pull request 412 redesigns the recommender: describe
+    only what is on main, and write the page after 412 if it has landed by then.'
+- id: basstler-page
+  title: 'basstler: the command tree and what installing it brings'
+  track: planning
+  depends_on:
+  - basstler-docs/documentation-rules
+  - basstler-docs/distribution-facts
+  status: not started
+  recommended_model: haiku
+  kind: maintenance
+  notes: 'The meta-package: the command tree every command is mounted on, `pip install basstler`
+    against installing one distribution alone, the plugin, its release branch and how a session
+    start installs the package into an environment of its own. Takes over the README''s environment
+    section once basstler-docs/readme-entry moves it. The site''s install instructions link here.'
+- id: rules-page
+  title: 'basstler-rules: code rules, checkers and fixes'
+  track: review
+  depends_on:
+  - basstler-docs/documentation-rules
+  - basstler-docs/distribution-facts
+  status: not started
+  recommended_model: sonnet
+  kind: maintenance
+  notes: 'User-facing: what a code rule is, how AGENTS.md is generated from the rules, `basstler
+    code-rules check`, `fix` and `agents-md`, how a checker and a fix are declared, how a project
+    adds a ruleset of its own. Show one rule end to end: its text, its checker''s finding, its
+    fix. rule-enforcement/rules-guide later adds a guide below this page: leave room for it, do
+    not write it.'
+- id: review-triage-page
+  title: 'basstler-review-triage: which files a reviewer has to read'
+  track: review
+  depends_on:
+  - basstler-docs/documentation-rules
+  - basstler-docs/distribution-facts
+  status: not started
+  recommended_model: sonnet
+  kind: maintenance
+  notes: 'User-facing, and the page closest to basstler''s purpose: telling a pull request''s
+    mechanical files from those that need a reviewer''s judgment. Restructure docs/review-triage.md
+    and docs/review-triage/README.md into it: what counts as proven mechanical, the reason a file
+    still needs review, the commands, mark-viewed and its workflow (docs/examples/review-triage.yml).
+    Show one pull request before and after triage. Many triage pull requests are open: describe
+    only what is on main.'
+- id: stack-page
+  title: 'basstler-stack: stacked pull requests kept in order'
+  track: review
+  depends_on:
+  - basstler-docs/documentation-rules
+  - basstler-docs/distribution-facts
+  status: not started
+  recommended_model: sonnet
+  kind: maintenance
+  notes: 'User-facing: why small stacked changes are reviewable, what a maintenance pass does
+    (reparent, restack, promote) and /stacked-pr-maintenance. Restructure docs/stack/README.md
+    and docs/stack/maintenance-pass.md into it, with a picture of a stack before and after a pass.
+    Pull request 408 changes how stacks are read: describe only what is on main.'
+- id: reviews-page
+  title: 'basstler-reviews: what upstream reviewers and CI said'
+  track: review
+  depends_on:
+  - basstler-docs/documentation-rules
+  - basstler-docs/distribution-facts
+  status: not started
+  recommended_model: haiku
+  kind: maintenance
+  notes: 'User-facing: reading an upstream pull request''s checks, failure logs and unresolved
+    review threads with /upstream-reviews, and the workflow a fork installs (docs/examples/upstream-reviews.yml).
+    Show one report.'
+- id: core-page
+  title: 'basstler-core: the foundation and the playbook'
+  track: foundation
+  depends_on:
+  - basstler-docs/documentation-rules
+  - basstler-docs/distribution-facts
+  status: not started
+  recommended_model: sonnet
+  kind: maintenance
+  notes: 'For people building on basstler: locations and environment variables named once, TextFile
+    and Bash for portability, ValidatedJSONModel, RegularExpression, the package map, and the
+    playbook with its contributions. Lead with the playbook, since it is how a user customizes
+    basstler; basstler-packages/customization-docs writes the full guide later, so link it rather
+    than pre-empt it.'
+- id: github-page
+  title: 'basstler-github: the GitHub client and its models'
+  track: foundation
+  depends_on:
+  - basstler-docs/documentation-rules
+  - basstler-docs/distribution-facts
+  status: not started
+  recommended_model: sonnet
+  kind: maintenance
+  notes: 'For people building on basstler: how a payload becomes a ValidatedJSONModel, how issues
+    and comments are posted from GitHubPost templates, how an address is built by the class of
+    what it addresses. One picture of a request''s path from a command to GitHub and back.'
+- id: git-page
+  title: 'basstler-git: git commands and branches'
+  track: foundation
+  depends_on:
+  - basstler-docs/documentation-rules
+  - basstler-docs/distribution-facts
+  status: not started
+  recommended_model: haiku
+  kind: maintenance
+  notes: 'For people building on basstler: the git command runner, branches, and what the distributions
+    above it rely on. A short page.'
+- id: build-page
+  title: 'basstler-build: one version for every distribution'
+  track: foundation
+  depends_on:
+  - basstler-docs/documentation-rules
+  - basstler-docs/distribution-facts
+  status: not started
+  recommended_model: haiku
+  kind: maintenance
+  notes: 'For contributors: the hatch hook that pins every distribution''s basstler requirements
+    to its own release, why all distributions release at one version, and how to build one locally.
+    A short page.'
+- id: packaging-page
+  title: 'basstler-packaging: the model of a Python release'
+  track: foundation
+  depends_on:
+  - basstler-docs/documentation-rules
+  - basstler-docs/distribution-facts
+  status: not started
+  recommended_model: haiku
+  kind: maintenance
+  notes: 'For contributors: wheels and source distributions, the package indexes, the publish
+    workflow''s model, and how publish.yml uses them. A short page.'

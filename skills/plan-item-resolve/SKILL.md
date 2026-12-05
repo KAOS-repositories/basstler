@@ -6,7 +6,7 @@ allowed-tools: Bash, Read, Grep, Glob, Edit, Write, AskUserQuestion, Skill, Ente
 
 # Plan item resolve
 
-Extends [`/pull-request-resolve`](../pull-request-resolve/SKILL.md): follow it, doing what the sections below add at the steps they name.
+Extends [`/pull-request-resolve`](../pull-request-resolve/SKILL.md): read it in full, then follow it, doing what the sections below add at the steps they name.
 
 Also follow [`plan-item-gathering.md`](../plan-item-gathering.md)'s *Gathering* section at step 1.
 

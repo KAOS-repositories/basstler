@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Self
 
+from basstler.field_list import FIELD_LIST_ITEM, FIELD_MARKER
 from basstler.regular_expression import (
     BacktickQuoted,
     CharacterClass,
@@ -17,11 +18,6 @@ from basstler.regular_expression import (
     RegularExpression,
     Separator,
 )
-
-FIELD_MARKER = ":"
-"""
-What opens a field of a reStructuredText field list, and closes its name.
-"""
 
 ELLIPSIS = "…"
 """
@@ -80,7 +76,7 @@ class Docstring:
             block.strip() for block in text.strip().split("\n\n") if block.strip()
         ]
         field_lists = [
-            block for block in blocks if cls.opens_field(block.splitlines()[0])
+            block for block in blocks if FIELD_LIST_ITEM.match(block.splitlines()[0])
         ]
         prose = [block for block in blocks if block not in field_lists]
         fields: dict[str, str] = {}
@@ -104,7 +100,7 @@ class Docstring:
         name = ""
         for line in block.splitlines():
             stripped = line.strip()
-            if Docstring.opens_field(stripped):
+            if FIELD_LIST_ITEM.match(stripped):
                 name, _, text = stripped.removeprefix(FIELD_MARKER).partition(
                     FIELD_MARKER
                 )
@@ -114,18 +110,6 @@ class Docstring:
         return {
             name: " ".join(" ".join(lines).split()) for name, lines in fields.items()
         }
-
-    @staticmethod
-    def opens_field(line: str) -> bool:
-        """
-        :return: Whether *line* opens a field: a name between colons followed by a space
-            or the line's end, which a role such as ``:attr:`` before a backtick is not.
-        """
-        stripped = line.strip()
-        _, closed, text = stripped.removeprefix(FIELD_MARKER).partition(FIELD_MARKER)
-        return (
-            stripped.startswith(FIELD_MARKER) and bool(closed) and not text[:1].strip()
-        )
 
     def parameter_description(self, parameter_name: str) -> str | None:
         """

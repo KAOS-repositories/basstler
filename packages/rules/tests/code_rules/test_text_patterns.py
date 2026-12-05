@@ -1,6 +1,6 @@
 """
 Tests for the patterns the code rules read text with: a diff's headers, a section's
-words, the comments and fields prose length skips, and an installed requirement.
+words, the comments prose length skips, and an installed requirement.
 """
 
 from __future__ import annotations
@@ -9,7 +9,6 @@ import pytest
 
 from basstler.code_rules.checker import DiffHeaderGroup, StagedLines
 from basstler.code_rules.package_boundaries import EXTRA_MARKER, InstalledLibraries
-from basstler.code_rules.prose_length import SourceProse
 from basstler.code_rules.rule import Section
 
 # %% a diff's headers
@@ -95,28 +94,6 @@ def test_a_section_is_titled_by_the_words_of_its_name(
     Each section is listed beside its title.
     """
     assert section.title == title
-
-
-# %% prose that is not counted
-
-
-@pytest.mark.parametrize(
-    ("line", "is_a_field"),
-    [
-        (":param name: what it is", True),
-        (":return: the value", True),
-        (":raises ValueError: when", True),
-        ("::", False),
-        (": spaced", False),
-        ("prose :param inside:", False),
-        ("", False),
-    ],
-)
-def test_a_line_starting_a_field_list_is_an_rst_field(line: str, is_a_field: bool):
-    """
-    Each docstring line is listed beside whether it starts a field.
-    """
-    assert (SourceProse.field_list_item.match(line) is not None) is is_a_field
 
 
 # %% installed libraries

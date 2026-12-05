@@ -5,7 +5,6 @@ Finds docstrings and comment blocks whose prose runs longer than a line limit.
 from __future__ import annotations
 
 import inspect
-import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import StrEnum
@@ -15,16 +14,10 @@ from typing import override
 import libcst
 from libcst.metadata import CodeRange
 
-from basstler.class_property import classproperty
 from basstler.code_modification.positions import PositionedModule
 from basstler.code_modification.syntax import BodySyntax, ExpressionSyntax
 from basstler.code_rules.checker import CodeRuleChecker, CodeRuleViolation
-from basstler.regular_expression import (
-    Anchor,
-    CharacterSet,
-    RegularExpression,
-    Separator,
-)
+from basstler.field_list import FIELD_LIST_ITEM
 from basstler.source_comments import CommentKind, SourceComment
 from basstler.text_file import TextFile
 
@@ -87,22 +80,6 @@ class SourceProse:
     The text of the Python source.
     """
 
-    @classproperty
-    def field_list_item(cls) -> re.Pattern[str]:
-        """
-        A reStructuredText field, which starts a docstring's field list.
-
-        >>> SourceProse.field_list_item.match(":param name: The name.")[0]
-        ':param name:'
-        """
-        return RegularExpression.sequence(
-            Anchor.LINE_START,
-            ":",
-            CharacterSet.any_except(":", Separator.WHITESPACE),
-            CharacterSet.any_except(":").zero_or_more(),
-            ":",
-        ).compiled()
-
     @property
     def blocks(self) -> list[ProseBlock]:
         """
@@ -157,7 +134,7 @@ class SourceProse:
         in_example = False
         text = ExpressionSyntax(statement.value).literal_text
         for line in inspect.cleandoc(text or "").splitlines():
-            if SourceProse.field_list_item.match(line):
+            if FIELD_LIST_ITEM.match(line):
                 break
             in_example = bool(line.strip()) and (in_example or line.startswith(">>>"))
             if line.strip() and not line[0].isspace() and not in_example:

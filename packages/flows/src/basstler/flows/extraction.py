@@ -9,7 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from basstler.flows.construct import Flow
-from basstler.flows.flow_file import FlowFileBuilder, SourceCatalog
+from basstler.flows.flow_file import FlowFileBuilder
+from basstler.flows.source_catalog import SourceCatalog
 from basstler.flows.skeleton import FlowShapeFinding, FlowSkeleton
 from basstler.flows.tracing import FlowTrace, FlowTracing
 from basstler.locations import FileSuffix

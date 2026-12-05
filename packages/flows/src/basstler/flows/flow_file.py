@@ -9,15 +9,13 @@ import ast
 from collections import deque
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
-from pathlib import Path
 from typing import Annotated, Any
 
 from pydantic import ConfigDict, Field, TypeAdapter
 
 from basstler.block_style_yaml import BlockStyleYaml
 from basstler.class_name import ClassNameWords
-from basstler.flows.call_reasons import CallReasons, SourceAction
-from basstler.flows.docstring import SENTENCE_END, ReturnText, SphinxReference
+from basstler.flows.call_reasons import SourceAction
 from basstler.flows.command_names import FlowsCommand
 from basstler.flows.exceptions import FlowNotDescribed
 from basstler.flows.skeleton import (
@@ -25,12 +23,10 @@ from basstler.flows.skeleton import (
     SelfMethodCall,
     StatementHeader,
 )
-from basstler.flows.source_definitions import SourceDefinitions
+from basstler.flows.source_catalog import SourceCatalog
 from basstler.flows.tracing import FlowTrace, TracedCall
 from basstler.json_model import ValidatedJSONModel
-from basstler.locations import FileSuffix
-from basstler.python_module import SEPARATOR, PythonModule
-from basstler.python_source_file import INITIALIZER_STEM, PythonSourceFile
+from basstler.python_module import SEPARATOR
 
 STRICT = ConfigDict(extra="forbid")
 """
@@ -266,110 +262,6 @@ class FlowFile(ValidatedJSONModel, config=STRICT):
 
 
 # %% building it
-
-
-@dataclass
-class SourceCatalog:
-    """
-    The definitions and call reasons of every source file a build reads.
-    """
-
-    definitions: dict[Path, SourceDefinitions] = field(default_factory=dict)
-    """
-    Each file's definitions.
-    """
-
-    reasons: dict[Path, CallReasons] = field(default_factory=dict)
-    """
-    Each file's call reasons and actions.
-    """
-
-    def definitions_of(self, path: Path) -> SourceDefinitions:
-        """
-        :return: The definitions of the file at *path*.
-        """
-        if path not in self.definitions:
-            self.definitions[path] = SourceDefinitions(PythonSourceFile(path))
-        return self.definitions[path]
-
-    def reasons_of(self, path: Path) -> CallReasons:
-        """
-        :return: The call reasons and actions of the file at *path*.
-        """
-        if path not in self.reasons:
-            self.reasons[path] = CallReasons.from_source(self.definitions_of(path))
-        return self.reasons[path]
-
-    def reason_for(self, call: TracedCall) -> str | None:
-        """
-        :return: The reason the caller gives for *call*, or ``None``.
-        """
-        if call.caller_path is None or call.call_line is None:
-            return None
-        return self.reasons_of(call.caller_path).reasons.get(call.call_line)
-
-    def return_text_of(self, call: TracedCall) -> ReturnText | None:
-        """
-        :return: What the function of *call* returns, or what its return points to, or
-            ``None`` when its docstring describes no return.
-        """
-        docstring = self.definitions_of(call.path).docstring_of(call.qualified_name)
-        if docstring is None or docstring.return_description is None:
-            return None
-        description = docstring.return_description
-        reference = SphinxReference.pointed_to(
-            SENTENCE_END.split(description, maxsplit=1)[0]
-        )
-        if reference is not None:
-            description = self.referenced_text(call, reference) or description
-        return ReturnText.from_description(description)
-
-    def referenced_text(
-        self, call: TracedCall, reference: SphinxReference
-    ) -> str | None:
-        """
-        :return: The description of the attribute *reference* names in the module of
-            *call*, or ``None`` when no module under its source root defines it.
-        """
-        imported = self.definitions_of(call.path).imported_names(call.module)
-        first, _, rest = reference.target.partition(SEPARATOR)
-        written = PythonModule.from_dotted_name(reference.target)
-        candidates = [PythonModule((*call.module.parts, *written.parts)), written]
-        if first in imported:
-            candidates.insert(
-                0, PythonModule((*imported[first].parts, *rest.split(SEPARATOR)))
-            )
-        for candidate in candidates:
-            for split in range(len(candidate.parts) - 1, 0, -1):
-                module_file = self.module_file(
-                    call.source_root, PythonModule(candidate.parts[:split])
-                )
-                if module_file is None:
-                    continue
-                described = self.definitions_of(module_file).attribute_description(
-                    SEPARATOR.join(candidate.parts[split:])
-                )
-                if described is not None:
-                    return described
-        return None
-
-    @staticmethod
-    def module_file(source_root: Path, module: PythonModule) -> Path | None:
-        """
-        :return: The file holding *module* below *source_root*, or ``None``.
-        """
-        directory = source_root / module.path
-        return next(
-            (
-                path
-                for path in (
-                    directory.with_suffix(FileSuffix.PYTHON),
-                    directory / f"{INITIALIZER_STEM}{FileSuffix.PYTHON}",
-                )
-                if path.is_file()
-            ),
-            None,
-        )
 
 
 @dataclass

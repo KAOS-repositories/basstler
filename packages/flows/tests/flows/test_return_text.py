@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 
 from basstler.flows.docstring import ReturnText
-from basstler.flows.flow_file import SourceCatalog
+from basstler.flows.source_catalog import SourceCatalog
 from basstler.flows.tracing import TracedCall
 from basstler_testing.constants.paths import FlowsSnippet
 

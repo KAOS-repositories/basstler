@@ -42,6 +42,11 @@ class ToyShopExample(StrEnum):
     Nothing bought: the basket is priced and nothing more happens.
     """
 
+    PLUMS_LOOKED_FOR = "toy_shop.examples:PlumsLookedFor"
+    """
+    A shelf counted more than once, from more than one place.
+    """
+
     BASKET_NEVER_PLACED = "toy_shop.unfinished_examples:BasketNeverPlaced"
     """
     An example that never runs its flow.

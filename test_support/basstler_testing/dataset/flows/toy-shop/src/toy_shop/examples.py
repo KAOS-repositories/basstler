@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from basstler.flows.construct import FlowExample
 from toy_shop.ordering import Mailbox, PlaceOrder, Pricing
+from toy_shop.stocktaking import Shelf, TakeStock
 
 # %% examples
 
@@ -34,3 +35,15 @@ class EmptyBasket(FlowExample[PlaceOrder]):
 
     def run(self, flow: PlaceOrder) -> str | None:
         return flow.run([])
+
+
+class PlumsLookedFor(FlowExample[TakeStock]):
+    """
+    A shelf of apples and pears, where plums are looked for.
+    """
+
+    def build_flow(self) -> TakeStock:
+        return TakeStock(shelf=Shelf(articles={"apple": 4, "pear": 2}))
+
+    def run(self, flow: TakeStock) -> int:
+        return flow.run("plum")

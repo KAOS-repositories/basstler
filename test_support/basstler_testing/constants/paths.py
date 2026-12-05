@@ -1526,6 +1526,11 @@ class FlowsSnippet(PathEnumeration):
     The ordering flow, its use case and the parts it calls.
     """
 
+    STOCKTAKING = TOY_SHOP_SOURCES / "toy_shop" / "stocktaking.py"
+    """
+    A flow counting a shelf more than once, through trivial and repeated calls.
+    """
+
     MISSHAPEN_FLOW = DIRECTORY / "misshapen_flow.py"
     """
     A flow whose run calls one of its ports directly, beside its steps.

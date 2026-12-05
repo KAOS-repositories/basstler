@@ -23,6 +23,7 @@ items:
   track: sandbox
   branch: experiment/goal-paths
   pull_request_number: 235
+  difficulty: intricate
   depends_on: []
   status: in progress
   recommended_model: opus
@@ -34,6 +35,7 @@ items:
 - id: cross-repository-goal-targets
   title: A goal names target items in plans of other repositories
   track: sandbox
+  difficulty: intricate
   depends_on:
   - goal-paths-split/session-close-check
   status: not started
@@ -54,6 +56,7 @@ items:
   recommended_model: sonnet
   kind: feature
   track: sandbox
+  difficulty: routine
   depends_on:
   - cross-repository-goal-targets
   notes: 'Found 2026-11-23: the KPI pilot''s goal names items of a private notes repository,
@@ -68,6 +71,7 @@ items:
   recommended_model: sonnet
   kind: bug
   track: sandbox
+  difficulty: routine
   depends_on:
   - cross-repository-goal-targets
   notes: 'Fine-grained tokens have no checks permission, so check-runs answers 403 and goal
@@ -81,6 +85,7 @@ items:
   track: sandbox
   pull_request_number: 376
   session: https://claude.ai/code/session_018wfiv5BCMCFqvijusSC2oH
+  difficulty: intricate
   depends_on:
   - cross-repository-goal-targets
   notes: 'From the parallel ''Finishing the plans'' checklist of 2026-12-03, which a goal
@@ -99,6 +104,7 @@ items:
   track: sandbox
   pull_request_number: 377
   session: https://claude.ai/code/session_018wfiv5BCMCFqvijusSC2oH
+  difficulty: intricate
   depends_on:
   - cross-repository-goal-targets
   notes: 'From the parallel ''Finishing the plans'' checklist of 2026-12-03, which a goal
@@ -117,6 +123,7 @@ items:
   track: sandbox
   pull_request_number: 378
   session: https://claude.ai/code/session_018wfiv5BCMCFqvijusSC2oH
+  difficulty: routine
   depends_on:
   - goal-milestones
   notes: 'From the parallel ''Finishing the plans'' checklist of 2026-12-03, which a goal
@@ -136,6 +143,7 @@ items:
   track: sandbox
   pull_request_number: 379
   session: https://claude.ai/code/session_018wfiv5BCMCFqvijusSC2oH
+  difficulty: routine
   depends_on:
   - goal-milestones
   notes: >
@@ -154,6 +162,7 @@ items:
   title: Goals get pages of their own at hub level, listed beside the repositories
   branch: null
   track: sandbox
+  difficulty: routine
   depends_on:
   - cross-repository-goal-targets
   - goal-milestones

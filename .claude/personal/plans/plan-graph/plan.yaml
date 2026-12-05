@@ -43,6 +43,7 @@ items:
   branch: null
   pull_request_number: null
   track: model
+  difficulty: design
   depends_on: []
   status: not started
   recommended_model: opus
@@ -58,6 +59,7 @@ items:
   branch: null
   pull_request_number: null
   track: detection
+  difficulty: intricate
   depends_on:
   - graph-model
   status: not started
@@ -74,6 +76,7 @@ items:
   branch: null
   pull_request_number: null
   track: detection
+  difficulty: intricate
   depends_on:
   - graph-model
   - review-model/shared-definition-catalogue
@@ -90,6 +93,7 @@ items:
   branch: null
   pull_request_number: null
   track: detection
+  difficulty: design
   depends_on:
   - definition-catalogue
   - declared-claims
@@ -106,6 +110,7 @@ items:
   branch: null
   pull_request_number: null
   track: detection
+  difficulty: routine
   depends_on:
   - overlap-detector
   - findings-and-resolutions
@@ -121,6 +126,7 @@ items:
   branch: null
   pull_request_number: null
   track: mitigation
+  difficulty: intricate
   depends_on:
   - overlap-detector
   status: not started
@@ -136,6 +142,7 @@ items:
   branch: null
   pull_request_number: null
   track: mitigation
+  difficulty: routine
   depends_on:
   - findings-and-resolutions
   - common-parent
@@ -152,6 +159,7 @@ items:
   branch: null
   pull_request_number: null
   track: mitigation
+  difficulty: intricate
   depends_on:
   - definition-catalogue
   status: not started
@@ -168,6 +176,7 @@ items:
   branch: null
   pull_request_number: null
   track: visibility
+  difficulty: intricate
   depends_on:
   - graph-model
   - overlap-detector
@@ -184,6 +193,7 @@ items:
 - id: cross-repository-dependencies
   title: An item depends on an item in another repository's plans, read live
   track: cross-repository
+  difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: opus

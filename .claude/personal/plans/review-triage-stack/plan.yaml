@@ -18,6 +18,7 @@ items:
   title: Start each file's triage from where its reviewer last viewed it
   branch: review-triage-viewed-state-start
   track: stack
+  difficulty: intricate
   depends_on:
   - member-moves
   status: in progress
@@ -34,6 +35,7 @@ items:
   branch: review-triage-integration
   pull_request_number: 299
   session: https://claude.ai/code/session_01JxHGiMaBTJPWdiw5tn4mNv
+  difficulty: intricate
   depends_on:
   - review-triage/binding-renames
   - review-triage/markdown-binding-renames
@@ -50,6 +52,7 @@ items:
   branch: review-triage-script-workspace-install
   pull_request_number: 300
   session: https://claude.ai/code/session_01JxHGiMaBTJPWdiw5tn4mNv
+  difficulty: routine
   depends_on:
   - triage-integration
   status: in progress
@@ -62,6 +65,7 @@ items:
   branch: review-triage-namespace-packages
   pull_request_number: 301
   session: https://claude.ai/code/session_01JxHGiMaBTJPWdiw5tn4mNv
+  difficulty: routine
   depends_on:
   - script-workspace-install
   status: in progress
@@ -74,6 +78,7 @@ items:
   branch: review-triage-member-moves
   pull_request_number: 302
   session: https://claude.ai/code/session_01JxHGiMaBTJPWdiw5tn4mNv
+  difficulty: intricate
   depends_on:
   - namespace-packages
   status: in progress
@@ -86,6 +91,7 @@ items:
   branch: review-triage-reproducing-definitions
   pull_request_number: 304
   session: https://claude.ai/code/session_01JxHGiMaBTJPWdiw5tn4mNv
+  difficulty: intricate
   depends_on:
   - viewed-state-start
   status: in progress
@@ -98,6 +104,7 @@ items:
   branch: review-triage-reason-lines
   pull_request_number: 305
   session: https://claude.ai/code/session_01JxHGiMaBTJPWdiw5tn4mNv
+  difficulty: routine
   depends_on:
   - reproducing-definitions
   status: in progress
@@ -110,6 +117,7 @@ items:
   branch: review-triage-property-methods
   pull_request_number: 306
   session: https://claude.ai/code/session_01JxHGiMaBTJPWdiw5tn4mNv
+  difficulty: routine
   depends_on:
   - reason-lines
   status: in progress
@@ -122,6 +130,7 @@ items:
   branch: review-triage-renamed-pass-reasons
   pull_request_number: 307
   session: https://claude.ai/code/session_01JxHGiMaBTJPWdiw5tn4mNv
+  difficulty: routine
   depends_on:
   - property-methods
   status: in progress
@@ -135,6 +144,7 @@ items:
   branch: review-triage-parameter-receivers
   pull_request_number: 308
   session: https://claude.ai/code/session_01JxHGiMaBTJPWdiw5tn4mNv
+  difficulty: routine
   depends_on:
   - renamed-pass-reasons
   status: in progress
@@ -147,6 +157,7 @@ items:
   branch: review-triage-reviewer-workflow
   pull_request_number: 309
   session: https://claude.ai/code/session_01JxHGiMaBTJPWdiw5tn4mNv
+  difficulty: intricate
   depends_on:
   - parameter-receivers
   status: in progress
@@ -161,6 +172,7 @@ items:
   branch: review-triage-reexported-imports
   pull_request_number: 311
   session: https://claude.ai/code/session_01JxHGiMaBTJPWdiw5tn4mNv
+  difficulty: routine
   depends_on:
   - reviewer-workflow
   status: in progress
@@ -173,6 +185,7 @@ items:
   branch: review-triage-viewed-checkpoints-in-notes
   pull_request_number: 312
   session: https://claude.ai/code/session_01JxHGiMaBTJPWdiw5tn4mNv
+  difficulty: routine
   depends_on:
   - reviewer-workflow
   status: in progress
@@ -186,6 +199,7 @@ items:
   branch: review-triage-pyrefly-receivers
   pull_request_number: 313
   session: https://claude.ai/code/session_01JxHGiMaBTJPWdiw5tn4mNv
+  difficulty: intricate
   depends_on:
   - reviewer-workflow
   status: in progress
@@ -199,6 +213,7 @@ items:
   track: stack
   pull_request_number: 326
   session: https://claude.ai/code/session_018wfiv5XxFcccCrwMdrdp3W
+  difficulty: routine
   notes: >
     Draft #326 at 3e0a9df7 on #312, merged into claude/practical-hawking-nf0g3o. Over https the
     triage clone answers git with the GitHub token and never prompts; BASSTLER_GIT_PROTOCOL or gh's

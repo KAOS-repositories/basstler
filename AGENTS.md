@@ -147,7 +147,7 @@
 <!-- from DocumentationRules in basstler/code_rules/rules/code_quality.py -->
 - Every module, class, function and field has a docstring. A field's docstring goes directly below the field, not in the class docstring. A method implementing an abstract method is exempt: the abstract method's docstring is enough (checked by `basstler code-rules check`)
 - Documentation is written in reStructuredText and says something the name and the type hints do not: a module's or class's responsibility, a function's contract, a field's unit or meaning
-- An implementation of an abstract method has no docstring and inherits the base one. An override of an implemented method documents only what differs from the base and references the overridden method with `:meth:`
+- An implementation of an abstract method has no docstring and inherits the base one, unless its own parameters or result mean something the base cannot describe: then its docstring holds only the `:param:` and `:return:` fields that describe them. An override of an implemented method documents only what differs from the base and references the overridden method with `:meth:`
 - A docstring states what the code does and its contract, short and to the point. It never contains:
   - how the code does it
   - the ways a caller can supply a value (for example, that it may also be given as a query instead of a concrete object)

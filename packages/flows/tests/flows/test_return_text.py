@@ -86,6 +86,11 @@ def test_a_return_shows_its_first_sentence_in_plain_words(
             id="an attribute's docstring, named through a relative import",
         ),
         pytest.param(
+            "start",
+            "Which Monday does the plan start on?",
+            id="a reference opening a line of the return",
+        ),
+        pytest.param(
             "unknown",
             "The answer to UNKNOWN",
             id="a name that resolves to nothing keeps the return's own words",

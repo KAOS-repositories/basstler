@@ -81,6 +81,22 @@ def test_every_way_of_deciding_is_a_branch_named_by_its_decision():
     ]
 
 
+def test_a_branch_would_call_the_functions_it_names_in_source_order():
+    """
+    The functions a branch would call are listed in the order they are written, without
+    Python's builtins.
+    """
+    definitions = SourceDefinitions(PythonSourceFile(FlowsSnippet.BRANCHES))
+    statements = definitions.by_qualified_name["report"].body[1:]
+
+    called = (definitions.line(statements[0].lineno), Branch.names_called(statements))
+
+    assert called == (
+        "log.opened(len(items)).write(sorted(items))",
+        ("opened", "write"),
+    )
+
+
 # %% untested branches
 
 

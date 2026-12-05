@@ -54,8 +54,6 @@ entry:
           branches:
           - when: 'yes'
             ran: false
-            would_call:
-            - ValueError
       - step: send-the-receipt
       - call: toy_shop.ordering.PlaceOrder.send_the_receipt
         do:

@@ -849,10 +849,9 @@ class KeptCallItems:
         :param path: The file the statements are read from.
         :param pending: The kept calls not placed yet, in the order they were made;
             those made in *statements* are taken from it.
-        :return: What *statements* show, in order; nothing when they did not run.
+        :return: What *statements* show, in order; where they did not run, only their
+            decisions, never reached.
         """
-        if not self.has_run(statements, path):
-            return []
         ran = self.ran_lines(path)
         actions = {
             action.line: action.text for action in self.catalog.reasons_of(path).actions

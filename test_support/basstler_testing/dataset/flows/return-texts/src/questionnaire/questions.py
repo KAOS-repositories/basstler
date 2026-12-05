@@ -18,3 +18,5 @@ class Question(Enum):
     """
     How many weeks ahead the plan reaches. Counted from the coming Monday.
     """
+
+    START = ("Which Monday does the plan start on?", 3)

@@ -22,6 +22,11 @@ class Warehouse:
     How many of each article the warehouse holds.
     """
 
+    held_back: tuple[str, ...] = ()
+    """
+    The articles the warehouse keeps for other shops.
+    """
+
     def available(self, article: str) -> int:
         """
         :return: How many of *article* the warehouse holds.
@@ -78,6 +83,10 @@ class ReorderStock(Flow[str, int]):
         The article the shelf lacks is reserved at the warehouse.
         """
         wanted = self.planned(article)  # detail
+        for held in self.warehouse.held_back:
+            # skips what the warehouse keeps for other shops
+            if held == article:
+                return 0
         if wanted == 0:
             return 0
         return self.warehouse.reserve(article, wanted)  # to take what is there

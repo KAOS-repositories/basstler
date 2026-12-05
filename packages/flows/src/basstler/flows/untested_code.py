@@ -6,6 +6,7 @@ the flow is complete.
 from __future__ import annotations
 
 import ast
+import builtins
 from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import StrEnum
@@ -134,18 +135,24 @@ class Branch:
     @staticmethod
     def names_called(statements: list[ast.stmt]) -> tuple[str, ...]:
         """
-        :return: The names of the functions *statements* call, each once, in source
-            order.
+        :return: The names of the functions *statements* call, each once, in the order
+            they are written, without Python's builtins.
         """
-        names: list[str] = []
-        for statement in statements:
-            for node in ast.walk(statement):
-                if not isinstance(node, ast.Call):
-                    continue
-                if isinstance(node.func, ast.Attribute):
-                    names.append(node.func.attr)
-                if isinstance(node.func, ast.Name):
-                    names.append(node.func.id)
+        called = sorted(
+            (
+                node.func
+                for statement in statements
+                for node in ast.walk(statement)
+                if isinstance(node, ast.Call)
+            ),
+            key=lambda function: (function.end_lineno, function.end_col_offset),
+        )
+        names = [
+            function.attr if isinstance(function, ast.Attribute) else function.id
+            for function in called
+            if isinstance(function, ast.Attribute)
+            or (isinstance(function, ast.Name) and function.id not in vars(builtins))
+        ]
         return tuple(dict.fromkeys(names))
 
     def has_run(self, ran_lines: frozenset[int]) -> bool:

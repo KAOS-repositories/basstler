@@ -32,3 +32,10 @@ def decide(items, mode, path, log):
     if not items:
         return None
     return log(items)
+
+
+def report(items, log):
+    """
+    Write the items, sorted, to a log opened for as many.
+    """
+    log.opened(len(items)).write(sorted(items))

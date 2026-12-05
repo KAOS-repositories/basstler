@@ -24,6 +24,11 @@ class Answers:
         """
         return len(Question)
 
+    def start(self) -> str:
+        """:return: The answer to
+        :attr:`Question.START`."""
+        return ""
+
     def unknown(self) -> None:
         """
         :return: The answer to :attr:`Question.UNKNOWN`.

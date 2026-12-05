@@ -77,13 +77,13 @@ class Docstring:
         :param text: A docstring as :func:`ast.get_docstring` cleans it.
         """
         blocks = [block for block in text.strip().split("\n\n") if block.strip()]
-        prose = [
-            block for block in blocks if not block.lstrip().startswith(FIELD_MARKER)
+        field_lists = [
+            block for block in blocks if cls.opens_field(block.strip().splitlines()[0])
         ]
+        prose = [block for block in blocks if block not in field_lists]
         fields: dict[str, str] = {}
-        for block in blocks:
-            if block.lstrip().startswith(FIELD_MARKER):
-                fields.update(cls.parse_fields(block))
+        for block in field_lists:
+            fields.update(cls.parse_fields(block))
         if not prose:
             return cls(summary="", fields=fields)
         return cls(
@@ -102,7 +102,7 @@ class Docstring:
         name = ""
         for line in block.splitlines():
             stripped = line.strip()
-            if stripped.startswith(FIELD_MARKER):
+            if Docstring.opens_field(stripped):
                 name, _, text = stripped.removeprefix(FIELD_MARKER).partition(
                     FIELD_MARKER
                 )
@@ -112,6 +112,18 @@ class Docstring:
         return {
             name: " ".join(" ".join(lines).split()) for name, lines in fields.items()
         }
+
+    @staticmethod
+    def opens_field(line: str) -> bool:
+        """
+        :return: Whether *line* opens a field: a name between colons followed by a space
+            or the line's end, which a role such as ``:attr:`` before a backtick is not.
+        """
+        stripped = line.strip()
+        _, closed, text = stripped.removeprefix(FIELD_MARKER).partition(FIELD_MARKER)
+        return (
+            stripped.startswith(FIELD_MARKER) and bool(closed) and not text[:1].strip()
+        )
 
     def parameter_description(self, parameter_name: str) -> str | None:
         """

@@ -164,10 +164,13 @@ def test_the_reasoned_view_shows_only_the_story_inside_the_decisions_commented_o
     """
     A call marked as a detail shows only the calls below it that are part of the story,
     in its place; an ``if`` without a comment shows only what ran inside it, and a
-    commented one shows both branches, the one not run with what it would call.
+    commented one shows both branches, the one not run with what it would call, even
+    where the example never reached it.
     """
     assert view_outline(step_items_in(FlowView.REASONED)) == [
         "call available - to see what is left [story]",
+        "choose skips what the warehouse keeps for other shops (never reached)",
+        "  when yes (not run, would call [])",
         "call reserve - to take what is there [story]",
         "  choose checks the warehouse holds enough",
         "    when yes",
@@ -186,6 +189,8 @@ def test_the_details_view_shows_every_kept_call_and_every_decision(
     assert view_outline(step_items_in(FlowView.DETAILS)) == [
         "call planned [detail]",
         "  call available - to see what is left [story]",
+        "choose skips what the warehouse keeps for other shops (never reached)",
+        "  when yes (not run, would call [])",
         "choose wanted == 0",
         "  when yes (not run, would call [])",
         "  when otherwise",

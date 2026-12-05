@@ -59,6 +59,7 @@ from basstler.upstream_reviews.action.branch import InstallationState
 from basstler_testing.constants.environment import (
     ConfigurationVariable,
     FileMode,
+    InterpreterStubVariable,
     MergeWorkflowRefreshStubVariable,
     ServiceUpdateStubVariable,
     PullRequestStubVariable,
@@ -2464,6 +2465,40 @@ def test_runs_the_package_with_the_interpreter_of_a_windows_environment(
         f"{environment_directory(session_start_repository)}"
         f"/{EnvironmentInterpreterLayout.WINDOWS}"
     )
+
+
+# %% how often a session start starts Python
+
+SESSION_START_PYTHON_STARTS = 20
+"""
+How many times a session start of a set up clone runs the package's interpreter, each
+run costing a start-up. Raising it is a decision, made in the change that adds a run.
+"""
+
+
+def test_a_session_start_starts_python_only_as_often_as_budgeted(
+    session_start_repository: ScratchRepository, tmp_path: Path
+):
+    """
+    Each start-up costs every session and every test of a hook a few tenths of a second,
+    so a new one fails here rather than slowing them unnoticed.
+    """
+    interpreter = Path(environment_interpreter(session_start_repository))
+    shutil.copy(DatasetLocation.INTERPRETER_LOGGING_ITS_RUNS_STUB, interpreter)
+    interpreter.chmod(FileMode.EXECUTABLE)
+    run_log = tmp_path / "interpreter-runs"
+
+    result = publish_and_run(
+        session_start_repository,
+        environment={
+            InterpreterStubVariable.RUN_LOG: str(run_log),
+            InterpreterStubVariable.INTERPRETER: sys.executable,
+        },
+    )
+
+    assert result.returncode == 0, result.stderr
+    runs = TextFile(run_log).read().splitlines()
+    assert len(runs) == SESSION_START_PYTHON_STARTS, runs
 
 
 # %% the plan site line

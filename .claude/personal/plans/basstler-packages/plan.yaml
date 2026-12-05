@@ -218,7 +218,9 @@ items:
     per-step fallback in kickoff_review.request_review goes. Decide with the owner whether skills
     build and the code rules follow it, and how it fits project-plugin-files. Raised in review of
     #405.
-  depends_on: []
+  depends_on:
+  - loop-review-quality/review-session-effort
+  - work-recommender/personal-playbook
   status: not started
   recommended_model: opus
   kind: feature

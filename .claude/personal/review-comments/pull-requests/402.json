@@ -1,6 +1,6 @@
 {
   "number": 402,
-  "read_at": "2026-12-05T08:56:13.941014Z",
+  "read_at": "2026-12-05T09:20:17.425989Z",
   "threads": {
     "4809927418": {
       "id": "4809927418",
@@ -33,7 +33,7 @@
     },
     "4809934749": {
       "id": "4809934749",
-      "isResolved": false,
+      "isResolved": true,
       "isOutdated": true,
       "path": "packages/github/src/basstler/github/client.py",
       "line": null,

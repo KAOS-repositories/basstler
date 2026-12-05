@@ -1,5 +1,25 @@
 {
   "number": 404,
-  "read_at": "2026-12-05T08:56:13.941014Z",
-  "threads": {}
+  "read_at": "2026-12-05T09:20:17.425989Z",
+  "threads": {
+    "4810227668": {
+      "id": "4810227668",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/basstler/tests/hooks/test_session_start.py",
+      "line": 2472,
+      "comments": [
+        {
+          "databaseId": 4810227668,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "why 20 times? why not 1 time?",
+          "diffHunk": "@@ -2466,6 +2467,39 @@ def test_runs_the_package_with_the_interpreter_of_a_windows_environment(\n     )\n \n \n+# %% how often a session start starts Python\n+\n+SESSION_START_PYTHON_STARTS = 20",
+          "createdAt": "2026-12-05T09:17:00Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/404#discussion_r4810227668"
+        }
+      ]
+    }
+  }
 }

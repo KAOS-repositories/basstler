@@ -193,6 +193,20 @@ items:
   notes: 'head.name_from(repository) becomes repository.head_name(head), the definition moving
     with it; unresolved receivers refused and listed. Source case: #257 (HasRepository, owned
     branches).'
+
+- id: json-file-model
+  title: A model kept in a JSON file reads and writes itself through one base, and a rule fix moves hand-written ones onto it
+  track: pattern-fixes
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'Add a ValidatedJSONModel base in basstler.json_model whose from_file and write_to
+    read and write the model as a JSON file, and a FixableChecker that flags a class doing
+    it by hand (cls.from_json(json.loads(TextFile(path).read())) or
+    TextFile(path).write(json.dumps(self.to_json()))) and moves it onto the base. About
+    eight sites today, across core, github, hub, plan, reviews and stack; ResponseStore
+    (#402) is one. Source: review on #402.'
 landed_item_count: 2
 
 tracking_issue: 389

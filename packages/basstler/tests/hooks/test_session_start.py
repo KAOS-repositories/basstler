@@ -2471,12 +2471,11 @@ def test_runs_the_package_with_the_interpreter_of_a_windows_environment(
 
 SESSION_START_PYTHON_STARTS = 20
 """
-How many times a session start of a set up clone runs the package's interpreter, each
-run costing a start-up. Raising it is a decision, made in the change that adds a run.
+How many times a session start of a set up clone runs the package's interpreter.
 """
 
 
-def test_a_session_start_starts_python_only_as_often_as_budgeted(
+def test_a_session_start_starts_python_exactly_as_often_as_budgeted(
     session_start_repository: ScratchRepository, tmp_path: Path
 ):
     """

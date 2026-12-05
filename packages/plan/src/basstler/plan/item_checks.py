@@ -127,7 +127,7 @@ class KindCheck(ItemCheck):
 @dataclass(frozen=True)
 class ItemFocusCheck(ItemCheck):
     """
-    An item's ``focus``, when it has one, is one area name the configuration accepts.
+    An item's ``focus``, when it has one, is the name of one area.
     """
 
     def problems(
@@ -140,9 +140,7 @@ class ItemFocusCheck(ItemCheck):
             return [ItemServesSeveralAreas(item_identifier, focus)]
         if not isinstance(focus, str):
             return [InvalidFocus(focus, item_identifier)]
-        if self.validator.configuration.accepts_focus(focus):
-            return []
-        return [UnknownManifestValue(ManifestKey.FOCUS, focus, item_identifier)]
+        return []
 
 
 @dataclass(frozen=True)

@@ -33,7 +33,6 @@ from basstler.plan.exceptions import (
     SharedBranch,
     UnknownDependency,
     UnknownDependencyPlan,
-    UnknownManifestValue,
     UnknownWave,
     ValidationProblem,
 )
@@ -301,19 +300,14 @@ class PlanValidator:
 
     def plan_focus_problems(self) -> list[ValidationProblem]:
         """
-        :return: A problem for a plan ``focus`` that is no list, or for each entry the
-            configuration does not accept.
+        :return: A problem for a plan ``focus`` that is no list of area names.
         """
         focus = self.manifest.get(ManifestKey.FOCUS.key)
         if focus is None:
             return []
-        if not isinstance(focus, list):
-            return [InvalidFocus(focus, None)]
-        return [
-            UnknownManifestValue(ManifestKey.FOCUS, entry, None)
-            for entry in focus
-            if not self.configuration.accepts_focus(entry)
-        ]
+        if isinstance(focus, list) and all(isinstance(entry, str) for entry in focus):
+            return []
+        return [InvalidFocus(focus, None)]
 
     def dependency_problem(
         self, item_identifier: str, entry: Any

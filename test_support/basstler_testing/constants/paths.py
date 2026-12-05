@@ -1249,11 +1249,6 @@ class PlaybookSnippet(PathEnumeration):
     A project whose playbook module declares two feature hints and nothing else.
     """
 
-    FOCUS_AREAS = DIRECTORY / "focus-areas"
-    """
-    A project whose playbook module declares two focus areas and nothing else.
-    """
-
     UNDECLARED = DIRECTORY / "undeclared"
     """
     A project whose playbook module assigns something other than a playbook.
@@ -1555,12 +1550,12 @@ class PriorityPolicyFile(PathEnumeration):
 
     UNDECLARED_FOCUS_AREA = DIRECTORY / "undeclared-focus-area.yaml"
     """
-    A weekly target on a focus area the playbook does not declare.
+    A weekly target on a focus area the policy does not declare.
     """
 
     TOPIC_IN_UNDECLARED_FOCUS_AREA = DIRECTORY / "topic-in-undeclared-focus-area.yaml"
     """
-    A topic in a focus area the playbook does not declare.
+    A topic in a focus area the policy does not declare.
     """
 
     UNKNOWN_KEY = DIRECTORY / "unknown-key.yaml"

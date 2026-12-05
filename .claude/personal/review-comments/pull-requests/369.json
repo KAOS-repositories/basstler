@@ -1,9 +1,9 @@
 {
   "number": 369,
-  "read_at": "2026-12-05T18:44:50.444480Z",
+  "read_at": "2026-12-05T19:36:31.756955Z",
   "threads": {
     "4791326229": {
-      "id": "4791326229",
+      "id": "PRRT_kwDOVMbtZs6_Yt0H",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/core/src/basstler/playbook/skills_command.py",
@@ -32,7 +32,7 @@
       ]
     },
     "4791332082": {
-      "id": "4791332082",
+      "id": "PRRT_kwDOVMbtZs6_Yuqb",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/core/src/basstler/playbook/skills_command.py",
@@ -61,7 +61,7 @@
       ]
     },
     "4791339027": {
-      "id": "4791339027",
+      "id": "PRRT_kwDOVMbtZs6_Yvqe",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/core/src/basstler/playbook/skills_command.py",
@@ -100,7 +100,7 @@
       ]
     },
     "4791360737": {
-      "id": "4791360737",
+      "id": "PRRT_kwDOVMbtZs6_Yyzh",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/core/tests/playbook/test_plugin.py",
@@ -139,7 +139,7 @@
       ]
     },
     "4791443059": {
-      "id": "4791443059",
+      "id": "PRRT_kwDOVMbtZs6_Y_LE",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/plan/src/basstler/plan/contribution.py",
@@ -168,7 +168,7 @@
       ]
     },
     "4791463745": {
-      "id": "4791463745",
+      "id": "PRRT_kwDOVMbtZs6_ZCMD",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/plan/src/basstler/plan/contribution.py",
@@ -207,7 +207,7 @@
       ]
     },
     "4791500936": {
-      "id": "4791500936",
+      "id": "PRRT_kwDOVMbtZs6_ZHpi",
       "isResolved": true,
       "isOutdated": true,
       "path": "plugin/skills/pull-request-resolve/propagating-a-fix.md",
@@ -236,7 +236,7 @@
       ]
     },
     "4791511071": {
-      "id": "4791511071",
+      "id": "PRRT_kwDOVMbtZs6_ZJJx",
       "isResolved": true,
       "isOutdated": true,
       "path": "plugin/skills/pull-request-gathering.md",
@@ -265,7 +265,7 @@
       ]
     },
     "4791535356": {
-      "id": "4791535356",
+      "id": "PRRT_kwDOVMbtZs6_ZMwf",
       "isResolved": true,
       "isOutdated": false,
       "path": "test_support/basstler_testing/dataset/playbook/extending-plugin/skills/extension/SKILL.md",
@@ -294,7 +294,7 @@
       ]
     },
     "4810588830": {
-      "id": "4810588830",
+      "id": "PRRT_kwDOVMbtZs7AFHb9",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/core/src/basstler/playbook/skill.py",
@@ -323,7 +323,7 @@
       ]
     },
     "4810597240": {
-      "id": "4810597240",
+      "id": "PRRT_kwDOVMbtZs7AFIqs",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/core/src/basstler/playbook/skill.py",
@@ -362,7 +362,7 @@
       ]
     },
     "4810611861": {
-      "id": "4810611861",
+      "id": "PRRT_kwDOVMbtZs7AFK1J",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/core/src/basstler/playbook/skill.py",
@@ -401,7 +401,7 @@
       ]
     },
     "4810633568": {
-      "id": "4810633568",
+      "id": "PRRT_kwDOVMbtZs7AFOSZ",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/core/src/basstler/playbook/skill.py",
@@ -430,7 +430,7 @@
       ]
     },
     "4810641952": {
-      "id": "4810641952",
+      "id": "PRRT_kwDOVMbtZs7AFPlr",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/core/src/basstler/locations.py",
@@ -459,7 +459,7 @@
       ]
     },
     "4811087374": {
-      "id": "4811087374",
+      "id": "PRRT_kwDOVMbtZs7AGSys",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/rules/src/basstler/code_rules/rules/project.py",
@@ -488,7 +488,7 @@
       ]
     },
     "4811098929": {
-      "id": "4811098929",
+      "id": "PRRT_kwDOVMbtZs7AGUWS",
       "isResolved": true,
       "isOutdated": false,
       "path": "plugin/skills/plan-item-kickoff/SKILL.md",
@@ -527,7 +527,7 @@
       ]
     },
     "4811477302": {
-      "id": "4811477302",
+      "id": "PRRT_kwDOVMbtZs7AHN99",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/core/src/basstler/playbook/skill.py",
@@ -556,7 +556,7 @@
       ]
     },
     "4811499876": {
-      "id": "4811499876",
+      "id": "PRRT_kwDOVMbtZs7AHRKs",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/core/src/basstler/playbook/skill.py",
@@ -585,7 +585,7 @@
       ]
     },
     "4811504693": {
-      "id": "4811504693",
+      "id": "PRRT_kwDOVMbtZs7AHR62",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/core/src/basstler/playbook/skill.py",

@@ -146,6 +146,18 @@ class CheckStatus(ValidatedJSONModel):
         """:return: The checks that did not report success."""
         return [result for result in self.results if not result.succeeded]
 
+    @property
+    def holding_back(self) -> list[CheckResult]:
+        """
+        :return: The checks that keep the pull request from passing, as GitHub counts
+            them: neither a neutral nor a skipped one does.
+        """
+        return [
+            result
+            for result in self.results
+            if result.outcome.combined_state is not CombinedCheckState.SUCCESS
+        ]
+
 
 class GraphQLCheckStatus(CheckStatus):
     """

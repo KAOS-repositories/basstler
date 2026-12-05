@@ -1156,10 +1156,11 @@ class PlanManifest:
         return self.summary_text(self.item_header(item))
 
     @staticmethod
-    def summary_text(summary: dict[str, Any]) -> str:
+    def summary_text(summary: dict[str, Any] | list[str]) -> str:
         """
         :param summary: A summary of part of a plan.
-        :return: The summary as YAML, in block style with its keys in their order.
+        :return: The summary as YAML, in block style with a mapping's keys in their
+            order.
         """
         return yaml.safe_dump(summary, sort_keys=False, allow_unicode=True, width=88)
 

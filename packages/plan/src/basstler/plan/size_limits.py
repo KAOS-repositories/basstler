@@ -1,5 +1,5 @@
 """
-The size limits every plan and every pull request's progress notes are held to on save.
+The size limits every plan, item brief and pull request's progress notes are held to.
 """
 
 from __future__ import annotations
@@ -29,6 +29,22 @@ This module's logger, which is also what its command prints through.
 """
 
 # %% the limits
+
+BRIEF_SIZE_LIMIT = 3 * 1024
+"""
+The most bytes an item's brief may print.
+"""
+
+LIVE_STATE_ALLOWANCE = 512
+"""
+The bytes of a brief left for what is read as it is printed: the item's live state, its
+dependencies and the repository's rules.
+"""
+
+ITEM_ENTRY_ALLOWANCE = 1024
+"""
+The bytes of a brief left for the item's entry and its plan's header.
+"""
 
 
 @dataclass(frozen=True)
@@ -91,6 +107,22 @@ class Measure(SizeLimit, Enum):
     PROGRESS_LENGTH = ("characters in the progress notes", 2000)
     """
     A pull request's plan, what is done and what is next.
+    """
+
+    ITEM_ENTRY_SIZE = (
+        "bytes in an item's entry as its brief prints it",
+        ITEM_ENTRY_ALLOWANCE,
+    )
+    """
+    The item's share of its brief.
+    """
+
+    STANDING_RULES_SIZE = (
+        "bytes in the standing rules as a brief prints them",
+        BRIEF_SIZE_LIMIT - LIVE_STATE_ALLOWANCE - ITEM_ENTRY_ALLOWANCE,
+    )
+    """
+    The standing rules' share of every brief of the plan.
     """
 
     def violations(
@@ -479,6 +511,13 @@ class Roadmap:
                 format_violations.append(RoadmapFormatViolation(line_number, line))
         return cls(entries=entries, format_violations=format_violations)
 
+    @property
+    def printed_size(self) -> int:
+        """
+        The bytes the entries take as a YAML list.
+        """
+        return len(PlanManifest.summary_text(self.entries).encode("utf-8"))
+
     def violations(self) -> list[Violation]:
         """
         :return: Every limit the roadmap breaks.
@@ -563,6 +602,22 @@ class Plan(MeasuredDocument):
     def violations(self) -> list[Violation]:
         return self.manifest_violations() + self.roadmap.violations()
 
+    def brief_size_violations(self) -> list[Violation]:
+        """
+        :return: Every share of an item's brief the plan takes more of than its limit,
+            except in an item the save leaves unchanged; a plan is never refused for one.
+        """
+        violations = Measure.STANDING_RULES_SIZE.violations(
+            WholePartLocation(DocumentPart.ROADMAP), self.roadmap.printed_size
+        )
+        for item in self.manifest.items:
+            if self.item_is_changed(item):
+                violations += Measure.ITEM_ENTRY_SIZE.violations(
+                    ItemLocation(item.identifier),
+                    len(self.manifest.item_summary(item).encode("utf-8")),
+                )
+        return violations
+
     def warnings(self) -> list[Violation]:
         """
         :return: Every limit broken by an item the save leaves unchanged, which stays
@@ -645,7 +700,8 @@ class PlanFiles:
         Write the plan, without its landed items, to *destination*; a plan with no
         items left is finished, and its directory is deleted instead. A manifest with
         nothing landed is copied unchanged. An item the save leaves as it is already
-        saved at *destination* is not refused for breaking a limit; it is warned about.
+        saved at *destination* is not refused for breaking a limit, nor is a plan that
+        takes too much of an item's brief; both are warned about.
 
         :param destination: Where the plan is saved; both files share one directory.
         :raises DocumentOverLimitError: If the pruned plan breaks a limit, other than
@@ -672,6 +728,11 @@ class PlanFiles:
         for warning in plan.warnings():
             logger.warning(
                 f"Saving anyway, as this save leaves it as it was: {warning}"
+            )
+        for violation in plan.brief_size_violations():
+            logger.warning(
+                f"Saving anyway, though briefs keep {LIVE_STATE_ALLOWANCE} of their "
+                f"{BRIEF_SIZE_LIMIT} bytes for live state: {violation}"
             )
         destination.manifest.parent.mkdir(parents=True, exist_ok=True)
         if original.landed_identifiers:

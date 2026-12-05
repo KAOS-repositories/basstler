@@ -493,8 +493,8 @@ NOTES_ACCESS_MODULE="basstler.personal_notes.access"
 # basstler.personal_notes.git_identity: prints where the notes branch records the
 # git identity of the account this session works as.
 GIT_IDENTITY_MODULE="basstler.personal_notes.git_identity"
-# basstler.plan.item_brief: prints one plan item's brief - the plan header, the item,
-# its dependencies' live readiness and the plan's standing rules.
+# basstler.plan.item_brief: prints one plan item's brief - the plan header, the item
+# and its live state, its dependencies' live readiness and the plan's standing rules.
 ITEM_BRIEF_MODULE="basstler.plan.item_brief"
 # basstler.plan.item_bootstrap: opens an item's branch and draft pull request and
 # records its manifest entry - invoked from plan-item-kickoff/SKILL.md and

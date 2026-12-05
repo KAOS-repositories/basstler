@@ -33,6 +33,7 @@ items:
 - id: shared-definition-catalogue
   title: "One static catalogue of a commit's definitions, shared by the triage, plan-graph and the review model"
   track: entities
+  difficulty: intricate
   depends_on:
   - review-triage-stack/triage-integration
   status: not started
@@ -47,6 +48,7 @@ items:
 - id: soundness-edges
   title: "Close the import soundness edges before entity verdicts inherit them"
   track: soundness
+  difficulty: intricate
   depends_on:
   - review-triage-stack/triage-integration
   status: not started
@@ -61,6 +63,7 @@ items:
 - id: entity-changes
   title: "Match every function and class between base and head, recording how each match was made"
   track: entities
+  difficulty: intricate
   depends_on:
   - shared-definition-catalogue
   status: not started
@@ -75,6 +78,7 @@ items:
 - id: entity-verdicts
   title: "Give every changed function and class its own verdict and reason"
   track: entities
+  difficulty: intricate
   depends_on:
   - entity-changes
   - soundness-edges
@@ -90,6 +94,7 @@ items:
 - id: entity-residue
   title: "Name the code left to read in each entity once every proven change in it is reversed"
   track: entities
+  difficulty: intricate
   depends_on:
   - entity-verdicts
   - code-rule-fixes/reduced-review-diff
@@ -104,6 +109,7 @@ items:
 - id: false-mechanical-rate
   title: "Measure how often a behaviour change is wrongly proven mechanical, per proof kind"
   track: soundness
+  difficulty: routine
   depends_on:
   - entity-verdicts
   status: not started
@@ -117,6 +123,7 @@ items:
 - id: review-graph-model
   title: "A typed, schema-versioned review graph whose every link carries its basis"
   track: document
+  difficulty: design
   depends_on:
   - entity-changes
   - plan-graph/graph-model
@@ -132,6 +139,7 @@ items:
 - id: prose-binding
   title: "Bind every docstring the GUI shows to the hash of the code it describes"
   track: document
+  difficulty: intricate
   depends_on:
   - review-graph-model
   status: not started
@@ -146,6 +154,7 @@ items:
 - id: class-relations
   title: "Class relations at base and head, scoped to a flow or to a pull request"
   track: document
+  difficulty: routine
   depends_on:
   - shared-definition-catalogue
   - review-graph-model
@@ -161,6 +170,7 @@ items:
 - id: review-document
   title: "basstler review-triage document emits the review graph as JSON with a published JSON Schema"
   track: document
+  difficulty: intricate
   depends_on:
   - review-graph-model
   - entity-verdicts
@@ -177,6 +187,7 @@ items:
 - id: symbol-diff
   title: "Show any function or class at base and head as one small diff keeping the file's line numbers"
   track: symbol-review
+  difficulty: routine
   depends_on:
   - entity-verdicts
   status: not started
@@ -190,6 +201,7 @@ items:
 - id: symbol-interdiff
   title: "Show what changed in each function and class since a reviewer last viewed it, across force-pushes"
   track: symbol-review
+  difficulty: intricate
   depends_on:
   - symbol-diff
   - review-triage-stack/viewed-checkpoints-in-notes
@@ -204,6 +216,7 @@ items:
 - id: comment-anchors
   title: "Anchor a comment to a line, function or class, re-anchor it on each push, and map it to GitHub's coordinates"
   track: symbol-review
+  difficulty: intricate
   depends_on:
   - entity-changes
   status: not started
@@ -219,6 +232,7 @@ items:
 - id: change-reasons
   title: "Record why each changed class and function was changed, as the agent's stated reason a reviewer can comment on"
   track: document
+  difficulty: design
   depends_on:
   - entity-changes
   - review-graph-model

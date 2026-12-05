@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from basstler.class_property import classproperty
+from basstler.git.commands import GitCommandRunner
 from basstler.github.client import GitHubReader
 from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.issue import PostedIssueComment
@@ -148,8 +149,16 @@ class CheckedSection(SectionReading):
         ]
         hidden = len(self.findings) - len(shown)
         if hidden:
-            shown.append(f"… and {hidden} more")
+            shown.append(self.hidden_count(hidden))
         return shown
+
+    @staticmethod
+    def hidden_count(hidden: int) -> str:
+        """
+        :param hidden: How many findings are not shown.
+        :return: The line saying so.
+        """
+        return f"… and {hidden} more"
 
     @staticmethod
     def shortened(finding: str) -> str:
@@ -184,6 +193,11 @@ class UncheckedReason(StrEnum):
     BRANCHES_UNKNOWN = "the pull request's base or the item's branch is not known"
     """
     A merge needs both branches by name.
+    """
+
+    REPOSITORY_NOT_CHECKED_OUT = "the pull request's repository is not this checkout's"
+    """
+    Its branches are fetched only from the checkout's own remote.
     """
 
     UPSTREAM_NOT_MIRRORED = (
@@ -241,6 +255,13 @@ class ConflictSource(ABC):
     """
 
     @abstractmethod
+    def probes(self, repository: Repository) -> bool:
+        """
+        :param repository: The repository a pull request is on.
+        :return: Whether its branches can be merged here.
+        """
+
+    @abstractmethod
     def conflicting_paths(self, base: str, head: str) -> tuple[str, ...]:
         """
         :param base: The branch merged into.
@@ -264,6 +285,14 @@ class MergeProbeConflicts(ConflictSource):
     """
     The remote both branches are fetched from.
     """
+
+    def probes(self, repository: Repository) -> bool:
+        return (
+            Repository.from_configured_remote(
+                GitCommandRunner(self.project_root), self.remote
+            )
+            == repository
+        )
 
     def conflicting_paths(self, base: str, head: str) -> tuple[str, ...]:
         return (
@@ -567,8 +596,10 @@ class UnresolvedThreadsSection(ReviewStateSection):
     def describe(thread: ReviewThread) -> str:
         """
         :param thread: An unresolved thread.
-        :return: Where it is, and what its first comment says.
+        :return: Where it is, and what its first comment says when it has one.
         """
+        if not thread.comments:
+            return thread.location
         return f"{thread.location}: {thread.comments[0].body}"
 
 
@@ -591,6 +622,8 @@ class ConflictsSection(OpenPullRequestSection):
             return unchecked
         if context.pull_request.base is None or context.item.branch is None:
             return UncheckedSection(UncheckedReason.BRANCHES_UNKNOWN)
+        if not context.sources.conflicts.probes(context.repository):
+            return UncheckedSection(UncheckedReason.REPOSITORY_NOT_CHECKED_OUT)
         return None
 
     def findings(self, context: ItemLiveContext) -> list[str]:

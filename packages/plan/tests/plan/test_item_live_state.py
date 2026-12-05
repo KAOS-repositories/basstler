@@ -5,7 +5,7 @@ what it could not read.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from http import HTTPStatus
 from typing import Any
@@ -44,6 +44,7 @@ from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.constants.stack import RemoteName, StackBranch
 from basstler_testing.fork_checkout import ForkCheckout
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
+from basstler_testing.scratch_repository import ScratchRepository
 from basstler_testing.upstream_reviews.recorded_rest_pull_request import (
     NUMBER,
     PULL_REQUEST,
@@ -110,6 +111,14 @@ class FixedConflicts(ConflictSource):
     """
     Each base and head asked about, in order.
     """
+
+    probed_repository: Repository = UPSTREAM
+    """
+    The one repository whose branches can be merged.
+    """
+
+    def probes(self, repository: Repository) -> bool:
+        return repository == self.probed_repository
 
     def conflicting_paths(self, base: str, head: str) -> tuple[str, ...]:
         self.probed.append((base, head))
@@ -200,7 +209,10 @@ def test_a_section_shows_its_first_findings_and_counts_the_rest():
 
     shown = CheckedSection(findings, findings_need_attention=True).to_json()
 
-    assert shown == [*findings[:MAXIMUM_SHOWN_FINDINGS], "… and 2 more"]
+    assert shown == [
+        *findings[:MAXIMUM_SHOWN_FINDINGS],
+        CheckedSection.hidden_count(2),
+    ]
 
 
 def test_a_finding_is_shown_as_its_first_line_cut_short():
@@ -452,6 +464,46 @@ def test_a_merge_probe_names_the_paths_both_branches_changed(
     ).conflicting_paths(StackBranch.BASE, StackBranch.FEATURE)
 
     assert paths == (shared_file,)
+
+
+def test_a_pull_request_on_another_repository_has_its_conflicts_unchecked():
+    """
+    Only the checkout's own repository has branches to merge.
+    """
+    conflicts = FixedConflicts(probed_repository=MANIFEST.default_repository)
+
+    readings = read(conflicts=conflicts).readings
+
+    assert readings[LiveStateKey.CONFLICTS] == UncheckedSection(
+        UncheckedReason.REPOSITORY_NOT_CHECKED_OUT
+    )
+
+
+@pytest.mark.parametrize(
+    ("remote_repository", "probes"),
+    [(UPSTREAM, True), (MANIFEST.default_repository, False)],
+)
+def test_a_merge_probe_merges_only_the_branches_of_its_remotes_repository(
+    scratch_repository: ScratchRepository, remote_repository: Repository, probes: bool
+):
+    """
+    The git-backed source probes the repository its remote names, and no other.
+    """
+    scratch_repository.add_remote(RemoteName.ORIGIN, remote_repository.clone_url)
+
+    source = MergeProbeConflicts(scratch_repository.project_root, RemoteName.ORIGIN)
+
+    assert source.probes(UPSTREAM) is probes
+
+
+def test_a_thread_without_comments_is_described_by_its_location():
+    """
+    A thread whose comments were not read is still listed, by where it is.
+    """
+    thread = make_reader(pull_request_responses()).read_current_state(NUMBER).threads[0]
+    bare = replace(thread, comments=[])
+
+    assert UnresolvedThreadsSection.describe(bare) == thread.location
 
 
 # %% tracking-issue comments

@@ -82,12 +82,27 @@ class PersonalPlaybook:
             PlaybookGitConfigKey.APPROVED_PERSONAL_PLAYBOOK,
         )
 
+    def git_output(self, *arguments: str) -> str:
+        """
+        :param arguments: A git subcommand and its arguments.
+        :return: The command's output as git wrote it.
+        :raises subprocess.CalledProcessError: If the command fails.
+        """
+        return subprocess.run(
+            ["git", *arguments],
+            cwd=self.project_root,
+            capture_output=True,
+            encoding="utf-8",
+            check=True,
+        ).stdout
+
     def source(self, blob_id: str) -> str:
         """
         :param blob_id: The git blob id of a version of the module.
-        :return: That version's source, without its trailing newlines.
+        :return: That version's source, exactly as stored.
+        :raises subprocess.CalledProcessError: If the clone holds no such blob.
         """
-        return git_value(self.project_root, "cat-file", "blob", blob_id) or ""
+        return self.git_output("cat-file", "blob", blob_id)
 
     def approve(self, blob_id: str) -> None:
         """
@@ -99,17 +114,8 @@ class PersonalPlaybook:
         fetched_blob_id = self.fetched_blob_id()
         if blob_id != fetched_blob_id:
             raise PersonalPlaybookNotFetched(blob_id, fetched_blob_id)
-        subprocess.run(
-            [
-                "git",
-                "config",
-                PlaybookGitConfigKey.APPROVED_PERSONAL_PLAYBOOK,
-                blob_id,
-            ],
-            cwd=self.project_root,
-            capture_output=True,
-            encoding="utf-8",
-            check=True,
+        self.git_output(
+            "config", PlaybookGitConfigKey.APPROVED_PERSONAL_PLAYBOOK, blob_id
         )
 
     def components(self) -> tuple[PlaybookComponent, ...]:
@@ -141,7 +147,7 @@ class PersonalPlaybook:
         playbook = vars(module).get(PlaybookFileVariable.PLAYBOOK)
         if not isinstance(playbook, Playbook):
             raise PlaybookNotDeclared(
-                ProjectLocation.PERSONAL_PLAYBOOK, PlaybookFileVariable.PLAYBOOK
+                Path(self.object_name), PlaybookFileVariable.PLAYBOOK
             )
         return playbook.components
 

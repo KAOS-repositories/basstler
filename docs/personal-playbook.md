@@ -46,3 +46,11 @@ records the id in the clone's git config (`basstler.approvedPersonalPlaybook`). 
 change to the module, whoever pushed it, is not run until you approve the new version;
 basstler warns when that happens. A clone that approved nothing, such as another
 contributor's, never runs the module and says nothing about it.
+
+basstler reads the approved module before any command runs, so one that fails to load,
+such as one importing a distribution that is not installed, stops every `basstler`
+command and the turn-end hook in that clone. Withdraw the approval to recover:
+
+```bash
+git config --unset basstler.approvedPersonalPlaybook
+```

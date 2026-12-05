@@ -58,7 +58,7 @@ def show_personal() -> PersonalPlaybookExitCode:
         )
         return PersonalPlaybookExitCode.NO_PERSONAL_PLAYBOOK
     logger.info(blob_id)
-    logger.info(personal_playbook.source(blob_id))
+    logger.info(personal_playbook.source(blob_id).removesuffix("\n"))
     return PersonalPlaybookExitCode.SUCCESS
 
 

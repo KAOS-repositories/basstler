@@ -200,3 +200,17 @@ def test_approve_personal_approves_the_given_blob(clone, monkeypatch):
         PersonalPlaybookExitCode.SUCCESS,
         blob_id,
     )
+
+
+def test_show_personal_prints_the_source_exactly_as_stored(clone, monkeypatch, capsys):
+    """
+    Leading blank lines are kept, so the owner reads the very blob they approve.
+    """
+    module = clone.root / "padded_playbook.py"
+    TextFile(module).write("\n\n" + TextFile(HINTS_MODULE).read())
+    blob_id = clone.publish(module)
+    monkeypatch.chdir(clone.root)
+
+    show_personal()
+
+    assert capsys.readouterr().out == f"{blob_id}\n{TextFile(module).read()}"

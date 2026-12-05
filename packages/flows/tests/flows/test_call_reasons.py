@@ -5,7 +5,7 @@ comments.
 
 from __future__ import annotations
 
-from basstler.flows.call_reasons import CallReasons
+from basstler.flows.call_reasons import CallDecision, CallReasons
 from basstler.flows.source_definitions import SourceDefinitions
 from basstler.python_source_file import PythonSourceFile
 from basstler_testing.constants.paths import FlowsSnippet
@@ -67,6 +67,46 @@ def test_a_comment_ending_a_multi_line_string_and_a_capital_to_give_reasons():
         ('for buying"""  # to keep a note', "to keep a note"),
         ("mailbox.send(label, note)", "To announce the parcel"),
     }
+
+
+def test_each_line_takes_the_decision_of_the_comment_covering_it():
+    """
+    A comment ending a statement's last line, or standing above it, covers the whole
+    statement; one ending any other line covers that line, and one standing inside a
+    statement covers the line below it.
+    """
+    definitions = SourceDefinitions(PythonSourceFile(FlowsSnippet.DECIDED_CALLS))
+    reasons = CallReasons.from_source(definitions)
+    expected = {
+        "first = weeks.first()": (CallDecision.STORY, "to read the weeks first"),
+        "total = compute(  # to add the amounts": (
+            CallDecision.STORY,
+            "to add the amounts",
+        ),
+        "answers.amounts(first),  # detail": (CallDecision.DETAIL, None),
+        "answers.rates(),": (CallDecision.STORY, "to ask the rates"),
+        ")": (CallDecision.UNDECIDED, None),
+        "label = format_label(": (CallDecision.STORY, "to show the total"),
+        "total,": (CallDecision.STORY, "to show the total"),
+        ")  # to show the total": (CallDecision.STORY, "to show the total"),
+        "note = describe(total)  # detail": (CallDecision.DETAIL, None),
+        "store(note)": (CallDecision.DETAIL, None),
+        "if label:": (CallDecision.UNDECIDED, None),
+        "send(label)": (CallDecision.UNDECIDED, None),
+        "log(total)": (CallDecision.UNDECIDED, None),
+    }
+    lines = {
+        definitions.line(line): line
+        for line in range(1, len(definitions.lines) + 1)
+        if definitions.line(line) in expected
+    }
+
+    decided = {
+        source: (reasons.decision_on(line), reasons.reasons.get(line))
+        for source, line in lines.items()
+    }
+
+    assert decided == expected
 
 
 def test_comments_written_for_a_tool_are_no_actions():

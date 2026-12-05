@@ -1536,6 +1536,11 @@ class FlowsSnippet(PathEnumeration):
     A flow that takes its run from the flow it extends.
     """
 
+    DECIDED_CALLS = DIRECTORY / "decided_calls.py"
+    """
+    Calls decided by comments ending a line, above a statement and inside one.
+    """
+
     LAZILY_IMPORTED = DIRECTORY / "lazily_imported.py"
     """
     A module defining a class, imported while a run is recorded.

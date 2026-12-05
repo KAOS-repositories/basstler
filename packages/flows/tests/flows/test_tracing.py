@@ -28,7 +28,11 @@ from basstler.flows.tracing import (
 from basstler.flows.source_definitions import SourceDefinitions
 from basstler.python_source_file import PythonSourceFile
 from basstler_testing.constants.paths import FlowsSnippet
-from basstler_testing.flow_examples import ParcelExample, ToyShopExample
+from basstler_testing.flow_examples import (
+    ParcelExample,
+    StandInExample,
+    ToyShopExample,
+)
 
 # %% reading a traced tree
 
@@ -411,6 +415,82 @@ def test_monitoring_with_every_tool_taken_is_refused(
 
     with pytest.raises(NoMonitoringToolFree), recorder.monitoring():
         pass
+
+
+# %% calls leaving the project's code
+
+
+def boundaries_with_their_source(call: TracedCall) -> tuple[object, ...]:
+    """
+    :return: *call* as its function, the source line it was called from, whether it
+        left the project's code, and the same for the calls below.
+    """
+    return (
+        call.function,
+        SourceDefinitions(PythonSourceFile(call.caller_path)).line(call.call_line)
+        if call.caller_path is not None and call.call_line is not None
+        else None,
+        call.outside_the_project,
+        tuple(boundaries_with_their_source(below) for below in call.calls),
+    )
+
+
+def test_a_call_into_a_stand_in_is_one_call_named_as_the_project_knows_it(
+    toy_shop_importable,
+):
+    """
+    An override written outside the source root shows as the toy shop method it
+    overrides, a duck-typed fake and a mock as the calling line names them; none shows
+    what runs below it.
+    """
+    tracer = CallTracer(source_roots=(FlowsSnippet.TOY_SHOP_SOURCES,))
+    example = pkgutil.resolve_name(StandInExample.TWELVE_APPLES_RESTOCKED)()
+    restock = pkgutil.resolve_name("toy_shop.restocking:RestockShelf")
+    supplier = pkgutil.resolve_name("toy_shop.restocking:Supplier")
+    module = restock.__module__
+
+    trace = tracer.trace(example, StandInExample.TWELVE_APPLES_RESTOCKED)
+
+    assert boundaries_with_their_source(trace.run) == (
+        f"{module}.{restock.run.__qualname__}",
+        None,
+        False,
+        (
+            (
+                f"{module}.{restock.take_the_delivery.__qualname__}",
+                "delivered = self.take_the_delivery(article)",
+                False,
+                (
+                    (
+                        f"{module}.{supplier.deliver.__qualname__}",
+                        "delivered = self.supplier.deliver(article)  # to receive the "
+                        "articles",
+                        True,
+                        (),
+                    ),
+                    (
+                        "self.scale.weigh",
+                        "self.scale.weigh(article)  # to check the weight",
+                        True,
+                        (),
+                    ),
+                ),
+            ),
+            (
+                f"{module}.{restock.write_it_down.__qualname__}",
+                "self.write_it_down(article, delivered)",
+                False,
+                (
+                    (
+                        "self.ledger.record",
+                        "self.ledger.record(article, delivered)  # to keep the stock",
+                        True,
+                        (),
+                    ),
+                ),
+            ),
+        ),
+    )
 
 
 # %% the tracing process

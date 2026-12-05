@@ -5,6 +5,7 @@ repeat.
 
 from __future__ import annotations
 
+import ast
 import functools
 import inspect
 import json
@@ -13,11 +14,15 @@ import os
 import pkgutil
 import subprocess
 import sys
+import sysconfig
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field, replace
+from enum import StrEnum
+from functools import cached_property
 from pathlib import Path
-from types import CodeType, FrameType
+from types import CodeType, FrameType, FunctionType
+from unittest.mock import NonCallableMock
 
 from cyclopts import App
 
@@ -60,6 +65,61 @@ PINNED_HASH_SEED = "0"
 The hash seed every trace runs with.
 """
 
+CODE_UNIT_SIZE = 2
+"""
+How many bytes of a code object's bytecode one entry of its positions covers.
+"""
+
+
+class InstalledCodePath(StrEnum):
+    """
+    The kinds of directory :mod:`sysconfig` names that hold code installed into the
+    interpreter rather than written in the project.
+    """
+
+    STANDARD_LIBRARY = "stdlib"
+    """
+    The standard library written in Python.
+    """
+
+    PLATFORM_STANDARD_LIBRARY = "platstdlib"
+    """
+    The standard library's platform-specific part.
+    """
+
+    PURE_LIBRARIES = "purelib"
+    """
+    Installed distributions written in Python.
+    """
+
+    PLATFORM_LIBRARIES = "platlib"
+    """
+    Installed distributions with platform-specific parts.
+    """
+
+
+class CodeOwner(StrEnum):
+    """
+    Whose code a function is, as the tracer tells it apart.
+    """
+
+    PROJECT = "project"
+    """
+    The project's own code, under a source root.
+    """
+
+    STAND_IN = "stand-in"
+    """
+    Code under the project root but outside its source roots and installed libraries,
+    such as a test's fake: recorded as one call, never inside.
+    """
+
+    OTHER = "other"
+    """
+    Any other code, such as a library: never recorded.
+    """
+
+
 # %% the traced tree
 
 
@@ -70,17 +130,21 @@ class TracedCall(ValidatedJSONModel):
 
     function: str
     """
-    The function's dotted name, such as ``toy_shop.ordering.Pricing.price_of``.
+    The function's dotted name, such as ``toy_shop.ordering.Pricing.price_of``; for a
+    call outside the project no project function stands for, the name the calling line
+    uses, such as ``self.ledger.record``.
     """
 
     path: Path
     """
-    The file defining the function.
+    The file defining the function; for a call named from its calling line, that line's
+    file.
     """
 
     qualified_name: str
     """
-    The function's name within its module, such as ``Pricing.price_of``.
+    The function's name within its module, such as ``Pricing.price_of``; for a call
+    named from its calling line, the name that line uses.
     """
 
     caller_path: Path | None = None
@@ -102,6 +166,12 @@ class TracedCall(ValidatedJSONModel):
     count: int = 1
     """
     How many times in a row the call was made with this same tree below it.
+    """
+
+    outside_the_project: bool = False
+    """
+    Whether the call ran code outside the project's source roots, such as a test's fake
+    or a mock; nothing below it is kept.
     """
 
     calls: tuple[TracedCall, ...] = ()
@@ -193,9 +263,10 @@ class CallRecord:
     A call being recorded, which more calls are added to while it runs.
     """
 
-    code: CodeType
+    code: CodeType | None
     """
-    The code the call runs.
+    The code the call runs; ``None`` for a mock, which runs none of the project's or
+    its tests'.
     """
 
     caller_path: Path | None
@@ -213,6 +284,12 @@ class CallRecord:
     returned_truth: bool | None = None
     """
     What the call returned when it returned a truth value.
+    """
+
+    stands_in_for: CodeType | str | None = None
+    """
+    For a call into a stand-in, the project function it overrides, else the name the
+    calling line uses; ``None`` for a call into the project's code.
     """
 
     calls: list[CallRecord] = field(default_factory=list)
@@ -253,18 +330,25 @@ class CallRecorder:
     What every recorded call is made below.
     """
 
-    open_calls: list[CallRecord | None] = field(default_factory=list)
+    open_calls: list[CallRecord | CodeType] = field(default_factory=list)
     """
-    The recorded calls still running, innermost last; ``None`` for code recorded as part
-    of its caller.
-    """
-
-    is_project_file: dict[str, bool] = field(default_factory=dict)
-    """
-    Whether each file seen lies under a source root.
+    The recorded calls still running, innermost last; the code itself for code
+    recorded as part of its caller or run from outside the project's code.
     """
 
-    suspended: dict[FrameType, CallRecord | None] = field(default_factory=dict)
+    code_owners: dict[str, CodeOwner] = field(default_factory=dict)
+    """
+    Whose code each file seen holds.
+    """
+
+    call_names: dict[str, dict[tuple[int | None, ...], str]] = field(
+        default_factory=dict
+    )
+    """
+    The name each call of a file is written with, by the call's source position.
+    """
+
+    suspended: dict[FrameType, CallRecord | CodeType] = field(default_factory=dict)
     """
     The calls of generators that yielded, by their frame, continued when they resume.
     """
@@ -274,34 +358,63 @@ class CallRecorder:
     The lines of the project's code that ran, by the name of the file holding them.
     """
 
+    @cached_property
+    def project_root(self) -> Path:
+        """
+        The directory holding every source root.
+        """
+        return Path(os.path.commonpath([root.parent for root in self.source_roots]))
+
+    @cached_property
+    def installed_code_directories(self) -> tuple[Path, ...]:
+        """
+        The directories of the interpreter's standard library and installed libraries.
+        """
+        paths = sysconfig.get_paths()
+        return tuple(Path(paths[kind]).resolve() for kind in InstalledCodePath)
+
+    def owner_of(self, code: CodeType) -> CodeOwner:
+        """
+        :return: Whose code *code* is, by the file it was read from.
+        """
+        known = self.code_owners.get(code.co_filename)
+        if known is not None:
+            return known
+        path = Path(code.co_filename).resolve()
+        if code.co_filename.startswith(COMPILED_FROM_TEXT_OPENING):
+            owner = CodeOwner.OTHER
+        elif any(path.is_relative_to(root) for root in self.source_roots):
+            owner = CodeOwner.PROJECT
+        elif path.is_relative_to(self.project_root) and not any(
+            path.is_relative_to(directory)
+            for directory in self.installed_code_directories
+        ):
+            owner = CodeOwner.STAND_IN
+        else:
+            owner = CodeOwner.OTHER
+        self.code_owners[code.co_filename] = owner
+        return owner
+
     def is_project_code(self, code: CodeType) -> bool:
         """
         :return: Whether *code* was read from a file under a source root.
         """
-        known = self.is_project_file.get(code.co_filename)
-        if known is not None:
-            return known
-        path = Path(code.co_filename).resolve()
-        found = not code.co_filename.startswith(COMPILED_FROM_TEXT_OPENING) and any(
-            path.is_relative_to(root) for root in self.source_roots
-        )
-        self.is_project_file[code.co_filename] = found
-        return found
+        return self.owner_of(code) is CodeOwner.PROJECT
 
     def started(self, code: CodeType, offset: int) -> object:
         """
         Open a call of *code* when it starts.
         """
-        if not self.is_project_code(code):
+        if self.owner_of(code) is CodeOwner.OTHER:
             return sys.monitoring.DISABLE
-        self.open_call(code, caller=sys._getframe(1).f_back)
+        self.open_call(code, sys._getframe(1))
         return None
 
     def resumed(self, code: CodeType, offset: int) -> object:
         """
         Continue the call of a generator of *code* when it resumes.
         """
-        if not self.is_project_code(code):
+        if self.owner_of(code) is CodeOwner.OTHER:
             return sys.monitoring.DISABLE
         self.reopen_call(code, sys._getframe(1))
         return None
@@ -315,7 +428,7 @@ class CallRecorder:
         .. note:: The event cannot be disabled, so code outside the source roots is
             skipped on every throw.
         """
-        if self.is_project_code(code):
+        if self.owner_of(code) is not CodeOwner.OTHER:
             self.reopen_call(code, sys._getframe(1))
 
     def reopen_call(self, code: CodeType, frame: FrameType) -> None:
@@ -326,32 +439,104 @@ class CallRecorder:
         if frame in self.suspended:
             self.open_calls.append(self.suspended.pop(frame))
             return
-        self.open_call(code, caller=frame.f_back)
+        self.open_call(code, frame)
 
-    def open_call(self, code: CodeType, caller: FrameType | None) -> None:
+    def open_call(self, code: CodeType, frame: FrameType) -> None:
         """
-        Open a call of *code* made from *caller*, below the innermost open recorded
-        call; where the call was made is kept only for a caller in the project's code.
+        Open the call of *code* *frame* runs, below the innermost open recorded call;
+        where the call was made is kept only for a caller in the project's code.
+
+        A stand-in is recorded only where the project's code calls it.
         """
-        if self.is_part_of_caller(code):
-            self.open_calls.append(None)
+        caller = frame.f_back
+        called_from_project = caller is not None and self.is_project_code(caller.f_code)
+        is_stand_in = self.owner_of(code) is CodeOwner.STAND_IN
+        if (is_stand_in and not called_from_project) or (
+            not is_stand_in and self.is_part_of_caller(code)
+        ):
+            self.open_calls.append(code)
             return
-        if caller is None or not self.is_project_code(caller.f_code):
+        if not called_from_project:
             record = CallRecord(code=code, caller_path=None, call_line=None)
         else:
             record = CallRecord(
                 code=code,
                 caller_path=Path(caller.f_code.co_filename),
                 call_line=caller.f_lineno,
+                stands_in_for=(
+                    self.overridden_code(code, frame)
+                    or self.call_name(caller.f_code, caller.f_lasti)
+                    or code.co_qualname
+                )
+                if is_stand_in
+                else None,
             )
         self.innermost().calls.append(record)
         self.open_calls.append(record)
+
+    def overridden_code(self, code: CodeType, frame: FrameType) -> CodeType | None:
+        """
+        :return: The code of the project's method that the method *code* overrides, as
+            the class of the call's first argument inherits it, or ``None``.
+        """
+        if code.co_argcount == 0:
+            return None
+        receiver = frame.f_locals.get(code.co_varnames[0])
+        owner_class = receiver if isinstance(receiver, type) else type(receiver)
+        for ancestor in owner_class.__mro__:
+            defined = vars(ancestor).get(code.co_name)
+            if isinstance(defined, staticmethod | classmethod):
+                defined = defined.__func__
+            if isinstance(defined, FunctionType) and self.is_project_code(
+                defined.__code__
+            ):
+                return defined.__code__
+        return None
+
+    def call_name(self, code: CodeType, offset: int) -> str | None:
+        """
+        :return: The name the call at *offset* of *code* is written with, such as
+            ``self.ledger.record``, or ``None`` where no call is written there.
+        """
+        if code.co_filename not in self.call_names:
+            tree = ast.parse(PythonSourceFile(Path(code.co_filename)).read())
+            self.call_names[code.co_filename] = {
+                (node.lineno, node.end_lineno, node.col_offset, node.end_col_offset): (
+                    ast.unparse(node.func)
+                )
+                for node in ast.walk(tree)
+                if isinstance(node, ast.Call)
+            }
+        position = tuple(list(code.co_positions())[offset // CODE_UNIT_SIZE])
+        return self.call_names[code.co_filename].get(position)
+
+    def called(
+        self, code: CodeType, offset: int, called: object, first_argument: object
+    ) -> object:
+        """
+        Record a call the project's code makes of a mock, which runs none of the
+        project's code.
+        """
+        if not self.is_project_code(code):
+            return sys.monitoring.DISABLE
+        if not isinstance(called, NonCallableMock):
+            return None
+        position = list(code.co_positions())[offset // CODE_UNIT_SIZE]
+        self.innermost().calls.append(
+            CallRecord(
+                code=None,
+                caller_path=Path(code.co_filename),
+                call_line=position[0],
+                stands_in_for=self.call_name(code, offset) or type(called).__name__,
+            )
+        )
+        return None
 
     def ended(self, code: CodeType, offset: int, value: object) -> object:
         """
         Close the innermost open call of *code* when it returns.
         """
-        if not self.is_project_code(code):
+        if self.owner_of(code) is CodeOwner.OTHER:
             return sys.monitoring.DISABLE
         self.close_call(code, value)
         return None
@@ -361,9 +546,11 @@ class CallRecorder:
         Suspend the call of a generator of *code* when it yields, to continue it when
         the generator resumes.
         """
-        if not self.is_project_code(code):
+        if self.owner_of(code) is CodeOwner.OTHER:
             return sys.monitoring.DISABLE
-        self.suspended[sys._getframe(1)] = self.close_call(code, None)
+        closed = self.close_call(code, None)
+        if closed is not None:
+            self.suspended[sys._getframe(1)] = closed
         return None
 
     def unwound(self, code: CodeType, offset: int, exception: BaseException) -> None:
@@ -373,24 +560,25 @@ class CallRecorder:
         .. note:: The event cannot be disabled, so code outside the source roots is
             skipped on every exception leaving it.
         """
-        if self.is_project_code(code):
+        if self.owner_of(code) is not CodeOwner.OTHER:
             self.close_call(code, None)
 
-    def close_call(self, code: CodeType, value: object) -> CallRecord | None:
+    def close_call(self, code: CodeType, value: object) -> CallRecord | CodeType | None:
         """
         Close the innermost open call of *code*, keeping what it returned when that is a
         truth value.
 
-        :return: The call closed, or ``None`` for code recorded as part of its caller.
+        :return: What was open for it: its recorded call, or *code* itself where it was
+            not recorded; ``None`` when nothing was.
         """
         while self.open_calls:
-            record = self.open_calls.pop()
-            if record is None and self.is_part_of_caller(code):
-                return None
-            if record is not None and record.code is code:
+            opened = self.open_calls.pop()
+            if opened is code:
+                return opened
+            if isinstance(opened, CallRecord) and opened.code is code:
                 if isinstance(value, bool):
-                    record.returned_truth = value
-                return record
+                    opened.returned_truth = value
+                return opened
         return None
 
     def line_ran(self, code: CodeType, line_number: int) -> object:
@@ -418,7 +606,11 @@ class CallRecorder:
         :return: The innermost open recorded call, or the root when none is open.
         """
         return next(
-            (record for record in reversed(self.open_calls) if record is not None),
+            (
+                opened
+                for opened in reversed(self.open_calls)
+                if isinstance(opened, CallRecord)
+            ),
             self.root,
         )
 
@@ -447,6 +639,7 @@ class CallRecorder:
             events.PY_YIELD: self.yielded,
             events.PY_UNWIND: self.unwound,
             events.LINE: self.line_ran,
+            events.CALL: self.called,
         }
         sys.monitoring.use_tool_id(tool, TOOL_NAME)
         with ExitStack() as release:
@@ -508,8 +701,27 @@ class CallTracer:
 
     def build_traced_call(self, record: CallRecord) -> TracedCall:
         """
-        :return: *record* and the calls below it, as their traced tree.
+        :return: *record* and the calls below it, as their traced tree; a call outside
+            the project as one call, named as the project knows it.
         """
+        if isinstance(record.stands_in_for, CodeType):
+            return TracedCall(
+                function=self.qualify(record.stands_in_for),
+                path=Path(record.stands_in_for.co_filename),
+                qualified_name=record.stands_in_for.co_qualname,
+                caller_path=record.caller_path,
+                call_line=record.call_line,
+                outside_the_project=True,
+            )
+        if isinstance(record.stands_in_for, str):
+            return TracedCall(
+                function=record.stands_in_for,
+                path=record.caller_path,
+                qualified_name=record.stands_in_for,
+                caller_path=record.caller_path,
+                call_line=record.call_line,
+                outside_the_project=True,
+            )
         return TracedCall(
             function=self.qualify(record.code),
             path=Path(record.code.co_filename),

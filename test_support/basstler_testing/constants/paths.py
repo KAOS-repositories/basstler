@@ -1506,9 +1506,19 @@ class FlowsSnippet(PathEnumeration):
     The flows dataset's root.
     """
 
-    TOY_SHOP_SOURCES = DIRECTORY / "toy-shop" / "src"
+    TOY_SHOP = DIRECTORY / "toy-shop"
+    """
+    The toy shop's project root.
+    """
+
+    TOY_SHOP_SOURCES = TOY_SHOP / "src"
     """
     The toy shop's only source root.
+    """
+
+    TOY_SHOP_TESTS = TOY_SHOP / "tests"
+    """
+    The toy shop's examples that replace its parts with stand-ins.
     """
 
     ORDERING = TOY_SHOP_SOURCES / "toy_shop" / "ordering.py"

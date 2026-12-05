@@ -18,6 +18,11 @@ TOY_SHOP = "toy_shop"
 The toy shop's top-level package.
 """
 
+TOY_SHOP_TESTS = "toy_shop_tests"
+"""
+The top-level package of the toy shop's examples outside its source root.
+"""
+
 # %% the toy shop's examples
 
 
@@ -99,16 +104,30 @@ class ParcelExample(StrEnum):
     """
 
 
+class StandInExample(StrEnum):
+    """
+    The toy shop's examples outside its source root, as ``<module>:<class>``.
+    """
+
+    TWELVE_APPLES_RESTOCKED = "toy_shop_tests.restocking_examples:TwelveApplesRestocked"
+    """
+    A supplier overridden, a scale duck-typed and a ledger mocked.
+    """
+
+
 # %% fixtures
 
 
 @pytest.fixture
 def toy_shop_importable(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """
-    The toy shop's source root on the import path, for tracing in this process; its
-    modules are forgotten afterwards.
+    The toy shop's source root and examples on the import path, for tracing in this
+    process; their modules are forgotten afterwards.
     """
     monkeypatch.syspath_prepend(str(FlowsSnippet.TOY_SHOP_SOURCES))
+    monkeypatch.syspath_prepend(str(FlowsSnippet.TOY_SHOP_TESTS))
     yield
-    for module in [name for name in sys.modules if name.split(".")[0] == TOY_SHOP]:
+    for module in [
+        name for name in sys.modules if name.split(".")[0] in (TOY_SHOP, TOY_SHOP_TESTS)
+    ]:
         del sys.modules[module]

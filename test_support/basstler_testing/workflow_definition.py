@@ -210,7 +210,7 @@ class WorkflowJob:
     The condition it runs under, unset when it always runs.
     """
 
-    matrix_combinations: list[dict[str, str]]
+    matrix_includes: list[dict[str, Any]]
     """
     The combinations its matrix lists under ``include``, each its values by variable,
     empty when it lists none.

@@ -82,10 +82,8 @@ class PackageAndPluginRules(Section):
 
     ONLY_DECLARED_DEPENDENCIES = (
         "Each distribution depends only on the libraries its `pyproject.toml` lists, "
-        "and `uv.lock` pins what the workspace installs; change a "
-        "requirement there and run `uv lock --no-sources`, so the lock never records "
-        "the krrood checkout the root `pyproject.toml` installs krrood-core from. Code "
-        "that comes from `krrood` is imported from the "
+        "and `uv.lock` pins what the workspace installs; change a requirement there "
+        "and run `uv lock`. Code that comes from `krrood` is imported from the "
         "released krrood distribution that ships it, listed in `pyproject.toml`; code "
         "no release ships in a form basstler can use is copied, and the copied module "
         "says so and cites krrood with `` :cite:`krrood` ``, whose entry is in "

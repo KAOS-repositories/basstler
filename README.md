@@ -154,23 +154,24 @@ sits in this clone, and syncs the clone editable.
 
 ### Developing against krrood
 
-basstler-core requires krrood-core, which comes from PyPI unless a krrood checkout sits
-beside this clone. For a change spanning both repositories, clone
+basstler-core requires krrood-core from PyPI. For a change spanning both repositories, clone
 [cognitive_robot_abstract_machine](https://github.com/cram2/cognitive_robot_abstract_machine)
-next to `basstler` and sync without `--frozen`:
+next to `basstler`, add this line under `[tool.uv.sources]` in the root `pyproject.toml`,
+and sync without `--frozen`:
+
+```toml
+krrood-core = { path = "../cognitive_robot_abstract_machine/krrood/krrood-core", editable = true }
+```
 
 ```bash
 uv sync --all-packages
 ```
 
-The root `pyproject.toml` then installs krrood-core editable from
-`../cognitive_robot_abstract_machine/krrood/krrood-core`. That sync rewrites `uv.lock` to
-record the checkout: never commit it. The lock is always built with `uv lock --no-sources`,
-so it pins krrood-core from PyPI and every `uv sync --frozen` installs without the checkout;
-CI's `uv lock --check --no-sources` fails a lock that records it. A change needing
-unreleased krrood therefore lands only once a krrood release carries it, and with the
-requirement's lower bound raised to that release: CI also runs every distribution's tests at
-the lowest version each requirement allows.
+krrood-core is then installed editable from the checkout. Never commit that line or the
+`uv.lock` the sync rewrites: CI has no krrood checkout, so its `uv lock --check` and every
+`uv sync --frozen` fail on them. A change needing unreleased krrood lands only once a krrood
+release carries it, with the requirement's lower bound raised to that release: CI also runs
+every distribution's tests at the lowest version each requirement allows.
 
 ## Licence
 

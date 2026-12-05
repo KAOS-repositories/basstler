@@ -14,18 +14,10 @@ from basstler.git.remote_branch import RemoteBranch
 from basstler.github.repository_access import GitHubRepository
 from basstler.text_file import TextFile
 from basstler.upstream_reviews.action.branch import ActionBranch, ActionFile
-from basstler.upstream_reviews.action.exchange import (
-    ActionAnswer,
-    ActionRequest,
-    ActionRequestKind,
-)
 from basstler.upstream_reviews.action.open_pull_requests import (
     OpenPullRequestsAnswer,
     OpenPullRequestsRequest,
 )
-from basstler.upstream_reviews.action.recording import ActionResult
-from basstler.upstream_reviews.clients import GitHubCommandLineClient
-from basstler.upstream_reviews.request import UpstreamReadRequest
 
 # %% the run
 
@@ -52,18 +44,15 @@ class ActionRun:
     The fork's remote in :attr:`git`.
     """
 
-    def answer(self) -> ActionAnswer:
+    def answer(self) -> OpenPullRequestsAnswer:
         """
         :return: The upstream read as the pushed request asks.
         """
-        data = json.loads(TextFile(self.request_file).read())
-        if ActionRequest.kind_of(data) is ActionRequestKind.OPEN_PULL_REQUESTS:
-            request = OpenPullRequestsRequest.from_json(data)
-            return OpenPullRequestsAnswer.answering(
-                request, GitHubRepository.from_environment(request.upstream)
-            )
-        return ActionResult.answering(
-            UpstreamReadRequest.from_json(data), GitHubCommandLineClient()
+        request = OpenPullRequestsRequest.from_json(
+            json.loads(TextFile(self.request_file).read())
+        )
+        return OpenPullRequestsAnswer.answering(
+            request, GitHubRepository.from_environment(request.upstream)
         )
 
     def publish_answer(self) -> str:

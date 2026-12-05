@@ -24,6 +24,7 @@ from basstler.regular_expression import (
     Separator,
 )
 from basstler.render_common import create_template_environment
+from basstler.upstream_reviews.environment import UpstreamReviewsVariable
 from basstler.github.basstler_project import BasstlerProject, BasstlerWorkflowInput
 
 # %% the Action branch's names
@@ -45,6 +46,20 @@ class ActionBranch(StrEnum):
     Where each request gets a branch of its own, holding the request and then its
     result, so no two reads ever write the same branch.
     """
+
+    REFRESHES = "basstler/upstream-reviews-refresh"
+    """
+    Where each fork pull request gets a branch of its own, whose every push asks the
+    mirror to read the pull request's upstream review again.
+    """
+
+    @classmethod
+    def for_refresh(cls, fork_pull_request: int) -> str:
+        """
+        :param fork_pull_request: A fork pull request's number.
+        :return: The branch whose pushes refresh that pull request's mirror.
+        """
+        return f"{cls.REFRESHES}/{fork_pull_request}"
 
     @classmethod
     def for_request(cls, identifier: str) -> str:
@@ -81,9 +96,11 @@ class ActionFile(StrEnum):
     """
 
     WORKFLOW = ".github/workflows/upstream-reviews.yml"
+    MIRROR_WORKFLOW = ".github/workflows/upstream-reviews-mirror.yml"
     README = "README.md"
     REQUEST = "request.json"
     RESULT = "result.json"
+    REFRESH = "refresh.json"
 
     @property
     def file_name(self) -> str:
@@ -98,6 +115,7 @@ class BasstlerSource(StrEnum):
 
     REPOSITORY = BasstlerProject.repository.full_name
     REUSABLE_WORKFLOW = ".github/workflows/upstream-reviews-action.yml"
+    MIRROR_REUSABLE_WORKFLOW = ".github/workflows/upstream-reviews-mirror.yml"
     LATEST_RELEASE = "release"
     """
     The branch the release workflow moves to each release's tag, so it always holds the
@@ -117,6 +135,11 @@ class ActionTemplate(StrEnum):
     WORKFLOW = "upstream_reviews_action_workflow.yml"
     """
     The caller workflow.
+    """
+
+    MIRROR_WORKFLOW = "upstream_reviews_mirror_workflow.yml"
+    """
+    The caller workflow of the mirror.
     """
 
     README = "upstream_reviews_action_readme.md"
@@ -186,11 +209,26 @@ class ActionInstallation:
         )
 
     @property
+    def mirror_workflow(self) -> str:
+        """:return: The mirror's caller workflow."""
+        return ActionTemplate.MIRROR_WORKFLOW.render(
+            refreshes=ActionBranch.REFRESHES,
+            repository=BasstlerSource.REPOSITORY,
+            mirror_reusable_workflow=BasstlerSource.MIRROR_REUSABLE_WORKFLOW,
+            branch_or_tag=self.branch_or_tag,
+            token_secret=UpstreamReviewsVariable.UPSTREAM_READ_TOKEN,
+        )
+
+    @property
     def files(self) -> dict[ActionFile, str]:
         """:return: What installing writes."""
         return {
             ActionFile.WORKFLOW: self.workflow,
+            ActionFile.MIRROR_WORKFLOW: self.mirror_workflow,
             ActionFile.README: ActionTemplate.README.render(
+                refreshes=ActionBranch.REFRESHES,
+                refresh=ActionFile.REFRESH,
+                mirror_workflow=ActionFile.MIRROR_WORKFLOW,
                 requests=ActionBranch.REQUESTS,
                 request=ActionFile.REQUEST,
                 workflow=ActionFile.WORKFLOW,
@@ -212,7 +250,10 @@ class ActionInstallation:
             return InstallationState.MISSING, None
         match = self.branch_or_tag_line.search(workflow)
         installed = match[BasstlerWorkflowInput.BRANCH_OR_TAG] if match else None
-        if workflow == self.workflow:
+        written = {
+            path: branch.repository.git.file_at(tip, path) for path in self.files
+        }
+        if written == self.files:
             return InstallationState.CURRENT, installed
         return InstallationState.STALE, installed
 

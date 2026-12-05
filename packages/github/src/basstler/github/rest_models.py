@@ -322,6 +322,37 @@ class RestCheckRun(CheckResult):
     """
 
 
+class CheckRunAnnotation(ValidatedJSONModel):
+    """
+    One line a check run flagged, as the REST annotations listing returns it.
+    """
+
+    path: str
+    """
+    The file it flags, relative to the repository's root.
+    """
+
+    start_line: int
+    """
+    The first line of the file it flags.
+    """
+
+    annotation_level: str
+    """
+    How severe it is: ``notice``, ``warning`` or ``failure``.
+    """
+
+    message: str
+    """
+    What it says.
+    """
+
+    @property
+    def quoted_line(self) -> str:
+        """:return: The annotation as one line of a quoted excerpt."""
+        return f"{self.annotation_level}: {self.path}:{self.start_line}: {self.message}"
+
+
 class RestCommitStatus(CheckResult):
     """
     A commit status, as the REST combined-status response lists it.

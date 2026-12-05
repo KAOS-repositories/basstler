@@ -10,7 +10,7 @@ from basstler.class_property import classproperty
 from basstler.playbook.component import PlaybookComponent
 from basstler.playbook.contribution import PackageContribution
 from basstler.playbook.skill import Skill
-from basstler.session_tool import BuiltInTool, CloudSessionTool, SessionTool
+from basstler.session_tool import BuiltInTool, SessionTool
 
 # %% skills
 
@@ -24,10 +24,11 @@ class UpstreamReviewsSkill(Skill):
     @classproperty
     def description(cls) -> str:
         return (
-            "Report a fork branch's upstream pull request: its CI checks, failure"
-            ' logs and unresolved review threads. Invoke as "/upstream-reviews '
-            '[{pull-request-number}|{branch}]". Use when asked what upstream '
-            "reviewers or CI said about a promoted branch."
+            "Report a fork branch's upstream pull request - its CI checks, what each "
+            "failed check left behind and its unresolved review threads - from the "
+            "comment the fork's Action mirrors onto the fork pull request. Invoke as "
+            '"/upstream-reviews [{fork-pull-request-number}|{branch}]". Use when asked '
+            "what upstream reviewers or CI said about a contributed branch."
         )
 
     @classproperty
@@ -36,11 +37,6 @@ class UpstreamReviewsSkill(Skill):
             BuiltInTool.RUN_SHELL_COMMAND,
             BuiltInTool.READ_FILE,
             BuiltInTool.RUN_SKILL,
-            CloudSessionTool.ATTACH_REPOSITORY,
-            CloudSessionTool.CREATE_SESSION,
-            CloudSessionTool.READ_SESSION,
-            CloudSessionTool.LIST_SESSION_EVENTS,
-            CloudSessionTool.ARCHIVE_SESSION,
         )
 
 

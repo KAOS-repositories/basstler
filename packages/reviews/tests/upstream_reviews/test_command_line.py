@@ -28,6 +28,7 @@ from basstler.github.pull_request_models import (
 )
 from basstler.github.query_documents import QueryVariable
 from basstler.github.repository import Repository
+from basstler.github.rest_models import CheckRunAnnotation
 from basstler.github.review_models import (
     PageInfo,
     ReviewThread,
@@ -52,6 +53,7 @@ from basstler.upstream_reviews.failure_logs import (
     FailedJob,
     FailureLog,
     FailureLogReader,
+    FailureLogSource,
     LogFormatting,
     LogMarker,
 )
@@ -70,7 +72,7 @@ from basstler_testing.upstream_reviews.replay import (
     RecordedJobLog,
     RecordedResponse,
     ReplayingClient,
-    ReplayingJobLogReader,
+    ReplayingFailedJobReader,
 )
 
 
@@ -150,6 +152,8 @@ class StubEnvironmentVariable(StrEnum):
     JOB_LOG = "STUB_GH_JOB_LOG"
     EXIT_CODE = "STUB_GH_EXIT_CODE"
     CALL_LOG = "STUB_GH_CALL_LOG"
+    REST_JSON = "STUB_GH_REST_JSON"
+    TOKEN_LOG = "STUB_GH_TOKEN_LOG"
 
 
 UPSTREAM = Repository(Example.UPSTREAM_OWNER, Example.UPSTREAM_NAME)
@@ -1001,13 +1005,78 @@ def test_a_job_log_comes_back_as_the_runner_recorded_it(stubbed_gh, monkeypatch)
 
 
 @NEEDS_SCRIPT_AS_EXECUTABLE
-def test_a_failing_job_log_read_is_raised(stubbed_gh, monkeypatch):
+def test_a_job_log_this_credential_may_not_read_is_none(stubbed_gh, monkeypatch):
+    """
+    A runner's own token is refused another repository's job logs.
+    """
     monkeypatch.setenv(StubEnvironmentVariable.EXIT_CODE, "1")
 
-    with pytest.raises(GitHubCommandFailed) as raised:
-        GitHubCommandLineClient().read_job_log(UPSTREAM, RECORDED_JOB_IDENTIFIER)
+    read = GitHubCommandLineClient().read_job_log(UPSTREAM, RECORDED_JOB_IDENTIFIER)
 
-    assert raised.value.exit_code == 1
+    assert read is None
+
+
+ANNOTATION = {
+    "path": "src/module.py",
+    "start_line": 12,
+    "annotation_level": "failure",
+    "message": "AssertionError: 1 != 2",
+}
+"""
+One annotation as the check run annotations endpoint lists it.
+"""
+
+
+@NEEDS_SCRIPT_AS_EXECUTABLE
+def test_annotations_are_asked_for_by_the_check_run_s_own_endpoint(
+    stubbed_gh, monkeypatch, tmp_path
+):
+    call_log = tmp_path / "calls.txt"
+    monkeypatch.setenv(StubEnvironmentVariable.CALL_LOG, str(call_log))
+    monkeypatch.setenv(StubEnvironmentVariable.REST_JSON, "[]")
+
+    GitHubCommandLineClient().read_check_annotations(UPSTREAM, RECORDED_JOB_IDENTIFIER)
+
+    assert call_log.read_text(encoding="utf-8").strip() == (
+        f"api {UPSTREAM.check_run_annotations_path(RECORDED_JOB_IDENTIFIER)}"
+    )
+
+
+@NEEDS_SCRIPT_AS_EXECUTABLE
+def test_annotations_come_back_parsed(stubbed_gh, monkeypatch):
+    monkeypatch.setenv(StubEnvironmentVariable.REST_JSON, json.dumps([ANNOTATION]))
+
+    read = GitHubCommandLineClient().read_check_annotations(
+        UPSTREAM, RECORDED_JOB_IDENTIFIER
+    )
+
+    assert read == [CheckRunAnnotation.from_json(ANNOTATION)]
+
+
+@NEEDS_SCRIPT_AS_EXECUTABLE
+def test_annotations_this_credential_may_not_read_are_none(stubbed_gh, monkeypatch):
+    monkeypatch.setenv(StubEnvironmentVariable.EXIT_CODE, "1")
+
+    read = GitHubCommandLineClient().read_check_annotations(
+        UPSTREAM, RECORDED_JOB_IDENTIFIER
+    )
+
+    assert read is None
+
+
+@NEEDS_SCRIPT_AS_EXECUTABLE
+def test_a_token_given_to_the_client_is_the_one_gh_runs_with(
+    stubbed_gh, monkeypatch, tmp_path
+):
+    token_log = tmp_path / "tokens.txt"
+    monkeypatch.setenv(StubEnvironmentVariable.TOKEN_LOG, str(token_log))
+    monkeypatch.setenv(StubEnvironmentVariable.JOB_LOG, "")
+
+    GitHubCommandLineClient(token="a-user-token").read_job_log(
+        UPSTREAM, RECORDED_JOB_IDENTIFIER
+    )
+
+    assert token_log.read_text(encoding="utf-8").strip() == "a-user-token"
 
 
 @NEEDS_SCRIPT_AS_EXECUTABLE
@@ -1150,7 +1219,7 @@ def make_failure_log_reader(logs: dict[int, str]) -> FailureLogReader:
     :param logs: The log each job identifier answers with.
     :return: A reader answering from those logs.
     """
-    return FailureLogReader(ReplayingJobLogReader(logs), UPSTREAM)
+    return FailureLogReader(ReplayingFailedJobReader(logs), UPSTREAM)
 
 
 def failing_job_identifier() -> int:
@@ -1175,7 +1244,7 @@ def test_a_check_still_running_has_no_log_read_for_it(current_checks):
 
     reader.read(current_checks)
 
-    assert [call.job_identifier for call in reader.job_logs.calls] == [
+    assert [call.job_identifier for call in reader.failed_jobs.calls] == [
         failing_job_identifier()
     ]
 
@@ -1187,7 +1256,52 @@ def test_a_job_log_is_read_from_the_upstream_repository(current_checks):
 
     reader.read(current_checks)
 
-    assert [call.repository for call in reader.job_logs.calls] == [UPSTREAM]
+    assert [call.repository for call in reader.failed_jobs.calls] == [UPSTREAM]
+
+
+def test_a_job_whose_log_is_refused_is_quoted_from_its_annotations(current_checks):
+    annotations = [CheckRunAnnotation.from_json(ANNOTATION)]
+    reader = FailureLogReader(
+        ReplayingFailedJobReader(annotations={failing_job_identifier(): annotations}),
+        UPSTREAM,
+    )
+
+    (excerpt,) = reader.read(current_checks)
+
+    assert excerpt == FailureLog.from_annotations(
+        str(RecordedCheck.FAILING), annotations
+    )
+    assert excerpt.source is FailureLogSource.CHECK_ANNOTATIONS
+    assert excerpt.lines == [annotation.quoted_line for annotation in annotations]
+
+
+def test_a_job_whose_log_and_annotations_are_refused_says_nothing_was_readable(
+    current_checks,
+):
+    reader = make_failure_log_reader({})
+
+    (excerpt,) = reader.read(current_checks)
+
+    assert excerpt.source is FailureLogSource.NOTHING_READABLE
+    assert excerpt.lines == []
+
+
+def test_a_readable_log_is_quoted_without_reading_annotations(current_checks):
+    reader = FailureLogReader(
+        ReplayingFailedJobReader(
+            logs={failing_job_identifier(): RecordedJobLog.FAILED_JOB.load()},
+            annotations={
+                failing_job_identifier(): [CheckRunAnnotation.from_json(ANNOTATION)]
+            },
+        ),
+        UPSTREAM,
+    )
+
+    (excerpt,) = reader.read(current_checks)
+
+    assert excerpt == FailureLog.excerpt(
+        str(RecordedCheck.FAILING), RecordedJobLog.FAILED_JOB.load()
+    )
 
 
 def test_a_commit_with_no_checks_has_no_logs_to_read():
@@ -1211,6 +1325,36 @@ def test_the_report_quotes_each_log_it_was_given(paginated_client):
 
     assert ReportText.FAILURE_LOGS_HEADING in rendered
     assert excerpt.lines[0] in rendered
+
+
+@pytest.mark.parametrize(
+    "source",
+    [FailureLogSource.CHECK_ANNOTATIONS, FailureLogSource.NOTHING_READABLE],
+)
+def test_the_report_says_where_a_failure_not_read_from_its_log_was_read_from(
+    paginated_client, source
+):
+    snapshot = make_reader(paginated_client).read_current_state(
+        RECORDED_PULL_REQUEST_NUMBER
+    )
+    failure = FailureLog(str(RecordedCheck.FAILING), [], source)
+
+    rendered = UpstreamPullRequestReport(snapshot, failure_logs=[failure]).render()
+
+    assert f"_Read from {source}._" in rendered
+
+
+def test_the_report_names_no_source_for_a_failure_read_from_its_log(paginated_client):
+    snapshot = make_reader(paginated_client).read_current_state(
+        RECORDED_PULL_REQUEST_NUMBER
+    )
+    excerpt = FailureLog.excerpt(
+        str(RecordedCheck.FAILING), RecordedJobLog.FAILED_JOB.load()
+    )
+
+    rendered = UpstreamPullRequestReport(snapshot, failure_logs=[excerpt]).render()
+
+    assert "_Read from" not in rendered
 
 
 def test_a_report_given_no_logs_leaves_the_section_out(paginated_client):

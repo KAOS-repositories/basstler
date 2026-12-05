@@ -33,7 +33,6 @@ from .test_action import (
     REQUEST_IDENTIFIER,
     UPSTREAM,
     Fork,
-    fork,
     sent_long_ago,
 )
 
@@ -100,7 +99,7 @@ def test_the_run_commits_its_answer_onto_the_request_s_branch(
         classmethod(lambda cls, repository: an_upstream()),
     )
     ActionInstallation(BRANCH_OR_TAG).install(fork.branch)
-    read = ActionRead(fork.branch, a_request(), answer_type=OpenPullRequestsAnswer)
+    read = ActionRead(fork.branch, a_request())
     read.send()
     request_file = tmp_path / ActionFile.REQUEST
     request_file.write_text(json.dumps(a_request().as_sent()), encoding="utf-8")
@@ -131,7 +130,7 @@ def test_the_run_deletes_abandoned_requests_after_answering(
     )
     ActionInstallation(BRANCH_OR_TAG).install(fork.branch)
     abandoned = sent_long_ago(fork, monkeypatch)
-    read = ActionRead(fork.branch, a_request(), answer_type=OpenPullRequestsAnswer)
+    read = ActionRead(fork.branch, a_request())
     read.send()
     request_file = tmp_path / ActionFile.REQUEST
     request_file.write_text(json.dumps(a_request().as_sent()), encoding="utf-8")
@@ -155,7 +154,7 @@ def test_the_run_deletes_abandoned_requests_after_answering(
 
 def test_the_answer_committed_for_the_request_is_collected(fork: Fork):
     ActionInstallation(BRANCH_OR_TAG).install(fork.branch)
-    read = ActionRead(fork.branch, a_request(), answer_type=OpenPullRequestsAnswer)
+    read = ActionRead(fork.branch, a_request())
     read.send()
     answer = OpenPullRequestsAnswer.answering(a_request(), an_upstream())
     fork.answer(answer)

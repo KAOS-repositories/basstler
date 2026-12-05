@@ -1,5 +1,130 @@
 {
   "number": 402,
-  "read_at": "2026-12-05T00:24:15.481555Z",
-  "threads": {}
+  "read_at": "2026-12-05T08:21:05.329508Z",
+  "threads": {
+    "4809927418": {
+      "id": "4809927418",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/github/src/basstler/github/client.py",
+      "line": 355,
+      "comments": [
+        {
+          "databaseId": 4809927418,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "This field was repeated I have seen it in another class here maybe make a mixin class that called has entity tag or have a common-based class \n",
+          "diffHunk": "@@ -304,6 +344,105 @@ def raise_if_failed(self) -> Any:\n         return self.body\n \n \n+# %% answers kept between runs\n+\n+\n+class StoredResponse(ValidatedJSONModel):\n+    \"\"\"\n+    An answer to a read, kept with the entity tag GitHub tagged it with.\n+    \"\"\"\n+\n+    entity_tag: str",
+          "createdAt": "2026-12-05T08:06:53Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/402#discussion_r4809927418"
+        }
+      ]
+    },
+    "4809934749": {
+      "id": "4809934749",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/github/src/basstler/github/client.py",
+      "line": 360,
+      "comments": [
+        {
+          "databaseId": 4809934749,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Shouldn't this be Dict[str, any]?\n",
+          "diffHunk": "@@ -304,6 +344,105 @@ def raise_if_failed(self) -> Any:\n         return self.body\n \n \n+# %% answers kept between runs\n+\n+\n+class StoredResponse(ValidatedJSONModel):\n+    \"\"\"\n+    An answer to a read, kept with the entity tag GitHub tagged it with.\n+    \"\"\"\n+\n+    entity_tag: str\n+    \"\"\"\n+    The tag of the version of the resource the answer holds.\n+    \"\"\"\n+\n+    body: Any",
+          "createdAt": "2026-12-05T08:07:45Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/402#discussion_r4809934749"
+        }
+      ]
+    },
+    "4809945464": {
+      "id": "4809945464",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/github/src/basstler/github/client.py",
+      "line": 372,
+      "comments": [
+        {
+          "databaseId": 4809945464,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Shouldn't this be or inherit from Json serealizer and Json writer and validated json model we have super classes for classes that read on write to json right? ",
+          "diffHunk": "@@ -304,6 +344,105 @@ def raise_if_failed(self) -> Any:\n         return self.body\n \n \n+# %% answers kept between runs\n+\n+\n+class StoredResponse(ValidatedJSONModel):\n+    \"\"\"\n+    An answer to a read, kept with the entity tag GitHub tagged it with.\n+    \"\"\"\n+\n+    entity_tag: str\n+    \"\"\"\n+    The tag of the version of the resource the answer holds.\n+    \"\"\"\n+\n+    body: Any\n+    \"\"\"\n+    The parsed JSON body.\n+    \"\"\"\n+\n+    has_next_page: bool\n+    \"\"\"\n+    Whether the answer is a page of a listing with a page after it.\n+    \"\"\"\n+\n+\n+@dataclass\n+class ResponseStore:",
+          "createdAt": "2026-12-05T08:10:22Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/402#discussion_r4809945464"
+        },
+        {
+          "databaseId": 4809953264,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "This is also a common pattern and core modification rule fix that we can add to our plans and master plans about good fixes and patterns and flows and recurring recurring patterns when you see classes that have writing or Reading methods that we have serializers this realizers that base classes that can do it is Reading or writing or both of them",
+          "diffHunk": "@@ -304,6 +344,105 @@ def raise_if_failed(self) -> Any:\n         return self.body\n \n \n+# %% answers kept between runs\n+\n+\n+class StoredResponse(ValidatedJSONModel):\n+    \"\"\"\n+    An answer to a read, kept with the entity tag GitHub tagged it with.\n+    \"\"\"\n+\n+    entity_tag: str\n+    \"\"\"\n+    The tag of the version of the resource the answer holds.\n+    \"\"\"\n+\n+    body: Any\n+    \"\"\"\n+    The parsed JSON body.\n+    \"\"\"\n+\n+    has_next_page: bool\n+    \"\"\"\n+    Whether the answer is a page of a listing with a page after it.\n+    \"\"\"\n+\n+\n+@dataclass\n+class ResponseStore:",
+          "createdAt": "2026-12-05T08:12:09Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/402#discussion_r4809953264"
+        }
+      ]
+    },
+    "4809962988": {
+      "id": "4809962988",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/github/tests/github/api_stand_in.py",
+      "line": 43,
+      "comments": [
+        {
+          "databaseId": 4809962988,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Again the same repeated field",
+          "diffHunk": "@@ -40,6 +40,11 @@ class CannedResponse:\n     Whether the response carries a ``Link`` header naming a next page.\n     \"\"\"\n \n+    entity_tag: str | None = None",
+          "createdAt": "2026-12-05T08:14:21Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/402#discussion_r4809962988"
+        }
+      ]
+    },
+    "4809964815": {
+      "id": "4809964815",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/github/tests/github/api_stand_in.py",
+      "line": 127,
+      "comments": [
+        {
+          "databaseId": 4809964815,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Also repeated ",
+          "diffHunk": "@@ -119,6 +124,11 @@ class ReceivedRequest:\n     The decoded JSON body, ``None`` when there was none.\n     \"\"\"\n \n+    if_none_match: str | None = None",
+          "createdAt": "2026-12-05T08:14:44Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/402#discussion_r4809964815"
+        }
+      ]
+    },
+    "4809967766": {
+      "id": "4809967766",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/github/tests/github/api_stand_in.py",
+      "line": 215,
+      "comments": [
+        {
+          "databaseId": 4809967766,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "We have an enum for that string",
+          "diffHunk": "@@ -200,6 +211,8 @@ def _answer(\n         headers = [(\"Content-Length\", str(len(payload)))]\n         if response.next_page_link:\n             headers.append((\"Link\", '<https://example.invalid/2>; rel=\"next\"'))\n+        if response.entity_tag is not None:\n+            headers.append((\"ETag\", response.entity_tag))",
+          "createdAt": "2026-12-05T08:15:20Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/402#discussion_r4809967766"
+        }
+      ]
+    }
+  }
 }

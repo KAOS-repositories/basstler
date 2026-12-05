@@ -28,6 +28,12 @@ FOLLOW_UP_ROW_INDENT = "    "
 What each row under the outcome is indented by, matching the setup line's rows.
 """
 
+NO_MATCHING_REFERENCES_STATUS = 2
+"""
+The status ``git ls-remote --exit-code`` exits with when the remote has none of the refs
+asked for.
+"""
+
 
 class BaseOutcome(StrEnum):
     """
@@ -130,6 +136,12 @@ class DefaultBranchReport:
     How many commits the checked-out branch is still behind the base.
     """
 
+    dropped_tracking_reference: str = ""
+    """
+    The tracking ref of the fast-forwarded branch that was deleted because the fork has
+    no such branch, empty when none was.
+    """
+
     @property
     def outcome_line(self) -> str:
         """
@@ -192,6 +204,11 @@ class DefaultBranchReport:
                 f"fast-forwarded '{self.checked_out_branch}' "
                 f"{self.checked_out_branch_fast_forwarded} commit(s) onto "
                 f"'{self.base_branch}' - it had no commits of its own"
+            )
+        if self.dropped_tracking_reference:
+            rows.append(
+                f"deleted '{self.dropped_tracking_reference}', which named no branch on "
+                f"'{self.fork_remote}' - it would count the fast-forward as unpushed work"
             )
         if self.checked_out_branch_behind:
             rows.append(
@@ -413,8 +430,41 @@ class DefaultBranchSync:
             return {
                 "checked_out_branch": branch,
                 "checked_out_branch_fast_forwarded": behind,
+                "dropped_tracking_reference": self.drop_stale_tracking_reference(
+                    branch, head, base_tip
+                ),
             }
         return {"checked_out_branch": branch, "checked_out_branch_behind": behind}
+
+    def drop_stale_tracking_reference(
+        self, branch: str, previous_tip: str, base_tip: str
+    ) -> str:
+        """
+        Delete the fork's tracking ref of a fast-forwarded branch when it still points
+        at the branch's previous tip, that tip has no commit the base lacks, and the
+        fork has no such branch.
+
+        :param branch: The branch that was fast-forwarded.
+        :param previous_tip: The commit the branch pointed at before.
+        :param base_tip: The commit the base points at.
+        :return: The deleted ref, empty when it was kept.
+        """
+        tracking_reference = f"refs/remotes/{self.source.fork_remote}/{branch}"
+        if self.git.commit_or_none(tracking_reference) != previous_tip:
+            return ""
+        if not self.git.contains(previous_tip, base_tip):
+            return ""
+        listed = self.git.attempt(
+            "ls-remote",
+            "--exit-code",
+            "--heads",
+            self.source.fork_remote,
+            f"refs/heads/{branch}",
+        )
+        if listed.exit_status != NO_MATCHING_REFERENCES_STATUS:
+            return ""
+        deleted = self.git.attempt("update-ref", "-d", tracking_reference, previous_tip)
+        return tracking_reference if deleted.succeeded else ""
 
     def move_local_base(self, local_tip: str | None, upstream_tip: str) -> bool:
         """

@@ -1,10 +1,10 @@
 {
   "number": 405,
-  "read_at": "2026-12-05T13:53:42.486815Z",
+  "read_at": "2026-12-05T14:38:10.620083Z",
   "threads": {
     "4810316853": {
       "id": "4810316853",
-      "isResolved": false,
+      "isResolved": true,
       "isOutdated": false,
       "path": "packages/basstler/tests/plan/item_bootstrap/test_kickoff_review.py",
       "line": 1,

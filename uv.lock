@@ -27,7 +27,7 @@ members = [
 [manifest.dependency-groups]
 dev = [
     { name = "playwright", specifier = ">=1.50" },
-    { name = "pytest", specifier = ">=8" },
+    { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-xdist", specifier = ">=3.5" },
     { name = "ruff", specifier = "==0.17.3" },
 ]
@@ -86,16 +86,16 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-github", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-hub", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-notes", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-plan", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-review-triage", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-reviews", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-rules", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-stack", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-core", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-git", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-github", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-hub", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-notes", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-plan", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-review-triage", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-reviews", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-rules", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-stack", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
     { name = "cyclopts", specifier = ">=5.3" },
 ]
 
@@ -112,7 +112,7 @@ dev = [
     { name = "basstler-review-triage" },
     { name = "basstler-reviews" },
     { name = "basstler-stack" },
-    { name = "pytest", specifier = ">=8" },
+    { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
@@ -138,7 +138,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "pytest", specifier = ">=8" },
+    { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
@@ -166,15 +166,15 @@ requires-dist = [
     { name = "cyclopts", specifier = ">=5.3" },
     { name = "jinja2", specifier = ">=3" },
     { name = "krrood-core", specifier = ">=26.11" },
-    { name = "markdown", specifier = ">=3" },
-    { name = "nh3", specifier = ">=0.2" },
-    { name = "pydantic", specifier = ">=2.11" },
+    { name = "markdown", specifier = ">=3.4.1" },
+    { name = "nh3", specifier = ">=0.2.3" },
+    { name = "pydantic", specifier = ">=2.12" },
     { name = "rustworkx", specifier = ">=0.15" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "pytest", specifier = ">=8" },
+    { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
@@ -193,12 +193,12 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" }]
+requires-dist = [{ name = "basstler-core", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" }]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "basstler-core" },
-    { name = "pytest", specifier = ">=8" },
+    { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
@@ -223,18 +223,18 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-core", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-git", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
     { name = "cyclopts", specifier = ">=5.3" },
-    { name = "pydantic", specifier = ">=2.11" },
-    { name = "pyyaml", specifier = ">=6" },
+    { name = "pydantic", specifier = ">=2.12" },
+    { name = "pyyaml", specifier = ">=6.0.1" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "basstler-core" },
     { name = "basstler-git" },
-    { name = "pytest", specifier = ">=8" },
+    { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
@@ -271,16 +271,16 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-github", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-notes", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-plan", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-review-triage", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-reviews", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-stack", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-core", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-git", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-github", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-notes", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-plan", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-review-triage", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-reviews", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-stack", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
     { name = "cyclopts", specifier = ">=5.3" },
-    { name = "pyyaml", specifier = ">=6" },
+    { name = "pyyaml", specifier = ">=6.0.1" },
 ]
 
 [package.metadata.requires-dev]
@@ -294,7 +294,7 @@ dev = [
     { name = "basstler-reviews" },
     { name = "basstler-stack" },
     { name = "playwright", specifier = ">=1.50" },
-    { name = "pytest", specifier = ">=8" },
+    { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
@@ -321,10 +321,10 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-github", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-reviews", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-core", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-git", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-github", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-reviews", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
     { name = "cyclopts", specifier = ">=5.3" },
 ]
 
@@ -334,7 +334,7 @@ dev = [
     { name = "basstler-git" },
     { name = "basstler-github" },
     { name = "basstler-reviews" },
-    { name = "pytest", specifier = ">=8" },
+    { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
@@ -360,11 +360,11 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-build", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-github", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-build", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-core", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-github", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
     { name = "packaging", specifier = ">=24" },
-    { name = "pyyaml", specifier = ">=6" },
+    { name = "pyyaml", specifier = ">=6.0.1" },
 ]
 
 [package.metadata.requires-dev]
@@ -372,7 +372,7 @@ dev = [
     { name = "basstler-build" },
     { name = "basstler-core" },
     { name = "basstler-github" },
-    { name = "pytest", specifier = ">=8" },
+    { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
@@ -403,13 +403,13 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-github", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-notes", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-core", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-git", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-github", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-notes", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
     { name = "cyclopts", specifier = ">=5.3" },
-    { name = "pydantic", specifier = ">=2.11" },
-    { name = "pyyaml", specifier = ">=6" },
+    { name = "pydantic", specifier = ">=2.12" },
+    { name = "pyyaml", specifier = ">=6.0.1" },
     { name = "rustworkx", specifier = ">=0.15" },
 ]
 
@@ -420,7 +420,7 @@ dev = [
     { name = "basstler-github" },
     { name = "basstler-notes" },
     { name = "basstler-reviews" },
-    { name = "pytest", specifier = ">=8" },
+    { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
@@ -446,11 +446,11 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-github", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-core", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-git", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-github", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
     { name = "cyclopts", specifier = ">=5.3" },
-    { name = "pydantic", specifier = ">=2.11" },
+    { name = "pydantic", specifier = ">=2.12" },
 ]
 
 [package.metadata.requires-dev]
@@ -458,7 +458,7 @@ dev = [
     { name = "basstler-core" },
     { name = "basstler-git" },
     { name = "basstler-github" },
-    { name = "pytest", specifier = ">=8" },
+    { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
@@ -482,9 +482,9 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-github", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-core", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-git", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-github", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
 ]
 
 [package.metadata.requires-dev]
@@ -492,7 +492,7 @@ dev = [
     { name = "basstler-core" },
     { name = "basstler-git" },
     { name = "basstler-github" },
-    { name = "pytest", specifier = ">=8" },
+    { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
@@ -516,8 +516,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-core", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-git", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
     { name = "cyclopts", specifier = ">=5.3" },
     { name = "libcst", specifier = ">=1.8" },
 ]
@@ -526,7 +526,7 @@ requires-dist = [
 dev = [
     { name = "basstler-core" },
     { name = "basstler-git" },
-    { name = "pytest", specifier = ">=8" },
+    { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 
@@ -553,10 +553,10 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "basstler-core", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-git", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-github", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
-    { name = "basstler-reviews", specifier = "==4.15.3.dev12+g4475bf81f.d20261204" },
+    { name = "basstler-core", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-git", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-github", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
+    { name = "basstler-reviews", specifier = "==4.16.1.dev3+g436fbb8f2.d20261205" },
     { name = "cyclopts", specifier = ">=5.3" },
 ]
 
@@ -566,7 +566,7 @@ dev = [
     { name = "basstler-git" },
     { name = "basstler-github" },
     { name = "basstler-reviews" },
-    { name = "pytest", specifier = ">=8" },
+    { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-xdist", specifier = ">=3.5" },
 ]
 

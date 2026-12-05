@@ -30,8 +30,8 @@ raw-options = {root = "../.."}
 family = "basstler"
 dependencies = [
     "cyclopts>=5.3",
-    "pydantic>=2.11",
-    "pyyaml>=6",
+    "pydantic>=2.12",
+    "pyyaml>=6.0.1",
     "rustworkx>=0.15",
     "basstler-core",
     "basstler-git",
@@ -51,7 +51,7 @@ packages = ["src/basstler"]
 # What this distribution's tests need besides itself.
 [dependency-groups]
 dev = [
-    "pytest>=8",
+    "pytest>=9.1",
     "pytest-xdist>=3.5",
     "basstler-core",
     "basstler-git",

@@ -47,7 +47,7 @@ packages = ["src/basstler"]
 # What this distribution's tests need besides itself.
 [dependency-groups]
 dev = [
-    "pytest>=8",
+    "pytest>=9.1",
     "pytest-xdist>=3.5",
     "basstler-core",
     "basstler-git",

@@ -19,6 +19,11 @@ from .listed_pull_requests import (
     ListedPullRequests,
 )
 
+RELEASE_BRANCH = "release"
+"""
+A long-lived branch the default branch is merged into.
+"""
+
 # %% the branches and the parents read
 
 
@@ -209,3 +214,53 @@ def test_bases_leading_back_to_a_branch_are_refused():
         PullRequestStackReader(listed.client(), STACK_REPOSITORY).read_from_branch(
             StackBranch.ENGINE
         )
+
+
+def test_a_branch_that_lives_on_after_its_pull_request_merged_has_not_landed():
+    """
+    ``main`` merged into a release branch once is still the root of the stacks on it,
+    not a base that landed in the release branch.
+    """
+    listed = ListedPullRequests()
+    listed.merged(StackBranch.BASE, RELEASE_BRANCH, head_commit="1" * 40)
+    listed.branch_tips[StackBranch.BASE] = "2" * 40
+    listed.open(StackBranch.ENGINE, StackBranch.BASE)
+
+    stack = PullRequestStackReader(listed.client(), STACK_REPOSITORY).read_from_branch(
+        StackBranch.ENGINE
+    )
+
+    assert (stack.root, stack.pull_requests[0].landed_bases) == (StackBranch.BASE, ())
+
+
+def test_a_kept_branch_still_at_its_merged_head_has_landed():
+    """
+    A branch not deleted after its pull request merged has landed while it has not moved
+    since.
+    """
+    listed = ListedPullRequests()
+    landed = listed.merged(StackBranch.ENGINE, StackBranch.BASE, head_commit="1" * 40)
+    listed.branch_tips[StackBranch.ENGINE] = landed.head.commit
+    listed.open(StackBranch.ENGINE_UI, StackBranch.ENGINE)
+
+    stack = PullRequestStackReader(listed.client(), STACK_REPOSITORY).read_from_branch(
+        StackBranch.ENGINE_UI
+    )
+
+    assert stack.pull_requests[0].landed_bases == (landed,)
+
+
+def test_merged_pull_requests_onto_the_stack_from_a_living_branch_add_nothing():
+    """
+    ``main`` merged into a stack branch to update it does not bring the stacks on
+    ``main`` into this one.
+    """
+    listed = ListedPullRequests()
+    listed.open(StackBranch.ENGINE, StackBranch.BASE)
+    listed.merged(StackBranch.BASE, StackBranch.ENGINE, head_commit="1" * 40)
+    listed.branch_tips[StackBranch.BASE] = "2" * 40
+    listed.open(StackBranch.PARSER, StackBranch.BASE)
+
+    assert branches_and_parents(listed, StackBranch.ENGINE) == [
+        (StackBranch.ENGINE, StackBranch.BASE)
+    ]

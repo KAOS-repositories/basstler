@@ -6,7 +6,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from basstler.git.branch import Branch
 from basstler.github.client import GitHubReader
+from basstler.github.git_objects import GitReference
 from basstler.github.repository import Repository
 from basstler.github.rest_models import RestPullRequestSummary
 from basstler.github.states import RestPullRequestState
@@ -93,7 +95,7 @@ class PullRequestStackReader:
                 bottom = opened
                 branch = opened.base.name
                 continue
-            landed = self._merged_from(branch)
+            landed = self._landed_from(branch)
             if landed is None:
                 return bottom
             branch = landed.base.name
@@ -107,23 +109,30 @@ class PullRequestStackReader:
         landed_bases: list[RestPullRequestSummary] = []
         branch = pull_request.base.name
         while self._open_from(branch) is None:
-            landed = self._merged_from(branch)
+            landed = self._landed_from(branch)
             if landed is None:
                 break
             landed_bases.append(landed)
             branch = landed.base.name
         return StackedPullRequest(pull_request, tuple(landed_bases))
 
-    def _building_on(self, branch: str) -> list[RestPullRequestSummary]:
+    def _building_on(
+        self, branch: str, visited: frozenset[str] = frozenset()
+    ) -> list[RestPullRequestSummary]:
         """
         :param branch: A branch.
-        :return: The open pull requests onto it, and onto every branch that merged into
+        :param visited: The branches whose landed heads led here, never read again.
+        :return: The open pull requests onto it, and onto every branch that landed in
             it without an open pull request of its own.
         """
-        building_on = self._listing(RestPullRequestState.OPEN, base=branch)
-        for landed in self._listing(RestPullRequestState.CLOSED, base=branch):
-            if landed.merged and self._open_from(landed.head.name) is None:
-                building_on += self._building_on(landed.head.name)
+        building_on = list(self._listing(RestPullRequestState.OPEN, base=branch))
+        for merged in self._listing(RestPullRequestState.CLOSED, base=branch):
+            head = merged.head.name
+            if head in visited or self._open_from(head) is not None:
+                continue
+            landed = self._landed_from(head)
+            if landed is not None and landed.number == merged.number:
+                building_on += self._building_on(head, visited | {branch})
         return building_on
 
     def _open_from(self, branch: str) -> RestPullRequestSummary | None:
@@ -133,19 +142,36 @@ class PullRequestStackReader:
         """
         return next(iter(self._listing(RestPullRequestState.OPEN, head=branch)), None)
 
-    def _merged_from(self, branch: str) -> RestPullRequestSummary | None:
+    def _landed_from(self, branch: str) -> RestPullRequestSummary | None:
         """
         :param branch: A branch of :attr:`repository`.
-        :return: The pull request from it that merged last, ``None`` when none merged.
+        :return: The pull request from it that merged last, while the branch is deleted
+            or still at the head it merged at; ``None`` otherwise.
         """
         merged = [
             pull_request
             for pull_request in self._listing(RestPullRequestState.CLOSED, head=branch)
-            if pull_request.merged_at is not None
+            if pull_request.merged
         ]
-        return max(
-            merged, key=lambda pull_request: pull_request.merged_at, default=None
+        landed = max(
+            merged, key=lambda pull_request: pull_request.merged_at or "", default=None
         )
+        if landed is None:
+            return None
+        references = [
+            GitReference.from_json(entry)
+            for entry in self.client.get_entries(
+                self.repository.matching_branch_references_path(branch)
+            )
+        ]
+        tips = [
+            reference.target.object_hash
+            for reference in references
+            if reference.name == Branch(self.repository, branch).reference
+        ]
+        if tips and tips[0] != landed.head.commit:
+            return None
+        return landed
 
     def _listing(
         self,

@@ -6,6 +6,7 @@ leases, against bare repositories standing in for the fork.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 
 from basstler.git.branch import Branch
 from basstler.github.pull_request import PullRequestBase
@@ -17,6 +18,7 @@ from basstler.pull_request_stack.restack import (
 )
 from basstler.text_file import TextFile
 
+from basstler_testing.constants.environment import FileMode
 from basstler_testing.constants.stack import RemoteName, StackBranch
 from basstler_testing.fork_checkout import ForkCheckout
 from basstler_testing.github.recorded_client import RecordedGitHubClient
@@ -24,6 +26,28 @@ from basstler_testing.github.recorded_client import RecordedGitHubClient
 from .listed_pull_requests import STACK_REPOSITORY, ListedPullRequests
 
 # %% building and restacking a stack
+
+
+class GitDirectory(StrEnum):
+    """
+    The directories of a bare repository a test writes into.
+    """
+
+    HOOKS = "hooks"
+    """
+    Where the repository's hooks live.
+    """
+
+
+class ServerHook(StrEnum):
+    """
+    The hooks a repository runs when it is pushed to, named as git looks them up.
+    """
+
+    PRE_RECEIVE = "pre-receive"
+    """
+    Runs before any reference is updated, refusing the whole push when it fails.
+    """
 
 
 SHARED_FILE = "a-shared-file"
@@ -324,9 +348,9 @@ def test_a_refused_push_publishes_nothing_and_leaves_the_local_branches_alone(
         branch: fork_checkout.git.local_commit(branch)
         for branch in (StackBranch.ENGINE_UI, StackBranch.ENGINE_DOCS)
     }
-    hook = fork_checkout.fork_path / "hooks" / "pre-receive"
+    hook = fork_checkout.fork_path / GitDirectory.HOOKS / ServerHook.PRE_RECEIVE
     TextFile(hook).write(REJECTING_HOOK)
-    hook.chmod(0o755)
+    hook.chmod(FileMode.EXECUTABLE)
 
     run = restack(fork_checkout, listed, StackBranch.ENGINE)
 

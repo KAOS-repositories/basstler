@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from itertools import count
 
+from basstler.git.branch import Branch
+from basstler.github.git_objects import GitObject, GitReference
 from basstler.github.repository import Repository
 from basstler.github.rest_models import PullRequestEnd, RestPullRequestSummary
 from basstler.github.states import RestPullRequestState
@@ -67,6 +69,12 @@ class ListedPullRequests:
     numbers: count = field(default_factory=lambda: count(1))
     """
     The numbers new pull requests take.
+    """
+
+    branch_tips: dict[str, str] = field(default_factory=dict)
+    """
+    The commit each branch the repository still has is at; a branch absent here is
+    deleted.
     """
 
     def open(
@@ -144,6 +152,17 @@ class ListedPullRequests:
             for state in RestPullRequestState
             for side in ListingFilter
         }
+        for branch in branches:
+            pages[STACK_REPOSITORY.matching_branch_references_path(branch)] = [
+                [
+                    GitReference(
+                        name=Branch(STACK_REPOSITORY, branch).reference,
+                        target=GitObject(object_hash=self.branch_tips[branch]),
+                    ).to_json()
+                ]
+                if branch in self.branch_tips
+                else []
+            ]
         responses = {
             STACK_REPOSITORY.pull_request_path(pull_request.number): (
                 pull_request.to_json()

@@ -489,6 +489,14 @@ class Repository(GitRepository):
         """
         return f"{self.api_path}/git/ref/{branch.reference.removeprefix('refs/')}"
 
+    def matching_branch_references_path(self, branch: str) -> str:
+        """
+        :param branch: A branch name.
+        :return: The REST path listing the git references of the repository's branches
+            whose names start with it.
+        """
+        return f"{self.api_path}/git/matching-refs/heads/{branch}"
+
     def branch_update_path(self, branch: Branch) -> str:
         """
         :param branch: A branch of the repository.

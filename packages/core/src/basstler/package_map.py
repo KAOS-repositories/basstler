@@ -162,6 +162,12 @@ class Distribution(StrEnum):
     The plan site.
     """
 
+    RECOMMENDER = "basstler-recommender", Layer.USER_FACING
+    """
+    Ranking what to work on next by the owner's priority policy, which a playbook opts
+    into.
+    """
+
     META_PACKAGE = "basstler", Layer.META_PACKAGE
     """
     The command tree every command is mounted on, installing every default

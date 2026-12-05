@@ -1249,6 +1249,11 @@ class PlaybookSnippet(PathEnumeration):
     A project whose playbook module declares two feature hints and nothing else.
     """
 
+    FOCUS_AREAS = DIRECTORY / "focus-areas"
+    """
+    A project whose playbook module declares two focus areas and nothing else.
+    """
+
     UNDECLARED = DIRECTORY / "undeclared"
     """
     A project whose playbook module assigns something other than a playbook.
@@ -1454,4 +1459,80 @@ class ThirdPartyImportSnippet(PathEnumeration):
     """
     The higher distribution importing ``pydantic``, which the lower one it lists
     requires.
+    """
+
+
+class PriorityPolicyFile(PathEnumeration):
+    """
+    Priority policy files: valid ones, and one breaking each rule the policy holds to.
+    """
+
+    DIRECTORY = DatasetLocation.DIRECTORY / "priority-policy"
+    """
+    The policy files' directory.
+    """
+
+    EVERY_SECTION = DIRECTORY / "priorities.yaml"
+    """
+    A policy setting every section.
+    """
+
+    REQUIRED_SECTIONS = DIRECTORY / "required-sections.yaml"
+    """
+    A policy setting only the sections every policy needs.
+    """
+
+    REPEATED_KIND = DIRECTORY / "repeated-kind.yaml"
+    """
+    A kind order naming one kind twice and leaving another out.
+    """
+
+    REPEATED_SLOT_SOURCE = DIRECTORY / "repeated-slot-source.yaml"
+    """
+    A daily queue giving one source slots in two entries.
+    """
+
+    SHARES_OVER_WHOLE = DIRECTORY / "shares-over-whole.yaml"
+    """
+    Weekly targets asking for more than all of a week's points.
+    """
+
+    SIZE_BUCKETS_OUT_OF_ORDER = DIRECTORY / "size-buckets-out-of-order.yaml"
+    """
+    A size bucket ending below the one before it, its points rising.
+    """
+
+    SIZE_WITHOUT_BUCKET = DIRECTORY / "size-without-bucket.yaml"
+    """
+    Size buckets that all end, leaving the largest changes without one.
+    """
+
+    SIZE_POINTS_NOT_RISING = DIRECTORY / "size-points-not-rising.yaml"
+    """
+    A size bucket counting no more points than the one before it.
+    """
+
+    TOPIC_WITHOUT_MATCH = DIRECTORY / "topic-without-match.yaml"
+    """
+    A topic whose work matcher names nothing it matches.
+    """
+
+    UNDECLARED_FOCUS_AREA = DIRECTORY / "undeclared-focus-area.yaml"
+    """
+    A weekly target on a focus area the playbook does not declare.
+    """
+
+    TOPIC_IN_UNDECLARED_FOCUS_AREA = DIRECTORY / "topic-in-undeclared-focus-area.yaml"
+    """
+    A topic in a focus area the playbook does not declare.
+    """
+
+    UNKNOWN_KEY = DIRECTORY / "unknown-key.yaml"
+    """
+    A policy with a key no section reads.
+    """
+
+    MALFORMED_REPOSITORY = DIRECTORY / "malformed-repository.yaml"
+    """
+    A writing project naming its repository without its owner.
     """

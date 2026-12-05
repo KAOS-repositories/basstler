@@ -101,7 +101,7 @@ jobs:
   # Past a daily ceiling a pull request's matrix is skipped, unless it carries the
   # budget-override label. A push to main always runs it, since its pass is what releases.
   test:
-    name: pytest on Python ${{ matrix.python-version }}
+    name: pytest on Python ${{ matrix.python-version }} (uv sync ${{ matrix.sync-options }})
     needs: usage
     if: >-
       (github.event_name != 'push' || !github.event.repository.fork) &&
@@ -112,8 +112,14 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
+      # The oldest Python at the lowest version every requirement allows, so a lower
+      # bound the code outgrew fails, and the newest from the lock.
       matrix:
-        python-version: ["3.12", "3.13"]
+        include:
+          - python-version: "3.12"
+            sync-options: --resolution lowest-direct
+          - python-version: "3.13"
+            sync-options: --frozen
     steps:
       # The tags give the installed package its release version, which the tests read.
       - uses: actions/checkout@v4
@@ -140,8 +146,8 @@ jobs:
             name="$(sed -n 's/^name = "\(.*\)"$/\1/p' "${directory}pyproject.toml" | head -1)"
             environment="${RUNNER_TEMP}/environments/${part}"
             echo "::group::${name}"
-            UV_PROJECT_ENVIRONMENT="${environment}" uv sync --frozen --package "${name}" \
-              --python "${{ matrix.python-version }}"
+            UV_PROJECT_ENVIRONMENT="${environment}" uv sync ${{ matrix.sync-options }} \
+              --package "${name}" --python "${{ matrix.python-version }}"
             if [ -x "${environment}/bin/playwright" ]; then
               "${environment}/bin/python" -m playwright install --with-deps chromium
             fi

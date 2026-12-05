@@ -34,6 +34,9 @@ class WorkflowKey(StrEnum):
     REQUIRED = "required"
     ENVIRONMENT = "env"
     INPUTS = "with"
+    STRATEGY = "strategy"
+    MATRIX = "matrix"
+    INCLUDE = "include"
 
 
 class ExpressionDelimiter(StrEnum):
@@ -219,6 +222,12 @@ class WorkflowJob:
     The environment variables every step of it sees, by variable.
     """
 
+    matrix_includes: list[dict[str, Any]]
+    """
+    The combinations its matrix lists under ``include``, each its values by variable,
+    empty when it lists none.
+    """
+
     @classmethod
     def from_json(cls, name: str, data: dict[str, Any]) -> WorkflowJob:
         """
@@ -235,6 +244,9 @@ class WorkflowJob:
             },
             data.get(WorkflowKey.CONDITION),
             data.get(WorkflowKey.ENVIRONMENT, {}),
+            data.get(WorkflowKey.STRATEGY, {})
+            .get(WorkflowKey.MATRIX, {})
+            .get(WorkflowKey.INCLUDE, []),
         )
 
     def step_using(self, action: str) -> WorkflowStep:

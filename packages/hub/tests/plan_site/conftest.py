@@ -16,6 +16,7 @@ from basstler.plan_site.hub import NotesBranch, SiteAddress
 from basstler.shell_configuration import PersonalNotesSetting
 
 from basstler_testing.constants.paths import DatasetLocation
+from basstler_testing.plan_site.notes_remote import publish_notes
 from basstler_testing.executable_stubs import ExecutableStubDirectory
 from basstler_testing.constants.site import SiteSampleText
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
@@ -26,7 +27,6 @@ from .test_build_site import (
     OPEN_PULL_REQUEST,
     PLAN_REPOSITORY,
 )
-from .test_hub import publish_notes
 
 # %% recorded pull request state
 

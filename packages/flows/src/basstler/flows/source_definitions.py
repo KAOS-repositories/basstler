@@ -38,18 +38,25 @@ class SourceDefinitions:
     """
 
     @cached_property
+    def text(self) -> str:
+        """
+        The file's source.
+        """
+        return self.source.read()
+
+    @cached_property
     def tree(self) -> ast.Module:
         """
         The file's syntax tree.
         """
-        return ast.parse(self.source.read(), filename=str(self.source.path))
+        return ast.parse(self.text, filename=str(self.source.path))
 
     @cached_property
     def lines(self) -> tuple[str, ...]:
         """
         The file's lines, the first at index 0.
         """
-        return tuple(self.source.read().splitlines())
+        return tuple(self.text.splitlines())
 
     @cached_property
     def by_qualified_name(self) -> dict[str, Definition]:

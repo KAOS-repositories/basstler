@@ -1462,6 +1462,22 @@ class ThirdPartyImportSnippet(PathEnumeration):
     """
 
 
+class SourceCommentSnippet(PathEnumeration):
+    """
+    Sources whose comments are read.
+    """
+
+    DIRECTORY = DatasetLocation.DIRECTORY / "source-comments"
+    """
+    The snippets' directory.
+    """
+
+    COMMENTS_OF_EACH_KIND = DIRECTORY / "comments_of_each_kind.py"
+    """
+    A section header, prose of two lines, a tool directive and prose after code.
+    """
+
+
 class FlowsSnippet(PathEnumeration):
     """
     A toy shop whose ordering is written as a flow, and the flow files extracted from
@@ -1496,11 +1512,6 @@ class FlowsSnippet(PathEnumeration):
     COMMENTED_CALLS = DIRECTORY / "commented_calls.py"
     """
     Calls commented after a multi-line string, for a tool, and with a capital.
-    """
-
-    JOINED_COMMENTS = DIRECTORY / "joined_comments.py"
-    """
-    An action described by a comment of two lines.
     """
 
     INHERITED_RUN = DIRECTORY / "inherited_run.py"

@@ -9,7 +9,7 @@ import pytest
 
 from basstler.code_rules.checker import DiffHeaderGroup, StagedLines
 from basstler.code_rules.package_boundaries import EXTRA_MARKER, InstalledLibraries
-from basstler.code_rules.prose_length import SourceProse, ToolDirective
+from basstler.code_rules.prose_length import SourceProse
 from basstler.code_rules.rule import Section
 
 # %% a diff's headers
@@ -117,25 +117,6 @@ def test_a_line_starting_a_field_list_is_an_rst_field(line: str, is_a_field: boo
     Each docstring line is listed beside whether it starts a field.
     """
     assert (SourceProse.field_list_item.match(line) is not None) is is_a_field
-
-
-@pytest.mark.parametrize(
-    ("comment", "is_for_a_tool"),
-    [
-        (f"# {ToolDirective.LINT_SUPPRESSION}: E501", True),
-        (f"#{ToolDirective.TYPE_COMMENT} ignore", True),
-        (f"# {ToolDirective.INTERPRETER}/usr/bin/env", True),
-        ("# the noqa rule explained", False),
-        ("a line without a comment marker", False),
-    ],
-)
-def test_a_comment_addressed_to_a_tool_is_told_from_one_for_a_reader(
-    comment: str, is_for_a_tool: bool
-):
-    """
-    Each comment is listed beside whether a tool reads it.
-    """
-    assert (SourceProse.tool_directive.match(comment) is not None) is is_for_a_tool
 
 
 # %% installed libraries

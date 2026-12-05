@@ -86,8 +86,8 @@ def test_extracting_a_run_calling_more_than_its_steps_warns_of_the_statement(
     tmp_path, caplog
 ):
     """
-    The command writes the flow file and warns of the run's statement calling a
-    function that is no step.
+    The command writes the flow file and warns of the run's statement calling a function
+    that is no step.
     """
     extract(
         ParcelExample.PARCEL_POSTED,

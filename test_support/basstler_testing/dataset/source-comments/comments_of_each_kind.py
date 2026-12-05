@@ -1,8 +1,11 @@
 """
-A function whose action is described by a comment of two lines.
+Comments of each kind: a section header, prose of two lines, a tool directive and prose
+after code.
 """
 
 from __future__ import annotations
+
+# %% labelling
 
 
 def label(parcel):
@@ -13,4 +16,5 @@ def label(parcel):
     # has a name
     if not parcel:
         raise ValueError(parcel)
-    return parcel.upper()
+    # pragma: no cover
+    return parcel.upper()  # in capitals

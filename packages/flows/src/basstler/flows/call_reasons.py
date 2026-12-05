@@ -6,60 +6,14 @@ written as comments.
 from __future__ import annotations
 
 import ast
-import io
-import tokenize
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Self
 
-COMMENT_MARKER = "#"
-"""
-What opens a comment.
-"""
+from basstler.flows.source_definitions import SourceDefinitions
+from basstler.source_comments import CommentKind, SourceComment
 
-# %% comments that are not prose
-
-
-class ToolComment(StrEnum):
-    """
-    The openings of comments written for a tool rather than a reader, which are never
-    actions.
-    """
-
-    NO_QUALITY_ASSURANCE = "noqa"
-    """
-    A linter's exemption.
-    """
-
-    TYPE = "type:"
-    """
-    A type checker's annotation.
-    """
-
-    PRAGMA = "pragma"
-    """
-    A coverage tool's instruction.
-    """
-
-    FORMATTER = "fmt:"
-    """
-    A formatter's instruction.
-    """
-
-    SECTION = "%%"
-    """
-    A section header.
-    """
-
-    RUFF = "ruff:"
-    """
-    A file-wide instruction to the linter.
-    """
-
-    SHEBANG = "!"
-    """
-    The interpreter a script runs with.
-    """
+# %% comments giving reasons
 
 
 class ReasonOpening(StrEnum):
@@ -115,22 +69,22 @@ class CallReasons:
     """
 
     @classmethod
-    def from_source(cls, text: str) -> Self:
+    def from_source(cls, definitions: SourceDefinitions) -> Self:
         """
-        :param text: A Python module's source.
+        :param definitions: The definitions of the source file read.
         """
-        spans = StatementSpans.from_tree(ast.parse(text))
+        spans = StatementSpans.from_tree(definitions.tree)
         reasons: dict[int, str] = {}
         actions: list[SourceAction] = []
-        for comment in SourceComment.every_in(text):
+        for comment in SourceComment.read_all(definitions.text):
             span = (
-                spans.covering(comment.line)
+                spans.covering(comment.last_line)
                 if comment.ends_code
-                else spans.first_after(comment.line)
+                else spans.first_after(comment.last_line)
             )
-            if span is None or comment.is_for_a_tool:
+            if span is None or comment.kind is not CommentKind.PROSE:
                 continue
-            if comment.gives_a_reason:
+            if comment.text.lower().startswith(tuple(ReasonOpening)):
                 reasons.update(dict.fromkeys(span, comment.text))
                 continue
             if not comment.ends_code:
@@ -138,78 +92,7 @@ class CallReasons:
         return cls(reasons=reasons, actions=tuple(actions))
 
 
-# %% the comments and statements of a source
-
-
-@dataclass(frozen=True)
-class SourceComment:
-    """
-    One comment of a source, its consecutive lines joined when it stands alone and is
-    not written for a tool.
-    """
-
-    line: int
-    """
-    Its last line.
-    """
-
-    text: str
-    """
-    Its text, without the comment markers.
-    """
-
-    ends_code: bool
-    """
-    Whether it follows code on its line rather than standing on lines of its own.
-    """
-
-    @classmethod
-    def every_in(cls, text: str) -> list[Self]:
-        """
-        :param text: A Python module's source.
-        :return: Its comments, in order.
-        """
-        comments: list[Self] = []
-        code_lines: set[int] = set()
-        tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
-        for token in tokens:
-            if token.type not in (tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE):
-                code_lines.update(range(token.start[0], token.end[0] + 1))
-        for token in tokens:
-            if token.type != tokenize.COMMENT:
-                continue
-            line = token.start[0]
-            words = token.string.removeprefix(COMMENT_MARKER).strip()
-            ends_code = line in code_lines
-            previous = comments[-1] if comments else None
-            if (
-                previous is not None
-                and not ends_code
-                and not previous.ends_code
-                and previous.line == line - 1
-                and not previous.is_for_a_tool
-                and not words.startswith(tuple(ToolComment))
-            ):
-                comments[-1] = cls(
-                    line=line, text=f"{previous.text} {words}", ends_code=False
-                )
-                continue
-            comments.append(cls(line=line, text=words, ends_code=ends_code))
-        return comments
-
-    @property
-    def gives_a_reason(self) -> bool:
-        """
-        Whether it gives the reason for a call.
-        """
-        return self.text.lower().startswith(tuple(ReasonOpening))
-
-    @property
-    def is_for_a_tool(self) -> bool:
-        """
-        Whether it is written for a tool rather than a reader.
-        """
-        return self.text.startswith(tuple(ToolComment))
+# %% the statements of a source
 
 
 @dataclass(frozen=True)

@@ -97,22 +97,27 @@ class FlowFileCall(ValidatedJSONModel, config=STRICT):
     """
     The called function's dotted name.
     """
+
     why: str | None = None
     """
     Why the caller makes this call, from the comment on the calling line.
     """
+
     returns: str | None = None
     """
     What comes back to the caller, from the called function's docstring.
     """
+
     loop: str | None = None
     """
     How often the call was made in a row, when more than once.
     """
+
     explained: bool = Field(default_factory=lambda fields: fields["why"] is not None)
     """
     Whether the caller gave a reason for the call.
     """
+
     do: tuple[FlowFileItem, ...] | None = None
     """
     What the function does, in time order.
@@ -128,6 +133,7 @@ class FlowFileBranch(ValidatedJSONModel, config=STRICT):
     """
     When this branch is taken.
     """
+
     do: tuple[FlowFileItem, ...] | None = None
     """
     What happens on it, in time order.
@@ -231,7 +237,6 @@ class FlowFile(ValidatedJSONModel, config=STRICT):
     """
     What each class and module the flow passes through does, by its dotted name.
     """
-
     entry: FlowFileCall
     """
     The call receiving the input.
@@ -287,7 +292,7 @@ class SourceCatalog:
         :return: The call reasons and actions of the file at *path*.
         """
         if path not in self.reasons:
-            self.reasons[path] = CallReasons.from_source(PythonSourceFile(path).read())
+            self.reasons[path] = CallReasons.from_source(self.definitions_of(path))
         return self.reasons[path]
 
     def reason_for(self, call: TracedCall) -> str | None:
@@ -309,7 +314,6 @@ class FlowFileBuilder:
     """
     The flow's skeleton.
     """
-
     trace: FlowTrace
     """
     The traced run of one of its examples.

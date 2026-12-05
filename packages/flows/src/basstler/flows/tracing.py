@@ -1,6 +1,6 @@
 """
-The call tree of a flow example's run through the project's own code, folded where
-calls repeat.
+The call tree of a flow example's run through the project's own code, folded where calls
+repeat.
 """
 
 from __future__ import annotations
@@ -59,7 +59,6 @@ PINNED_HASH_SEED = "0"
 """
 The hash seed every trace runs with.
 """
-
 
 # %% the traced tree
 

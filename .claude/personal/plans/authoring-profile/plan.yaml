@@ -26,6 +26,7 @@ items:
 - id: analysis-assumptions
   title: "Every proof, detector, recipe and extractor declares the code forms it assumes"
   track: profile
+  difficulty: design
   depends_on: []
   status: not started
   recommended_model: opus
@@ -39,6 +40,7 @@ items:
 - id: profile-rules
   title: "Derive the authoring profile from the declared assumptions, as rules with checkers and fixes"
   track: profile
+  difficulty: intricate
   depends_on:
   - analysis-assumptions
   status: not started
@@ -52,6 +54,7 @@ items:
 - id: declared-waivers
   title: "A declared waiver with its reason, instead of a workaround, visible in review and counted"
   track: profile
+  difficulty: design
   depends_on:
   - profile-rules
   status: not started
@@ -64,6 +67,7 @@ items:
 - id: just-in-time-feedback
   title: "Give each profile rule on the lines just edited, with mechanical fixes applied"
   track: agent
+  difficulty: design
   depends_on:
   - profile-rules
   - operator-workspaces/every-hook-event
@@ -78,6 +82,7 @@ items:
 - id: scaffold-recipes
   title: "Scaffolds that make the explicit form the shortest one to write"
   track: agent
+  difficulty: routine
   depends_on:
   - knowledge-actions/recipe-registry
   status: not started
@@ -91,6 +96,7 @@ items:
 - id: profile-cost-experiment
   title: "Measure what the profile costs agents and what it gives the analyses, rule by rule"
   track: agent
+  difficulty: open-ended
   depends_on:
   - profile-rules
   - design-review/explicitness-determinism-study

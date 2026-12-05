@@ -111,6 +111,7 @@ def test_the_checkers_are_those_of_the_checked_rules():
         code_quality.StructuredDataRules.NO_PATTERN_TEXT.checker,
         DocumentationRules.DOCUMENT_EVERY_CONSTRUCT.checker,
         DocumentationRules.SHORT_DOCSTRINGS.checker,
+        PackageAndPluginRules.NEVER_REQUIRE_A_DOWNSTREAM_DISTRIBUTION.checker,
         PackageAndPluginRules.IMPORT_ONLY_LISTED_PACKAGES.checker,
         PortabilityRules.START_BASH_THROUGH_ITS_LOCATOR.checker,
         PortabilityRules.READ_AND_WRITE_TEXT_THROUGH_TEXT_FILE.checker,

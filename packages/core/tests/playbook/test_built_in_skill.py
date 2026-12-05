@@ -1,15 +1,19 @@
 """
-Tests for :mod:`basstler.playbook.built_in_skill`: the skills Claude Code ships and how
-a playbook invokes them.
+Tests for :mod:`basstler.playbook.built_in_skill`: the skills Claude Code ships, how a
+playbook invokes them, and the effort a code review matches to the session's.
 """
 
 from __future__ import annotations
 
+import pytest
+
+from basstler.locations import ClaudeCodeVariable
 from basstler.playbook.built_in_skill import (
     CodeReviewFlag,
     CodeReviewInvocation,
     CodeReviewSkill,
     ReviewEffort,
+    ReviewEffortBounds,
 )
 
 # %% naming
@@ -40,3 +44,48 @@ def test_a_code_review_can_leave_its_findings_unapplied_at_another_effort():
     """
     review = CodeReviewInvocation(335, ReviewEffort.MEDIUM, applies_fixes=False)
     assert review.arguments == (ReviewEffort.MEDIUM, "335")
+
+
+# %% the effort matching the session's
+
+
+@pytest.mark.parametrize(
+    ("session_effort", "review_effort"),
+    [
+        (ReviewEffort.LOW, ReviewEffort.MEDIUM),
+        (ReviewEffort.MEDIUM, ReviewEffort.MEDIUM),
+        (ReviewEffort.HIGH, ReviewEffort.HIGH),
+        (ReviewEffort.EXTRA_HIGH, ReviewEffort.EXTRA_HIGH),
+        (ReviewEffort.MAXIMUM, ReviewEffort.EXTRA_HIGH),
+        ("a level no review knows", ReviewEffort.MEDIUM),
+    ],
+)
+def test_a_review_matches_the_sessions_effort_within_its_bounds(
+    monkeypatch, session_effort, review_effort
+):
+    """
+    The review runs at the session's effort, raised to the lowest bound and lowered to
+    the highest; a level the review does not know counts as the lowest.
+    """
+    monkeypatch.setenv(ClaudeCodeVariable.EFFORT, session_effort)
+    assert ReviewEffortBounds().matching_session() == review_effort
+
+
+def test_a_session_reporting_no_effort_is_reviewed_at_the_lowest_bound(monkeypatch):
+    """
+    Without a reported effort, the review runs at the lowest bound.
+    """
+    monkeypatch.delenv(ClaudeCodeVariable.EFFORT, raising=False)
+    bounds = ReviewEffortBounds()
+    assert bounds.matching_session() == bounds.lowest
+
+
+def test_a_raised_highest_bound_lets_the_review_match_the_sessions_maximum(
+    monkeypatch,
+):
+    """
+    Bounds reaching :attr:`ReviewEffort.MAXIMUM` review a session at that effort at it.
+    """
+    monkeypatch.setenv(ClaudeCodeVariable.EFFORT, ReviewEffort.MAXIMUM)
+    bounds = ReviewEffortBounds(highest=ReviewEffort.MAXIMUM)
+    assert bounds.matching_session() == ReviewEffort.MAXIMUM

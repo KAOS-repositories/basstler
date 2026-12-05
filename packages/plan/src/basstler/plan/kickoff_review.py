@@ -19,7 +19,11 @@ from basstler.class_property import classproperty
 from basstler.exit_codes import StackExitCode
 from basstler.git.commands import GitCommandRunner
 from basstler.json_model import ValidatedJSONModel
-from basstler.playbook.built_in_skill import CodeReviewInvocation
+from basstler.playbook.built_in_skill import (
+    CodeReviewInvocation,
+    ReviewEffort,
+    ReviewEffortBounds,
+)
 from basstler.playbook.turn_end import (
     ContinuedTurn,
     EndingTurn,
@@ -97,6 +101,12 @@ class OwedReview(ValidatedJSONModel):
     How far the review has got.
     """
 
+    effort: ReviewEffort = ReviewEffort.MEDIUM
+    """
+    How thoroughly the review runs: the session's effort when it was last handed out or
+    asked for.
+    """
+
     @property
     def base_reference(self) -> str:
         """
@@ -109,7 +119,16 @@ class OwedReview(ValidatedJSONModel):
         """
         The code review the branch owes, on its pull request.
         """
-        return CodeReviewInvocation(self.pull_request_number)
+        return CodeReviewInvocation(self.pull_request_number, self.effort)
+
+    def handed_to_session(self, stage: ReviewStage) -> OwedReview:
+        """
+        :param stage: How far the review gets by being handed to the session.
+        :return: This review at *stage*, at the effort the session runs at.
+        """
+        return replace(
+            self, stage=stage, effort=ReviewEffortBounds().matching_session()
+        )
 
     @property
     def review_request(self) -> str:
@@ -213,8 +232,9 @@ class KickoffEnd:
             owed.stage is ReviewStage.HANDED_OUT
             and not SessionTranscript(turn.transcript_path).ran(owed.review_invocation)
         ):
-            ledger.owe(replace(owed, stage=ReviewStage.REQUESTED))
-            return ContinuedTurn(owed.review_request)
+            requested = owed.handed_to_session(ReviewStage.REQUESTED)
+            ledger.owe(requested)
+            return ContinuedTurn(requested.review_request)
         if turn.awaits_subagent:
             return LaterStepsHeld()
         if self.is_published():
@@ -238,8 +258,9 @@ class KickoffEnd:
             return None
         if not self.is_ready_for_review(owed):
             return None
-        OwedReviewLedger(self.git).owe(replace(owed, stage=ReviewStage.HANDED_OUT))
-        return owed.review_request
+        handed_out = owed.handed_to_session(ReviewStage.HANDED_OUT)
+        OwedReviewLedger(self.git).owe(handed_out)
+        return handed_out.review_request
 
     def is_ready_for_review(self, owed: OwedReview) -> bool:
         """

@@ -113,8 +113,9 @@ def test_a_pair_names_the_deferred_item_as_the_dependent_s_manifest_writes_it():
     )
 
     assert pair.text == (
-        "waiting-plan/waiting-there depends on deferring-plan/parked, which is "
-        "deferred and depends on deferring-plan/groundwork, shared-base"
+        f"{WAITING}/{WaitingPlanItem.WAITING_THERE} depends on "
+        f"{DEFERRING}/{DeferringPlanItem.PARKED}, which is deferred and depends on "
+        f"{DEFERRING}/{DeferringPlanItem.GROUNDWORK}, {WaitingPlanItem.SHARED_BASE}"
     )
 
 
@@ -129,8 +130,8 @@ def test_a_pair_whose_deferred_item_depends_on_nothing_says_so():
     )
 
     assert pair.text == (
-        "deferring-plan/waiting-here depends on parked, which is deferred and "
-        "depends on nothing"
+        f"{DEFERRING}/{DeferringPlanItem.WAITING_HERE} depends on "
+        f"{DeferringPlanItem.PARKED}, which is deferred and depends on nothing"
     )
 
 

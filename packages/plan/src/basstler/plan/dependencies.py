@@ -97,7 +97,7 @@ class DependencyReference:
         """
         return DependencyReference(self.item_identifier, self.plan_id or plan_id)
 
-    def written_in(self, plan_id: str) -> DependencyReference:
+    def written_in(self, plan_id: str | None) -> DependencyReference:
         """
         :param plan_id: The plan whose manifest is to write this reference.
         :return: This reference as that manifest writes it: a bare id for an item of

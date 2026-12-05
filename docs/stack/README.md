@@ -123,6 +123,21 @@ next to the workflow it describes, because it is read rather than run.
   `configuration`, and asks when neither answers. It carries only the steps; why each rule
   holds is in [maintenance-pass.md](maintenance-pass.md).
 
+## The v3 stack engine
+
+`basstler stack` reads one stack from GitHub alone and restacks it, with no board and no
+local state. It sits beside the v2 tools above until the items replacing them remove them.
+
+- `basstler stack show <branch>` or `--pull-request N` prints the stack as JSON: the
+  root, and each pull request with its base and the branch it builds on. A base whose
+  pull request merged is followed to where it landed.
+- `basstler stack restack <branch>` or `--pull-request N` rebases each chain of the stack
+  with `git rebase --update-refs` in a worktree of its own. It pushes every moved branch
+  in one atomic push, leased on the commit it fetched, and retargets each pull request
+  whose base landed. A conflict is reported on the branch whose commit conflicts, never
+  resolved; the branches above it are reported blocked. The command exits `10` when any
+  branch was left behind.
+
 ## The state machine (your approval gate)
 
 `draft` → **`ready`** → `in-review` → `merged`, all derived from GitHub:

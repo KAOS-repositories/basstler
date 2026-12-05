@@ -25,6 +25,7 @@ items:
   branch: null
   pull_request_number: null
   track: record
+  difficulty: design
   depends_on: []
   status: not started
   recommended_model: opus
@@ -41,6 +42,7 @@ items:
   branch: null
   pull_request_number: null
   track: record
+  difficulty: intricate
   depends_on:
   - problem-post
   status: not started
@@ -55,6 +57,7 @@ items:
   branch: null
   pull_request_number: null
   track: record
+  difficulty: routine
   depends_on:
   - problem-post
   status: not started
@@ -69,6 +72,7 @@ items:
   branch: null
   pull_request_number: null
   track: discovery
+  difficulty: routine
   depends_on:
   - problem-post
   status: not started
@@ -84,6 +88,7 @@ items:
   branch: null
   pull_request_number: null
   track: discovery
+  difficulty: routine
   depends_on:
   - item-addresses
   - problem-stages

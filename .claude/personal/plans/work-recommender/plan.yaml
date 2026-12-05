@@ -16,34 +16,12 @@ tracks:
   name: Classify, rank and show
   wave: recommender
 items:
-- id: priority-policy
-  title: Keep the owner's priorities in one policy file on the registry's notes
-  branch: ccr-50994b16-dq5you
-  pull_request_number: 388
-  track: recommender
-  session: https://claude.ai/code/session_018wfiv95GWjXyAAv6MBrxsr
-  blockers:
-    - >-
-      3 review threads from the owner left open, read at 2a936f2a: size-bucket
-      names as an enum and CSL or BibTeX (both answered, for the owner to close), and HasName
-      (waits for adopt-krrood-has-name).
-  depends_on: []
-  status: in progress
-  recommended_model: sonnet
-  kind: feature
-  notes: 'A priorities.yaml beside _hub.yaml, parsed into pydantic dataclasses: kind order
-    (bug, cleanup, feature); daily queue shape (10 slots: 3 external reviews, 4 PR stages,
-    1 reading, 1 writing, 1 decide) and a daily point budget; a limit on the owner''s own open
-    pull requests waiting for review (no new item starts while more of them wait than the limit); weekly targets (PhD at least 50% of points); size buckets
-    by changed lines (S=1, M=2, L=4, XL=8); topics mapping repositories, paths, labels and
-    keywords to thesis chapters; the thesis repository, its 150-page target and the .bib sources.'
 - id: ranked-work-list
   title: Rank every actionable item across all hub repositories
   branch: null
   pull_request_number: null
   track: recommender
-  depends_on:
-  - priority-policy
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: feature
@@ -195,33 +173,34 @@ items:
   recommended_model: opus
   kind: feature
   notes: 'Each FocusArea declares the repositories and packages its work lives in (cram, krrood
-    and eql for the PhD area) as #388''s WorkMatcher, moved to basstler-plan. An item''s focus is inferred from
-    what it changes and a declared focus that disagrees is reported. Needs plans to record
-    which repositories and paths an item targets first. From the owner''s review of #353.
+    and eql for the PhD area) as #388''s WorkMatcher, moved to basstler-plan. An item''s focus
+    is inferred from what it changes and a declared focus that disagrees is reported. Needs
+    plans to record which repositories and paths an item targets first. From the owner''s
+    review of #353.
 
     Once the owner''s playbook declares its areas, re-tag every plan with its focus: all 35
     plans had focus: [tooling], removed in the review of #353 because focus must name a declared
     area and none is declared yet.
 
     '
-
 - id: model-routed-queues
-  title: "Keep opus items in the owner's queue and offer sonnet and haiku items to teammates"
+  title: Keep opus items in the owner's queue and offer sonnet and haiku items to teammates
   branch: null
   track: recommender
   depends_on:
   - ranked-work-list
-  notes: 'Splits the ranked list by each item''s recommended_model: opus items stay in the owner''s queue; sonnet and haiku items go to a hand-out list teammates take into their own sessions on their own accounts. basstler decides the split; BasstlerHub''s teams/task-handout presents and hands them out.'
+  notes: 'Splits the ranked list by each item''s recommended_model: opus items stay in the
+    owner''s queue; sonnet and haiku items go to a hand-out list teammates take into their
+    own sessions on their own accounts. basstler decides the split; BasstlerHub''s teams/task-handout
+    presents and hands them out.'
   status: not started
   recommended_model: opus
   kind: feature
-
 - id: adopt-krrood-has-name
-  title: "Name the policy's size buckets and topics through krrood's HasName"
+  title: Name the policy's size buckets and topics through krrood's HasName
   branch: null
   track: recommender
-  depends_on:
-  - priority-policy
+  depends_on: []
   notes: 'From the owner''s review of #388: SizeBucket.name and Topic.name, and NamedPolicyEntry''s
     distinguishing_name, become krrood.patterns.identifier_and_name.HasName[str]. krrood-core
     26.11.0''s SubClassSafeGeneric makes every subclass a non-frozen dataclass, so a frozen
@@ -232,21 +211,20 @@ items:
   status: blocked
   recommended_model: sonnet
   kind: maintenance
-
 - id: personal-playbook
-  title: "Keep the owner's own playbook components on their notes branch, layered over the project's"
+  title: Keep the owner's own playbook components on their notes branch, layered over the
+    project's
   branch: null
   track: recommender
-  depends_on:
-  - priority-policy
-  notes: 'From the owner, on #388: the owner''s focus areas, PhdArea first, are theirs alone and
-    must not reach other contributors through the project root''s basstler_playbook.py. A
-    playbook module on the personal-notes branch adds its components to the project''s playbook
+  depends_on: []
+  notes: 'From the owner, on #388: the owner''s focus areas, PhdArea first, are theirs alone
+    and must not reach other contributors through the project root''s basstler_playbook.py.
+    A playbook module on the personal-notes branch adds its components to the project''s playbook
     wherever basstler reads one (CLI, hooks, plan validation, show-policy). Until it lands,
-    _priorities.yaml''s phd weekly target is refused as undeclared. A component moves to the root
-    playbook only once it proves reusable by others; the owner decides. Ask before running code
-    read from the notes branch.'
+    _priorities.yaml''s phd weekly target is refused as undeclared. A component moves to the
+    root playbook only once it proves reusable by others; the owner decides. Ask before running
+    code read from the notes branch.'
   status: not started
   recommended_model: opus
   kind: feature
-landed_item_count: 1
+landed_item_count: 2

@@ -22,6 +22,7 @@ items:
   - id: fork-repository-for-upstream-items
     title: "Record the fork, not its upstream, as an item's repository"
     track: item-repository
+    difficulty: routine
     depends_on: [bootstrap-update-repository]
     status: not started
     recommended_model: sonnet
@@ -37,6 +38,7 @@ items:
   - id: plans-in-another-repository
     title: "Brief and bootstrap an item whose plan lives in another repository's notes"
     track: item-repository
+    difficulty: intricate
     depends_on: []
     status: not started
     recommended_model: opus
@@ -51,6 +53,7 @@ items:
   - id: bootstrap-update-repository
     title: "Let item_bootstrap update set an item's repository"
     track: item-repository
+    difficulty: mechanical
     depends_on: []
     status: not started
     recommended_model: haiku
@@ -62,6 +65,7 @@ items:
   - id: missing-pull-request-drift
     title: "Flag an in-progress item with a branch but no pull request number"
     track: item-repository
+    difficulty: mechanical
     depends_on: []
     status: not started
     recommended_model: haiku

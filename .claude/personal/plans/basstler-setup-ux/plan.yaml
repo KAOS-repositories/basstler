@@ -159,6 +159,13 @@ items:
   title: "One command stores every token basstler needs, and session start names any still missing"
   branch: null
   track: setup-flow
+  notes: >
+    One command, run once by the user or a session, stores every secret basstler declares
+    (PLAN_SITE_TOKEN, the fork's optional BASSTLER_UPSTREAM_READ_TOKEN, the review triage viewer
+    token): it skips those present, opens the prefilled form for each missing one and stores the
+    pasted token everywhere it is needed. Session start names each missing required token with that
+    command until it is in place, read from secret names over REST; optional tokens are never
+    nagged. try-before-instructing reuses it.
   depends_on: []
   status: not started
   recommended_model: opus

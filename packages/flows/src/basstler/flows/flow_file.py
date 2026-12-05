@@ -27,7 +27,8 @@ from basstler.flows.skeleton import (
 )
 from basstler.flows.source_catalog import SourceCatalog
 from basstler.flows.tracing import FlowTrace, TracedCall
-from basstler.flows.untested_code import Branch
+from basstler.flows.suite_lines import SuiteLines
+from basstler.flows.untested_code import Branch, BranchKind, UntestedCode
 from basstler.json_model import ValidatedJSONModel
 from basstler.python_module import SEPARATOR
 
@@ -189,6 +190,43 @@ One entry of a do list: an action, a step switch, a call or a choice.
 """
 
 
+class FlowFileUntestedBranch(ValidatedJSONModel, config=STRICT):
+    """
+    A branch of one of the flow's functions that no test ran when the file was
+    written.
+    """
+
+    function: Annotated[str, Field(min_length=1)]
+    """
+    The function's dotted name.
+    """
+
+    line: int
+    """
+    The first line of the branch's first statement.
+    """
+
+    source: str
+    """
+    That line's text.
+    """
+
+    side: BranchKind
+    """
+    Which side of which decision the branch is.
+    """
+
+    decision: Annotated[str, Field(min_length=1)]
+    """
+    What decides it.
+    """
+
+    would_call: tuple[str, ...] = ()
+    """
+    The functions it calls, by the names its source uses.
+    """
+
+
 class FlowFileStep(ValidatedJSONModel, config=STRICT):
     """
     One step of the flow's highest-level view.
@@ -269,6 +307,14 @@ class FlowFile(ValidatedJSONModel, config=STRICT):
     The call receiving the input.
     """
 
+    untested_branches: tuple[FlowFileUntestedBranch, ...] = field(
+        default=(), kw_only=True
+    )
+    """
+    The branches of the flow's functions no test ran, when the suite's lines were
+    given.
+    """
+
     def to_json(self) -> dict[str, Any]:
         """
         :meth:`ValidatedJSONModel.to_json`, leaving out the keys of absent values and
@@ -316,6 +362,12 @@ class FlowFileBuilder:
     How much of the calls below the steps the file shows.
     """
 
+    suite_lines: SuiteLines | None = None
+    """
+    The lines the whole test suite ran, to list the branches no test runs; ``None``
+    leaves them out.
+    """
+
     def build(self) -> FlowFile:
         """
         :return: The flow's file.
@@ -346,6 +398,7 @@ class FlowFileBuilder:
                 for step in self.skeleton.steps
             ),
             roles=self.roles(),
+            untested_branches=self.untested_branches(),
             entry=FlowFileCall(
                 call=self.trace.run.function,
                 do=tuple(
@@ -658,6 +711,27 @@ class FlowFileBuilder:
         return KeptCallItems(
             catalog=self.catalog, trace=self.trace, view=self.view
         ).described_call(kept, decision=None)
+
+    def untested_branches(self) -> tuple[FlowFileUntestedBranch, ...]:
+        """
+        :return: The branches of the flow's functions no test runs, none when the
+            suite's lines are not given.
+        """
+        if self.suite_lines is None:
+            return ()
+        return tuple(
+            FlowFileUntestedBranch(
+                function=branch.function,
+                line=branch.line,
+                source=branch.source,
+                side=branch.kind,
+                decision=branch.decision,
+                would_call=branch.would_call,
+            )
+            for branch in UntestedCode(self.catalog, self.suite_lines).branches_of(
+                self.trace
+            )
+        )
 
     # %% roles
 

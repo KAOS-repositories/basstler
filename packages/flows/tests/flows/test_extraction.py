@@ -17,11 +17,17 @@ from basstler.flows.construct import Flow
 from basstler.flows.extraction import FlowExtraction
 from basstler.flows.flow_file import FlowFile, FlowFileCall
 from basstler.flows.flow_view import FlowView
+from basstler.flows.suite_lines import SuiteRun
+from basstler.flows.untested_code import BranchKind
 from basstler.flows.tracing import FlowTracing
 from basstler.locations import FileSuffix
 from basstler.text_file import TextFile
 from basstler_testing.constants.paths import FlowsSnippet
-from basstler_testing.flow_examples import ParcelExample, ToyShopExample
+from basstler_testing.flow_examples import (
+    KioskExample,
+    ParcelExample,
+    ToyShopExample,
+)
 
 # %% helpers
 
@@ -126,3 +132,31 @@ def test_the_command_writes_the_view_asked_for(tmp_path, toy_shop_importable):
     assert [item.call for item in step.do if isinstance(item, FlowFileCall)] == [
         f"{reorder.__module__}.{reorder.planned.__qualname__}"
     ]
+
+
+def test_given_the_suite_s_lines_the_file_lists_the_branches_no_test_runs(
+    incomplete_kiosk: Path, tmp_path: Path
+):
+    """
+    The kiosk's flow file lists the tariff's price for a child, which no test runs.
+    """
+    suite_lines = SuiteRun(
+        test_paths=(FlowsSnippet.KIOSK_TESTS,),
+        source_roots=(FlowsSnippet.KIOSK_SOURCES,),
+    ).lines(tmp_path / "lines")
+    extraction = FlowExtraction(
+        tracing=FlowTracing(
+            example=KioskExample.ADULT_TICKET_SOLD,
+            source_roots=(FlowsSnippet.KIOSK_SOURCES,),
+        ),
+        output_directory=tmp_path / "flows",
+        suite_lines=suite_lines,
+    )
+
+    report = extraction.extract()
+
+    flow_file = FlowFile.from_json(yaml.safe_load(TextFile(report.path).read()))
+    assert [
+        (branch.source, branch.side, branch.decision)
+        for branch in flow_file.untested_branches
+    ] == [("return 5", BranchKind.TAKEN, "age < 12")]

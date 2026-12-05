@@ -62,6 +62,7 @@ def extract(
     source_root: tuple[Path, ...],
     output: Path = FlowsLocation.FLOW_FILES,
     view: FlowView = FlowView.REASONED,
+    suite_lines: Path | None = None,
 ) -> FlowsExitCode:
     """
     Trace a flow example and write the file of the flow it runs.
@@ -70,11 +71,17 @@ def extract(
     :param source_root: A directory holding the project's own code; give one per root.
     :param output: The directory flow files are written to.
     :param view: How much of the calls below the steps the file shows.
+    :param suite_lines: A directory the suite's lines were recorded to by running
+        pytest with ``-p basstler.flows.suite_lines``, to list the branches no test
+        runs.
     """
     report = FlowExtraction(
         tracing=FlowTracing(example=example, source_roots=source_root),
         output_directory=output,
         view=view,
+        suite_lines=None
+        if suite_lines is None
+        else SuiteLines.read_directory(suite_lines),
     ).extract()
     logger.info(
         f"Wrote {report.path}: {report.trace.run.calls_counted()} calls traced."

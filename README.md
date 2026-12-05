@@ -152,6 +152,27 @@ run `.venv/bin/python`, so they need the environment set up above. To try a
 change in a real session, start Claude Code with `--plugin-dir plugin`: the plugin then
 sits in this clone, and syncs the clone editable.
 
+### Developing against krrood
+
+basstler-core requires krrood-core from PyPI. For a change spanning both repositories, clone
+[cognitive_robot_abstract_machine](https://github.com/cram2/cognitive_robot_abstract_machine)
+next to `basstler`, add this line under `[tool.uv.sources]` in the root `pyproject.toml`,
+and sync without `--frozen`:
+
+```toml
+krrood-core = { path = "../cognitive_robot_abstract_machine/krrood/krrood-core", editable = true }
+```
+
+```bash
+uv sync --all-packages
+```
+
+krrood-core is then installed editable from the checkout. Never commit that line or the
+`uv.lock` the sync rewrites: CI has no krrood checkout, so its `uv lock --check` and every
+`uv sync --frozen` fail on them. A change needing unreleased krrood lands only once a krrood
+release carries it, with the requirement's lower bound raised to that release: CI also runs
+every distribution's tests at the lowest version each requirement allows.
+
 ## Licence
 
 basstler was written by Abdelrhman Bassiouny (<bido.bassuny@gmail.com>), independently of any

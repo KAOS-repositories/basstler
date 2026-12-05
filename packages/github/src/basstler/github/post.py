@@ -124,6 +124,14 @@ class GitHubPost(ValidatedJSONModel, TemplatePage, ABC):
         )
 
     @classmethod
+    def opens_with_marker(cls, markdown: str) -> bool:
+        """
+        :param markdown: A body posted on GitHub.
+        :return: Whether it is a post of this kind.
+        """
+        return markdown.splitlines()[:1] == [cls.marker]
+
+    @classmethod
     def from_markdown(cls, markdown: str) -> Self:
         """
         :param markdown: A body posted on GitHub.
@@ -131,9 +139,9 @@ class GitHubPost(ValidatedJSONModel, TemplatePage, ABC):
         :raises PostKindMismatch: If the body does not open with this kind's marker.
         :raises pydantic.ValidationError: If it lacks a section the post must hold.
         """
-        lines = markdown.splitlines()
-        if not lines or lines[0] != cls.marker:
+        if not cls.opens_with_marker(markdown):
             raise PostKindMismatch(kind=cls.kind)
+        lines = markdown.splitlines()
         headings = {section.heading for section in cls.sections.values()}
         texts = {}
         for name, section in cls.sections.items():

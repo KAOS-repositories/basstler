@@ -1,7 +1,6 @@
 """
 Tests for the patterns the upstream reviews tooling reads text with: the installed
-workflow's branch or tag, one chunk of a helper's output, a runner's log line, and the
-link of a check to its job.
+workflow's branch or tag, a runner's log line, and the link of a check to its job.
 """
 
 from __future__ import annotations
@@ -13,7 +12,6 @@ from basstler.upstream_reviews.action.branch import (
     ActionInstallation,
 )
 from basstler.upstream_reviews.failure_logs import FailedJob, LogFormatting
-from basstler.upstream_reviews.helper.recording import ChunkGroup, HelperChunk
 
 # %% the installed workflow's branch or tag
 
@@ -40,39 +38,6 @@ def test_the_branch_or_tag_is_read_from_the_line_naming_it(
     assert (
         found[BasstlerWorkflowInput.BRANCH_OR_TAG] if found else None
     ) == branch_or_tag
-
-
-# %% a chunk of the helper's output
-
-
-@pytest.mark.parametrize(
-    ("text", "chunk"),
-    [
-        ("BASSTLER-UPSTREAM-REVIEWS-abc-1-3:QUJD+/=", (1, 3, "QUJD+/=")),
-        ("quoted: `BASSTLER-UPSTREAM-REVIEWS-abc-12-30:Zm9v` end", (12, 30, "Zm9v")),
-        ("BASSTLER-UPSTREAM-REVIEWS-other-1-3:QUJD", None),
-        ("BASSTLER-UPSTREAM-REVIEWS-abc-x-3:QUJD", None),
-        ("BASSTLER-UPSTREAM-REVIEWS-abc-1-3:", None),
-        ("BASSTLER-UPSTREAM-REVIEWS-abc-1-3 QUJD", None),
-    ],
-)
-def test_a_chunk_of_the_request_is_read_wherever_it_is_quoted(
-    text: str, chunk: tuple[int, int, str] | None
-):
-    """
-    Each text is listed beside the index, count and text of the chunk found in it.
-    """
-    found = HelperChunk.pattern("abc").search(text)
-
-    assert (
-        (
-            int(found[ChunkGroup.INDEX]),
-            int(found[ChunkGroup.COUNT]),
-            found[ChunkGroup.TEXT],
-        )
-        if found
-        else None
-    ) == chunk
 
 
 # %% a runner's log line

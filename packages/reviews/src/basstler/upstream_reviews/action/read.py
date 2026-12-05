@@ -16,10 +16,12 @@ from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.run_listing import RunListing
 from basstler.upstream_reviews.action.branch import ActionBranch, ActionFile
 from basstler.upstream_reviews.action.exchange import (
-    ActionAnswer,
     ActionRequest,
+    ActionRequestKey,
 )
-from basstler.upstream_reviews.action.recording import ActionJSONKey, ActionResult
+from basstler.upstream_reviews.action.open_pull_requests import (
+    OpenPullRequestsAnswer,
+)
 from basstler.upstream_reviews.exceptions import (
     ActionNotInstalled,
     ActionResultMissing,
@@ -31,7 +33,7 @@ from basstler.upstream_reviews.exceptions import (
 
 
 @dataclass(frozen=True)
-class ActionRead[AnswerType: ActionAnswer]:
+class ActionRead:
     """
     One read through the fork's Action: request it, then wait for its answer.
     """
@@ -62,11 +64,6 @@ class ActionRead[AnswerType: ActionAnswer]:
     How many seconds GitHub gets to start the run before it is looked for.
     """
 
-    answer_type: type[AnswerType] = ActionResult
-    """
-    What the run answers the read with: a pull request's report unless named.
-    """
-
     @property
     def request_branch(self) -> RemoteBranch[GitHubRemote]:
         """
@@ -95,7 +92,7 @@ class ActionRead[AnswerType: ActionAnswer]:
             ),
         )
 
-    def wait(self, timeout: float, commit: str | None = None) -> AnswerType:
+    def wait(self, timeout: float, commit: str | None = None) -> OpenPullRequestsAnswer:
         """
         :param timeout: How many seconds to wait at most.
         :param commit: The pushed request, whose run is looked for once
@@ -121,7 +118,7 @@ class ActionRead[AnswerType: ActionAnswer]:
                 )
             time.sleep(self.poll_interval)
 
-    def collect(self) -> AnswerType | None:
+    def collect(self) -> OpenPullRequestsAnswer | None:
         """
         :return: The result on :attr:`request_branch` that answers this request, ``None``
             until its run commits one. A result of another request, such as one the
@@ -131,9 +128,9 @@ class ActionRead[AnswerType: ActionAnswer]:
         if text is None:
             return None
         data = json.loads(text)
-        if data[ActionJSONKey.REQUEST_IDENTIFIER] != self.request.identifier:
+        if data[ActionRequestKey.REQUEST_IDENTIFIER] != self.request.identifier:
             return None
-        return self.answer_type.from_json(data)
+        return OpenPullRequestsAnswer.from_json(data)
 
     def check_run(self, commit: str, elapsed: int) -> None:
         """

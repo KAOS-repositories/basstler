@@ -20,11 +20,6 @@ class ActionRequestKind(StrEnum):
     The reads the fork's Action answers.
     """
 
-    PULL_REQUEST_REPORT = "pull-request-report"
-    """
-    The checks and review threads of one upstream pull request.
-    """
-
     OPEN_PULL_REQUESTS = "open-pull-requests"
     """
     The upstream's open pull requests opened from the fork's branches.
@@ -33,10 +28,18 @@ class ActionRequestKind(StrEnum):
 
 class ActionRequestKey(StrEnum):
     """
-    The field of a sent request that names its kind.
+    The fields every sent request, and every answer, carries.
     """
 
     KIND = "kind"
+    """
+    Names the read a request asks for.
+    """
+
+    REQUEST_IDENTIFIER = "request_identifier"
+    """
+    Names the request, in the request and in its answer.
+    """
 
 
 # %% the exchange

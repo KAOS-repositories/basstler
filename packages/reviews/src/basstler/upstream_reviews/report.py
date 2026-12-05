@@ -16,6 +16,7 @@ from basstler.github.review_models import (
 )
 from basstler.upstream_reviews.failure_logs import (
     FailureLog,
+    FailureLogSource,
 )
 
 # %% report
@@ -28,7 +29,7 @@ class ReportText(StrEnum):
 
     CHECKS_HEADING = "## Checks"
     NO_CHECKS = "No checks have reported."
-    FAILURE_LOGS_HEADING = "## The log behind each failed check"
+    FAILURE_LOGS_HEADING = "## What each failed check left behind"
     REVIEWS_HEADING = "## Reviews"
     NO_REVIEWS = "No reviews submitted."
     NO_UNRESOLVED_HEADING = "## No unresolved review threads"
@@ -116,9 +117,13 @@ class UpstreamPullRequestReport:
             return []
         lines = [ReportText.FAILURE_LOGS_HEADING, ""]
         for failure in self.failure_logs:
-            lines.extend([f"### {failure.check_name}", "", CodeBlockLanguage.fence])
-            lines.extend(failure.lines)
-            lines.extend([CodeBlockLanguage.fence, ""])
+            lines.extend([f"### {failure.check_name}", ""])
+            if failure.source is not FailureLogSource.JOB_LOG:
+                lines.extend([failure.source.note, ""])
+            if failure.lines:
+                lines.append(CodeBlockLanguage.fence)
+                lines.extend(failure.lines)
+                lines.extend([CodeBlockLanguage.fence, ""])
         return lines
 
     @property

@@ -107,13 +107,9 @@ class HandWrittenPatternChecker(SyntaxTreeChecker):
     Reports every call of a :class:`PatternFunction` outside :attr:`exempt_modules`.
     """
 
-    exempt_modules: tuple[ShippedPath, ...] = (
-        ShippedPath.REGULAR_EXPRESSION_MODULE,
-        ShippedPath.UPSTREAM_REVIEWS_FETCH,
-    )
+    exempt_modules: tuple[ShippedPath, ...] = (ShippedPath.REGULAR_EXPRESSION_MODULE,)
     """
-    The module building every pattern, and the program that can import nothing of the
-    package and compiles a pattern the package built.
+    The module building every pattern.
     """
 
     def is_exempt(self, path: Path) -> bool:

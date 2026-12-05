@@ -1,6 +1,6 @@
 {
   "number": 405,
-  "read_at": "2026-12-05T10:14:09.724865Z",
+  "read_at": "2026-12-05T13:46:41.089389Z",
   "threads": {
     "4810316853": {
       "id": "4810316853",
@@ -28,6 +28,16 @@
           "diffHunk": "",
           "createdAt": "2026-12-05T09:54:34Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/405#discussion_r4810375407"
+        },
+        {
+          "databaseId": 4811271699,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Be weird that suddenly people who are used to their kickoff doing code review now suddenly when they define a PlayBook they don't have that anymore I think the default should be that they inherit the defaults unless they override them or turn them off explicitly. What do you think? ",
+          "diffHunk": "",
+          "createdAt": "2026-12-05T13:46:16Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/405#discussion_r4811271699"
         }
       ]
     }

@@ -33,6 +33,7 @@ items:
 - id: krrood-sync
   title: basstler-rules is the rule engine krrood's development tools build on
   track: rules
+  difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -47,6 +48,7 @@ items:
 - id: customization-docs
   title: A guide to writing your own playbook and ruleset
   track: playbook
+  difficulty: routine
   depends_on:
   - basstler-docs/site-scaffold
   - basstler-docs/documentation-rules
@@ -65,6 +67,7 @@ items:
 - id: extension-points
   title: Open vocabularies, one interface per GitHub capability, and shipped test doubles
   track: playbook
+  difficulty: design
   depends_on: []
   status: not started
   recommended_model: opus
@@ -78,6 +81,7 @@ items:
 - id: playbook-settings
   title: A typed settings model for every value a workflow may differ in
   track: playbook
+  difficulty: design
   depends_on: []
   status: not started
   recommended_model: opus
@@ -89,6 +93,7 @@ items:
 - id: write-guard
   title: 'basstler-guard: hooks generated from the playbook that enforce its write rules'
   track: playbook
+  difficulty: intricate
   depends_on:
   - playbook-settings
   - extension-points
@@ -104,6 +109,7 @@ items:
 - id: session-report-sections
   title: Session start as a list of report sections a playbook composes
   track: playbook
+  difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -114,6 +120,7 @@ items:
 - id: item-lifecycle
   title: Work-item stages, transitions and who may make them
   track: playbook
+  difficulty: design
   depends_on: []
   status: not started
   recommended_model: opus
@@ -125,6 +132,7 @@ items:
 - id: playbook-setup-wizard
   title: 'basstler init: guided setup with recommended choices that writes the user''s playbook'
   track: playbook
+  difficulty: intricate
   depends_on:
   - playbook-settings
   - rule-enforcement/playbook-guard
@@ -139,6 +147,7 @@ items:
 - id: pull-request-record-model
   title: Parse a pull request's REST record into a ValidatedJSONModel
   track: package-split
+  difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: sonnet
@@ -155,6 +164,7 @@ items:
   title: One validated model of a GitHub Actions workflow
   branch: null
   track: package-split
+  difficulty: intricate
   notes: 'Three parsers of a GitHub Actions workflow exist: basstler.github.workflows (Workflow,
     Job, Trigger; used by the actions budget), basstler_testing.workflow_definition.Workflow
     (tests) and basstler.packaging.publish_workflow.PublishWorkflow. Replace them with one
@@ -170,6 +180,7 @@ items:
 - id: project-plugin-files
   title: A project's playbook decides which skills and hooks Claude loads in it
   track: playbook
+  difficulty: design
   depends_on: []
   status: not started
   recommended_model: opus
@@ -182,6 +193,7 @@ items:
   title: 'basstler-regular-expression: the pattern builder installable on its own'
   branch: null
   track: package-split
+  difficulty: routine
   notes: 'After KAOS-repositories/basstler#260 lands. Move basstler.regular_expression and
     basstler.markdown_code_block from basstler-core into packages/regular-expression (basstler-regular-expression),
     which core depends on, with their doctests and tests. Add the workspace member, uv.lock
@@ -199,6 +211,7 @@ items:
     or removes them
   branch: null
   track: playbook
+  difficulty: design
   notes: 'A project''s basstler_playbook.py declares changes to the default playbook, not
     a full component list: components it adds, components that replace a default of their
     kind (such as a KickoffReviewStep with other review_efforts), and defaults it removes

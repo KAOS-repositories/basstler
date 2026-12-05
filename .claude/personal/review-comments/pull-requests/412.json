@@ -1,5 +1,178 @@
 {
   "number": 412,
-  "read_at": "2026-12-05T17:44:48.620684Z",
-  "threads": {}
+  "read_at": "2026-12-05T21:09:20.821688Z",
+  "threads": {
+    "4812675963": {
+      "id": "4812675963",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "docs/recommender.md",
+      "line": 27,
+      "comments": [
+        {
+          "databaseId": 4812675963,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "team policies shouldn't be supported yet",
+          "diffHunk": "@@ -1,36 +1,83 @@\n-# Recommender: the priority policy\n+# Recommender: what to work on next\n \n-`basstler-recommender` ranks what to work on next by one policy file the owner writes:\n-`.claude/personal/plans/_priorities.yaml` on the personal-notes branch of the hub's\n-registry, next to `_hub.yaml`. Every rule the ranking follows comes from this file; the\n-recommender itself names no repository, plan or topic.\n+The recommender decides what to implement and in which order, across every plan of every\n+repository a plan hub lists. It is a personal feature of the plan site: each person ranks\n+by a policy they keep themselves, and a team ranks shared work by a policy it keeps\n+together. It is not part of a project's playbook, which configures a repository's hooks,\n+skills and tools for everyone who works on it.\n \n-The distribution is opt-in. Installing it adds nothing to the default playbook; a\n-project adds it in its own playbook module:\n+## How it is built\n \n-```python\n-BASSTLER_PLAYBOOK = DefaultPlaybook().with_components(\n-    *RecommenderContribution.playbook_components\n-)\n-```\n+| Part | Where | What it does |\n+|---|---|---|\n+| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, and the ranking once it is built. It reads plans through basstler-plan and knows nothing of the site or of a playbook. |\n+| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes and mounts the `basstler recommender` commands. The site build will run the ranking and show its result. |\n+\n+The engine installs with basstler and does nothing until a policy file exists. Today it\n+checks the policy and the plans' focus; the ranking and its page are the next items of the\n+`work-recommender` plan.\n+\n+## The policy file\n+\n+Every rule the ranking follows comes from one file, `_priorities.yaml`, in the plans\n+directory of a registry's notes branch, next to `_hub.yaml`. The recommender itself names\n+no repository, plan, topic or focus area.\n+\n+- **A person's own policy** is the file on the notes of their own registry.\n+- **A team's policy** is the same file on the notes of the registry the team shares. Its",
+          "createdAt": "2026-12-05T18:31:08Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/412#discussion_r4812675963"
+        },
+        {
+          "databaseId": 4812677964,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "don't mention them at all and remove all what's relevant to it in this pr.",
+          "diffHunk": "@@ -1,36 +1,83 @@\n-# Recommender: the priority policy\n+# Recommender: what to work on next\n \n-`basstler-recommender` ranks what to work on next by one policy file the owner writes:\n-`.claude/personal/plans/_priorities.yaml` on the personal-notes branch of the hub's\n-registry, next to `_hub.yaml`. Every rule the ranking follows comes from this file; the\n-recommender itself names no repository, plan or topic.\n+The recommender decides what to implement and in which order, across every plan of every\n+repository a plan hub lists. It is a personal feature of the plan site: each person ranks\n+by a policy they keep themselves, and a team ranks shared work by a policy it keeps\n+together. It is not part of a project's playbook, which configures a repository's hooks,\n+skills and tools for everyone who works on it.\n \n-The distribution is opt-in. Installing it adds nothing to the default playbook; a\n-project adds it in its own playbook module:\n+## How it is built\n \n-```python\n-BASSTLER_PLAYBOOK = DefaultPlaybook().with_components(\n-    *RecommenderContribution.playbook_components\n-)\n-```\n+| Part | Where | What it does |\n+|---|---|---|\n+| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, and the ranking once it is built. It reads plans through basstler-plan and knows nothing of the site or of a playbook. |\n+| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes and mounts the `basstler recommender` commands. The site build will run the ranking and show its result. |\n+\n+The engine installs with basstler and does nothing until a policy file exists. Today it\n+checks the policy and the plans' focus; the ranking and its page are the next items of the\n+`work-recommender` plan.\n+\n+## The policy file\n+\n+Every rule the ranking follows comes from one file, `_priorities.yaml`, in the plans\n+directory of a registry's notes branch, next to `_hub.yaml`. The recommender itself names\n+no repository, plan, topic or focus area.\n+\n+- **A person's own policy** is the file on the notes of their own registry.\n+- **A team's policy** is the same file on the notes of the registry the team shares. Its",
+          "createdAt": "2026-12-05T18:31:31Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/412#discussion_r4812677964"
+        }
+      ]
+    },
+    "4812690768": {
+      "id": "4812690768",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "docs/recommender.md",
+      "line": 42,
+      "comments": [
+        {
+          "databaseId": 4812690768,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "how does this relate to topics?",
+          "diffHunk": "@@ -1,36 +1,83 @@\n-# Recommender: the priority policy\n+# Recommender: what to work on next\n \n-`basstler-recommender` ranks what to work on next by one policy file the owner writes:\n-`.claude/personal/plans/_priorities.yaml` on the personal-notes branch of the hub's\n-registry, next to `_hub.yaml`. Every rule the ranking follows comes from this file; the\n-recommender itself names no repository, plan or topic.\n+The recommender decides what to implement and in which order, across every plan of every\n+repository a plan hub lists. It is a personal feature of the plan site: each person ranks\n+by a policy they keep themselves, and a team ranks shared work by a policy it keeps\n+together. It is not part of a project's playbook, which configures a repository's hooks,\n+skills and tools for everyone who works on it.\n \n-The distribution is opt-in. Installing it adds nothing to the default playbook; a\n-project adds it in its own playbook module:\n+## How it is built\n \n-```python\n-BASSTLER_PLAYBOOK = DefaultPlaybook().with_components(\n-    *RecommenderContribution.playbook_components\n-)\n-```\n+| Part | Where | What it does |\n+|---|---|---|\n+| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, and the ranking once it is built. It reads plans through basstler-plan and knows nothing of the site or of a playbook. |\n+| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes and mounts the `basstler recommender` commands. The site build will run the ranking and show its result. |\n+\n+The engine installs with basstler and does nothing until a policy file exists. Today it\n+checks the policy and the plans' focus; the ranking and its page are the next items of the\n+`work-recommender` plan.\n+\n+## The policy file\n+\n+Every rule the ranking follows comes from one file, `_priorities.yaml`, in the plans\n+directory of a registry's notes branch, next to `_hub.yaml`. The recommender itself names\n+no repository, plan, topic or focus area.\n+\n+- **A person's own policy** is the file on the notes of their own registry.\n+- **A team's policy** is the same file on the notes of the registry the team shares. Its\n+  focus areas are the project's, kept by the team together.\n \n-`basstler recommender show-policy` reads the registry's policy, checks it against the\n-playbook of the checkout it runs in and prints it.\n A policy that breaks a rule is refused with an error naming the rule and how to fix it,\n and a key no section reads is refused rather than ignored.\n \n-## The sections\n-\n | Key | What it sets |\n |---|---|\n | `kind_order` | Every item kind (`bug`, `maintenance`, `feature`) once, the one ranked first leading. |\n-| `daily_queue` | The day's queue: `maximum_point_budget_for_the_day`, and `slots`, each a `task_source_name` and its `slot_count`. A task source is named by the playbook that provides it. |\n+| `daily_queue` | The day's queue: `maximum_point_budget_for_the_day`, and `slots`, each a `task_source_name` and its `slot_count`. |\n | `awaiting_review_limit` | No new item starts while more of the owner's own open pull requests wait for review than this. |\n | `size_buckets` | The size classes a change falls in, smallest first; see below. |\n-| `weekly_targets` | Optional. A `focus_area_name`, as `plan.yaml`'s `focus` names it, and the `least_point_share_of_the_week` its items take. The project's playbook declares the area as a `FocusArea`, so a misspelt name is refused rather than never met. The shares add up to 1 at most. |\n-| `topics` | Optional. A subject within a focus area, such as a thesis chapter: a `name`, the `focus_area_name` it belongs to, and a `work_matcher` saying what marks work no plan item describes, such as someone else's pull request, as about it: `repositories`, `path_patterns` (globs over changed files), `labels` and `keywords`. A plan item names its area through its own `focus`. |\n+| `focus_areas` | Optional. The areas of work plans and items serve, each a `name`: why work is done, such as a degree or a product. |\n+| `weekly_targets` | Optional. A `focus_area_name` and the `least_point_share_of_the_week` its items take. The shares add up to 1 at most. |\n+| `topics` | Optional. A subject within a focus area, such as a thesis chapter: a `name`, the `focus_area_name` it belongs to, and a `work_matcher` saying what marks work no plan item describes, such as someone else's pull request, as about it: `repositories`, `path_patterns` (globs over changed files), `labels` and `keywords`. |\n | `writing_projects` | Optional. A long document: its `repository`, `target_page_count` and `bibliography_files` (BibTeX, relative to the repository's root). |",
+          "createdAt": "2026-12-05T18:33:59Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/412#discussion_r4812690768"
+        }
+      ]
+    },
+    "4813115432": {
+      "id": "4813115432",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/recommender_command.py",
+      "line": 71,
+      "comments": [
+        {
+          "databaseId": 4813115432,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "should this inherit from HasRepository?",
+          "diffHunk": "@@ -0,0 +1,237 @@\n+\"\"\"\n+The ``basstler recommender`` commands: checking the owner's priority policy and the plans\n+against it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import tempfile\n+from dataclasses import dataclass\n+from pathlib import Path\n+\n+from cyclopts import App\n+\n+from basstler.exit_codes import ExitCode\n+from basstler.github.repository import GitHubAddress, Repository\n+from basstler.github.repository_option import RepositoryOption\n+from basstler.plan.dependencies import PlanDirectory\n+from basstler.plan.exceptions import UnknownManifestValue\n+from basstler.plan.structure import Plan\n+from basstler.plan.validation import PlanValidator\n+from basstler.plan_site.__main__ import PlanSource\n+from basstler.plan_site.hub import NotesBranch, PlanHub\n+from basstler.plan_site.local_commands import ServeSettings\n+from basstler.recommender.locations import RecommenderProjectLocation\n+from basstler.recommender.priority_policy import PriorityPolicy\n+from basstler.standard_streams import StandardStreamHandler\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which is also what its commands print through.\n+\"\"\"\n+\n+# %% exit statuses\n+\n+\n+class RecommenderExitCode(ExitCode):\n+    \"\"\"\n+    What a ``basstler recommender`` command's exit status tells its caller.\n+    \"\"\"\n+\n+    SUCCESS = 0\n+    \"\"\"\n+    The command did what it was asked.\n+    \"\"\"\n+\n+    NO_REGISTRY = 1\n+    \"\"\"\n+    No registry was given and the checkout's notes name none.\n+    \"\"\"\n+\n+    NO_POLICY = 2\n+    \"\"\"\n+    The registry's notes hold no priority policy.\n+    \"\"\"\n+\n+    UNDECLARED_FOCUS = 3\n+    \"\"\"\n+    A plan or an item serves a focus area the policy does not declare.\n+    \"\"\"\n+\n+    NO_HUB = 4\n+    \"\"\"\n+    The registry's notes hold no hub file, so there are no plans to check.\n+    \"\"\"\n+\n+\n+# %% the registry's policy\n+\n+\n+@dataclass(frozen=True)\n+class RegistryPolicy:",
+          "createdAt": "2026-12-05T20:14:15Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/412#discussion_r4813115432"
+        },
+        {
+          "databaseId": 4813131950,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "yes it has a repoistory but, here it means differently? do we actually hold HasRepository to a specific meaning other than associated with a Repository? but then what is the point of that Mixin? what does it prevent us duplicating? the field definition? Discuss this with me generally and conceptually and from the design and ontological literature.",
+          "diffHunk": "@@ -0,0 +1,237 @@\n+\"\"\"\n+The ``basstler recommender`` commands: checking the owner's priority policy and the plans\n+against it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import tempfile\n+from dataclasses import dataclass\n+from pathlib import Path\n+\n+from cyclopts import App\n+\n+from basstler.exit_codes import ExitCode\n+from basstler.github.repository import GitHubAddress, Repository\n+from basstler.github.repository_option import RepositoryOption\n+from basstler.plan.dependencies import PlanDirectory\n+from basstler.plan.exceptions import UnknownManifestValue\n+from basstler.plan.structure import Plan\n+from basstler.plan.validation import PlanValidator\n+from basstler.plan_site.__main__ import PlanSource\n+from basstler.plan_site.hub import NotesBranch, PlanHub\n+from basstler.plan_site.local_commands import ServeSettings\n+from basstler.recommender.locations import RecommenderProjectLocation\n+from basstler.recommender.priority_policy import PriorityPolicy\n+from basstler.standard_streams import StandardStreamHandler\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which is also what its commands print through.\n+\"\"\"\n+\n+# %% exit statuses\n+\n+\n+class RecommenderExitCode(ExitCode):\n+    \"\"\"\n+    What a ``basstler recommender`` command's exit status tells its caller.\n+    \"\"\"\n+\n+    SUCCESS = 0\n+    \"\"\"\n+    The command did what it was asked.\n+    \"\"\"\n+\n+    NO_REGISTRY = 1\n+    \"\"\"\n+    No registry was given and the checkout's notes name none.\n+    \"\"\"\n+\n+    NO_POLICY = 2\n+    \"\"\"\n+    The registry's notes hold no priority policy.\n+    \"\"\"\n+\n+    UNDECLARED_FOCUS = 3\n+    \"\"\"\n+    A plan or an item serves a focus area the policy does not declare.\n+    \"\"\"\n+\n+    NO_HUB = 4\n+    \"\"\"\n+    The registry's notes hold no hub file, so there are no plans to check.\n+    \"\"\"\n+\n+\n+# %% the registry's policy\n+\n+\n+@dataclass(frozen=True)\n+class RegistryPolicy:",
+          "createdAt": "2026-12-05T20:16:50Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/412#discussion_r4813131950"
+        }
+      ]
+    },
+    "4813135119": {
+      "id": "4813135119",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/recommender_command.py",
+      "line": 87,
+      "comments": [
+        {
+          "databaseId": 4813135119,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "is that also a duplicated field now? do we have fields that mean the same and are typed the same as this?",
+          "diffHunk": "@@ -0,0 +1,237 @@\n+\"\"\"\n+The ``basstler recommender`` commands: checking the owner's priority policy and the plans\n+against it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import tempfile\n+from dataclasses import dataclass\n+from pathlib import Path\n+\n+from cyclopts import App\n+\n+from basstler.exit_codes import ExitCode\n+from basstler.github.repository import GitHubAddress, Repository\n+from basstler.github.repository_option import RepositoryOption\n+from basstler.plan.dependencies import PlanDirectory\n+from basstler.plan.exceptions import UnknownManifestValue\n+from basstler.plan.structure import Plan\n+from basstler.plan.validation import PlanValidator\n+from basstler.plan_site.__main__ import PlanSource\n+from basstler.plan_site.hub import NotesBranch, PlanHub\n+from basstler.plan_site.local_commands import ServeSettings\n+from basstler.recommender.locations import RecommenderProjectLocation\n+from basstler.recommender.priority_policy import PriorityPolicy\n+from basstler.standard_streams import StandardStreamHandler\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which is also what its commands print through.\n+\"\"\"\n+\n+# %% exit statuses\n+\n+\n+class RecommenderExitCode(ExitCode):\n+    \"\"\"\n+    What a ``basstler recommender`` command's exit status tells its caller.\n+    \"\"\"\n+\n+    SUCCESS = 0\n+    \"\"\"\n+    The command did what it was asked.\n+    \"\"\"\n+\n+    NO_REGISTRY = 1\n+    \"\"\"\n+    No registry was given and the checkout's notes name none.\n+    \"\"\"\n+\n+    NO_POLICY = 2\n+    \"\"\"\n+    The registry's notes hold no priority policy.\n+    \"\"\"\n+\n+    UNDECLARED_FOCUS = 3\n+    \"\"\"\n+    A plan or an item serves a focus area the policy does not declare.\n+    \"\"\"\n+\n+    NO_HUB = 4\n+    \"\"\"\n+    The registry's notes hold no hub file, so there are no plans to check.\n+    \"\"\"\n+\n+\n+# %% the registry's policy\n+\n+\n+@dataclass(frozen=True)\n+class RegistryPolicy:\n+    \"\"\"\n+    The priority policy a registry's notes hold, beside the hub file naming the\n+    repositories whose plans it ranks.\n+    \"\"\"\n+\n+    registry: Repository\n+    \"\"\"\n+    The repository whose notes hold the policy and the hub file.\n+    \"\"\"\n+\n+    policy: PriorityPolicy\n+    \"\"\"\n+    The policy as read.\n+    \"\"\"\n+\n+    remote_root: str = GitHubAddress.WEB",
+          "createdAt": "2026-12-05T20:17:41Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/412#discussion_r4813135119"
+        }
+      ]
+    },
+    "4813140198": {
+      "id": "4813140198",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/recommender_command.py",
+      "line": 95,
+      "comments": [
+        {
+          "databaseId": 4813140198,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "why the two so different return types? I do not like that the two types are not unifyable and behave so differently.",
+          "diffHunk": "@@ -0,0 +1,237 @@\n+\"\"\"\n+The ``basstler recommender`` commands: checking the owner's priority policy and the plans\n+against it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import tempfile\n+from dataclasses import dataclass\n+from pathlib import Path\n+\n+from cyclopts import App\n+\n+from basstler.exit_codes import ExitCode\n+from basstler.github.repository import GitHubAddress, Repository\n+from basstler.github.repository_option import RepositoryOption\n+from basstler.plan.dependencies import PlanDirectory\n+from basstler.plan.exceptions import UnknownManifestValue\n+from basstler.plan.structure import Plan\n+from basstler.plan.validation import PlanValidator\n+from basstler.plan_site.__main__ import PlanSource\n+from basstler.plan_site.hub import NotesBranch, PlanHub\n+from basstler.plan_site.local_commands import ServeSettings\n+from basstler.recommender.locations import RecommenderProjectLocation\n+from basstler.recommender.priority_policy import PriorityPolicy\n+from basstler.standard_streams import StandardStreamHandler\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which is also what its commands print through.\n+\"\"\"\n+\n+# %% exit statuses\n+\n+\n+class RecommenderExitCode(ExitCode):\n+    \"\"\"\n+    What a ``basstler recommender`` command's exit status tells its caller.\n+    \"\"\"\n+\n+    SUCCESS = 0\n+    \"\"\"\n+    The command did what it was asked.\n+    \"\"\"\n+\n+    NO_REGISTRY = 1\n+    \"\"\"\n+    No registry was given and the checkout's notes name none.\n+    \"\"\"\n+\n+    NO_POLICY = 2\n+    \"\"\"\n+    The registry's notes hold no priority policy.\n+    \"\"\"\n+\n+    UNDECLARED_FOCUS = 3\n+    \"\"\"\n+    A plan or an item serves a focus area the policy does not declare.\n+    \"\"\"\n+\n+    NO_HUB = 4\n+    \"\"\"\n+    The registry's notes hold no hub file, so there are no plans to check.\n+    \"\"\"\n+\n+\n+# %% the registry's policy\n+\n+\n+@dataclass(frozen=True)\n+class RegistryPolicy:\n+    \"\"\"\n+    The priority policy a registry's notes hold, beside the hub file naming the\n+    repositories whose plans it ranks.\n+    \"\"\"\n+\n+    registry: Repository\n+    \"\"\"\n+    The repository whose notes hold the policy and the hub file.\n+    \"\"\"\n+\n+    policy: PriorityPolicy\n+    \"\"\"\n+    The policy as read.\n+    \"\"\"\n+\n+    remote_root: str = GitHubAddress.WEB\n+    \"\"\"\n+    Where repositories are fetched from, as :meth:`Repository.clone_url_under` takes it.\n+    \"\"\"\n+\n+    @classmethod\n+    def read(\n+        cls, registry: Repository | None, remote_root: str = GitHubAddress.WEB\n+    ) -> RegistryPolicy | RecommenderExitCode:",
+          "createdAt": "2026-12-05T20:19:00Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/412#discussion_r4813140198"
+        }
+      ]
+    },
+    "4813149153": {
+      "id": "4813149153",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/recommender_command.py",
+      "line": 149,
+      "comments": [
+        {
+          "databaseId": 4813149153,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "undeclared_focus_for_notes_branch_plans",
+          "diffHunk": "@@ -0,0 +1,237 @@\n+\"\"\"\n+The ``basstler recommender`` commands: checking the owner's priority policy and the plans\n+against it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import tempfile\n+from dataclasses import dataclass\n+from pathlib import Path\n+\n+from cyclopts import App\n+\n+from basstler.exit_codes import ExitCode\n+from basstler.github.repository import GitHubAddress, Repository\n+from basstler.github.repository_option import RepositoryOption\n+from basstler.plan.dependencies import PlanDirectory\n+from basstler.plan.exceptions import UnknownManifestValue\n+from basstler.plan.structure import Plan\n+from basstler.plan.validation import PlanValidator\n+from basstler.plan_site.__main__ import PlanSource\n+from basstler.plan_site.hub import NotesBranch, PlanHub\n+from basstler.plan_site.local_commands import ServeSettings\n+from basstler.recommender.locations import RecommenderProjectLocation\n+from basstler.recommender.priority_policy import PriorityPolicy\n+from basstler.standard_streams import StandardStreamHandler\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which is also what its commands print through.\n+\"\"\"\n+\n+# %% exit statuses\n+\n+\n+class RecommenderExitCode(ExitCode):\n+    \"\"\"\n+    What a ``basstler recommender`` command's exit status tells its caller.\n+    \"\"\"\n+\n+    SUCCESS = 0\n+    \"\"\"\n+    The command did what it was asked.\n+    \"\"\"\n+\n+    NO_REGISTRY = 1\n+    \"\"\"\n+    No registry was given and the checkout's notes name none.\n+    \"\"\"\n+\n+    NO_POLICY = 2\n+    \"\"\"\n+    The registry's notes hold no priority policy.\n+    \"\"\"\n+\n+    UNDECLARED_FOCUS = 3\n+    \"\"\"\n+    A plan or an item serves a focus area the policy does not declare.\n+    \"\"\"\n+\n+    NO_HUB = 4\n+    \"\"\"\n+    The registry's notes hold no hub file, so there are no plans to check.\n+    \"\"\"\n+\n+\n+# %% the registry's policy\n+\n+\n+@dataclass(frozen=True)\n+class RegistryPolicy:\n+    \"\"\"\n+    The priority policy a registry's notes hold, beside the hub file naming the\n+    repositories whose plans it ranks.\n+    \"\"\"\n+\n+    registry: Repository\n+    \"\"\"\n+    The repository whose notes hold the policy and the hub file.\n+    \"\"\"\n+\n+    policy: PriorityPolicy\n+    \"\"\"\n+    The policy as read.\n+    \"\"\"\n+\n+    remote_root: str = GitHubAddress.WEB\n+    \"\"\"\n+    Where repositories are fetched from, as :meth:`Repository.clone_url_under` takes it.\n+    \"\"\"\n+\n+    @classmethod\n+    def read(\n+        cls, registry: Repository | None, remote_root: str = GitHubAddress.WEB\n+    ) -> RegistryPolicy | RecommenderExitCode:\n+        \"\"\"\n+        :param registry: The repository whose notes hold the policy, ``None`` for the\n+            registry the notes of the checkout in the working directory name.\n+        :param remote_root: Where repositories are fetched from.\n+        :raises RegistryUnreadableError: If the registry's notes branch cannot be\n+            fetched.\n+        :raises pydantic.ValidationError: If the policy file breaks a rule of the policy.\n+        :return: The registry's policy, or the status saying why there is none, which is\n+            also logged.\n+        \"\"\"\n+        registry = registry or ServeSettings.registry_of_checkout(Path.cwd())\n+        if registry is None:\n+            logger.error(\"Name the registry: this checkout's notes name none.\")\n+            return RecommenderExitCode.NO_REGISTRY\n+        text = NotesBranch.read_registry_file(\n+            registry, RecommenderProjectLocation.PRIORITY_POLICY, remote_root\n+        )\n+        if text is None:\n+            logger.error(\n+                f\"{registry}'s notes hold no \"\n+                f\"{RecommenderProjectLocation.PRIORITY_POLICY}.\"\n+            )\n+            return RecommenderExitCode.NO_POLICY\n+        return cls(registry, PriorityPolicy.from_yaml(text), remote_root)\n+\n+    def undeclared_focus_by_plan(\n+        self, hub: PlanHub\n+    ) -> dict[str, tuple[UnknownManifestValue, ...]]:\n+        \"\"\"\n+        :param hub: The registry's hub file, naming the repositories whose plans to\n+            check.\n+        :raises PlansCheckoutFailedError: If a repository's plans cannot be written out.\n+        :return: For each valid plan of the hub's repositories that serves an area the\n+            policy does not declare, by ``<owner>/<repository>/<plan>``, each such\n+            ``focus``. A repository whose notes cannot be fetched is left out.\n+        \"\"\"\n+        with tempfile.TemporaryDirectory() as scratch:\n+            fetched = [\n+                NotesBranch.fetch(\n+                    Repository.parse(listed),\n+                    hub.notes_branch,\n+                    self.remote_root,\n+                    Path(scratch) / str(position),\n+                )\n+                for position, listed in enumerate(hub.repositories)\n+            ]\n+            return {\n+                plan_path: found\n+                for notes in fetched\n+                if notes is not None\n+                for plan_path, found in self.undeclared_focus_in(notes).items()\n+            }\n+\n+    def undeclared_focus_in(",
+          "createdAt": "2026-12-05T20:21:18Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/412#discussion_r4813149153"
+        }
+      ]
+    },
+    "4813152354": {
+      "id": "4813152354",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/recommender_command.py",
+      "line": 121,
+      "comments": [
+        {
+          "databaseId": 4813152354,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "undeclared_focus_for_hub_plans",
+          "diffHunk": "@@ -0,0 +1,237 @@\n+\"\"\"\n+The ``basstler recommender`` commands: checking the owner's priority policy and the plans\n+against it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import tempfile\n+from dataclasses import dataclass\n+from pathlib import Path\n+\n+from cyclopts import App\n+\n+from basstler.exit_codes import ExitCode\n+from basstler.github.repository import GitHubAddress, Repository\n+from basstler.github.repository_option import RepositoryOption\n+from basstler.plan.dependencies import PlanDirectory\n+from basstler.plan.exceptions import UnknownManifestValue\n+from basstler.plan.structure import Plan\n+from basstler.plan.validation import PlanValidator\n+from basstler.plan_site.__main__ import PlanSource\n+from basstler.plan_site.hub import NotesBranch, PlanHub\n+from basstler.plan_site.local_commands import ServeSettings\n+from basstler.recommender.locations import RecommenderProjectLocation\n+from basstler.recommender.priority_policy import PriorityPolicy\n+from basstler.standard_streams import StandardStreamHandler\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which is also what its commands print through.\n+\"\"\"\n+\n+# %% exit statuses\n+\n+\n+class RecommenderExitCode(ExitCode):\n+    \"\"\"\n+    What a ``basstler recommender`` command's exit status tells its caller.\n+    \"\"\"\n+\n+    SUCCESS = 0\n+    \"\"\"\n+    The command did what it was asked.\n+    \"\"\"\n+\n+    NO_REGISTRY = 1\n+    \"\"\"\n+    No registry was given and the checkout's notes name none.\n+    \"\"\"\n+\n+    NO_POLICY = 2\n+    \"\"\"\n+    The registry's notes hold no priority policy.\n+    \"\"\"\n+\n+    UNDECLARED_FOCUS = 3\n+    \"\"\"\n+    A plan or an item serves a focus area the policy does not declare.\n+    \"\"\"\n+\n+    NO_HUB = 4\n+    \"\"\"\n+    The registry's notes hold no hub file, so there are no plans to check.\n+    \"\"\"\n+\n+\n+# %% the registry's policy\n+\n+\n+@dataclass(frozen=True)\n+class RegistryPolicy:\n+    \"\"\"\n+    The priority policy a registry's notes hold, beside the hub file naming the\n+    repositories whose plans it ranks.\n+    \"\"\"\n+\n+    registry: Repository\n+    \"\"\"\n+    The repository whose notes hold the policy and the hub file.\n+    \"\"\"\n+\n+    policy: PriorityPolicy\n+    \"\"\"\n+    The policy as read.\n+    \"\"\"\n+\n+    remote_root: str = GitHubAddress.WEB\n+    \"\"\"\n+    Where repositories are fetched from, as :meth:`Repository.clone_url_under` takes it.\n+    \"\"\"\n+\n+    @classmethod\n+    def read(\n+        cls, registry: Repository | None, remote_root: str = GitHubAddress.WEB\n+    ) -> RegistryPolicy | RecommenderExitCode:\n+        \"\"\"\n+        :param registry: The repository whose notes hold the policy, ``None`` for the\n+            registry the notes of the checkout in the working directory name.\n+        :param remote_root: Where repositories are fetched from.\n+        :raises RegistryUnreadableError: If the registry's notes branch cannot be\n+            fetched.\n+        :raises pydantic.ValidationError: If the policy file breaks a rule of the policy.\n+        :return: The registry's policy, or the status saying why there is none, which is\n+            also logged.\n+        \"\"\"\n+        registry = registry or ServeSettings.registry_of_checkout(Path.cwd())\n+        if registry is None:\n+            logger.error(\"Name the registry: this checkout's notes name none.\")\n+            return RecommenderExitCode.NO_REGISTRY\n+        text = NotesBranch.read_registry_file(\n+            registry, RecommenderProjectLocation.PRIORITY_POLICY, remote_root\n+        )\n+        if text is None:\n+            logger.error(\n+                f\"{registry}'s notes hold no \"\n+                f\"{RecommenderProjectLocation.PRIORITY_POLICY}.\"\n+            )\n+            return RecommenderExitCode.NO_POLICY\n+        return cls(registry, PriorityPolicy.from_yaml(text), remote_root)\n+\n+    def undeclared_focus_by_plan(",
+          "createdAt": "2026-12-05T20:22:10Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/412#discussion_r4813152354"
+        }
+      ]
+    },
+    "4813236085": {
+      "id": "4813236085",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/plan/src/basstler/plan/validation.py",
+      "line": 308,
+      "comments": [
+        {
+          "databaseId": 4813236085,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "why did we stop looking for unknown focuses?",
+          "diffHunk": "@@ -301,19 +300,14 @@ def item_problems(self, item: dict[str, Any]) -> list[ValidationProblem]:\n \n     def plan_focus_problems(self) -> list[ValidationProblem]:\n         \"\"\"\n-        :return: A problem for a plan ``focus`` that is no list, or for each entry the\n-            configuration does not accept.\n+        :return: A problem for a plan ``focus`` that is no list of area names.\n         \"\"\"\n         focus = self.manifest.get(ManifestKey.FOCUS.key)\n         if focus is None:\n             return []\n-        if not isinstance(focus, list):\n-            return [InvalidFocus(focus, None)]\n-        return [\n-            UnknownManifestValue(ManifestKey.FOCUS, entry, None)\n-            for entry in focus\n-            if not self.configuration.accepts_focus(entry)\n-        ]\n+        if isinstance(focus, list) and all(isinstance(entry, str) for entry in focus):",
+          "createdAt": "2026-12-05T20:44:37Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/412#discussion_r4813236085"
+        }
+      ]
+    }
+  }
 }

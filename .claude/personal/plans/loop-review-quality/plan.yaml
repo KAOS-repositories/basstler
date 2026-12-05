@@ -24,6 +24,7 @@ items:
 - id: review-workflow
   title: Make the review check its own findings before posting them
   track: review-quality
+  difficulty: intricate
   depends_on:
   - agentic-loops/loop-end-to-end
   status: not started
@@ -38,6 +39,7 @@ items:
 - id: delta-review
   title: From round 2, review only what changed since the last review
   track: review-quality
+  difficulty: routine
   depends_on:
   - agentic-loops/loop-end-to-end
   status: not started
@@ -49,6 +51,7 @@ items:
 - id: review-model
   title: Let the review run on a different model
   track: review-quality
+  difficulty: routine
   depends_on:
   - agentic-loops/loop-end-to-end
   status: not started
@@ -60,6 +63,7 @@ items:
 - id: workflow-loop-trial
   title: Try running a whole item loop as one workflow, and compare it with the session chain
   track: loop-alternatives
+  difficulty: open-ended
   depends_on:
   - agentic-loops/loop-end-to-end
   - review-workflow
@@ -73,6 +77,7 @@ items:
 - id: event-driven-runner
   title: Run the loop stages in GitHub Actions, started by pull request events
   track: loop-alternatives
+  difficulty: design
   depends_on:
   - agentic-loops/loop-end-to-end
   status: deferred

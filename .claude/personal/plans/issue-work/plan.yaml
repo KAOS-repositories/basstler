@@ -27,11 +27,11 @@ items:
   session: https://claude.ai/code/session_018wfiv8xBsWn831kNpaTY32
   blockers:
     - >-
-      One review thread at d97dc2fe awaits the reviewer: whether a part may add to several steps
-      (answered: yes, as PlanItemRecordPart does).
+      At 1e9838ac no review thread is open and the merge probe is clean against main 2b19f640; CI
+      was still running, so it is not checked (d97dc2fe was green).
     - >-
-      At d97dc2fe the merge probe is clean against main 2929fa03; CI was still running, so it is not
-      checked (3ad169e5 was green).
+      The user marked the PR ready at 14:40, before the pushes since; whether it goes back to draft
+      awaits the user.
   depends_on: []
   status: in progress
   recommended_model: opus

@@ -32,6 +32,7 @@ items:
 - id: classproperty-from-krrood
   title: Import classproperty from krrood-core and drop basstler's copy
   track: basstler-imports-krrood
+  difficulty: mechanical
   depends_on: []
   status: not started
   recommended_model: haiku
@@ -47,6 +48,7 @@ items:
   title: Import the agent-rule modules from basstler in krrood-development-tools
   repository: cram2/cognitive_robot_abstract_machine
   track: krrood-workflow
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: opus

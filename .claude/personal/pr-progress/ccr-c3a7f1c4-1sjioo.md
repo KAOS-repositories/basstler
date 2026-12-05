@@ -1,13 +1,11 @@
 ## Plan
-- Tests first: workflow tests for the lowest-direct run, krrood-main.yml, and `uv lock --check --no-sources`
-- Move the per-distribution loop to a reusable distribution-tests.yml; tests.yml calls it (3.12/3.13 locked, 3.12 lowest-direct)
-- krrood-main.yml: weekly + dispatch, cram2 main beside basstler, sources honoured
-- Root pyproject override to ../cognitive_robot_abstract_machine/krrood/krrood-core; dev-group lower bounds; uv lock --no-sources
-- Rule text "uv lock" -> "uv lock --no-sources", regenerate AGENTS.md; CONTRIBUTING section
+- Override krrood-core to a checkout beside basstler; lock with uv lock --no-sources
+- CI: lint checks the lock without sources; suites run from the lock (3.12, 3.13) and at the lowest versions allowed (3.12)
+- No scheduled krrood-main job (owner's decision); recorded in the item's notes
 
 ## Done
-- Kickoff: decisions settled with the owner (committed override, --no-sources lock, base main, weekly)
-- Branch bootstrapped, draft PR #401, item recorded in progress
+- Tests (test_dependency_resolution.py), override, lock, tests.yml matrix, budget 9, rule text + AGENTS.md, README section
+- Lowest-version run reproduced locally: raised pyyaml, markdown, nh3, pydantic, pytest floors; all suites pass but hub's browser tests (no browser download here)
 
 ## Next
-- Implement on approval to proceed (kickoff mode is plan)
+- Kickoff review, then read this PR's first CI run (three pytest jobs)

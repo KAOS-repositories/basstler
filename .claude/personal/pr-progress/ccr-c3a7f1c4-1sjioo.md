@@ -5,7 +5,7 @@
 
 ## Done
 - Implementation, kickoff review fixes, raised floors (incl. main's new recommender distribution)
-- main merged in at 6c5db415; pushed 09a80d4f; watching the PR
+- main merged in at 6c5db415; CI at 09a80d4f: lowest-direct failed installing Chromium (playwright 1.50 on Ubuntu 26.04); floor raised to 1.61, pushed 495e6289
 
 ## Next
-- Read CI at 09a80d4f (lint's lock check, three pytest jobs, Windows) and fix what fails
+- Read CI at 495e6289 (lowest-direct hub browser tests at playwright 1.61, 3.13, Windows) and fix what fails

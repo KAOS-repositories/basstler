@@ -29,6 +29,7 @@ items:
   title: Pull request CI tests the libraries a change touches and their dependents
   branch: claude/changed-library-matrix
   track: manifest
+  difficulty: routine
   depends_on: []
   status: in progress
   recommended_model: sonnet
@@ -50,6 +51,7 @@ items:
   track: manifest
   pull_request_number: 404
   session: https://claude.ai/code/session_018wfiv5JxuhXSCcQ2HctFz1
+  difficulty: design
   notes: 'The basstler meta suite is ~9 of each CI test job''s 10 min (6m18s on 4 cores locally,
     1a694166). Its slowest tests run the hooks end to end: session-start tests ~7 s each,
     personal-notes setup 10-20 s. session-start.sh starts python -m basstler about 15 times

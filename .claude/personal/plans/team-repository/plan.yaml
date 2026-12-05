@@ -23,6 +23,7 @@ items:
   recommended_model: opus
   kind: feature
   track: team-store
+  difficulty: design
   depends_on: []
   notes: 'Plans come from a configured plan store: the team repository''s default branch holds the shared
     plan.yaml files, and each member writes notes.md, git identity, settings and pr-progress to their

@@ -180,6 +180,12 @@ class Item:
     The areas of work the item serves: the one it names, else its plan's.
     """
 
+    size_estimate: str | None = None
+    """
+    The name of the size bucket the item's change is expected to fall in, or ``None``
+    when the manifest gives no estimate.
+    """
+
     notes: str | None = None
     """
     Free-text notes shown on the item's card.
@@ -352,6 +358,7 @@ class Item:
             ),
             kind=ItemKind(kind) if kind else None,
             focus=[own_focus] if own_focus else list(plan_focus or []),
+            size_estimate=data.get(ManifestKey.SIZE.key),
             notes=notes.strip() if notes else None,
             depends_on=list(data.get(ManifestKey.DEPENDS_ON.key) or []),
             external_dependencies=[

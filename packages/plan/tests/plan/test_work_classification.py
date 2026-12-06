@@ -1,6 +1,7 @@
 """
-Tests for what kind of work an item is and which focus it serves: the values
-``plan.yaml`` accepts, and how an item's focus follows its plan's.
+Tests for what kind of work an item is, which focus it serves and how large it is
+expected to be: the values ``plan.yaml`` accepts, and how an item's focus follows its
+plan's.
 """
 
 from __future__ import annotations
@@ -34,6 +35,11 @@ OTHER_AREA = "tooling"
 A second area of work a plan under test serves.
 """
 
+SIZE_BUCKET_NAME = "M"
+"""
+The size bucket an item under test is expected to fall in.
+"""
+
 # %% accepted values
 
 
@@ -50,6 +56,14 @@ def test_validation_accepts_several_focuses_on_one_plan():
 def test_validation_accepts_one_focus_on_an_item():
     items = [manifest_item("a", focus=OTHER_AREA)]
     PlanValidator(minimal_plan(focus=[AREA], items=items)).validate()
+
+
+def test_validation_accepts_a_size_bucket_name_on_an_item():
+    """
+    Any name is accepted: which buckets exist is the priority policy's to say.
+    """
+    items = [manifest_item("a", size=SIZE_BUCKET_NAME)]
+    PlanValidator(minimal_plan(items=items)).validate()
 
 
 # %% refused values
@@ -84,6 +98,18 @@ def test_validation_rejects_several_focuses_on_one_item():
     items = [manifest_item("a", focus=focus)]
     problems = PlanValidator(minimal_plan(items=items)).problems
     assert problems == [ItemServesSeveralAreas(item_identifier="a", areas=focus)]
+
+
+def test_validation_rejects_an_item_size_that_is_no_bucket_name():
+    """
+    An item falls in one bucket, so a list of them is refused.
+    """
+    size = [SIZE_BUCKET_NAME]
+    items = [manifest_item("a", size=size)]
+    problems = PlanValidator(minimal_plan(items=items)).problems
+    assert problems == [
+        UnknownManifestValue(key=ManifestKey.SIZE, value=size, item_identifier="a")
+    ]
 
 
 def test_a_rejected_classification_is_reported_with_the_other_problems():
@@ -158,3 +184,19 @@ def test_an_item_reads_its_kind():
 def test_an_item_without_a_kind_has_none():
     items = [manifest_item("a", kind=None)]
     assert Plan.from_mapping(minimal_plan(items=items)).items[0].kind is None
+
+
+def test_an_item_reads_its_size_estimate():
+    """
+    The manifest's ``size`` is the item's estimate.
+    """
+    items = [manifest_item("a", size=SIZE_BUCKET_NAME)]
+    plan = Plan.from_mapping(minimal_plan(items=items))
+    assert plan.items[0].size_estimate == SIZE_BUCKET_NAME
+
+
+def test_an_item_without_a_size_has_no_estimate():
+    """
+    The builders' item names no size.
+    """
+    assert Plan.from_mapping(minimal_plan()).items[0].size_estimate is None

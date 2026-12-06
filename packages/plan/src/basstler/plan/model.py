@@ -405,6 +405,11 @@ class ManifestKey(KeySpecification, Enum):
     The areas of work a plan serves, or the one area an item serves.
     """
 
+    SIZE = ("size",)
+    """
+    The name of the size bucket an item's change is expected to fall in.
+    """
+
     SESSION = ("session",)
     """
     The session doing the work.

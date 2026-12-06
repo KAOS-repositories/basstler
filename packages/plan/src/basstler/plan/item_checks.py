@@ -144,6 +144,21 @@ class ItemFocusCheck(ItemCheck):
 
 
 @dataclass(frozen=True)
+class SizeCheck(ItemCheck):
+    """
+    An item's ``size``, when it has one, is the name of one size bucket.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        size = item.get(ManifestKey.SIZE.key)
+        if size is None or isinstance(size, str):
+            return []
+        return [UnknownManifestValue(ManifestKey.SIZE, size, item_identifier)]
+
+
+@dataclass(frozen=True)
 class NewItemRequirementCheck(ItemCheck):
     """
     A new item sets every key the configuration's :class:`NewItemRequirement` names.

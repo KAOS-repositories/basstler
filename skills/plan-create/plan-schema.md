@@ -91,6 +91,7 @@ items:                         # the actual trackable units of work - flat,
                                                # difficulty; see "Choosing the recommended model"
     kind: bug | maintenance | feature  # required on new items by default: what the item does to the code
     focus: <area>  # optional: the one area the item serves, replacing the plan's focus
+    size: <bucket>  # optional: the priority policy's size bucket the change should fall in
     session: <url or omitted>
     notes: "short, freeform"
     blockers: ["freeform reasons", ...]   # optional, defaults to []
@@ -137,10 +138,10 @@ several. An item may name one area of its own, which replaces its plan's. An ite
 several areas is split into one item per area; never drop areas until one is left, which hides
 work the item still does. The areas are declared under `focus_areas` in the priority policy
 (`_priorities.yaml` on the registry's notes, see `docs/recommender.md`). A save checks only the
-shape of `focus`; `basstler recommender check-focus` names every `focus` the policy does not
-declare.
+shape of `focus`, and warns of one the policy on its notes branch does not declare;
+`basstler recommender check-focus` names them across the hub's repositories.
 
-`kind` and the shape of `focus` are validated on save. A save refuses a new item without a `kind` while the
+`kind` and the shapes of `focus` and `size` are validated on save. A save refuses a new item without a `kind` while the
 playbook holds a `NewItemRequirement` for it, which the default playbook does; a project
 that leaves the component out of its own playbook makes `kind` optional. Items saved
 before the requirement may keep none.

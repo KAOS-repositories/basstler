@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from enum import Enum, StrEnum
 from typing import Any
 
-from basstler.github.client import GitHubClient, GitHubRestClient
+from basstler.github.client import GitHubClient, GitHubPath, GitHubRestClient
 from basstler.github.issue import ClosingReason, IssueClosing, IssueComment
 from basstler.github.post import GitHubPost
 from basstler.github.label import LabelReplacement, NewLabel, RepositoryLabel
@@ -127,17 +127,6 @@ class CredentialHolder(ABC):
     @abstractmethod
     def authenticated_login(self) -> str:
         """:return: The login of the account the credential belongs to."""
-
-
-class GitHubPath(StrEnum):
-    """
-    The API routes that are not below a repository, ``/``-separated on every platform.
-    """
-
-    AUTHENTICATED_USER = "/user"
-    """
-    The account the request's credential belongs to.
-    """
 
 
 class GitHubRepositoryPath(StrEnum):

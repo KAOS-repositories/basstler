@@ -332,6 +332,16 @@ class PullRequestRecord:
             and self.mergeable_state is None
         )
 
+    def conflicts_with_base(self, needs_resolution_label: str) -> bool:
+        """
+        :param needs_resolution_label: The label marking a pull request that conflicts.
+        :return: Whether the pull request conflicts with its base: GitHub's verdict
+            where :attr:`mergeable_state` holds one, the label while it does not.
+        """
+        if self.mergeable_state in (None, MergeableState.UNKNOWN):
+            return needs_resolution_label in self.labels
+        return self.mergeable_state is MergeableState.DIRTY
+
     @property
     def is_open(self) -> bool:
         """

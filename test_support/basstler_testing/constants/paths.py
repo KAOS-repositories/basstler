@@ -662,6 +662,11 @@ class DatasetLocation(PathEnumeration):
     A minimal plan the plan site builds.
     """
 
+    PLAN_WITH_UNDECLARED_FOCUS = DIRECTORY / "plan-with-undeclared-focus.yaml"
+    """
+    :attr:`PLAN`, serving a focus area no policy of the dataset declares.
+    """
+
     ROADMAP = DIRECTORY / "roadmap.md"
     """
     The roadmap saved beside :attr:`PLAN`.

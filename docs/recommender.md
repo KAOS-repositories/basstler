@@ -9,12 +9,53 @@ a repository's hooks, skills and tools for everyone who works on it.
 
 | Part | Where | What it does |
 |---|---|---|
-| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, and the ranking once it is built. It reads plans through basstler-plan and knows nothing of the site or of a playbook. |
-| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes and mounts the `basstler recommender` commands. The site build will run the ranking and show its result. |
+| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, the task sources and the ranking. It reads plans through basstler-plan and pull requests through basstler-github, and knows nothing of the site or of a playbook. |
+| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes, runs the ranking in the site build, publishes its result and mounts the `basstler recommender` commands. |
 
-The engine installs with basstler and does nothing until a policy file exists. Today it
-checks the policy and the plans' focus; the ranking and its page are the next items of the
-`work-recommender` plan.
+The engine installs with basstler and does nothing until a policy file exists. With one,
+every build of the plan site ranks what to work on next.
+
+## The ranking
+
+The site build ranks what you can act on now, across every repository the hub lists. Each
+thing to do is a task, drawn by a task source:
+
+| Task source | What it draws |
+|---|---|
+| `pull-request-stage` | A plan item's open pull request that needs you: to resolve its conflicts, fix its failing checks, answer its unresolved review threads, or review it yourself and mark it ready. A pull request is at the first of these that applies, and that stage is the task. |
+| `startable-item` | A plan item that is not started, has no open pull request, and whose dependencies are all ready to build on. |
+| `external-issue` | An open issue someone else opened that nobody is assigned to. It ranks as a `bug`. |
+
+Work that waits on someone else is listed and never ranked: a pull request out of draft
+with nothing for you to fix, which waits for its checks or for a review, and an issue
+someone is assigned to. A deferred item is neither.
+
+Tasks are ordered by four rules, each deciding only what the one before leaves equal:
+
+1. The policy's `kind_order`. A task whose item names no kind comes after every kind.
+2. Moving an open pull request on comes before starting an item or taking an issue.
+3. Higher leverage first. A task's leverage is the number of items still to be done that
+   wait on its item, directly or through other items, in any plan of the same repository.
+   A done or deferred item does not count. Nothing is written in `plan.yaml` for it.
+4. The smaller size bucket first. A task that is not sized comes last.
+
+A task's size is the bucket holding the lines its open pull request adds and deletes.
+Before there is a pull request, it is the bucket the item's own `size` names in
+`plan.yaml`; an item without one is shown as not sized and counts no points.
+
+The day's queue takes, for each entry of `daily_queue.slots` in order, the highest ranked
+tasks of that task source, as many as `slot_count`. A task that would take the day past
+`maximum_point_budget_for_the_day` is passed over for the next one that fits. A slot
+naming a task source the ranking does not have is reported and stays empty.
+
+The build writes the result twice at the site's root, and the hub links the page:
+
+| File | What it holds |
+|---|---|
+| `recommendations.html` | The day's queue, every ranked task and the waiting work. Each task shows its reasons, in the order of the four rules, a link to its item's card or its issue, and the command that card offers. |
+| `recommendations.json` | The same, for the site's pages to read. |
+
+A `focus` or a `size` the policy does not declare is shown under its task as a finding.
 
 ## The policy file
 
@@ -53,8 +94,9 @@ A weekly target or a topic naming an area the policy does not declare is refused
 misspelt name is never silently left unmet.
 
 A plan names the areas it serves in `plan.yaml`'s `focus`, and an item may name one of its
-own. Saving a plan checks only the shape of `focus`. Whether each name is a declared area
-is the recommender's to say, since only it reads both the plans and the policy:
+own. Saving a plan refuses only a `focus` of the wrong shape. When the notes branch it
+saves to holds the policy, the save also names every `focus` the policy does not declare,
+and saves all the same. Across every repository of the hub, the same check is:
 
 ```bash
 basstler recommender check-focus
@@ -69,8 +111,9 @@ policy does not declare, and exits with a status of its own when there is one.
 |---|---|
 | `basstler recommender show-policy` | Reads the registry's policy, checks it and prints it. |
 | `basstler recommender check-focus` | Checks every hub plan's `focus` against the policy's focus areas. |
+| `basstler recommender check-plan-focus <plan.yaml> --policy <file>` | Checks one plan's `focus` against a policy file. A plan save runs it. |
 
-Both take `--registry <owner/repository>`; without it they use the registry the
+The first two take `--registry <owner/repository>`; without it they use the registry the
 checkout's notes name.
 
 ## Size buckets

@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from basstler.plan.exceptions import PlanInAnotherRepository
+from basstler.plan.exceptions import PlanInAnotherRepository, UnknownManifestValue
 from basstler.exit_codes import ManifestToolsExitCode
 from basstler.github.repository import Repository
 from basstler.locations import PluginLocation, ProjectLocation
@@ -28,10 +28,16 @@ from basstler.plan.merged_items import __main__ as merged_items_command
 from basstler.plan.model import ItemStatus, ManifestKey, PlanDocument, PlanManifest
 from basstler.plan_site import build_start
 from basstler.plan_site.hub import HubFileKey, PlanHub, SiteAddress
+from basstler.recommender.locations import RecommenderProjectLocation
+from basstler.text_file import TextFile
 
 from basstler_testing.constants.environment import PullRequestStubVariable
 from basstler_testing.constants.notes import ScratchBranch
-from basstler_testing.constants.paths import DatasetLocation, PersonalNotesPath
+from basstler_testing.constants.paths import (
+    DatasetLocation,
+    PersonalNotesPath,
+    PriorityPolicyFile,
+)
 from basstler_testing.constants.site import SiteRepository, SiteSampleText
 from basstler_testing.fixture_plans import (
     FixturePlanId,
@@ -655,6 +661,60 @@ def test_a_save_reports_a_failed_page_lookup_as_a_failure_not_as_no_site(
     assert result.returncode == 0, result.stderr
     assert SiteSampleText.SITE_URL.value in result.stdout.splitlines()[-1]
     assert KeyError.__name__ in result.stderr
+
+
+def test_a_save_warns_of_a_focus_the_notes_policy_does_not_declare(
+    save_plan_repository: ScratchRepository,
+):
+    """
+    The notes branch holds a priority policy; the plan serves an area it does not
+    declare, which the save names and saves all the same.
+    """
+    save_plan_repository.update_notes_branch_file(
+        RecommenderProjectLocation.PRIORITY_POLICY,
+        TextFile(PriorityPolicyFile.EVERY_SECTION.value).read(),
+    )
+    plan = PlanManifest.from_file(DatasetLocation.PLAN_WITH_UNDECLARED_FOCUS.value)
+    undeclared = UnknownManifestValue(
+        ManifestKey.FOCUS, plan.content[ManifestKey.FOCUS.key][0], None
+    )
+
+    result = save_from_files(
+        save_plan_repository,
+        DatasetLocation.PLAN_WITH_UNDECLARED_FOCUS,
+        DatasetLocation.ROADMAP_OF_STANDING_RULES,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert (
+        f"{plan.identifier}: {undeclared.error_message()}" in result.stderr.splitlines()
+    )
+    saved = PlanManifest.from_file(
+        saved_plan_directory(save_plan_repository, plan.identifier)
+        / PlanDocument.MANIFEST
+    )
+    assert saved.content[ManifestKey.FOCUS.key] == plan.content[ManifestKey.FOCUS.key]
+
+
+def test_a_save_to_notes_without_a_policy_checks_no_focus(
+    save_plan_repository: ScratchRepository,
+):
+    """
+    With no policy on the notes branch nothing declares focus areas, so none is named.
+    """
+    plan = PlanManifest.from_file(DatasetLocation.PLAN_WITH_UNDECLARED_FOCUS.value)
+    undeclared = UnknownManifestValue(
+        ManifestKey.FOCUS, plan.content[ManifestKey.FOCUS.key][0], None
+    )
+
+    result = save_from_files(
+        save_plan_repository,
+        DatasetLocation.PLAN_WITH_UNDECLARED_FOCUS,
+        DatasetLocation.ROADMAP_OF_STANDING_RULES,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert undeclared.error_message() not in result.stderr
 
 
 def test_a_plan_with_every_item_landed_is_removed(

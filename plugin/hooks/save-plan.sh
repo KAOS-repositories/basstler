@@ -226,6 +226,15 @@ while :; do
     exit 1
   fi
 
+  # Names each focus the priority policy on this notes branch does not declare; a
+  # save warns of one and is never refused for it.
+  if [ -f "${SCRATCH_DIR}/${PRIORITY_POLICY_PATH}" ]; then
+    "${BASSTLER_PYTHON}" -m "${RECOMMENDER_COMMAND_MODULE}" check-plan-focus \
+      "${MERGED_PLAN_DIR}/${PLAN_MANIFEST_FILENAME}" \
+      --policy "${SCRATCH_DIR}/${PRIORITY_POLICY_PATH}" >&2 \
+      || echo "Saving all the same: the priority policy never refuses a save." >&2
+  fi
+
   # Prints "saved" or "removed"; exits 1 naming each broken limit.
   STAGED_PLAN="$("${BASSTLER_PYTHON}" -m "${PLAN_SIZE_LIMITS_MODULE}" stage \
     "${MERGED_PLAN_DIR}/${PLAN_MANIFEST_FILENAME}" \

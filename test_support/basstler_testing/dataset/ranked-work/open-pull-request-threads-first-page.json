@@ -7,7 +7,7 @@
           {
             "number": 11,
             "reviewThreads": {
-              "nodes": [{"isResolved": false}, {"isResolved": true}, {"isResolved": false}]
+              "nodes": [{"id": "first-page-thread-1", "isResolved": false}, {"id": "first-page-thread-2", "isResolved": true}, {"id": "first-page-thread-3", "isResolved": false}]
             }
           }
         ]

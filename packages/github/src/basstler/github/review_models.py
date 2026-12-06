@@ -119,7 +119,12 @@ class ThreadComment(
 
 class ReviewThreadState(ValidatedJSONModel):
     """
-    Whether one review thread of a pull request still asks for an answer.
+    One review thread of a pull request, and whether it still asks for an answer.
+    """
+
+    identifier: Annotated[str, Field(alias="id")]
+    """
+    GitHub's node identifier for the thread.
     """
 
     is_resolved: Annotated[bool, Field(alias="isResolved")]
@@ -131,11 +136,6 @@ class ReviewThreadState(ValidatedJSONModel):
 class ReviewThread(ReviewThreadState):
     """
     A conversation anchored to one location in the pull request's diff.
-    """
-
-    identifier: Annotated[str, Field(alias="id")]
-    """
-    GitHub's node identifier for the thread.
     """
 
     is_outdated: Annotated[bool, Field(alias="isOutdated")]

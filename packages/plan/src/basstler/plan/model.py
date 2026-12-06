@@ -402,8 +402,7 @@ class ManifestKey(KeySpecification, Enum):
 
     FOCUS = ("focus", ValueStyle.SEQUENCE)
     """
-    The areas of work a plan serves, or the one area an item serves - see
-    :class:`FocusArea`.
+    The areas of work a plan serves, or the one area an item serves.
     """
 
     SESSION = ("session",)

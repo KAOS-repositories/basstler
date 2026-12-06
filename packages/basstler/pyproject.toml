@@ -62,6 +62,7 @@ dev = [
     "basstler-notes",
     "basstler-packaging",
     "basstler-plan",
+    "basstler-recommender",
     "basstler-reviews",
     "basstler-review-triage",
     "basstler-stack",

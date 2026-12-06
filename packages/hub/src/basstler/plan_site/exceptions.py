@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from krrood.exceptions import DataclassException
@@ -206,6 +207,47 @@ class RegistryUnreadableError(DataclassException):
             "branch, and that the build's credential can read it: "
             f"{self.private_repository_correction}."
         )
+
+
+@dataclass
+class NoRegistryNamed(DataclassException, LookupError):
+    """
+    Raised when a command is given no registry and the checkout it runs in names none.
+    """
+
+    working_directory: Path
+    """
+    The directory the command ran in.
+    """
+
+    def error_message(self) -> str:
+        return f"the notes of the checkout at {self.working_directory} name no registry"
+
+    def suggest_correction(self) -> str:
+        return "name the registry with --registry <owner>/<repository>"
+
+
+@dataclass
+class RegistryFileMissing(DataclassException, LookupError):
+    """
+    Raised when the registry's notes lack a file a command needs.
+    """
+
+    registry: Repository
+    """
+    The repository whose notes were read.
+    """
+
+    path: Path
+    """
+    The missing file, relative to the notes branch's root.
+    """
+
+    def error_message(self) -> str:
+        return f"the notes of {self.registry} hold no {self.path.as_posix()}"
+
+    def suggest_correction(self) -> str:
+        return f"save {self.path.name} to the notes branch of {self.registry}"
 
 
 @dataclass

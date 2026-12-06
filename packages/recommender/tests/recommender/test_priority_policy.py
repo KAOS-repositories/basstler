@@ -223,3 +223,56 @@ def test_an_item_focus_the_policy_does_not_declare_is_reported_for_the_item():
     assert policy.undeclared_focus_of(plan) == (
         UnknownManifestValue(ManifestKey.FOCUS, "hobby", "a"),
     )
+
+
+def test_an_items_inherited_focus_the_policy_does_not_declare_is_reported_for_it():
+    """
+    Asked of one item, the area it inherits from its plan is reported under its id.
+    """
+    policy = read_policy(PriorityPolicyFile.EVERY_SECTION)
+    plan = Plan.from_mapping(minimal_plan(focus=["hobby"]))
+
+    assert policy.undeclared_focus_of_item(plan.items[0]) == (
+        UnknownManifestValue(ManifestKey.FOCUS, "hobby", plan.items[0].identifier),
+    )
+
+
+# %% the size bucket of a change
+
+
+@pytest.mark.parametrize(
+    ("changed_line_count", "bucket_name"),
+    [(0, "S"), (50, "S"), (51, "M"), (200, "M"), (201, "L"), (800, "L"), (801, "XL")],
+)
+def test_a_change_falls_in_the_first_bucket_its_lines_do_not_exceed(
+    changed_line_count, bucket_name
+):
+    """
+    The policy's buckets end at 50, 200 and 800 lines; the last has no end.
+    """
+    policy = read_policy(PriorityPolicyFile.EVERY_SECTION)
+
+    assert policy.size_bucket_holding(changed_line_count) == policy.size_bucket_named(
+        bucket_name
+    )
+
+
+def test_a_size_estimate_names_the_bucket_of_that_name():
+    """
+    Each of the policy's buckets is found by its own name.
+    """
+    policy = read_policy(PriorityPolicyFile.EVERY_SECTION)
+
+    assert [
+        policy.size_bucket_named(bucket.name) for bucket in policy.size_buckets
+    ] == list(policy.size_buckets)
+
+
+@pytest.mark.parametrize("bucket_name", ["XXL", None])
+def test_a_size_estimate_naming_no_bucket_finds_none(bucket_name):
+    """
+    Neither a name the policy lacks nor a missing estimate names a bucket.
+    """
+    policy = read_policy(PriorityPolicyFile.EVERY_SECTION)
+
+    assert policy.size_bucket_named(bucket_name) is None

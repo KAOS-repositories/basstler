@@ -1568,6 +1568,12 @@ class PriorityPolicyFile(PathEnumeration):
     A policy setting only the sections every policy needs.
     """
 
+    RANKING = DIRECTORY / "ranking.yaml"
+    """
+    A policy giving daily slots to every task source the ranking has and to one it
+    lacks, with three size buckets and one focus area.
+    """
+
     REPEATED_KIND = DIRECTORY / "repeated-kind.yaml"
     """
     A kind order naming one kind twice and leaving another out.

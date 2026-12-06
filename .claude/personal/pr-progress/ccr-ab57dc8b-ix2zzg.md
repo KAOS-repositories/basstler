@@ -7,11 +7,11 @@
 - Docs: docs/recommender.md, plan-schema.md.
 
 ## Done
-- Design agreed with the owner (leverage derived; order kind, stage, leverage, size; external issue = opened by others, unassigned; size estimate on the item).
-- Item `size` key, GitHub reads, the engine, the site's ranked page and JSON file, the hub link, the save warning (`basstler recommender check-plan-focus`), the docs: committed through 9bf61938, each with tests.
-- Decided while building: the save warning reads the policy on the notes branch it saves to (the registry's own saves); a save elsewhere does not fetch the registry. Flagged in the pull request description for the owner.
+- Everything in the plan, with tests, pushed at 1c33e250 with main (aca2af2e) merged in; pull request #419 is a draft labelled release:minor, its description rewritten.
+- Kickoff code review run: fixed a refused issue listing failing the build, a pull request stage offering the wrong command, and an item link built from the plan id.
+- Tests read at 1c33e250: every distribution passes; the hub's 44 browser tests could not start in this container (Playwright browser build mismatch).
 
 ## Next
-- Read the full test run, push, rewrite the pull request description.
-- Run the kickoff review and the code review it prints; push its fixes.
-- Owner: add `startable-item` and `external-issue` slots to `_priorities.yaml` to see those in the day's queue; decide whether a save outside the registry should fetch the registry's policy.
+- Owner: review the draft and mark it ready.
+- Owner decides: should an invalid policy fail the whole site build; should issues come from the project repository where notes are kept apart; should a save outside the registry fetch the registry's policy.
+- Owner: add `startable-item` and `external-issue` slots to `_priorities.yaml` to see those in the day's queue.

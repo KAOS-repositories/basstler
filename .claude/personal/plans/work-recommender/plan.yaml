@@ -18,12 +18,13 @@ tracks:
 items:
 - id: ranked-work-list
   title: Rank every actionable item across all hub repositories
-  branch: null
-  pull_request_number: null
+  branch: ccr-ab57dc8b-ix2zzg
+  pull_request_number: 419
   track: recommender
   difficulty: design
+  session: https://claude.ai/code/session_018wfiv62AtsJ3G8Dnc9pyqh
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: opus
   kind: feature
   notes: 'The ranker lives in basstler-recommender; the site build runs it. Ranks by the policy

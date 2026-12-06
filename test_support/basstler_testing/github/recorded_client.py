@@ -24,8 +24,9 @@ from basstler.github.exceptions import GitHubRequestFailed
 @dataclass
 class RecordedGitHubClient(GitHubFullClient):
     """
-    Answers each read from :attr:`responses` or :attr:`pages`, refusing any other path
-    with :attr:`refusal`, and records every write, answered from :attr:`write_answers`.
+    Answers each read from :attr:`responses` or :attr:`pages`, a listing read on its own
+    with its first page, refusing any other path with :attr:`refusal`, and records every
+    write, answered from :attr:`write_answers`.
     """
 
     responses: Mapping[str, Any] = field(default_factory=dict)
@@ -64,9 +65,11 @@ class RecordedGitHubClient(GitHubFullClient):
 
     def attempt_get(self, path: str) -> GitHubResponse:
         self.reads.append(path)
-        if path not in self.responses:
-            return GitHubResponse(None, failure=self._refusal_of(HttpMethod.GET, path))
-        return GitHubResponse(self.responses[path])
+        if path in self.responses:
+            return GitHubResponse(self.responses[path])
+        if path in self.pages:
+            return GitHubResponse(self.pages[path][0])
+        return GitHubResponse(None, failure=self._refusal_of(HttpMethod.GET, path))
 
     def get_pages(self, path: str) -> list[Any]:
         self.reads.append(path)

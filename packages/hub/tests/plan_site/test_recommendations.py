@@ -11,10 +11,13 @@ import json
 from pathlib import Path
 
 import pytest
+import yaml
 
 from basstler.github.issue import AuthoredIssue
 from basstler.locations import ProjectLocation
+from basstler.plan.model import ItemStatus, ManifestKey, PlanDocument
 from basstler.plan_site.__main__ import HubSite, SiteFile
+from basstler.plan_site.cards import ResolveAction, ResolveLabel
 from basstler.plan_site.hub import PlanHub, SiteAddress
 from basstler.plan_site.locations import SiteProjectLocation
 from basstler.plan_site.publication_scope import EveryRepository
@@ -67,23 +70,31 @@ The dataset's two issues someone else opened: one assigned to nobody, one assign
 # %% the built site
 
 
-@pytest.fixture
-def registry_remotes(tmp_path: Path) -> Path:
+def dataset_plans() -> dict[Path, str]:
     """
-    A directory standing in for GitHub, where the notes repository's notes hold the
-    dataset's plans, a hub file listing that repository, and the policy.
+    :return: The dataset's plans files, by their path inside the plans directory.
     """
-    remote_root = tmp_path / "remotes"
+    return {
+        path.relative_to(DatasetLocation.SITE_PLANS.value): TextFile(path).read()
+        for path in DatasetLocation.SITE_PLANS.value.rglob("*")
+        if path.is_file()
+    }
+
+
+def publish_registry(remote_root: Path, plans: dict[Path, str]) -> Path:
+    """
+    Make the notes repository's notes hold plans, a hub file listing that repository,
+    and the policy.
+
+    :param remote_root: An empty directory standing in for GitHub.
+    :param plans: The plans files, by their path inside the plans directory.
+    :return: *remote_root*.
+    """
     hub = PlanHub(
         registry=str(NOTES_REPOSITORY),
         repositories=[str(NOTES_REPOSITORY)],
         site_url=SiteSampleText.SITE_URL.value,
     )
-    plans = {
-        path.relative_to(DatasetLocation.SITE_PLANS.value): TextFile(path).read()
-        for path in DatasetLocation.SITE_PLANS.value.rglob("*")
-        if path.is_file()
-    }
     publish_notes(
         remote_root,
         NOTES_REPOSITORY,
@@ -100,6 +111,46 @@ def registry_remotes(tmp_path: Path) -> Path:
     return remote_root
 
 
+def hub_site_over(
+    remote_root: Path, pull_request_source: RecordedPullRequestSource
+) -> HubSite:
+    """
+    :param remote_root: The directory :func:`publish_registry` filled.
+    :param pull_request_source: The live state of the plans' pull requests.
+    :return: The site over the registry, ranking by its policy.
+    """
+    hub = PlanHub.from_registry(NOTES_REPOSITORY, str(remote_root))
+    return HubSite(
+        address=SiteAddress(hub.site_url),
+        pull_request_source=pull_request_source,
+        hub=hub,
+        publication_scope=EveryRepository(),
+        remote_root=str(remote_root),
+        priority_policy=HubSite.read_priority_policy(
+            NOTES_REPOSITORY, str(remote_root)
+        ),
+    )
+
+
+def published_recommendations(site_directory: Path) -> Recommendations:
+    """
+    :param site_directory: The directory a ranking site was built into.
+    :return: The ranking it publishes, read back from its file.
+    """
+    return Recommendations.from_json(
+        json.loads(TextFile(site_directory / SiteFile.RECOMMENDATIONS).read())
+    )
+
+
+@pytest.fixture
+def registry_remotes(tmp_path: Path) -> Path:
+    """
+    A directory standing in for GitHub, where the notes repository's notes hold the
+    dataset's plans, a hub file listing that repository, and the policy.
+    """
+    return publish_registry(tmp_path / "remotes", dataset_plans())
+
+
 @pytest.fixture
 def hub_site(
     registry_remotes: Path, pull_request_source: RecordedPullRequestSource
@@ -109,17 +160,7 @@ def hub_site(
     are open on the notes repository.
     """
     pull_request_source.issues[NOTES_REPOSITORY] = [UNASSIGNED_ISSUE, ASSIGNED_ISSUE]
-    hub = PlanHub.from_registry(NOTES_REPOSITORY, str(registry_remotes))
-    return HubSite(
-        address=SiteAddress(hub.site_url),
-        pull_request_source=pull_request_source,
-        hub=hub,
-        publication_scope=EveryRepository(),
-        remote_root=str(registry_remotes),
-        priority_policy=HubSite.read_priority_policy(
-            NOTES_REPOSITORY, str(registry_remotes)
-        ),
-    )
+    return hub_site_over(registry_remotes, pull_request_source)
 
 
 @pytest.fixture
@@ -137,9 +178,7 @@ def recommendations(built_site: Path) -> Recommendations:
     """
     The ranking the built site publishes, read back from its file.
     """
-    return Recommendations.from_json(
-        json.loads(TextFile(built_site / SiteFile.RECOMMENDATIONS).read())
-    )
+    return published_recommendations(built_site)
 
 
 # %% the registry's policy
@@ -192,6 +231,58 @@ def test_a_plan_items_task_links_its_card_and_gives_the_cards_command(
         ),
         action.label,
         action.command,
+    )
+
+
+def test_a_stage_of_an_item_recorded_not_started_gives_the_resolve_command(
+    tmp_path: Path, pull_request_source: RecordedPullRequestSource
+):
+    """
+    The open item's card would start it; its pull request's stage is resolved instead.
+    """
+    plans = dataset_plans()
+    manifest_path = Path(SitePlan.FIRST) / PlanDocument.MANIFEST
+    manifest = yaml.safe_load(plans[manifest_path])
+    for item in manifest[ManifestKey.ITEMS.key]:
+        if item[ManifestKey.IDENTIFIER.key] == OPEN_ITEM.identifier:
+            item[ManifestKey.STATUS.key] = ItemStatus.NOT_STARTED.value
+    plans[manifest_path] = yaml.safe_dump(manifest)
+    site = hub_site_over(
+        publish_registry(tmp_path / "remotes", plans), pull_request_source
+    )
+    site.build(tmp_path / "site")
+
+    (task,) = published_recommendations(tmp_path / "site").tasks
+    action = ResolveAction(
+        ResolveLabel.RESOLVE,
+        SitePlan.FIRST,
+        OPEN_ITEM.identifier,
+        OPEN_ITEM.recommended_model,
+    )
+    assert (task.action_label, task.command) == (action.label, action.command)
+
+
+def test_a_task_links_the_page_its_plan_is_published_under(
+    tmp_path: Path, pull_request_source: RecordedPullRequestSource
+):
+    """
+    The first plan is kept in a directory not named after its id, which its page is
+    published under.
+    """
+    directory_name = "kept-under-another-name"
+    plans = {
+        Path(directory_name) / path.relative_to(SitePlan.FIRST): text
+        for path, text in dataset_plans().items()
+        if path.is_relative_to(SitePlan.FIRST)
+    }
+    site = hub_site_over(
+        publish_registry(tmp_path / "remotes", plans), pull_request_source
+    )
+    site.build(tmp_path / "site")
+
+    (task,) = published_recommendations(tmp_path / "site").tasks
+    assert task.page_url == site.address.item_url(
+        NOTES_REPOSITORY, directory_name, OPEN_ITEM.identifier
     )
 
 

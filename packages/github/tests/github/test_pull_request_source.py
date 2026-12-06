@@ -456,6 +456,29 @@ def test_github_source_lists_no_issues_when_it_cannot_tell_whose_credential_it_h
     assert str(repository) in caplog.text
 
 
+def test_github_source_lists_no_issues_of_a_repository_that_refuses_the_listing(
+    caplog: pytest.LogCaptureFixture,
+):
+    """
+    A repository with its issues turned off answers the listing with a refusal.
+    """
+    repository = OPEN_PULL_REQUEST.repository
+    source = GitHubPullRequestSource(
+        RecordedGitHubClient(
+            responses={
+                **details_of(repository),
+                str(GitHubPath.AUTHENTICATED_USER): recorded_answer(
+                    RecordedRankedWorkAnswer.AUTHENTICATED_ACCOUNT
+                ),
+            },
+            refusal=HTTPStatus.GONE,
+        )
+    )
+
+    assert source.issues_opened_by_others(repository) == []
+    assert str(repository) in caplog.text
+
+
 # %% reading issue urls
 
 

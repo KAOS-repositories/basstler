@@ -49,7 +49,7 @@ from basstler.plan.structure import Plan
 from basstler.plan.validation import PlanValidator
 from basstler.plan.validation_configuration import ValidationConfiguration
 from basstler.playbook.playbook import DefaultPlaybook
-from basstler.plan_site.cards import ItemCard, PlanTimeAttribute
+from basstler.plan_site.cards import PlanTimeAttribute
 from basstler.plan_site.exceptions import PlansCheckoutFailedError
 from basstler.plan_site.hub import NotesBranch, PlanHub, SiteAddress
 from basstler.plan_site.hub_page import (
@@ -268,6 +268,11 @@ class PublishedPlan:
     page shows.
     """
 
+    directory_name: str
+    """
+    The plan's directory on the notes branch, which its page is published under.
+    """
+
 
 @dataclass
 class SiteSection[SectionCard: ProgressCard](ABC):
@@ -468,7 +473,10 @@ class RepositorySite(SiteSection[RepositorySummary]):
             counted_items=CountedItem.from_plan(plan),
         )
         return PublishedPlan(
-            page=page, summary=summary, dependencies=renderer.dependencies
+            page=page,
+            summary=summary,
+            dependencies=renderer.dependencies,
+            directory_name=source.directory_name,
         )
 
     def work(self) -> RepositoryWork:
@@ -484,13 +492,19 @@ class RepositorySite(SiteSection[RepositorySummary]):
             ),
         )
 
-    def card_of(self, task: PlanItemTask) -> ItemCard:
+    def entry_point_of(self, task: PlanItemTask) -> TaskEntryPoint:
         """
         :param task: A task on an item of a plan :meth:`build` rendered.
-        :return: The card that plan's page shows for the item.
+        :return: The item's card on that plan's page, and what starts or resolves it.
         """
-        page = self.published_plans[task.plan.id].page
-        return page.cards_by_identifier[task.item.identifier]
+        published = self.published_plans[task.plan.id]
+        return TaskEntryPoint.on_item_card(
+            task,
+            published.page.cards_by_identifier[task.item.identifier],
+            self.address.item_url(
+                self.notes.repository, published.directory_name, task.item.identifier
+            ),
+        )
 
     def tracking_url_of(self, plan: Plan) -> str | None:
         """
@@ -665,12 +679,7 @@ class HubSite(SiteSection[SiteSummary]):
         """
         match task:
             case PlanItemTask():
-                return TaskEntryPoint(
-                    self.address.item_url(
-                        task.repository, task.plan.id, task.item.identifier
-                    ),
-                    self.built_repositories[task.repository].card_of(task).action,
-                )
+                return self.built_repositories[task.repository].entry_point_of(task)
             case ExternalIssueTask():
                 return TaskEntryPoint(task.issue.url)
 

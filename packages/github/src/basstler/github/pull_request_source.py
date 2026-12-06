@@ -475,8 +475,9 @@ class GitHubPullRequestSource(PullRequestSource):
     def issues_opened_by_others(self, repository: Repository) -> list[AuthoredIssue]:
         """
         See :meth:`PullRequestSource.issues_opened_by_others`; none also when the
-        repository cannot be read, or GitHub does not say whose credential it is read
-        with, which is reported.
+        repository cannot be read, GitHub does not say whose credential it is read with,
+        or it refuses the listing, as a repository without issues does; each is
+        reported.
         """
         if self.read_failure_of(repository) is not None:
             return []
@@ -487,12 +488,15 @@ class GitHubPullRequestSource(PullRequestSource):
                 f"left out: {account.failure.error_message()}"
             )
             return []
-        listed = map(
-            AuthoredIssue.from_json,
-            self.client.get_entries(
-                f"/{repository.issue_listing_path(IssueListing().query)}"
-            ),
-        )
+        listing_path = f"/{repository.issue_listing_path(IssueListing().query)}"
+        refusal = self.client.attempt_get(listing_path).failure
+        if refusal is not None:
+            logger.warning(
+                f"cannot list the issues of {repository}, so they are left out: "
+                f"{refusal.error_message()}"
+            )
+            return []
+        listed = map(AuthoredIssue.from_json, self.client.get_entries(listing_path))
         return [
             issue
             for issue in listed

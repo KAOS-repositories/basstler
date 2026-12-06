@@ -297,6 +297,27 @@ class StartNowAction(ItemAction):
         return "/plan-item-kickoff"
 
 
+class ResolveLabel(StrEnum):
+    """
+    What a :class:`ResolveAction`'s button reads, by what stalls its item.
+    """
+
+    RESOLVE = "Resolve"
+    """
+    The item is blocked, or its open pull request needs its owner.
+    """
+
+    RESUME = "Resume"
+    """
+    The item is in progress.
+    """
+
+    RECONSIDER = "Reconsider"
+    """
+    The item is set aside.
+    """
+
+
 @dataclass(frozen=True)
 class ResolveAction(ItemAction):
     """Routes a blocked, in-progress, or deferred item to

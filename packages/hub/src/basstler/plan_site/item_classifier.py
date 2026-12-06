@@ -33,6 +33,7 @@ from basstler.plan_site.cards import (
     ItemCard,
     PromotionButton,
     ResolveAction,
+    ResolveLabel,
     StartNowAction,
 )
 from basstler.plan_site.workflows import PlanSiteSecret
@@ -223,11 +224,11 @@ class ItemClassifier:
                     return None
                 return self._start_action_for(item)
             case ItemStatus.BLOCKED:
-                label = "Resolve"
+                label = ResolveLabel.RESOLVE
             case ItemStatus.IN_PROGRESS:
-                label = "Resume"
+                label = ResolveLabel.RESUME
             case ItemStatus.DEFERRED:
-                label = "Reconsider"
+                label = ResolveLabel.RECONSIDER
         return ResolveAction(
             label=label,
             plan_id=self.plan.id,

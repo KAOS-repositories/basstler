@@ -14,11 +14,12 @@ from basstler.github.repository import Repository
 from basstler.github.wire_form import RepositoryFullName
 from basstler.json_model import ValidatedJSONModel
 from basstler.plan.work_classification import ItemKind
-from basstler.plan_site.cards import ItemAction
+from basstler.plan_site.cards import ItemAction, ItemCard, ResolveAction, ResolveLabel
 from basstler.plan_site.locations import SiteTemplate
 from basstler.recommender.priority_policy import DailyQueue
 from basstler.recommender.work_ranker import RankedTask, RankedWork
 from basstler.recommender.work_task import (
+    PlanItemTask,
     TaskSourceName,
     WaitingReason,
     WaitingWork,
@@ -42,9 +43,32 @@ class TaskEntryPoint:
 
     action: ItemAction | None = None
     """
-    What the task's plan item offers to start or resolve it, ``None`` for a task no
-    plan item holds.
+    What starts or resolves the task's plan item, ``None`` for a task no plan item
+    holds.
     """
+
+    @classmethod
+    def on_item_card(
+        cls, task: PlanItemTask, card: ItemCard, card_url: str
+    ) -> TaskEntryPoint:
+        """
+        :param task: A task on a plan item.
+        :param card: The item's card on its plan's page.
+        :param card_url: The card's address.
+        :return: The card with what it offers; a task moving a pull request on
+            resolves the item, whatever status the item records.
+        """
+        if task.starts_new_work or isinstance(card.action, ResolveAction):
+            return cls(card_url, card.action)
+        return cls(
+            card_url,
+            ResolveAction(
+                ResolveLabel.RESOLVE,
+                task.plan.id,
+                task.item.identifier,
+                task.item.recommended_model,
+            ),
+        )
 
 
 # %% the published ranking
@@ -257,8 +281,8 @@ class Recommendations(ValidatedJSONModel):
 @dataclass
 class RecommendationsPage(TemplatePage):
     """
-    The site's page listing the day's queue, every ranked task with its reasons, and
-    the work waiting on someone else.
+    The site's page listing the day's queue, every ranked task with its reasons, and the
+    work waiting on someone else.
     """
 
     recommendations: Recommendations

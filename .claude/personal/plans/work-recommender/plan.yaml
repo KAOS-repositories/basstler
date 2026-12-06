@@ -22,18 +22,17 @@ items:
   pull_request_number: null
   track: recommender
   difficulty: design
-  depends_on:
-  - recommender-redesign
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: feature
-  notes: 'The ranker lives in basstler-recommender; the site build runs it. Ranks by the
-    policy what is actionable now across hub repositories: startable items, each open
-    PR''s next stage needing the owner (self-review, threads, CI, conflicts) and each
-    external issue''s, ranked as a bug. Each stage is its own task; waiting is shown, never
-    queued. Each entry gives its reason, size and a kickoff or resolve link, and an undeclared
-    focus as a finding; a plan save warns of one, never refuses, when the policy is readable.
-    Task sources are the engine''s own classes. Leverage (#353): define its criteria first.'
+  notes: 'The ranker lives in basstler-recommender; the site build runs it. Ranks by the policy
+    what is actionable now across hub repositories: startable items, each open PR''s next
+    stage needing the owner (self-review, threads, CI, conflicts) and each external issue''s,
+    ranked as a bug. Each stage is its own task; waiting is shown, never queued. Each entry
+    gives its reason, size and a kickoff or resolve link, and an undeclared focus as a finding;
+    a plan save warns of one, never refuses, when the policy is readable. Task sources are
+    the engine''s own classes. Leverage (#353): define its criteria first.'
 - id: hub-recommendation-panel
   title: Show the ranked list on the hub page as a sidebar and a full tab
   branch: null
@@ -47,11 +46,11 @@ items:
   kind: feature
   notes: 'A plain part of the hub page, rendered when the registry''s notes hold a policy;
     no playbook component. Leads with Today: a ''Do this now'' card, then the daily queue;
-    a Recommended tab holds the ranked list by kind. Each card shows reason chips and at
-    most three actions: Do, Decide (finish, close, postpone), Why. A strip shows work in
-    progress against the limit and added against closed this week; at the limit Start now
-    reads ''finish or park one first''. Phone width. Reads recommendations.json uncached,
-    shows its build time; Refresh waits for a newer one.'
+    a Recommended tab holds the ranked list by kind. Each card shows reason chips and at most
+    three actions: Do, Decide (finish, close, postpone), Why. A strip shows work in progress
+    against the limit and added against closed this week; at the limit Start now reads ''finish
+    or park one first''. Phone width. Reads recommendations.json uncached, shows its build
+    time; Refresh waits for a newer one.'
 - id: external-review-candidates
   title: Recommend other people's open PRs to review, related and small first
   branch: null
@@ -101,17 +100,16 @@ items:
     against recent weeks. Done stages and reviews come from GitHub, reading and writing progress
     from reading-writing/progress-from-git. Thesis meter: compiled pages against 150, words
     / 250, trend and projected finish. A weekly ''closed N, backlog down M'' line rewards
-    finishing; no daily streaks. The reading slot picks related .bib entries. A writing
-    project lists its chapters, each naming its topic; the writing slot names the chapter
-    of finished PRs by it.'
+    finishing; no daily streaks. The reading slot picks related .bib entries. A writing project
+    lists its chapters, each naming its topic; the writing slot names the chapter of finished
+    PRs by it.'
 - id: item-end-states
   title: Every item ends done, not needed, merged into another or postponed with a wake condition
   branch: null
   pull_request_number: null
   track: recommender
   difficulty: design
-  depends_on:
-  - recommender-redesign
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: feature
@@ -177,18 +175,17 @@ items:
   pull_request_number: null
   track: recommender
   difficulty: design
-  depends_on:
-  - recommender-redesign
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: feature
-  notes: 'A focus area of the priority policy (basstler-recommender''s FocusArea) declares
-    the repositories and packages its work lives in (cram, krrood and eql for phd) as an
-    optional work_matcher, the WorkMatcher topics use; nothing moves to basstler-plan. The
-    recommender infers an item''s focus from what it changes and reports a declared focus
-    that disagrees. Needs plans to record the repositories and paths an item targets
-    first. Then re-tag every plan with its focus (the owner''s policy declares phd,
-    tooling, startup, side) and run recommender check-focus.'
+  notes: A focus area of the priority policy (basstler-recommender's FocusArea) declares the
+    repositories and packages its work lives in (cram, krrood and eql for phd) as an optional
+    work_matcher, the WorkMatcher topics use; nothing moves to basstler-plan. The recommender
+    infers an item's focus from what it changes and reports a declared focus that disagrees.
+    Needs plans to record the repositories and paths an item targets first. Then re-tag every
+    plan with its focus (the owner's policy declares phd, tooling, startup, side) and run
+    recommender check-focus.
 - id: model-routed-queues
   title: Keep opus items in the owner's queue and offer sonnet and haiku items to teammates
   branch: null
@@ -208,54 +205,32 @@ items:
   branch: null
   track: recommender
   difficulty: routine
-  depends_on:
-  - recommender-redesign
-  notes: 'From the owner''s review of #388: SizeBucket.name, Topic.name and FocusArea.name, and NamedPolicyEntry''s
-    distinguishing_name, become krrood.patterns.identifier_and_name.HasName[str]. krrood-core
-    26.11.0''s SubClassSafeGeneric makes every subclass a non-frozen dataclass, so a frozen
-    ValidatedJSONModel cannot inherit it (TypeError at import).'
+  depends_on: []
+  notes: 'From the owner''s review of #388: SizeBucket.name, Topic.name and FocusArea.name,
+    and NamedPolicyEntry''s distinguishing_name, become krrood.patterns.identifier_and_name.HasName[str].
+    krrood-core 26.11.0''s SubClassSafeGeneric makes every subclass a non-frozen dataclass,
+    so a frozen ValidatedJSONModel cannot inherit it (TypeError at import).'
   blockers:
   - 'Waits for a krrood-core release whose SubClassSafeGeneric keeps a frozen subclass frozen:
     cognitive_robot_abstract_machine plan krrood-patterns, item frozen-subclass-safe-generic.'
   status: blocked
   recommended_model: sonnet
   kind: maintenance
-
-- id: recommender-redesign
-  title: Redesign the recommender as a personal plan-site feature, free of the playbook
-  branch: claude/zealous-lamport-9zk5wl
-  track: recommender
-  pull_request_number: 412
-  session: https://claude.ai/code/session_018wfiv5EK7XTCkWXF5YM52C
-  difficulty: open-ended
-  depends_on: []
-  notes: 'From the owner, closing #403: the recommender is a personal plan-site feature deciding
-    what to implement and in which order, not a playbook component. Take a fresh look at
-    the idea, its features and how best to build them, not at the items below. Focus areas
-    are data in the priority policy: a person''s own, or shared project areas a team keeps
-    together. Decide what becomes of the recommender''s playbook opt-in (RecommenderContribution)
-    and of FocusArea as a playbook component behind plan focus validation (#353, #388). Agree
-    the new items with the owner on #58 before any item below starts.'
-  status: in progress
-  recommended_model: opus
-  kind: feature
-
 - id: shared-focus-areas
   title: A personal policy adopts the focus areas a team keeps on its shared registry
   branch: null
   track: recommender
   difficulty: design
-  depends_on:
-  - recommender-redesign
+  depends_on: []
   notes: 'Agreed with the owner in #412: project focus areas are declared once, in the priority
-    policy on the registry a team shares, and kept by the team together. A person''s own
-    policy names the registries whose focus areas it adopts; adopted areas read as if declared
-    in it, and a name declared in both is refused. Decide at kickoff how the team''s registry
+    policy on the registry a team shares, and kept by the team together. A person''s own policy
+    names the registries whose focus areas it adopts; adopted areas read as if declared in
+    it, and a name declared in both is refused. Decide at kickoff how the team''s registry
     is found (team-repository''s store) and whether weekly targets are adopted too.'
   blockers:
-  - 'Postponed by the owner in the review of #412: team policies are not supported yet.
-    Returns once shared focus areas are wanted.'
+  - 'Postponed by the owner in the review of #412: team policies are not supported yet. Returns
+    once shared focus areas are wanted.'
   status: deferred
   recommended_model: opus
   kind: feature
-landed_item_count: 2
+landed_item_count: 3

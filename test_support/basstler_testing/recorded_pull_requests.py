@@ -6,12 +6,32 @@ GitHub.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
-from basstler.github.exceptions import GitHubCallFailed
+from basstler.github.exceptions import GitHubCallFailed, GitHubUnreachableError
 from basstler.github.issue import AuthoredIssue
 from basstler.github.pull_request_source import PullRequestSource
-from basstler.github.pull_request_state import ForkLineage, PullRequestRecord
+from basstler.github.pull_request_state import (
+    ForkLineage,
+    PullRequestRecord,
+    PullRequestState,
+)
 from basstler.github.repository import PullRequestReference, Repository
+
+# %% the pull requests GitHub reports
+
+MERGED = PullRequestRecord(
+    state=PullRequestState.CLOSED,
+    merged_at=datetime(2026, 11, 1, tzinfo=UTC),
+)
+"""
+A pull request GitHub reports merged.
+"""
+
+OPEN = PullRequestRecord(state=PullRequestState.OPEN)
+"""
+A pull request GitHub reports still open.
+"""
 
 # %% recorded pull request state
 
@@ -70,3 +90,24 @@ class RecordedPullRequestSource(PullRequestSource):
         :meth:`PullRequestSource.issues_opened_by_others`, answered from :attr:`issues`.
         """
         return self.issues.get(repository, [])
+
+
+# %% an unreachable GitHub
+
+
+@dataclass
+class UnreachablePullRequestSource(PullRequestSource):
+    """
+    A source whose every read gets no answer from GitHub.
+    """
+
+    failure: GitHubUnreachableError
+    """
+    What every read raises.
+    """
+
+    def pull_request(self, reference: PullRequestReference) -> PullRequestRecord | None:
+        raise self.failure
+
+    def issue_url(self, repository: Repository, number: int) -> str | None:
+        raise self.failure

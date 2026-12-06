@@ -523,6 +523,12 @@ class DatasetLocation(PathEnumeration):
     A script standing in for check-setup.sh, failing before it prints a report.
     """
 
+    INTERPRETER_LOGGING_ITS_RUNS_STUB = STUBS / "interpreter_logging_its_runs.sh"
+    """
+    A script standing in for the package environment's interpreter, logging each run
+    before handing it on.
+    """
+
     MERGE_WORKFLOW_REFRESH_STUB = STUBS / "merge_workflow_refresh_from_environment.py"
     """
     A module standing in for :mod:`basstler.plan_site.merge_workflow_refresh`'s command,
@@ -540,10 +546,10 @@ class DatasetLocation(PathEnumeration):
     What the real command prints once it proposed the current merge workflow.
     """
 
-    MERGED_ITEMS_STUB = STUBS / "merged_items_from_recording.py"
+    PULL_REQUEST_SOURCE_RECORDING = STUBS / "pull_request_source_from_recording.py"
     """
-    A module standing in for :mod:`basstler.plan.merged_items`'s command, reading the
-    pull requests from a recording.
+    A module standing in for the empty :mod:`basstler.github` package module, so a pull
+    request source built from the environment reads pull requests from a recording.
     """
 
     IN_PROGRESS_ITEM_MERGED = DIRECTORY / "pull-requests-in-progress-item-merged.json"

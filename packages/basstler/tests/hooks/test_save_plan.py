@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import sys
 from enum import StrEnum
 from pathlib import Path
 
@@ -24,14 +25,20 @@ from basstler.plan_site.locations import SiteProjectLocation
 from basstler.personal_notes import access
 from basstler.plan.item_bootstrap.vocabulary import PlanSavingOption
 from basstler.plan.merge import PlanVersion
-from basstler.plan.merged_items import __main__ as merged_items_command
+import basstler.github
 from basstler.plan.model import ItemStatus, ManifestKey, PlanDocument, PlanManifest
 from basstler.plan_site import build_start
 from basstler.plan_site.hub import HubFileKey, PlanHub, SiteAddress
 from basstler.recommender.locations import RecommenderProjectLocation
 from basstler.text_file import TextFile
 
-from basstler_testing.constants.environment import PullRequestStubVariable
+from basstler_testing.constants.environment import (
+    FileMode,
+    InterpreterName,
+    InterpreterStubVariable,
+    PullRequestStubVariable,
+    SearchPathVariable,
+)
 from basstler_testing.constants.notes import ScratchBranch
 from basstler_testing.constants.paths import (
     DatasetLocation,
@@ -39,6 +46,7 @@ from basstler_testing.constants.paths import (
     PriorityPolicyFile,
 )
 from basstler_testing.constants.site import SiteRepository, SiteSampleText
+from basstler_testing.executable_stubs import ExecutableStubDirectory
 from basstler_testing.fixture_plans import (
     FixturePlanId,
     ForeignItemId,
@@ -102,7 +110,7 @@ def save_plan_repository(scratch_repository: ScratchRepository) -> ScratchReposi
         build_start, DatasetLocation.BUILD_START_STUB
     )
     scratch_repository.replace_package_module(
-        merged_items_command, DatasetLocation.MERGED_ITEMS_STUB
+        basstler.github, DatasetLocation.PULL_REQUEST_SOURCE_RECORDING
     )
     scratch_repository.write("README.md", "scratch repo\n")
     scratch_repository.commit_everything("initial commit")
@@ -990,3 +998,42 @@ def test_the_projects_commit_hooks_do_not_stop_the_save(
         saved_plan_directory(save_plan_repository, DatasetPlan.IDENTIFIER)
         / PlanDocument.MANIFEST
     ).exists()
+
+
+# %% how often a save starts Python
+
+SAVE_PLAN_PYTHON_STARTS = 5
+"""
+How many times one save of a plan, taken on its first attempt, runs Python.
+"""
+
+
+def test_a_save_starts_python_exactly_as_often_as_budgeted(
+    save_plan_repository: ScratchRepository,
+    stub_bin: ExecutableStubDirectory,
+    tmp_path: Path,
+):
+    """
+    Each start-up costs every save and every test that saves a few tenths of a second,
+    so a new one fails here rather than slowing them unnoticed.
+    """
+    interpreter = stub_bin.path / InterpreterName.PYTHON3
+    shutil.copy(DatasetLocation.INTERPRETER_LOGGING_ITS_RUNS_STUB, interpreter)
+    interpreter.chmod(FileMode.EXECUTABLE)
+    run_log = tmp_path / "interpreter-runs"
+
+    result = save_plan_repository.run_hook_script(
+        PlanPluginLocation.PLAN_SAVING_SCRIPT.name,
+        *save_from_files_arguments(
+            DatasetLocation.PLAN.value, DatasetLocation.ROADMAP.value
+        ),
+        **{
+            SearchPathVariable.EXECUTABLE_SEARCH_PATH: stub_bin.ahead_of_inherited_path(),
+            InterpreterStubVariable.RUN_LOG: str(run_log),
+            InterpreterStubVariable.INTERPRETER: sys.executable,
+        },
+    )
+
+    assert result.returncode == 0, result.stderr
+    runs = TextFile(run_log).read().splitlines()
+    assert len(runs) == SAVE_PLAN_PYTHON_STARTS, runs

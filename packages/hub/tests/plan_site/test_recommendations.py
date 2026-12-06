@@ -1,0 +1,343 @@
+"""
+Tests for the ranking of what to work on next as the site build publishes it: the file
+the site's pages read, the page listing it and the hub's link to that page.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import html
+import json
+from pathlib import Path
+
+import pytest
+
+from basstler.github.issue import AuthoredIssue
+from basstler.locations import ProjectLocation
+from basstler.plan_site.__main__ import HubSite, SiteFile
+from basstler.plan_site.hub import PlanHub, SiteAddress
+from basstler.plan_site.locations import SiteProjectLocation
+from basstler.plan_site.publication_scope import EveryRepository
+from basstler.plan_site.recommendations import (
+    RecommendationsPage,
+    Recommendations,
+    WaitingEntry,
+)
+from basstler.recommender.locations import RecommenderProjectLocation
+from basstler.recommender.priority_policy import PriorityPolicy
+from basstler.recommender.work_task import TaskSourceName, WaitingReason
+from basstler.text_file import TextFile
+
+from basstler_testing.constants.paths import (
+    DatasetLocation,
+    PriorityPolicyFile,
+    RecordedRankedWorkAnswer,
+)
+from basstler_testing.constants.site import SitePlan, SiteRepository, SiteSampleText
+from basstler_testing.plan.first_plan import FIRST_PLAN
+from basstler_testing.plan_site.notes_remote import publish_notes
+from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
+
+NOTES_REPOSITORY = SiteRepository.NOTES.value
+"""
+The repository whose notes hold the dataset's plans, the hub file and the policy.
+"""
+
+POLICY_TEXT = TextFile(PriorityPolicyFile.RANKING.value).read()
+"""
+A policy giving daily slots to every task source the ranking has.
+"""
+
+OPEN_ITEM = FIRST_PLAN.items[1]
+"""
+The first plan's item whose pull request is an open draft, which the second plan's one
+item waits on.
+"""
+
+UNASSIGNED_ISSUE, ASSIGNED_ISSUE = (
+    AuthoredIssue.from_json(issue)
+    for issue in json.loads(
+        TextFile(RecordedRankedWorkAnswer.OPEN_ISSUES.value).read()
+    )[:2]
+)
+"""
+The dataset's two issues someone else opened: one assigned to nobody, one assigned.
+"""
+
+# %% the built site
+
+
+@pytest.fixture
+def registry_remotes(tmp_path: Path) -> Path:
+    """
+    A directory standing in for GitHub, where the notes repository's notes hold the
+    dataset's plans, a hub file listing that repository, and the policy.
+    """
+    remote_root = tmp_path / "remotes"
+    hub = PlanHub(
+        registry=str(NOTES_REPOSITORY),
+        repositories=[str(NOTES_REPOSITORY)],
+        site_url=SiteSampleText.SITE_URL.value,
+    )
+    plans = {
+        path.relative_to(DatasetLocation.SITE_PLANS.value): TextFile(path).read()
+        for path in DatasetLocation.SITE_PLANS.value.rglob("*")
+        if path.is_file()
+    }
+    publish_notes(
+        remote_root,
+        NOTES_REPOSITORY,
+        {
+            **plans,
+            SiteProjectLocation.PLAN_HUB.relative_to(
+                ProjectLocation.PLANS
+            ): hub.to_text(),
+            RecommenderProjectLocation.PRIORITY_POLICY.relative_to(
+                ProjectLocation.PLANS
+            ): POLICY_TEXT,
+        },
+    )
+    return remote_root
+
+
+@pytest.fixture
+def hub_site(
+    registry_remotes: Path, pull_request_source: RecordedPullRequestSource
+) -> HubSite:
+    """
+    The site over the registry, ranking by its policy, where two issues others opened
+    are open on the notes repository.
+    """
+    pull_request_source.issues[NOTES_REPOSITORY] = [UNASSIGNED_ISSUE, ASSIGNED_ISSUE]
+    hub = PlanHub.from_registry(NOTES_REPOSITORY, str(registry_remotes))
+    return HubSite(
+        address=SiteAddress(hub.site_url),
+        pull_request_source=pull_request_source,
+        hub=hub,
+        publication_scope=EveryRepository(),
+        remote_root=str(registry_remotes),
+        priority_policy=HubSite.read_priority_policy(
+            NOTES_REPOSITORY, str(registry_remotes)
+        ),
+    )
+
+
+@pytest.fixture
+def built_site(hub_site: HubSite, tmp_path: Path) -> Path:
+    """
+    The directory :func:`hub_site` was built into.
+    """
+    output = tmp_path / "site"
+    hub_site.build(output)
+    return output
+
+
+@pytest.fixture
+def recommendations(built_site: Path) -> Recommendations:
+    """
+    The ranking the built site publishes, read back from its file.
+    """
+    return Recommendations.from_json(
+        json.loads(TextFile(built_site / SiteFile.RECOMMENDATIONS).read())
+    )
+
+
+# %% the registry's policy
+
+
+def test_the_registrys_policy_is_read_from_its_notes(registry_remotes: Path):
+    """
+    The policy is the one the notes' file holds.
+    """
+    policy = HubSite.read_priority_policy(NOTES_REPOSITORY, str(registry_remotes))
+    assert policy == PriorityPolicy.from_yaml(POLICY_TEXT)
+
+
+def test_a_registry_without_a_policy_file_has_no_policy(dataset_remotes: Path):
+    """
+    The dataset's notes hold plans and no policy.
+    """
+    assert HubSite.read_priority_policy(NOTES_REPOSITORY, str(dataset_remotes)) is None
+
+
+# %% the published ranking
+
+
+def test_the_build_publishes_every_task_first_ranked_first(
+    recommendations: Recommendations,
+):
+    """
+    The issue ranks as a bug before the open item, which names no kind; the second
+    plan's item is not startable behind a draft.
+    """
+    assert [task.title for task in recommendations.tasks] == [
+        UNASSIGNED_ISSUE.title,
+        OPEN_ITEM.title,
+    ]
+
+
+def test_a_plan_items_task_links_its_card_and_gives_the_cards_command(
+    hub_site: HubSite, recommendations: Recommendations
+):
+    """
+    The task's page is the item's card on its plan's page, and its command the one that
+    card offers.
+    """
+    task = recommendations.tasks[1]
+    plan = hub_site.built_repositories[NOTES_REPOSITORY].published_plans[SitePlan.FIRST]
+    action = plan.page.cards_by_identifier[OPEN_ITEM.identifier].action
+    assert (task.page_url, task.action_label, task.command) == (
+        hub_site.address.item_url(
+            NOTES_REPOSITORY, SitePlan.FIRST, OPEN_ITEM.identifier
+        ),
+        action.label,
+        action.command,
+    )
+
+
+def test_an_issues_task_links_the_issue_and_gives_no_command(
+    recommendations: Recommendations,
+):
+    """
+    No plan item holds the issue, so nothing starts or resolves it.
+    """
+    task = recommendations.tasks[0]
+    assert (task.page_url, task.action_label, task.command) == (
+        UNASSIGNED_ISSUE.url,
+        None,
+        None,
+    )
+
+
+def test_a_task_is_published_with_the_source_that_drew_it(
+    recommendations: Recommendations,
+):
+    """
+    The issue comes from the external issues, the open item from the pull request
+    stages.
+    """
+    assert [task.task_source_name for task in recommendations.tasks] == [
+        TaskSourceName.EXTERNAL_ISSUE,
+        TaskSourceName.PULL_REQUEST_STAGE,
+    ]
+
+
+def test_an_item_of_another_plan_waiting_on_a_task_is_among_its_reasons(
+    recommendations: Recommendations,
+):
+    """
+    The second plan's one item depends on the open item.
+    """
+    assert "committed items waiting on it: 1" in recommendations.tasks[1].reasons
+
+
+def test_the_days_queue_is_published_in_the_order_of_the_policys_slots(
+    recommendations: Recommendations,
+):
+    """
+    The policy lists the pull request stages' slots before the external issues'.
+    """
+    assert recommendations.queue_of_the_day == (
+        recommendations.tasks[1],
+        recommendations.tasks[0],
+    )
+
+
+def test_the_days_point_budget_is_the_policys(recommendations: Recommendations):
+    """
+    The budget is read from the policy the build ranked by.
+    """
+    policy = PriorityPolicy.from_yaml(POLICY_TEXT)
+    assert (
+        recommendations.point_budget_of_the_day
+        == policy.daily_queue.maximum_point_budget_for_the_day
+    )
+
+
+def test_an_assigned_issue_is_published_as_waiting(recommendations: Recommendations):
+    """
+    It is no task, and says what it waits on.
+    """
+    assert recommendations.waiting == (
+        WaitingEntry(
+            title=ASSIGNED_ISSUE.title,
+            repository=NOTES_REPOSITORY,
+            page_url=ASSIGNED_ISSUE.url,
+            reason=WaitingReason.ASSIGNEE,
+        ),
+    )
+
+
+# %% the page
+
+
+def test_the_page_lists_every_task_with_its_reasons_and_command(
+    built_site: Path, recommendations: Recommendations
+):
+    """
+    Each task's title, each of its reasons and its command are on the page.
+    """
+    page = TextFile(built_site / SiteFile.RECOMMENDATIONS_PAGE).read()
+    expected = [
+        text
+        for task in recommendations.tasks
+        for text in (task.title, *task.reasons, task.command)
+        if text is not None
+    ]
+    assert [text for text in expected if html.escape(text) not in page] == []
+
+
+def test_the_page_lists_the_waiting_work_with_what_it_waits_on(built_site: Path):
+    """
+    The assigned issue is linked beside its reason.
+    """
+    page = TextFile(built_site / SiteFile.RECOMMENDATIONS_PAGE).read()
+    assert f'href="{ASSIGNED_ISSUE.url}"' in page
+    assert WaitingReason.ASSIGNEE.value in page
+
+
+def test_the_page_shows_a_finding_beside_its_task(recommendations: Recommendations):
+    """
+    A value the policy does not declare is named under the task it was found on.
+    """
+    finding = "the item has an unknown focus"
+    with_finding = dataclasses.replace(
+        recommendations,
+        tasks=(dataclasses.replace(recommendations.tasks[1], findings=(finding,)),),
+    )
+    page = RecommendationsPage(
+        with_finding, SiteSampleText.SITE_URL, SiteSampleText.SITE_URL
+    ).render()
+    assert finding in page
+
+
+# %% the hub's link
+
+
+def test_the_hub_links_the_page_when_the_build_ranks(
+    hub_site: HubSite, built_site: Path
+):
+    """
+    The link is the page's address on the site.
+    """
+    hub_page = TextFile(built_site / SiteFile.PAGE).read()
+    assert f'href="{hub_site.recommendations_url}"' in hub_page
+
+
+def test_a_build_without_a_policy_publishes_no_ranking(
+    hub_site: HubSite, registry_remotes: Path, tmp_path: Path
+):
+    """
+    Neither the file nor the page is written, and the hub links neither.
+    """
+    output = tmp_path / "site-without-ranking"
+    HubSite(
+        address=hub_site.address,
+        pull_request_source=hub_site.pull_request_source,
+        hub=hub_site.hub,
+        publication_scope=EveryRepository(),
+        remote_root=str(registry_remotes),
+    ).build(output)
+    written = {path.name for path in output.iterdir()}
+    assert {SiteFile.RECOMMENDATIONS, SiteFile.RECOMMENDATIONS_PAGE} & written == set()
+    assert SiteFile.RECOMMENDATIONS_PAGE not in TextFile(output / SiteFile.PAGE).read()

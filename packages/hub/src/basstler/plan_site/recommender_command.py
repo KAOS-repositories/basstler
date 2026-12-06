@@ -18,7 +18,7 @@ from basstler.plan.dependencies import PlanDirectory
 from basstler.plan.exceptions import UnknownManifestValue
 from basstler.plan.structure import Plan
 from basstler.plan.validation import PlanValidator
-from basstler.plan_site.__main__ import PlanSource
+from basstler.plan_site.__main__ import HubSite, PlanSource
 from basstler.plan_site.exceptions import NoRegistryNamed, RegistryFileMissing
 from basstler.plan_site.hub import NotesBranch, PlanHub
 from basstler.plan_site.local_commands import ServeSettings
@@ -89,14 +89,11 @@ class HubPriorityPolicy:
         registry = registry or ServeSettings.registry_of_checkout(Path.cwd())
         if registry is None:
             raise NoRegistryNamed(Path.cwd())
-        policy_text = NotesBranch.read_registry_file(
-            registry, RecommenderProjectLocation.PRIORITY_POLICY, remote_root
-        )
-        if policy_text is None:
+        policy = HubSite.read_priority_policy(registry, remote_root)
+        if policy is None:
             raise RegistryFileMissing(
                 registry, RecommenderProjectLocation.PRIORITY_POLICY
             )
-        policy = PriorityPolicy.from_yaml(policy_text)
         hub = PlanHub.from_registry(registry, remote_root)
         if hub is None:
             raise RegistryFileMissing(registry, SiteProjectLocation.PLAN_HUB)

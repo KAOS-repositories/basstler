@@ -1,0 +1,60 @@
+{% extends "site_layout.html" %}
+{% block title %}What to work on next{% endblock %}
+{% block page_class %}page-narrow{% endblock %}
+
+{# One ranked task: its title, where it lives, why it ranks there, and how to take it up. #}
+{% macro recommended_task(task) %}
+    <li class="recommended-task">
+      <h3><a href="{{ task.page_url }}">{{ task.title }}</a></h3>
+      <p class="item-identifier">{{ task.repository }}</p>
+      <div class="chips">{% for reason in task.reasons %}<span class="chip chip-idle">{{ reason }}</span>{% endfor %}</div>
+      {% if task.command %}<p class="recommended-command">{{ task.action_label }}: <code>{{ task.command }}</code></p>{% endif %}
+      {% for finding in task.findings %}<p class="drift">{{ finding }}: the priority policy does not declare it</p>{% endfor %}
+    </li>
+{% endmacro %}
+
+{% block content %}
+  <header class="masthead">
+    <p class="crumbs"><a href="{{ hub_url }}">All repositories</a> › What to work on next</p>
+    <p class="eyebrow">Plan Hub</p>
+    <h1>What to work on next</h1>
+    <p class="lede">Everything you can act on now across the hub's repositories, ranked by your priority policy: its kind order first, then moving an open pull request on before starting an item, then what more committed items wait on, then the smaller change.</p>
+  </header>
+
+  <section class="recommendations">
+    <h2>Today</h2>
+    <p class="meta-line mono">{{ recommendations.points_of_the_day }} / {{ recommendations.point_budget_of_the_day }} points</p>
+    <ol class="recommended-tasks">
+    {% for task in recommendations.queue_of_the_day %}
+{{ recommended_task(task) }}
+    {% else %}
+      <li class="empty">Nothing fills a slot of the daily queue.</li>
+    {% endfor %}
+    </ol>
+    {% if recommendations.slots_without_source %}
+    <p class="next-reason">The policy gives slots to task sources the ranking does not have yet: {{ recommendations.slots_without_source | join(", ") }}.</p>
+    {% endif %}
+  </section>
+
+  <section class="recommendations">
+    <h2>Everything you can act on now</h2>
+    <ol class="recommended-tasks">
+    {% for task in recommendations.tasks %}
+{{ recommended_task(task) }}
+    {% else %}
+      <li class="empty">Nothing needs you right now.</li>
+    {% endfor %}
+    </ol>
+  </section>
+
+  <section class="recommendations">
+    <h2>Waiting on someone else</h2>
+    <ul class="waiting-work">
+    {% for waiting in recommendations.waiting %}
+      <li><a href="{{ waiting.page_url }}">{{ waiting.title }}</a> <span class="item-identifier">{{ waiting.repository }}</span> <span class="next-reason">{{ waiting.reason }}</span></li>
+    {% else %}
+      <li class="empty">Nothing waits on anyone.</li>
+    {% endfor %}
+    </ul>
+  </section>
+{% endblock %}

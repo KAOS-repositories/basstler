@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from basstler.github.exceptions import GitHubCallFailed
+from basstler.github.issue import AuthoredIssue
 from basstler.github.pull_request_source import PullRequestSource
 from basstler.github.pull_request_state import ForkLineage, PullRequestRecord
 from basstler.github.repository import PullRequestReference, Repository
@@ -41,6 +42,11 @@ class RecordedPullRequestSource(PullRequestSource):
     What each repository that is a fork was forked from.
     """
 
+    issues: dict[Repository, list[AuthoredIssue]] = field(default_factory=dict)
+    """
+    The open issues others opened on each repository that has any.
+    """
+
     looked_up: list[PullRequestReference] = field(default_factory=list)
     """
     Every pull request asked for, in order.
@@ -58,3 +64,9 @@ class RecordedPullRequestSource(PullRequestSource):
 
     def fork_lineage_of(self, repository: Repository) -> ForkLineage | None:
         return self.fork_lineages.get(repository)
+
+    def issues_opened_by_others(self, repository: Repository) -> list[AuthoredIssue]:
+        """
+        :meth:`PullRequestSource.issues_opened_by_others`, answered from :attr:`issues`.
+        """
+        return self.issues.get(repository, [])

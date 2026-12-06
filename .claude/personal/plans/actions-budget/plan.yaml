@@ -45,23 +45,4 @@ items:
   - 'The CRAM ci.yml half: CRAM #523 (merged 2026-10-20) removed basstler from CRAM, so first
     decide how CRAM''s CI gets the plugin; then it needs a real run to confirm the run-time
     exclude and the all-excluded skip on GitHub.'
-- id: suite-start-up-time
-  title: Cut the Python start-ups the hooks make, so the suites and session start run faster
-  branch: ccr-ac8957fb-os2wq7
-  track: manifest
-  pull_request_number: 404
-  session: https://claude.ai/code/session_018wfiv5JxuhXSCcQ2HctFz1
-  difficulty: design
-  notes: 'The basstler meta suite is ~9 of each CI test job''s 10 min (6m18s on 4 cores locally,
-    1a694166). Its slowest tests run the hooks end to end: session-start tests ~7 s each,
-    personal-notes setup 10-20 s. session-start.sh starts python -m basstler about 15 times
-    at ~1.1 s each. Profile with -X importtime, then cut start-up cost (lazy imports) or the
-    number of Python calls per hook; hook tests prove the output unchanged. Also speeds up
-    every real session start.
-
-    '
-  depends_on: []
-  status: in progress
-  recommended_model: opus
-  kind: maintenance
-landed_item_count: 1
+landed_item_count: 2

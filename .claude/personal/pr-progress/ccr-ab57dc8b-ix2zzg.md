@@ -9,7 +9,9 @@
 ## Done
 - Design agreed with the owner (leverage derived; order kind, stage, leverage, size; external issue = opened by others, unassigned; size estimate on the item).
 - Draft pull request #419 opened, item recorded in progress.
+- Item `size` key; GitHub reads (changed lines, unresolved threads, others' issues); the engine (tasks, sources, leverage, ranker, day's queue), all with tests, pushed at 2276bf35.
 
 ## Next
-- Item `size` key, tests first.
-- Engine tasks and ranker, tests first.
+- Site build runs the ranker and writes the ranked page, linked from the hub.
+- Plan save warning for an undeclared focus.
+- Docs, full test and lint run, pull request description, kickoff review.

@@ -216,6 +216,18 @@ class PullRequestRecord:
     it was not read.
     """
 
+    changed_line_count: int | None = None
+    """
+    How many lines the pull request adds and deletes together, ``None`` while they were
+    not read.
+    """
+
+    unresolved_review_thread_count: int | None = None
+    """
+    How many of the pull request's review threads are not resolved, ``None`` while they
+    were not read.
+    """
+
     @property
     def identified_labels(self) -> frozenset[GitHubLabel]:
         """The subset of :attr:`labels` that match a known
@@ -281,11 +293,16 @@ class PullRequestRecord:
             }
         )
         mergeable_state = PullRequestField.MERGEABLE_STATE.read(api_record, number)
+        changed_lines = [
+            PullRequestField.ADDITIONS.read(api_record, number),
+            PullRequestField.DELETIONS.read(api_record, number),
+        ]
         return dataclasses.replace(
             record,
             mergeable_state=(
                 None if mergeable_state is None else MergeableState(mergeable_state)
             ),
+            changed_line_count=None if None in changed_lines else sum(changed_lines),
             head_commit=PullRequestHead.commit_in(api_record),
             assignees=PullRequestField.ASSIGNEES.read(api_record, number) or [],
             base=PullRequestField.BASE.read(api_record, number),
@@ -314,6 +331,13 @@ class PullRequestRecord:
             and not self.draft
             and self.mergeable_state is None
         )
+
+    @property
+    def is_open(self) -> bool:
+        """
+        Whether the pull request is open, as a draft or out of draft.
+        """
+        return self.state is PullRequestState.OPEN
 
     @property
     def was_merged(self) -> bool:

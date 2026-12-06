@@ -17,6 +17,7 @@ from pydantic import Field
 from basstler.class_property import classproperty
 from basstler.github.client import HttpMethod, RepositoryWrite
 from basstler.github.post import GitHubPost, PostMarkdown
+from basstler.github.pull_request_record import AccountField
 from basstler.json_model import JSONModel
 
 MAXIMUM_ISSUES_PER_PAGE = 100
@@ -79,6 +80,45 @@ class Issue(JSONModel):
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> Issue:
         return cls(data["number"], data["html_url"], data["title"])
+
+
+@dataclass(frozen=True)
+class AuthoredIssue(Issue):
+    """
+    One issue of a repository, with who opened it and who it is assigned to.
+    """
+
+    author_login: str
+    """
+    The login of the account that opened it.
+    """
+
+    assignee_logins: tuple[str, ...]
+    """
+    The logins of the accounts it is assigned to.
+    """
+
+    is_pull_request: bool
+    """
+    Whether it is a pull request, which the issues API lists among the issues.
+    """
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> AuthoredIssue:
+        """
+        :meth:`Issue.from_json`, also reading who opened the issue, who it is assigned
+        to and whether it is a pull request.
+        """
+        return cls(
+            data["number"],
+            data["html_url"],
+            data["title"],
+            author_login=data["user"][AccountField.LOGIN],
+            assignee_logins=tuple(
+                assignee[AccountField.LOGIN] for assignee in data["assignees"]
+            ),
+            is_pull_request="pull_request" in data,
+        )
 
 
 # %% what is sent to GitHub

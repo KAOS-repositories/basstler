@@ -1,0 +1,17 @@
+{
+  "data": {
+    "repository": {
+      "pullRequests": {
+        "pageInfo": {"hasNextPage": true, "endCursor": "first-page-end"},
+        "nodes": [
+          {
+            "number": 11,
+            "reviewThreads": {
+              "nodes": [{"isResolved": false}, {"isResolved": true}, {"isResolved": false}]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

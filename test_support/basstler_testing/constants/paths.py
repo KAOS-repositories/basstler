@@ -749,6 +749,50 @@ class RecordedCommitChecks(PathEnumeration):
     """
 
 
+class RecordedRankedWorkAnswer(PathEnumeration):
+    """
+    What GitHub answers the reads the ranking of what to work on next needs, as recorded.
+    """
+
+    DIRECTORY = DatasetLocation.DIRECTORY / "ranked-work"
+    """
+    The directory holding them.
+    """
+
+    OPEN_PULL_REQUEST_THREADS_FIRST_PAGE = (
+        DIRECTORY / "open-pull-request-threads-first-page.json"
+    )
+    """
+    The first page of a repository's open pull requests: #11, two of whose three review
+    threads are not resolved.
+    """
+
+    OPEN_PULL_REQUEST_THREADS_LAST_PAGE = (
+        DIRECTORY / "open-pull-request-threads-last-page.json"
+    )
+    """
+    The last page: #12, whose one review thread is resolved.
+    """
+
+    OPEN_PULL_REQUEST_THREADS_REFUSED = (
+        DIRECTORY / "open-pull-request-threads-refused.json"
+    )
+    """
+    GraphQL refusing the listing of a repository's open pull requests.
+    """
+
+    OPEN_ISSUES = DIRECTORY / "open-issues.json"
+    """
+    A repository's open issues: #31 and #32 someone else opened, #32 assigned; #33 the
+    owner opened; #34 a pull request.
+    """
+
+    AUTHENTICATED_ACCOUNT = DIRECTORY / "authenticated-account.json"
+    """
+    The account the credential belongs to: the owner who opened #33 and is assigned #32.
+    """
+
+
 class SkillDirectory(PathEnumeration):
     """
     The skills the suites read, relative to the plugin root.

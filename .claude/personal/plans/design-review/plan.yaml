@@ -32,6 +32,7 @@ tracks:
   wave: graph
 items:
 - id: design-corpus
+  size: L
   title: "Label every commit and review thread of cram2#346 and cram2#1019 by the design move it makes or asks for"
   track: corpus
   difficulty: routine
@@ -46,6 +47,7 @@ items:
     --include-resolved. Both PRs are in the fork's history: merge aa650c209 for #346, and
     fork#527 (base 9f5289e6, head de4ef0e2) for #1019.
 - id: design-measures-experiment
+  size: L
   title: "Compute every candidate measure and detector at each corpus commit and its parent"
   track: corpus
   difficulty: open-ended
@@ -61,6 +63,7 @@ items:
     stop after, stay quiet on commits that are not design work, and move as reviewers asked.
     Flow measures come from flows-as-code/golden-flows-experiment.
 - id: design-review-verdict
+  size: S
   title: "Decide which measures and detectors reach reviewers, from the experiment's numbers"
   track: corpus
   difficulty: design
@@ -77,6 +80,7 @@ items:
     rewrites the wave 2 and 3 items from what the experiment learned; a dropped detector or
     measure leaves the plan.
 - id: redundant-generic-binding
+  size: L
   title: "Find a generic parameter bound when another bound parameter already fixes it"
   track: detectors
   difficulty: routine
@@ -92,6 +96,7 @@ items:
     ask exactly this. The fix, binding only the most specific type, is
     knowledge-actions/generic-recipes.
 - id: hierarchy-shape-detectors
+  size: L
   title: "Find bases that do not earn their place, members that reach unrelated classes, and costly extension points"
   track: detectors
   difficulty: intricate
@@ -108,6 +113,7 @@ items:
     compared at base and head (ichumuh: "so many new interfaces"). Findings name every
     inheritor and the counts.
 - id: duplication-detectors
+  size: L
   title: Find copied code, repeated value sets, and members several classes share without a base
   track: detectors
   difficulty: intricate
@@ -124,6 +130,7 @@ items:
     Clone types 1-3 after Roy and Cordy (2007); type 4 is not covered (research/agent-loops section 5).
     From #419''s review: also two fields or classes that model one concept under different names.'
 - id: type-precision-detectors
+  size: L
   title: "Find values typed less precisely than their uses: Any, strings for enum members, ints used as bools, concrete parameters"
   track: detectors
   difficulty: intricate
@@ -139,6 +146,7 @@ items:
     members (widen it: dependency inversion), and a base-typed one narrowed by isinstance
     (narrow it). Receiver types come from the shared inference, never a second one.
 - id: type-switch-detector
+  size: L
   title: "Find isinstance and type-field branches, and one condition repeated across places, that subclasses or a SpecificityRule family should replace"
   track: detectors
   difficulty: routine
@@ -156,6 +164,7 @@ items:
     fix is knowledge-actions/dispatch-recipe - a strategy or a list of handlers - kept honest
     by the declared invariants, never proven mechanical.
 - id: design-findings-loop
+  size: L
   title: "Post design findings that an agent resolves through recipes, with a not-useful rate per detector"
   track: findings
   difficulty: design
@@ -172,6 +181,7 @@ items:
     (Tricorder) is switched off until reworded or fixed. Where no recipe fits, the finding is
     a decision prompt with usage evidence.
 - id: class-change-facts
+  size: L
   title: "Record a pull request's class-relation diff as change facts that can be queried"
   track: graph
   difficulty: intricate
@@ -187,6 +197,7 @@ items:
     them; knowledge-actions explains them as actions. A named move is detected, never proven.
 
 - id: knowledge-accessibility
+  size: L
   title: "Measure what a change made easier to query and to infer"
   track: graph
   difficulty: intricate
@@ -206,6 +217,7 @@ items:
     declared competency questions that get a definite answer.
 
 - id: meaning-structure-gap
+  size: L
   title: Find classes close in meaning but unrelated in the model
   track: graph
   difficulty: routine
@@ -220,6 +232,7 @@ items:
     in structure are reported for a reviewer to relate or rename. Language-model embeddings appear only
     as a labelled opinion. #419''s review asks for this as a duplicated-concept checker.'
 - id: explicitness-determinism-study
+  size: L
   title: "Test whether code whose knowledge is explicit is more deterministic to read, review and modify"
   track: corpus
   difficulty: open-ended
@@ -236,6 +249,7 @@ items:
     recipe explains. A positive result makes accessibility the headline design measure.
 
 - id: recurring-findings-to-criteria
+  size: L
   title: "Propose a criterion for a concern the user keeps raising in review"
   track: findings
   difficulty: design
@@ -252,3 +266,5 @@ items:
     a criterion from design-review's detectors and knowledge-actions' recipes. It is a decision
     prompt with the threads as evidence and applies only once the user accepts it. Tests on
     labelled sample threads.
+
+focus: [tooling]

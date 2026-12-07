@@ -1,9 +1,9 @@
 {
   "number": 417,
-  "read_at": "2026-12-07T19:37:35.915274Z",
+  "read_at": "2026-12-07T20:27:16.267862Z",
   "threads": {
     "4824196663": {
-      "id": "4824196663",
+      "id": "PRRT_kwDOVMbtZs7AlSAP",
       "isResolved": false,
       "isOutdated": false,
       "path": "docs/conf.py",

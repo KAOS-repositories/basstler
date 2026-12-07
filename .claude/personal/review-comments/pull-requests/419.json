@@ -1,9 +1,9 @@
 {
   "number": 419,
-  "read_at": "2026-12-07T19:37:35.915274Z",
+  "read_at": "2026-12-07T20:27:16.267862Z",
   "threads": {
     "4816844269": {
-      "id": "4816844269",
+      "id": "PRRT_kwDOVMbtZs7AT7L7",
       "isResolved": true,
       "isOutdated": true,
       "path": "docs/recommender.md",
@@ -32,7 +32,7 @@
       ]
     },
     "4816851927": {
-      "id": "4816851927",
+      "id": "PRRT_kwDOVMbtZs7AT8S1",
       "isResolved": true,
       "isOutdated": true,
       "path": "docs/recommender.md",
@@ -61,7 +61,7 @@
       ]
     },
     "4816862965": {
-      "id": "4816862965",
+      "id": "PRRT_kwDOVMbtZs7AT942",
       "isResolved": true,
       "isOutdated": false,
       "path": "docs/recommender.md",
@@ -120,7 +120,7 @@
       ]
     },
     "4816865668": {
-      "id": "4816865668",
+      "id": "PRRT_kwDOVMbtZs7AT-TC",
       "isResolved": true,
       "isOutdated": true,
       "path": "docs/recommender.md",
@@ -149,7 +149,7 @@
       ]
     },
     "4816873607": {
-      "id": "4816873607",
+      "id": "PRRT_kwDOVMbtZs7AT_dh",
       "isResolved": true,
       "isOutdated": true,
       "path": "docs/recommender.md",
@@ -238,7 +238,7 @@
       ]
     },
     "4816890544": {
-      "id": "4816890544",
+      "id": "PRRT_kwDOVMbtZs7AUB_W",
       "isResolved": true,
       "isOutdated": true,
       "path": "docs/recommender.md",
@@ -297,7 +297,7 @@
       ]
     },
     "4816894916": {
-      "id": "4816894916",
+      "id": "PRRT_kwDOVMbtZs7AUCpu",
       "isResolved": true,
       "isOutdated": true,
       "path": "docs/recommender.md",
@@ -326,7 +326,7 @@
       ]
     },
     "4816964068": {
-      "id": "4816964068",
+      "id": "PRRT_kwDOVMbtZs7AUNBQ",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/github/src/basstler/github/issue.py",
@@ -385,7 +385,7 @@
       ]
     },
     "4816968417": {
-      "id": "4816968417",
+      "id": "PRRT_kwDOVMbtZs7AUNr8",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/github/src/basstler/github/issue.py",
@@ -414,7 +414,7 @@
       ]
     },
     "4817006482": {
-      "id": "4817006482",
+      "id": "PRRT_kwDOVMbtZs7AUThA",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/github/src/basstler/github/pull_request_source.py",
@@ -443,7 +443,7 @@
       ]
     },
     "4817025555": {
-      "id": "4817025555",
+      "id": "PRRT_kwDOVMbtZs7AUWY4",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/github/src/basstler/github/pull_request_source.py",
@@ -482,7 +482,7 @@
       ]
     },
     "4817065652": {
-      "id": "4817065652",
+      "id": "PRRT_kwDOVMbtZs7AUceW",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/github/src/basstler/github/pull_request_state.py",
@@ -511,7 +511,7 @@
       ]
     },
     "4817070901": {
-      "id": "4817070901",
+      "id": "PRRT_kwDOVMbtZs7AUdTF",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/github/src/basstler/github/pull_request_state.py",
@@ -550,7 +550,7 @@
       ]
     },
     "4817102610": {
-      "id": "4817102610",
+      "id": "PRRT_kwDOVMbtZs7AUiK8",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/github/tests/github/test_pull_request_source.py",
@@ -579,7 +579,7 @@
       ]
     },
     "4817143122": {
-      "id": "4817143122",
+      "id": "PRRT_kwDOVMbtZs7AUoRE",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/hub/src/basstler/plan_site/__main__.py",
@@ -638,7 +638,7 @@
       ]
     },
     "4817166101": {
-      "id": "4817166101",
+      "id": "PRRT_kwDOVMbtZs7AUrrX",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -687,7 +687,7 @@
       ]
     },
     "4817168213": {
-      "id": "4817168213",
+      "id": "PRRT_kwDOVMbtZs7AUsAg",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -746,7 +746,7 @@
       ]
     },
     "4817173770": {
-      "id": "4817173770",
+      "id": "PRRT_kwDOVMbtZs7AUs3m",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -775,7 +775,7 @@
       ]
     },
     "4817178470": {
-      "id": "4817178470",
+      "id": "PRRT_kwDOVMbtZs7AUtl0",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -804,7 +804,7 @@
       ]
     },
     "4817181705": {
-      "id": "4817181705",
+      "id": "PRRT_kwDOVMbtZs7AUuHU",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -833,7 +833,7 @@
       ]
     },
     "4817184029": {
-      "id": "4817184029",
+      "id": "PRRT_kwDOVMbtZs7AUudd",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -862,7 +862,7 @@
       ]
     },
     "4817186323": {
-      "id": "4817186323",
+      "id": "PRRT_kwDOVMbtZs7AUuzu",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -911,7 +911,7 @@
       ]
     },
     "4817189331": {
-      "id": "4817189331",
+      "id": "PRRT_kwDOVMbtZs7AUvRr",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -940,7 +940,7 @@
       ]
     },
     "4817198259": {
-      "id": "4817198259",
+      "id": "PRRT_kwDOVMbtZs7AUwmF",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -999,7 +999,7 @@
       ]
     },
     "4817200302": {
-      "id": "4817200302",
+      "id": "PRRT_kwDOVMbtZs7AUw5X",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -1068,7 +1068,7 @@
       ]
     },
     "4817206933": {
-      "id": "4817206933",
+      "id": "PRRT_kwDOVMbtZs7AUx4Q",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -1097,7 +1097,7 @@
       ]
     },
     "4817212812": {
-      "id": "4817212812",
+      "id": "PRRT_kwDOVMbtZs7AUyxP",
       "isResolved": false,
       "isOutdated": true,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -1126,7 +1126,7 @@
       ]
     },
     "4817215600": {
-      "id": "4817215600",
+      "id": "PRRT_kwDOVMbtZs7AUzK8",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -1155,7 +1155,7 @@
       ]
     },
     "4817222402": {
-      "id": "4817222402",
+      "id": "PRRT_kwDOVMbtZs7AU0Iz",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -1194,7 +1194,7 @@
       ]
     },
     "4817660291": {
-      "id": "4817660291",
+      "id": "PRRT_kwDOVMbtZs7AV2Uq",
       "isResolved": false,
       "isOutdated": true,
       "path": "packages/hub/tests/plan_site/test_recommendations.py",
@@ -1223,7 +1223,7 @@
       ]
     },
     "4817666279": {
-      "id": "4817666279",
+      "id": "PRRT_kwDOVMbtZs7AV3NX",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/hub/tests/plan_site/test_recommendations.py",
@@ -1252,7 +1252,7 @@
       ]
     },
     "4817825700": {
-      "id": "4817825700",
+      "id": "PRRT_kwDOVMbtZs7AWP17",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/plan/src/basstler/plan/structure.py",
@@ -1281,7 +1281,7 @@
       ]
     },
     "4817835437": {
-      "id": "4817835437",
+      "id": "PRRT_kwDOVMbtZs7AWRVK",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/dependent_items.py",
@@ -1310,7 +1310,7 @@
       ]
     },
     "4817839315": {
-      "id": "4817839315",
+      "id": "PRRT_kwDOVMbtZs7AWR5t",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/dependent_items.py",
@@ -1339,7 +1339,7 @@
       ]
     },
     "4817840536": {
-      "id": "4817840536",
+      "id": "PRRT_kwDOVMbtZs7AWSE7",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/dependent_items.py",
@@ -1368,7 +1368,7 @@
       ]
     },
     "4817849443": {
-      "id": "4817849443",
+      "id": "PRRT_kwDOVMbtZs7AWTb8",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/dependent_items.py",
@@ -1397,7 +1397,7 @@
       ]
     },
     "4817856314": {
-      "id": "4817856314",
+      "id": "PRRT_kwDOVMbtZs7AWUfx",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/priority_policy.py",
@@ -1426,7 +1426,7 @@
       ]
     },
     "4817863840": {
-      "id": "4817863840",
+      "id": "PRRT_kwDOVMbtZs7AWVrT",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/task_source.py",
@@ -1455,7 +1455,7 @@
       ]
     },
     "4817896812": {
-      "id": "4817896812",
+      "id": "PRRT_kwDOVMbtZs7AWauC",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/task_source.py",
@@ -1484,7 +1484,7 @@
       ]
     },
     "4817905152": {
-      "id": "4817905152",
+      "id": "PRRT_kwDOVMbtZs7AWcCa",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/work_ranker.py",
@@ -1513,7 +1513,7 @@
       ]
     },
     "4817918154": {
-      "id": "4817918154",
+      "id": "PRRT_kwDOVMbtZs7AWd-0",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/work_ranker.py",
@@ -1552,7 +1552,7 @@
       ]
     },
     "4817923625": {
-      "id": "4817923625",
+      "id": "PRRT_kwDOVMbtZs7AWezG",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/work_ranker.py",
@@ -1581,7 +1581,7 @@
       ]
     },
     "4817925786": {
-      "id": "4817925786",
+      "id": "PRRT_kwDOVMbtZs7AWfHD",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/work_ranker.py",
@@ -1630,7 +1630,7 @@
       ]
     },
     "4817932740": {
-      "id": "4817932740",
+      "id": "PRRT_kwDOVMbtZs7AWgLX",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/work_ranker.py",
@@ -1659,7 +1659,7 @@
       ]
     },
     "4817942361": {
-      "id": "4817942361",
+      "id": "PRRT_kwDOVMbtZs7AWhki",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/work_ranker.py",
@@ -1688,7 +1688,7 @@
       ]
     },
     "4817948411": {
-      "id": "4817948411",
+      "id": "PRRT_kwDOVMbtZs7AWif4",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/work_ranker.py",
@@ -1717,7 +1717,7 @@
       ]
     },
     "4817976638": {
-      "id": "4817976638",
+      "id": "PRRT_kwDOVMbtZs7AWmr1",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/work_task.py",
@@ -1746,7 +1746,7 @@
       ]
     },
     "4817979389": {
-      "id": "4817979389",
+      "id": "PRRT_kwDOVMbtZs7AWnFt",
       "isResolved": false,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/work_task.py",
@@ -1795,7 +1795,7 @@
       ]
     },
     "4817989804": {
-      "id": "4817989804",
+      "id": "PRRT_kwDOVMbtZs7AWosO",
       "isResolved": false,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/work_task.py",
@@ -1844,7 +1844,7 @@
       ]
     },
     "4817998719": {
-      "id": "4817998719",
+      "id": "PRRT_kwDOVMbtZs7AWqD6",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/work_task.py",
@@ -1873,7 +1873,7 @@
       ]
     },
     "4818009637": {
-      "id": "4818009637",
+      "id": "PRRT_kwDOVMbtZs7AWru0",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/work_task.py",
@@ -1902,7 +1902,7 @@
       ]
     },
     "4818012764": {
-      "id": "4818012764",
+      "id": "PRRT_kwDOVMbtZs7AWsNa",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/work_task.py",
@@ -1931,7 +1931,7 @@
       ]
     },
     "4818018200": {
-      "id": "4818018200",
+      "id": "PRRT_kwDOVMbtZs7AWtBj",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/work_task.py",
@@ -1970,7 +1970,7 @@
       ]
     },
     "4818024877": {
-      "id": "4818024877",
+      "id": "PRRT_kwDOVMbtZs7AWuA4",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/work_task.py",
@@ -1999,7 +1999,7 @@
       ]
     },
     "4818027696": {
-      "id": "4818027696",
+      "id": "PRRT_kwDOVMbtZs7AWucK",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/work_task.py",
@@ -2028,7 +2028,7 @@
       ]
     },
     "4818040364": {
-      "id": "4818040364",
+      "id": "PRRT_kwDOVMbtZs7AWwYT",
       "isResolved": false,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/work_task.py",
@@ -2057,7 +2057,7 @@
       ]
     },
     "4818046580": {
-      "id": "4818046580",
+      "id": "PRRT_kwDOVMbtZs7AWxU-",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/work_task.py",
@@ -2086,7 +2086,7 @@
       ]
     },
     "4818049665": {
-      "id": "4818049665",
+      "id": "PRRT_kwDOVMbtZs7AWxxz",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/work_task.py",
@@ -2115,7 +2115,7 @@
       ]
     },
     "4818053157": {
-      "id": "4818053157",
+      "id": "PRRT_kwDOVMbtZs7AWyRi",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/work_task.py",
@@ -2144,7 +2144,7 @@
       ]
     },
     "4818054596": {
-      "id": "4818054596",
+      "id": "PRRT_kwDOVMbtZs7AWygH",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/work_task.py",
@@ -2173,7 +2173,7 @@
       ]
     },
     "4818076309": {
-      "id": "4818076309",
+      "id": "PRRT_kwDOVMbtZs7AW1z6",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/tests/recommender/test_dependent_items.py",
@@ -2252,7 +2252,7 @@
       ]
     },
     "4818095946": {
-      "id": "4818095946",
+      "id": "PRRT_kwDOVMbtZs7AW4xY",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/tests/recommender/test_dependent_items.py",
@@ -2281,7 +2281,7 @@
       ]
     },
     "4818114351": {
-      "id": "4818114351",
+      "id": "PRRT_kwDOVMbtZs7AW7j6",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/recommender/tests/recommender/test_task_sources.py",
@@ -2310,7 +2310,7 @@
       ]
     },
     "4818124297": {
-      "id": "4818124297",
+      "id": "PRRT_kwDOVMbtZs7AW9Fi",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/tests/recommender/test_task_sources.py",
@@ -2349,7 +2349,7 @@
       ]
     },
     "4818180700": {
-      "id": "4818180700",
+      "id": "PRRT_kwDOVMbtZs7AXFq9",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/recommender/tests/recommender/test_work_ranker.py",
@@ -2378,7 +2378,7 @@
       ]
     },
     "4828129648": {
-      "id": "4828129648",
+      "id": "PRRT_kwDOVMbtZs7AueM_",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/github/src/basstler/github/pull_request_source.py",
@@ -2407,7 +2407,7 @@
       ]
     },
     "4828138930": {
-      "id": "4828138930",
+      "id": "PRRT_kwDOVMbtZs7AufmL",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/github/src/basstler/github/pull_request_source.py",
@@ -2436,7 +2436,7 @@
       ]
     },
     "4828149959": {
-      "id": "4828149959",
+      "id": "PRRT_kwDOVMbtZs7AuhNV",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/github/src/basstler/github/pull_request_state.py",
@@ -2465,7 +2465,7 @@
       ]
     },
     "4829606082": {
-      "id": "4829606082",
+      "id": "PRRT_kwDOVMbtZs7Ax6qe",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -2494,7 +2494,7 @@
       ]
     },
     "4829692406": {
-      "id": "4829692406",
+      "id": "PRRT_kwDOVMbtZs7AyHZ0",
       "isResolved": false,
       "isOutdated": true,
       "path": "packages/hub/tests/plan_site/test_recommendations.py",
@@ -2523,7 +2523,7 @@
       ]
     },
     "4829981082": {
-      "id": "4829981082",
+      "id": "PRRT_kwDOVMbtZs7AyyDN",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/recommender/src/basstler/recommender/task_source.py",
@@ -2552,7 +2552,7 @@
       ]
     },
     "4830064138": {
-      "id": "4830064138",
+      "id": "PRRT_kwDOVMbtZs7Ay-LE",
       "isResolved": true,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/work_task.py",
@@ -2581,7 +2581,7 @@
       ]
     },
     "4830116242": {
-      "id": "4830116242",
+      "id": "PRRT_kwDOVMbtZs7AzFyY",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/work_task.py",

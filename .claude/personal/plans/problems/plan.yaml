@@ -21,6 +21,7 @@ tracks:
   wave: problems
 items:
 - id: problem-post
+  size: L
   title: A problem is a GitHub issue rendered from a ProblemPost, with stages and a leverage
   branch: null
   pull_request_number: null
@@ -38,6 +39,7 @@ items:
     of opening a second; tooling problems go on the code repository, research ones on the
     thesis repository.'
 - id: problem-stages
+  size: M
   title: Move a problem between stages, proposing proven only with evidence attached
   branch: null
   pull_request_number: null
@@ -53,6 +55,7 @@ items:
     A problem becomes solved when every item addressing it is done, or won't fix with a reason.
     Main test failures (MainTestsRunPost issues) register as proven tooling problems.
 - id: item-addresses
+  size: M
   title: Items name the problems they address, and take their leverage from them
   branch: null
   pull_request_number: null
@@ -68,6 +71,7 @@ items:
     open problems, derived and never stored beside them; an explicit item leverage remains
     only for items addressing none. The item card shows the problems as chips.'
 - id: session-registers-findings
+  size: S
   title: A session registers problems it finds outside its task instead of working on them
   branch: null
   pull_request_number: null
@@ -84,6 +88,7 @@ items:
     and the run''s report. A reading note''s spike that contradicts its source proves a research
     problem.'
 - id: problems-board
+  size: L
   title: The plan site shows each repository's problems by stage, coloured by leverage
   branch: null
   pull_request_number: null
@@ -98,3 +103,5 @@ items:
   notes: 'A Problems page per repository on the plan site: one column per stage, cards coloured
     by leverage, each linking its issue and the items addressing it; a suspected problem with
     no item shows ''plan it''. Read from the issues at build time, like the plan pages.'
+
+focus: [tooling]

@@ -50,6 +50,7 @@ items:
     business_consulting#238 (0ac359d vs main): review top-down from the flow, and check the rollover
     shows in each step it changed.
 - id: verdict
+  size: S
   title: "Decide the flows-as-code experiment: accept and split, drop, or keep iterating"
   track: experiment
   difficulty: design
@@ -69,6 +70,7 @@ items:
   blockers:
   - "Awaits the owner's judgement of business_consulting#238 (base 5a2a98a, head 23f8b9d) from #396's generated flow: does the rollover show in every step it changed?"
 - id: flow-construct
+  size: XL
   title: "The basstler-flows distribution: UseCase, Flow, step, condition, FlowExample and targets"
   track: construct
   difficulty: design
@@ -84,6 +86,7 @@ items:
     fixtures and is collected by pytest as a test; @targets says which step or definition a
     unit test is for. Granularity: one flow per user-facing entry point.
 - id: static-flow-reader
+  size: L
   title: "Read use cases, flows, steps, conditions, scenarios and docstrings from the syntax tree"
   track: construct
   difficulty: intricate
@@ -101,6 +104,7 @@ items:
     each reached function's control tree (sequence, guard, decision, case, loop, inline
     comprehension) for the Logic chart.
 - id: flow-tracer
+  size: L
   title: "Trace every FlowExample into a deterministic call tree of the project's own code"
   track: construct
   difficulty: intricate
@@ -116,6 +120,7 @@ items:
     count. Node ids are qualified name plus call path, stable across commits. Runs only in
     tests and CI, never in the triage.
 - id: call-alternatives
+  size: L
   title: "Show the callees each call site could reach statically, and the ones nothing resolves"
   track: construct
   difficulty: routine
@@ -130,6 +135,7 @@ items:
     Beside the traced tree, each call site lists its other possible callees and any
     unresolved callee with its reason, so a reviewer sees what the examples did not run.
 - id: generated-reviewer-files
+  size: L
   title: "Generate the .reviewer flow files from the code, kept in the repository and proven by regenerating"
   track: flow-diff
   difficulty: routine
@@ -146,6 +152,7 @@ items:
     regenerated flow files cost the reviewer nothing while a flow's change still shows in the
     diff. Hand-written .reviewer YAML stays only as a fallback for projects without flows.
 - id: flow-diff
+  size: L
   title: "Diff each flow's call tree between base and head, marking where every change lands"
   track: flow-diff
   difficulty: intricate
@@ -162,6 +169,7 @@ items:
     2.5) after checking its licence. The result is the review graph's affects links. One
     condition a change adds in several steps of a flow is a finding, as #238's rollover was.
 - id: change-coverage-rule
+  size: L
   title: "Every changed line outside a proven mechanical entity is run by at least one flow example"
   track: rules
   difficulty: intricate
@@ -179,6 +187,7 @@ items:
     static form first reports definitions a pull request adds or changes that no flow reaches,
     posted as a declared GitHubPost.
 - id: scenario-coverage-rule
+  size: L
   title: "Every scenario of a flow has an example, and every targets marker names code its test runs"
   track: rules
   difficulty: routine
@@ -194,6 +203,7 @@ items:
     reaches, since executed is not tested and declared is not executed. Both are findings in
     the review graph with closed resolutions.
 - id: flow-shape-rules
+  size: L
   title: "Code rules for flows: shape, ports, entry points and description lengths"
   track: rules
   difficulty: routine
@@ -211,6 +221,7 @@ items:
     G-STD-01..09), scoped to code a pull request adds, modifies or newly reaches, in place of
     UNDECIDED_CALL and UNDESCRIBED_DECISION. Needs base and head on flows check.
 - id: authoring-guide
+  size: M
   title: "Write the authoring guide for flows written as code"
   track: rules
   difficulty: routine
@@ -225,6 +236,7 @@ items:
     and when to update it. The YAML-specific parts are dropped once generated-reviewer-files lands.
 
 - id: golden-flows-experiment
+  size: L
   title: "Trace the verbalization refactor's golden queries at every phase commit, taking existing tests as flows"
   track: experiment
   difficulty: open-ended
@@ -240,6 +252,7 @@ items:
     design-review/design-review-verdict.
 
 - id: cross-flow-consistency
+  size: L
   title: "Measure how uniformly different use cases run through the code, base against head"
   track: flow-diff
   difficulty: design
@@ -256,6 +269,7 @@ items:
     (invariants/quality-measurements), never as a size score.
 
 - id: function-shape-refactor
+  size: XL
   title: 'Refactor reached code to the function-shape standard: an extract-function action,
     a gate and trace equivalence'
   track: rules
@@ -274,3 +288,4 @@ items:
     checker clean, tests pass, traces equal before and after each cut, bounded rounds. First
     run: the code business_consulting#238 reaches, on branches beside the experiment''s.'
 tracking_issue: 360
+focus: [tooling]

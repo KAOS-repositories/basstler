@@ -1,5 +1,25 @@
 {
   "number": 417,
-  "read_at": "2026-12-05T21:09:20.821688Z",
-  "threads": {}
+  "read_at": "2026-12-07T18:21:32.544014Z",
+  "threads": {
+    "4824196663": {
+      "id": "4824196663",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "docs/conf.py",
+      "line": 33,
+      "comments": [
+        {
+          "databaseId": 4824196663,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "do we only support mermaid blocks? should we also support python and markdown and bash?",
+          "diffHunk": "@@ -0,0 +1,48 @@\n+\"\"\"\n+The Sphinx configuration of basstler's documentation site.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+# %% project\n+\n+project = \"basstler\"\n+\"\"\"\n+The name the site's title and every page's title carry.\n+\"\"\"\n+\n+# %% extensions\n+\n+extensions = (\n+    \"myst_parser\",\n+    \"sphinx_design\",\n+    \"sphinxcontrib.mermaid\",\n+    \"sphinxcontrib.bibtex\",\n+)\n+\"\"\"\n+Markdown pages, the visual components, mermaid diagrams and citations.\n+\"\"\"\n+\n+bibtex_bibfiles = (\"references.bib\",)\n+\"\"\"\n+The bibliography citations on the pages resolve against.\n+\"\"\"\n+\n+# %% Markdown\n+\n+myst_fence_as_directive = (\"mermaid\",)",
+          "createdAt": "2026-12-07T10:51:32Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/417#discussion_r4824196663"
+        }
+      ]
+    }
+  }
 }

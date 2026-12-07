@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-The plan.yaml manifest utilities save-plan.sh calls; ``--help`` lists the commands.
+The plan.yaml manifest utilities the hooks call; ``--help`` lists the commands.
 """
 
 from __future__ import annotations
@@ -22,12 +22,10 @@ from basstler.github.repository import Repository
 from basstler.plan import model
 from basstler.plan.dependencies import PlanDirectory
 from basstler.plan.exceptions import OriginNamesNoRepository, PlanValidationError
-from basstler.plan.merge import PlanMerge, PlanVersion
 from basstler.locations import ClaudeCodeVariable
 from basstler.plan.validation import PlanValidator
 from basstler.plan.validation_configuration import ValidationConfiguration
 from basstler.standard_streams import StandardStreamHandler
-from basstler.text_file import TextFile
 
 logger = StandardStreamHandler.logger_for(__name__)
 """
@@ -45,16 +43,6 @@ class ManifestToolsCommand(StrEnum):
     Print a manifest's ``id`` field.
     """
 
-    VALIDATE = "validate"
-    """
-    Check a manifest against the rules a plan page is built under.
-    """
-
-    REGENERATE_BRANCH_INDEX = "regenerate-branch-index"
-    """
-    Rebuild the branch to plan-id index.
-    """
-
     ITEM = "item"
     """
     Print the plan's header and one item's entry.
@@ -65,51 +53,10 @@ class ManifestToolsCommand(StrEnum):
     Print the identifiers of the items that carry no recommended model.
     """
 
-    MERGE = "merge"
-    """
-    Merge a session's edit of a plan onto the plan as it stands now.
-    """
-
 
 class ManifestToolsOption(StrEnum):
     """
     The options the subcommands take.
-    """
-
-    SCRATCH_DIRECTORY = "--scratch-dir"
-    """
-    The checkout of the personal-notes branch the index is built from.
-    """
-
-    PLANS_DIRECTORY = "--plans-dir"
-    """
-    The plans directory: relative to the scratch directory when rebuilding the index,
-    and what a ``<plan-id>/<item-id>`` entry resolves against when validating.
-    """
-
-    MANIFEST_FILENAME = "--manifest-filename"
-    """
-    The filename every plan's manifest has.
-    """
-
-    OUTPUT = "--output"
-    """
-    Where the subcommand writes what it produces.
-    """
-
-    READ = "--read"
-    """
-    The plan directory as the session read it.
-    """
-
-    SESSION = "--session"
-    """
-    The plan directory as the session wrote it.
-    """
-
-    LATEST = "--latest"
-    """
-    The plan directory as it stands on the notes branch now.
     """
 
     ITEM_IDENTIFIER = "--id"
@@ -120,16 +67,6 @@ class ManifestToolsOption(StrEnum):
     BRANCH = "--branch"
     """
     The branch whose item to print.
-    """
-
-    ORIGIN_URL = "--origin-url"
-    """
-    The URL of the ``origin`` of the checkout saving the manifest.
-    """
-
-    SAVING = "--saving"
-    """
-    Marks the manifest as one about to be saved over the copy in ``--plans-dir``.
     """
 
 
@@ -343,7 +280,7 @@ class BranchIndex:
 
 manifest_tools_app = App(
     name="basstler.plan.manifest_tools",
-    help="The plan.yaml manifest utilities save-plan.sh calls.",
+    help="The plan.yaml manifest utilities the hooks call.",
 )
 """
 This module's command line: one command per :class:`ManifestToolsCommand`.
@@ -358,65 +295,6 @@ def read_id(manifest_path: Path, /) -> ManifestToolsExitCode:
     :param manifest_path: The manifest to read.
     """
     logger.info(PlanManifest(manifest_path).identifier)
-    return ManifestToolsExitCode.SUCCESS
-
-
-@manifest_tools_app.command(name=ManifestToolsCommand.VALIDATE)
-def validate(
-    manifest_path: Path,
-    /,
-    *,
-    plans_directory: Annotated[
-        Path | None, Parameter(name=ManifestToolsOption.PLANS_DIRECTORY)
-    ] = None,
-    origin_url: Annotated[
-        str | None, Parameter(name=ManifestToolsOption.ORIGIN_URL)
-    ] = None,
-    saving: Annotated[bool, Parameter(name=ManifestToolsOption.SAVING)] = False,
-) -> ManifestToolsExitCode:
-    """
-    Check a manifest against the rules a plan page is built under.
-
-    :param manifest_path: The manifest to check.
-    :param plans_directory: The plans a ``<plan-id>/<item-id>`` entry resolves against.
-    :param origin_url: The origin of the checkout saving the manifest; a plan for
-        another repository, or an origin naming none, is refused.
-    :param saving: Refuse an item the saved copy of the plan lacks unless it has a
-        recommended_model.
-    """
-    manifest = PlanManifest(manifest_path)
-    manifest.validate(
-        PlanDirectory(plans_directory) if plans_directory else None,
-        PlanManifest.checkout_repository(origin_url),
-        manifest.saved_item_identifiers(plans_directory) if saving else None,
-    )
-    return ManifestToolsExitCode.SUCCESS
-
-
-@manifest_tools_app.command(name=ManifestToolsCommand.REGENERATE_BRANCH_INDEX)
-def regenerate_branch_index(
-    *,
-    scratch_directory: Annotated[
-        Path, Parameter(name=ManifestToolsOption.SCRATCH_DIRECTORY)
-    ],
-    plans_directory: Annotated[
-        Path, Parameter(name=ManifestToolsOption.PLANS_DIRECTORY)
-    ],
-    manifest_filename: Annotated[
-        str, Parameter(name=ManifestToolsOption.MANIFEST_FILENAME)
-    ],
-    output: Annotated[Path, Parameter(name=ManifestToolsOption.OUTPUT)],
-) -> ManifestToolsExitCode:
-    """
-    Rebuild the branch to plan-id index.
-
-    :param scratch_directory: The checkout of the personal-notes branch to scan.
-    :param plans_directory: The plans directory, relative to *scratch_directory*.
-    :param manifest_filename: The filename every plan's manifest has.
-    :param output: Where to write the index.
-    """
-    index = BranchIndex(scratch_directory, plans_directory, manifest_filename)
-    TextFile(output).write(index.render())
     return ManifestToolsExitCode.SUCCESS
 
 
@@ -462,30 +340,6 @@ def item(
         else manifest.item_named(item_identifier)
     )
     logger.info(manifest.item_summary(selected_item).rstrip("\n"))
-    return ManifestToolsExitCode.SUCCESS
-
-
-@manifest_tools_app.command(name=ManifestToolsCommand.MERGE)
-def merge(
-    *,
-    read: Annotated[Path, Parameter(name=ManifestToolsOption.READ)],
-    session: Annotated[Path, Parameter(name=ManifestToolsOption.SESSION)],
-    latest: Annotated[Path, Parameter(name=ManifestToolsOption.LATEST)],
-    output: Annotated[Path, Parameter(name=ManifestToolsOption.OUTPUT)],
-) -> ManifestToolsExitCode:
-    """
-    Merge a session's edit of a plan onto the plan as it stands now.
-
-    :param read: The plan directory as the session read it.
-    :param session: The plan directory as the session wrote it.
-    :param latest: The plan directory as it stands on the notes branch now.
-    :param output: Where to write the merged plan directory.
-    """
-    PlanMerge(
-        read=PlanVersion.from_directory(read),
-        session=PlanVersion.from_directory(session),
-        latest=PlanVersion.from_directory(latest),
-    ).merged().write(output)
     return ManifestToolsExitCode.SUCCESS
 
 

@@ -1,6 +1,6 @@
 """
 The owner's priority policy: every rule the ranking of what to work on next follows,
-read from one file on the registry's notes.
+focus areas included, as one file holds it.
 """
 
 from __future__ import annotations
@@ -13,12 +13,13 @@ import pydantic
 import yaml
 from pydantic import AfterValidator, ConfigDict, Field
 
-from basstler.github.repository import GitHubAddress, Repository
+from basstler.github.repository import Repository
 from basstler.github.wire_form import RepositoryFullName
 from basstler.json_model import ValidatedJSONModel
-from basstler.plan.validation_configuration import ValidationConfiguration
+from basstler.plan.exceptions import UnknownManifestValue
+from basstler.plan.model import ManifestKey
+from basstler.plan.structure import Plan
 from basstler.plan.work_classification import ItemKind
-from basstler.plan_site.hub import NotesBranch
 from basstler.recommender.exceptions import (
     EmptyWorkMatcher,
     IncompleteKindOrder,
@@ -29,7 +30,6 @@ from basstler.recommender.exceptions import (
     SizeWithoutBucket,
     UndeclaredFocusArea,
 )
-from basstler.recommender.locations import RecommenderProjectLocation
 
 # %% sections
 
@@ -75,9 +75,27 @@ class HasFocusAreaName(PolicySection):
 
     focus_area_name: str
     """
-    The focus area, by the name ``plan.yaml``'s ``focus`` gives it; the project's
-    playbook declares it.
+    The focus area, by the :attr:`FocusArea.name` the policy declares it under.
     """
+
+
+# %% focus areas
+
+
+class FocusArea(NamedPolicyEntry):
+    """
+    An area of work plans and items serve, such as a degree or a product: why work is
+    done.
+    """
+
+    name: str
+    """
+    The name ``plan.yaml``'s ``focus`` gives the area.
+    """
+
+    @property
+    def distinguishing_name(self) -> str:
+        return self.name
 
 
 # %% the daily queue
@@ -90,7 +108,7 @@ class TaskSourceSlotsOfTheDay(NamedPolicyEntry):
 
     task_source_name: str
     """
-    The name of the task source, as the playbook providing it names it.
+    The name of the task source that fills the slots.
     """
 
     slot_count: pydantic.PositiveInt
@@ -290,6 +308,13 @@ class PriorityPolicy(PolicySection):
     than the one before.
     """
 
+    focus_areas: Annotated[
+        tuple[FocusArea, ...], AfterValidator(NamedPolicyEntry.refuse_repeated_names)
+    ] = ()
+    """
+    The areas a plan's or an item's ``focus``, a weekly target and a topic may name.
+    """
+
     weekly_targets: Annotated[
         tuple[WeeklyTarget, ...],
         AfterValidator(NamedPolicyEntry.refuse_repeated_names),
@@ -374,57 +399,60 @@ class PriorityPolicy(PolicySection):
             return weekly_targets
         raise SharesOverWhole(total)
 
-    @classmethod
-    def from_yaml(
-        cls, text: str, configuration: ValidationConfiguration
-    ) -> PriorityPolicy:
+    @pydantic.model_validator(mode="after")
+    def refuse_undeclared_focus_areas(self) -> Self:
         """
-        :param text: The policy file's YAML.
-        :param configuration: The validation the project's playbook configures.
-        :raises pydantic.ValidationError: If the YAML does not hold a valid policy.
-        :raises UndeclaredFocusArea: If a weekly target or a topic names an area the
-            playbook does not declare.
-        :return: The policy it holds.
+        :raises UndeclaredFocusArea: If a weekly target or a topic names an area
+            :attr:`focus_areas` does not declare.
+        :return: The policy.
         """
-        policy = cls.from_json(yaml.safe_load(text) or {})
-        area_entries = (*policy.weekly_targets, *policy.topics)
         undeclared = tuple(
             dict.fromkeys(
                 entry.focus_area_name
-                for entry in area_entries
-                if not configuration.accepts_focus(entry.focus_area_name)
+                for entry in (*self.weekly_targets, *self.topics)
+                if entry.focus_area_name not in self.focus_area_names
             )
         )
         if undeclared:
-            raise UndeclaredFocusArea(
-                undeclared,
-                tuple(area.area_name for area in configuration.focus_areas),
-            )
-        return policy
+            raise UndeclaredFocusArea(undeclared, self.focus_area_names)
+        return self
+
+    @property
+    def focus_area_names(self) -> tuple[str, ...]:
+        """
+        The name of each of :attr:`focus_areas`, in the file's order.
+        """
+        return tuple(area.name for area in self.focus_areas)
 
     @classmethod
-    def from_registry(
-        cls,
-        registry: Repository,
-        configuration: ValidationConfiguration,
-        remote_root: str = GitHubAddress.WEB,
-    ) -> PriorityPolicy | None:
+    def from_yaml(cls, text: str) -> PriorityPolicy:
         """
-        :param registry: The repository whose notes hold the policy.
-        :param configuration: The validation the project's playbook configures.
-        :param remote_root: Where repositories are fetched from, as
-            :meth:`Repository.clone_url_under` takes it.
-        :raises RegistryUnreadableError: If the registry's notes branch cannot be
-            fetched.
-        :raises pydantic.ValidationError: If the file does not hold a valid policy.
-        :raises UndeclaredFocusArea: If a weekly target or a topic names an area the
-            playbook does not declare.
-        :return: The policy, or ``None`` when the registry's notes hold none.
+        :param text: The policy file's YAML.
+        :raises pydantic.ValidationError: If the YAML does not hold a valid policy.
+        :return: The policy it holds.
         """
-        text = NotesBranch.read_registry_file(
-            registry, RecommenderProjectLocation.PRIORITY_POLICY, remote_root
+        return cls.from_json(yaml.safe_load(text) or {})
+
+    def undeclared_focus_of(self, plan: Plan) -> tuple[UnknownManifestValue, ...]:
+        """
+        :param plan: A valid plan.
+        :return: Each area the plan's ``focus``, then an item's own, names that
+            :attr:`focus_areas` does not declare.
+        """
+        focus_by_owner = {
+            None: plan.focus,
+            **{
+                item.identifier: item.focus
+                for item in plan.items
+                if item.focus != plan.focus
+            },
+        }
+        return tuple(
+            UnknownManifestValue(ManifestKey.FOCUS, area_name, owner)
+            for owner, focus in focus_by_owner.items()
+            for area_name in focus
+            if area_name not in self.focus_area_names
         )
-        return None if text is None else cls.from_yaml(text, configuration)
 
     def render(self, line_width: int = 92) -> str:
         """

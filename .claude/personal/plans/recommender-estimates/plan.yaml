@@ -98,3 +98,5 @@ items:
     ranked tasks laid out over the coming weeks by the day''s point budget, with each deadline
     marked and every task that would miss its deadline named. It reads the ranking and plans
     nothing itself. Weekly, never a daily streak. A hosted or team version is BasstlerHub''s.'
+
+tracking_issue: 421

@@ -25,8 +25,8 @@ items:
   difficulty: intricate
   blockers:
     - >-
-      Seven unresolved review threads from the owner (2026-12-06) on #406; this session answers
-      them.
+      Owner to answer two open threads on #406: a krrood warning base, and one pattern for section
+      classes. Both are proposed as new items.
   depends_on: []
   status: in progress
   recommended_model: sonnet

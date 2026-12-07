@@ -155,4 +155,4 @@ items:
     and post the experiment-mode feedback on #192.'
 landed_item_count: 1
 
-focus: [tooling]
+focus: [tooling, startup]

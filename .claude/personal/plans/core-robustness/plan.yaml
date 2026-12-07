@@ -153,4 +153,4 @@ items:
     kickoff how the item is built while its plan is being parsed, and what a written item
     leaves out. Then remove the pairs of plan and item that travel together.'
 
-focus: [tooling]
+focus: [tooling, startup]

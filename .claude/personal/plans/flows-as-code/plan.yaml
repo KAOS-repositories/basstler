@@ -59,10 +59,13 @@ items:
   recommended_model: opus
   kind: feature
   notes: >
-    The owner's decision, from the experiment's flow as shown in the_reviewer and its record
-    of what was awkward. Accept rewrites the items below from what the experiment learned;
-    the alternatives kept open are an explicit plan tree in cramph's style and tagging
-    existing tests as flows.
+    The owner's decision, from the experiment's flow as shown in the_reviewer and its record of what
+    was awkward. Accept rewrites the items below from what the experiment learned; the alternatives
+    kept open are an explicit plan tree in cramph's style and tagging existing tests as flows. Also
+    weighs the second design proposed in KAOS-repositories/flow_review (docs/second-design: handout
+    and goals.json): a function-shape standard in place of the # to and # detail comments, control
+    trees per function, and a viewer of five levels. Accept folds it into the items below that name
+    its goal ids.
   blockers:
   - "Awaits the owner's judgement of business_consulting#238 (base 5a2a98a, head 23f8b9d) from #396's generated flow: does the rollover show in every step it changed?"
 - id: flow-construct

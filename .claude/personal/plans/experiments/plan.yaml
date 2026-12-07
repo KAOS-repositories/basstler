@@ -27,6 +27,7 @@ tracks:
   wave: experiments
 items:
 - id: experiment-record
+  size: L
   title: An experiment is a recorded entry with its stage and the moves open from it
   branch: null
   pull_request_number: null
@@ -43,6 +44,7 @@ items:
     open upstream as one PR, keep as a fork-only PR), so the session''s prompt and the hub''s links read
     one source.'
 - id: experiment-skill
+  size: L
   title: The session offers the moves at each stage, and /experiment runs one
   branch: null
   pull_request_number: null
@@ -59,6 +61,7 @@ items:
     that stage''s moves. Drop records the verdict and lists the sandbox''s cleanup steps. Worked example:
     the github-native sandbox in the CRAM fork.'
 - id: hub-experiments
+  size: L
   title: The hub lists experiments with their stage and next moves
   branch: null
   pull_request_number: null
@@ -75,6 +78,7 @@ items:
     On the plan page an accepted experiment's chip offers its two finishing moves, Split into PRs and
     Open in {upstream}, the latter reusing plan-site-ui/promote-button's link.
 - id: experiment-split
+  size: L
   title: One session splits an accepted experiment into a plan and implements it
   branch: null
   pull_request_number: null
@@ -91,6 +95,7 @@ items:
     and the stack tooling. The entry moves to split and links the plan. Switch to plan first on a running
     experiment uses the same path on what exists so far.
 - id: experiment-upstream
+  size: L
   title: An accepted experiment opens upstream as one pull request
   branch: null
   pull_request_number: null
@@ -107,6 +112,7 @@ items:
     that lands.
 
 - id: sandbox-ownership
+  size: L
   title: An experiment's sandbox is a plan item from the start, on a descriptive branch
   branch: null
   pull_request_number: null
@@ -124,6 +130,7 @@ items:
     nothing else tells the owner an experiment is ready to decide.'
 
 - id: running-stage-rules
+  size: L
   title: The running stage keeps the sandbox splittable, fresh and usable from other sessions
   branch: null
   pull_request_number: null
@@ -141,6 +148,7 @@ items:
     unreleased skills run from another session through the checkout''s plugin folder.'
 
 - id: sandbox-site
+  size: L
   title: The plan site builds from a sandbox only while its experiment runs, and every push rebuilds it
   branch: null
   pull_request_number: null
@@ -156,6 +164,7 @@ items:
     and back to main, never by hand: it broke when goal-paths'' branch was renamed.'
 
 - id: verdict-actions
+  size: M
   title: An owner's verdict step offers Accept & split, Keep iterating and Drop as copyable skill commands
   branch: ccr-a67cc403-e7bqv8
   pull_request_number: null
@@ -188,3 +197,5 @@ items:
     experiment. On #967 basstler+Pyrefly leaves the same 12 files as basstler alone, for +7 % time;
     no checker disputes basstler. Chose Pyrefly for #240. CI on the head not read. Next: review,
     after #214.'
+
+focus: [tooling]

@@ -149,11 +149,11 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: 'The skill only judges: it reads a finding''s evidence, picks one of its enumerated
-    resolutions and runs `plan_graph resolve`; the script does the work. A PostToolUse hook
-    on save-plan, kickoff and add-plan-item, and session start for open findings, add "run
-    /resolve-finding <id>" to the session''s context. Absorbs design-overlap/skill-wiring:
-    kickoff''s early query.'
+  notes: 'The skill only judges: it reads a finding''s evidence, picks one of its enumerated resolutions
+    and runs `plan_graph resolve`; the script does the work. A PostToolUse hook on save-plan, kickoff
+    and add-plan-item, and session start for open findings, add "run /resolve-finding <id>" to the session''s
+    context. Absorbs design-overlap/skill-wiring: kickoff''s early query. work-recommender/ranking-finding-fixes
+    does the same for ranking findings.'
 - id: common-parent
   title: Give a set of branches a new common parent, after costing the move
   branch: null

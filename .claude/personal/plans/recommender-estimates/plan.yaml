@@ -1,0 +1,100 @@
+schema_version: 1
+id: recommender-estimates
+title: 'Recommender estimates: sizes, deadlines and a timeline the ranking reads'
+description: 'The ranking of what to work on next knows an item''s size only when the owner
+  states it, and knows no deadline. This plan gives it an estimate for an unsized item, a check
+  of estimates against what the work took, deadlines that raise a rank as the slack shrinks, and
+  a timeline of the coming weeks, grounded in a reading of the research on prioritising work.
+  Split from work-recommender, which is full.'
+default_repository: KAOS-repositories/basstler
+waves:
+- id: estimates
+  name: Estimates and time
+  description: Read first, then estimate, check, add deadlines and show the timeline.
+tracks:
+- id: estimates
+  name: Sizes, deadlines and the timeline
+  wave: estimates
+items:
+- id: prioritisation-literature
+  title: Read what research says on ranking work, switching tasks, estimates and deadlines
+  branch: null
+  pull_request_number: null
+  track: estimates
+  difficulty: design
+  depends_on:
+  - work-recommender/ranked-work-list
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'From the owner''s review of #419. A reading item: ranking and scheduling of work, the
+    cost of switching tasks against finishing, how size estimates go wrong and are corrected,
+    and deadlines with slack. Its result is a sourced summary with what each finding means for
+    the ranking rules and the policy, and proposals for the other items of this plan. It changes
+    no ranking rule itself. Every claim names a page that was fetched and read.'
+- id: estimated-size
+  title: An item that states no size gets an estimate, shown as an estimate
+  branch: null
+  pull_request_number: null
+  track: estimates
+  difficulty: design
+  depends_on:
+  - work-recommender/ranked-work-list
+  - prioritisation-literature
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'From the owner''s review of #419. Today an item without a size ranks after the sized
+    ones and carries a finding. Give it an estimated size bucket instead, marked as an estimate
+    on its entry; the owner''s stated size always wins. Decide at kickoff what the estimate reads
+    (the item''s notes, the paths it names, like items that merged). A class diagram per item
+    would size the design better than lines: read it once plans carry one, which is not this
+    item''s work.'
+- id: estimate-against-actual
+  title: Compare each merged item's size estimate with the lines its pull request changed
+  branch: null
+  pull_request_number: null
+  track: estimates
+  difficulty: routine
+  depends_on:
+  - work-recommender/ranked-work-list
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'From the owner''s review of #419. Both numbers exist once a pull request merges: the
+    item''s size and the lines changed, which the policy maps to a bucket. Report how often the
+    estimate was a bucket or more off, and in which direction, per focus area. Landed items are
+    dropped from the plan on save, so decide at kickoff where the pair is recorded before that.
+    The report only proposes; the owner changes the estimates or the buckets.'
+- id: item-deadlines
+  title: An item takes a deadline and an expected duration, and ranks higher as the slack shrinks
+  branch: null
+  pull_request_number: null
+  track: estimates
+  difficulty: design
+  depends_on:
+  - work-recommender/ranked-work-list
+  - prioritisation-literature
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'From the owner''s review of #419. Two optional item keys in plan.yaml: a deadline and
+    the time the work is expected to take. The slack is the time to the deadline less that
+    duration; an item whose slack is nearly used ranks above the rest, and one past it carries a
+    finding. Decide at kickoff where the rule sits among the ranking rules, the unit of the
+    duration (days or size-bucket points) and whether the policy sets the threshold.'
+- id: work-timeline
+  title: A page of the coming weeks, from the queue and the deadlines
+  branch: null
+  pull_request_number: null
+  track: estimates
+  difficulty: intricate
+  depends_on:
+  - item-deadlines
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'From the owner''s review of #419. A page of the plan site beside the ranked list: the
+    ranked tasks laid out over the coming weeks by the day''s point budget, with each deadline
+    marked and every task that would miss its deadline named. It reads the ranking and plans
+    nothing itself. Weekly, never a daily streak. A hosted or team version is BasstlerHub''s.'

@@ -31,6 +31,7 @@ tracks:
   wave: extensibility
 items:
 - id: krrood-sync
+  size: XL
   title: basstler-rules is the rule engine krrood's development tools build on
   track: rules
   difficulty: intricate
@@ -46,6 +47,7 @@ items:
     and check/format/agents-md commands another CLI mounts. Its API is semver-stable from
     here. Cite krrood; NOTICE. release:minor.'
 - id: customization-docs
+  size: M
   title: A guide to writing your own playbook and ruleset
   track: playbook
   difficulty: routine
@@ -64,6 +66,7 @@ items:
     and LucaKro/GitHubWorkflow, which had to copy parts of basstler to add features of its
     own and inspired making basstler customizable without copying.
 - id: extension-points
+  size: L
   title: Open vocabularies, one interface per GitHub capability, and shipped test doubles
   track: playbook
   difficulty: design
@@ -78,6 +81,7 @@ items:
     client plus fixtures. A general Actions relay for API calls a cloud proxy refuses, generalizing
     the upstream-reviews route. release:minor.
 - id: playbook-settings
+  size: L
   title: A typed settings model for every value a workflow may differ in
   track: playbook
   difficulty: design
@@ -90,6 +94,7 @@ items:
     restacking, commit attribution policy, protected branches, command name. Defaults equal
     today's behaviour; no owner, branch name or label is hardcoded outside it. release:minor.
 - id: write-guard
+  size: L
   title: 'basstler-guard: hooks generated from the playbook that enforce its write rules'
   track: playbook
   difficulty: intricate
@@ -106,6 +111,7 @@ items:
     to the standard library when the runtime is broken), a pre-push hook, and auto-approval
     of the commands a session may run alone. release:minor.'
 - id: session-report-sections
+  size: L
   title: Session start as a list of report sections a playbook composes
   track: playbook
   difficulty: intricate
@@ -117,6 +123,7 @@ items:
     red, conflict, threads waiting, stale base), never the detail, and fails alone and visibly.
     Today''s session-start messages become the default sections. release:minor.'
 - id: item-lifecycle
+  size: L
   title: Work-item stages, transitions and who may make them
   track: playbook
   difficulty: design
@@ -129,6 +136,7 @@ items:
     item statuses. Item priority and a proof (a failing test the code runs itself) as ItemAttribute
     components. release:minor.'
 - id: playbook-setup-wizard
+  size: L
   title: 'basstler init: guided setup with recommended choices that writes the user''s playbook'
   track: playbook
   difficulty: intricate
@@ -144,6 +152,7 @@ items:
     settings: detects issues, Discussions, Actions or branch auto-delete being off and gives
     the link to turn them on. Builds on basstler-setup-ux''s checklist. release:minor.'
 - id: pull-request-record-model
+  size: M
   title: Parse a pull request's REST record into a ValidatedJSONModel
   track: package-split
   difficulty: intricate
@@ -160,6 +169,7 @@ items:
 
     '
 - id: workflow-model
+  size: L
   title: One validated model of a GitHub Actions workflow
   branch: null
   track: package-split
@@ -177,6 +187,7 @@ items:
   recommended_model: opus
   kind: maintenance
 - id: project-plugin-files
+  size: L
   title: A project's playbook decides which skills and hooks Claude loads in it
   track: playbook
   difficulty: design
@@ -189,6 +200,7 @@ items:
     that project's skills and hooks from its playbook, so leaving one out takes effect and
     a project or another package can add its own. Agreed in review of PR 290. release:minor.
 - id: regular-expression-distribution
+  size: L
   title: 'basstler-regular-expression: the pattern builder installable on its own'
   branch: null
   track: package-split
@@ -206,6 +218,7 @@ items:
   recommended_model: sonnet
   kind: maintenance
 - id: playbook-inheritance
+  size: L
   title: A project's playbook inherits the default playbook's components unless it overrides
     or removes them
   branch: null
@@ -225,6 +238,7 @@ items:
   recommended_model: opus
   kind: feature
 - id: site-contributions
+  size: L
   title: A distribution contributes its pages and page parts to the plan site
   branch: null
   pull_request_number: null
@@ -241,3 +255,5 @@ items:
     changes or removes what another added. The recommender registers its page; a site without
     it builds unchanged.'
 landed_item_count: 10
+
+focus: [tooling]

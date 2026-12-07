@@ -73,6 +73,7 @@ items:
 
     '
 - id: reduced-review-diff
+  size: L
   title: Show a reviewer only what is left once rule fixes are reversed
   track: pattern-fixes
   difficulty: routine
@@ -104,6 +105,7 @@ items:
     306 pass; rules, git and core fail only 3 Windows-only tests (executable bit, CRLF) present
     before.'
 - id: recorded-release-replay
+  size: L
   title: Replay a recorded plan with the basstler release its trailer names
   track: pattern-fixes
   difficulty: intricate
@@ -116,6 +118,7 @@ items:
     install that tagged release into a cached environment and replay the plan with its builder,
     so a later builder change cannot unmake an older proof.
 - id: verified-action-commits
+  size: L
   title: Trust a plan's commit without replay when the tool's own verified identity made it
   track: pattern-fixes
   difficulty: design
@@ -128,6 +131,7 @@ items:
     by the triage before it trusts them, so nobody can fake one; replay stays the proof for
     every other commit. Decide the identity and how it is verified.
 - id: override-parameter-fixes
+  size: L
   title: Rename the parameters of overrides the triage flags as Liskov violations
   track: pattern-fixes
   status: not started
@@ -157,6 +161,7 @@ items:
     basstler code-modification rename|relocate-import. Pre-workspace layout; #271 moves code_modification
     into packages/rules, so whichever lands second restacks. CI not read.'
 - id: field-to-mixin
+  size: L
   title: Move a redeclared field into its Has<Field> mixin
   track: refactorings
   difficulty: intricate
@@ -170,6 +175,7 @@ items:
     a frozen mixin, or a differing type. Ship a FixableChecker for the field-declared-once
     rule. Source case: #257 (HasRepository, owned branches).'
 - id: shared-receiver-inference
+  size: L
   title: Share receiver inference between the review triage and code modification
   track: refactorings
   difficulty: routine
@@ -183,6 +189,7 @@ items:
     and RevealedReceivers where both packages import them, so a rewrite the applier makes
     is one the triage confirms. One inference, never a copy.
 - id: field-through-holder
+  size: L
   title: Reach a moved field through the object that holds it
   track: refactorings
   difficulty: intricate
@@ -195,6 +202,7 @@ items:
     basstler nor Pyrefly resolves is refused and listed. Source case: #257 (HasRepository,
     owned branches).'
 - id: method-move
+  size: L
   title: Move a method to another class, swapping receiver and argument
   track: refactorings
   difficulty: intricate
@@ -208,6 +216,7 @@ items:
     branches).'
 
 - id: json-file-model
+  size: L
   title: A model kept in a JSON file reads and writes itself through one base, and a rule fix moves hand-written ones onto it
   track: pattern-fixes
   difficulty: routine
@@ -224,3 +233,4 @@ items:
 landed_item_count: 2
 
 tracking_issue: 389
+focus: [tooling]

@@ -16,6 +16,7 @@ tracks:
   wave: fixes
 items:
 - id: windows-interpreter-candidates
+  size: M
   title: Create the package environment on Windows without uv
   branch: null
   status: deferred
@@ -32,6 +33,7 @@ items:
 
     '
 - id: direct-setup-command-on-windows
+  size: S
   title: python -m basstler.setup.personal_notes runs on Windows outside a session, as the
     README documents
   status: not started
@@ -47,3 +49,5 @@ items:
     session, and pass Windows paths to the Windows interpreter. A Windows CI case runs the
     command.'
 landed_item_count: 2
+
+focus: [tooling]

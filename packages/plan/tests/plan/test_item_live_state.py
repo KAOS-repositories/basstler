@@ -33,9 +33,8 @@ from basstler.plan.item_live_state import (
     LiveStateKey,
     LiveStateSection,
     LiveStateSources,
-    MAXIMUM_FINDING_LENGTH,
-    MAXIMUM_SHOWN_FINDINGS,
     MergeProbeConflicts,
+    PullRequestStanding,
     TrackingIssueMentionsSection,
     UncheckedReason,
     UncheckedSection,
@@ -229,26 +228,26 @@ def test_a_section_shows_its_first_findings_and_counts_the_rest():
     """
     A long list is shown up to its limit, with the rest counted.
     """
-    findings = [f"finding {number}" for number in range(MAXIMUM_SHOWN_FINDINGS + 2)]
+    shown_count = CheckedSection.maximum_shown_findings
+    findings = [f"finding {number}" for number in range(shown_count + 2)]
 
     shown = CheckedSection(findings, findings_need_attention=True).to_json()
 
-    assert shown == {
-        "found": [*findings[:MAXIMUM_SHOWN_FINDINGS], CheckedSection.hidden_count(2)]
-    }
+    assert shown == {"found": [*findings[:shown_count], CheckedSection.hidden_count(2)]}
 
 
 def test_a_finding_is_shown_as_its_first_line_cut_short():
     """
     A finding is shown as its first line, cut to the limit.
     """
-    first_line = "x" * (MAXIMUM_FINDING_LENGTH + 10)
+    section = CheckedSection(
+        ["x" * (CheckedSection.maximum_finding_length + 10) + "\nsecond line"],
+        findings_need_attention=True,
+    )
 
-    shown = CheckedSection(
-        [f"{first_line}\nsecond line"], findings_need_attention=True
-    ).to_json()
-
-    assert shown == {"found": [first_line[: MAXIMUM_FINDING_LENGTH - 1] + "…"]}
+    assert section.to_json() == {
+        "found": ["x" * (section.maximum_finding_length - 1) + "…"]
+    }
 
 
 def test_an_unchecked_section_says_why():
@@ -268,8 +267,7 @@ def test_the_verdict_is_never_clean_while_a_section_is_unchecked():
     One unchecked section keeps an otherwise clean verdict from clean.
     """
     live_state = ItemLiveState(
-        pull_request_state=LiveState.NO_PULL_REQUEST,
-        pull_request=None,
+        pull_request=PullRequestStanding(None, LiveState.NO_PULL_REQUEST),
         readings={
             LiveStateKey.CHECKS: CheckedSection([], findings_need_attention=True),
             LiveStateKey.UPSTREAM: UncheckedSection(
@@ -286,8 +284,7 @@ def test_the_verdict_needs_attention_when_any_section_found_something_to_act_on(
     A finding to act on outweighs an unchecked section.
     """
     live_state = ItemLiveState(
-        pull_request_state=LiveState.NO_PULL_REQUEST,
-        pull_request=None,
+        pull_request=PullRequestStanding(None, LiveState.NO_PULL_REQUEST),
         readings={
             LiveStateKey.CONFLICTS: CheckedSection(["a.py"], True),
             LiveStateKey.UPSTREAM: UncheckedSection(
@@ -304,8 +301,7 @@ def test_every_section_checked_and_empty_is_clean():
     Every section checked with nothing found is clean.
     """
     live_state = ItemLiveState(
-        pull_request_state=LiveState.NO_PULL_REQUEST,
-        pull_request=None,
+        pull_request=PullRequestStanding(None, LiveState.NO_PULL_REQUEST),
         readings={LiveStateKey.CONFLICTS: CheckedSection([], True)},
     )
 
@@ -392,9 +388,8 @@ def test_the_live_state_says_where_the_pull_request_stands():
     """
     live_state = read()
 
-    assert (live_state.pull_request_state, live_state.pull_request) == (
-        LiveState.OPEN_READY,
-        PULL_REQUEST,
+    assert live_state.pull_request == PullRequestStanding(
+        PULL_REQUEST, LiveState.OPEN_READY
     )
 
 
@@ -646,6 +641,6 @@ def test_the_live_state_prints_its_verdict_and_every_section():
 
     assert live_state.to_json() == {
         LiveStateKey.VERDICT: live_state.verdict,
-        LiveStateKey.PULL_REQUEST: live_state.pull_request_summary,
+        LiveStateKey.PULL_REQUEST: live_state.pull_request.summary,
         **{key: reading.to_json() for key, reading in live_state.readings.items()},
     }

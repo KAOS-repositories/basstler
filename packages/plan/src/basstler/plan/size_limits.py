@@ -17,7 +17,7 @@ from basstler.class_property import classproperty
 from basstler.directory_tree import DirectoryTree
 from basstler.exit_codes import CommandFailure, ExitCode, SizeLimitExitCode
 from basstler.plan.dependencies import DependencyReference
-from basstler.plan.model import PlanDocument, PlanItem, PlanManifest
+from basstler.plan.model import ItemSummaryKey, PlanDocument, PlanItem, PlanManifest
 from basstler.regular_expression import Anchor, CharacterClass, RegularExpression
 from basstler.standard_streams import StandardStreamHandler
 from basstler.text_file import TextFile
@@ -47,7 +47,7 @@ The bytes of a brief left for the item's entry and its plan's header.
 
 
 @dataclass(frozen=True)
-class SizeLimit:
+class DocumentSizeLimit:
     """
     The most of one quantity a document may hold.
     """
@@ -63,7 +63,7 @@ class SizeLimit:
     """
 
 
-class Measure(SizeLimit, Enum):
+class DocumentMeasure(DocumentSizeLimit, Enum):
     """
     One quantity a document is measured by, with the most of it a document may hold.
     """
@@ -259,7 +259,7 @@ class SizeViolation(Violation):
     One measure a document holds more of than its limit allows.
     """
 
-    measure: Measure
+    measure: DocumentMeasure
     """
     What was counted.
     """
@@ -511,22 +511,29 @@ class Roadmap:
         return cls(entries=entries, format_violations=format_violations)
 
     @property
+    def summary(self) -> dict[str, list[str]]:
+        """
+        The entries, as an item's summary holds them.
+        """
+        return {ItemSummaryKey.STANDING_RULES.value: self.entries}
+
+    @property
     def printed_size(self) -> int:
         """
-        The bytes the entries take as a YAML list.
+        The bytes :attr:`summary` takes as YAML.
         """
-        return len(PlanManifest.summary_text(self.entries).encode("utf-8"))
+        return len(PlanManifest.summary_text(self.summary).encode("utf-8"))
 
     def violations(self) -> list[Violation]:
         """
         :return: Every limit the roadmap breaks.
         """
         violations: list[Violation] = list(self.format_violations)
-        violations += Measure.ROADMAP_ENTRY_COUNT.violations(
+        violations += DocumentMeasure.ROADMAP_ENTRY_COUNT.violations(
             WholePartLocation(DocumentPart.ROADMAP), len(self.entries)
         )
         for number, entry in enumerate(self.entries, start=1):
-            violations += Measure.ROADMAP_ENTRY_LENGTH.violations(
+            violations += DocumentMeasure.ROADMAP_ENTRY_LENGTH.violations(
                 RoadmapEntryLocation(number), len(entry)
             )
         return violations
@@ -574,10 +581,14 @@ class Plan(MeasuredDocument):
         """
         location = ItemLocation(item.identifier)
         violations: list[Violation] = []
-        violations += Measure.NOTE_LENGTH.violations(location, len(item.notes))
-        violations += Measure.BLOCKER_COUNT.violations(location, len(item.blockers))
+        violations += DocumentMeasure.NOTE_LENGTH.violations(location, len(item.notes))
+        violations += DocumentMeasure.BLOCKER_COUNT.violations(
+            location, len(item.blockers)
+        )
         for blocker in item.blockers:
-            violations += Measure.BLOCKER_LENGTH.violations(location, len(blocker))
+            violations += DocumentMeasure.BLOCKER_LENGTH.violations(
+                location, len(blocker)
+            )
         return violations
 
     def manifest_violations(self) -> list[Violation]:
@@ -587,10 +598,10 @@ class Plan(MeasuredDocument):
         """
         manifest = self.manifest
         violations: list[Violation] = []
-        violations += Measure.ITEM_COUNT.violations(
+        violations += DocumentMeasure.ITEM_COUNT.violations(
             WholePartLocation(DocumentPart.PLAN), len(manifest.items)
         )
-        violations += Measure.DESCRIPTION_LENGTH.violations(
+        violations += DocumentMeasure.DESCRIPTION_LENGTH.violations(
             WholePartLocation(DocumentPart.PLAN_DESCRIPTION), len(manifest.description)
         )
         for item in manifest.items:
@@ -606,12 +617,12 @@ class Plan(MeasuredDocument):
         :return: Every share of an item's brief the plan takes more of than its limit,
             except in an item the save leaves unchanged; a plan is never refused for one.
         """
-        violations = Measure.STANDING_RULES_SIZE.violations(
+        violations = DocumentMeasure.STANDING_RULES_SIZE.violations(
             WholePartLocation(DocumentPart.ROADMAP), self.roadmap.printed_size
         )
         for item in self.manifest.items:
             if self.item_is_changed(item):
-                violations += Measure.ITEM_ENTRY_SIZE.violations(
+                violations += DocumentMeasure.ITEM_ENTRY_SIZE.violations(
                     ItemLocation(item.identifier),
                     len(self.manifest.item_summary(item).encode("utf-8")),
                 )
@@ -654,7 +665,7 @@ class ProgressNotes(MeasuredDocument):
         return LimitedDocument.PROGRESS_NOTES
 
     def violations(self) -> list[Violation]:
-        return Measure.PROGRESS_LENGTH.violations(
+        return DocumentMeasure.PROGRESS_LENGTH.violations(
             WholePartLocation(DocumentPart.PROGRESS_NOTES), len(self.text.strip())
         )
 

@@ -46,18 +46,6 @@ from basstler.regular_expression import (
 from basstler.stack.merge_probe import MergeProbe
 from basstler.upstream_reviews.readers import RestPullRequestReader
 
-# %% limits
-
-MAXIMUM_SHOWN_FINDINGS = 3
-"""
-The most findings one section shows; the rest are counted.
-"""
-
-MAXIMUM_FINDING_LENGTH = 80
-"""
-The most characters one shown finding keeps of its first line.
-"""
-
 # %% the verdict
 
 
@@ -123,6 +111,16 @@ class CheckedSection(SectionReading):
     Whether a finding is something to act on, rather than something to know.
     """
 
+    maximum_shown_findings: int = 3
+    """
+    The most findings the section shows; the rest are counted.
+    """
+
+    maximum_finding_length: int = 80
+    """
+    The most characters one shown finding keeps of its first line.
+    """
+
     @property
     def verdict(self) -> BriefVerdict:
         if self.findings and self.findings_need_attention:
@@ -131,12 +129,12 @@ class CheckedSection(SectionReading):
 
     def to_json(self) -> dict[str, Any]:
         """
-        :return: The first :data:`MAXIMUM_SHOWN_FINDINGS` findings, each cut to one
+        :return: The first :attr:`maximum_shown_findings` findings, each cut to one
             line, then how many more there are, under ``found``.
         """
         shown = [
             self.shortened(finding)
-            for finding in self.findings[:MAXIMUM_SHOWN_FINDINGS]
+            for finding in self.findings[: self.maximum_shown_findings]
         ]
         hidden = len(self.findings) - len(shown)
         if hidden:
@@ -151,16 +149,15 @@ class CheckedSection(SectionReading):
         """
         return f"… and {hidden} more"
 
-    @staticmethod
-    def shortened(finding: str) -> str:
+    def shortened(self, finding: str) -> str:
         """
         :param finding: A finding, possibly over several lines.
-        :return: Its first line, cut to :data:`MAXIMUM_FINDING_LENGTH` characters.
+        :return: Its first line, cut to :attr:`maximum_finding_length` characters.
         """
         first_line = finding.strip().split("\n", 1)[0].strip()
-        if len(first_line) <= MAXIMUM_FINDING_LENGTH:
+        if len(first_line) <= self.maximum_finding_length:
             return first_line
-        return first_line[: MAXIMUM_FINDING_LENGTH - 1] + "…"
+        return first_line[: self.maximum_finding_length - 1] + "…"
 
 
 class UncheckedReason(StrEnum):
@@ -737,19 +734,40 @@ class UpstreamSection(LiveStateSection):
 
 
 @dataclass(frozen=True)
+class PullRequestStanding:
+    """
+    An item's pull request, if it has one, and where it stands.
+    """
+
+    reference: PullRequestReference | None
+    """
+    The item's pull request, if it has one.
+    """
+
+    state: LiveState
+    """
+    Where the item's pull request stands.
+    """
+
+    @property
+    def summary(self) -> str:
+        """
+        Where the pull request stands, then its page when it has one.
+        """
+        if self.reference is None:
+            return self.state.display_label
+        return f"{self.state.display_label}, {self.reference.url}"
+
+
+@dataclass(frozen=True)
 class ItemLiveState:
     """
     Every section of one item's live state, as read.
     """
 
-    pull_request_state: LiveState
+    pull_request: PullRequestStanding
     """
-    Where the item's pull request stands.
-    """
-
-    pull_request: PullRequestReference | None
-    """
-    The item's pull request, if it has one.
+    The item's pull request and where it stands.
     """
 
     readings: dict[LiveStateKey, SectionReading]
@@ -769,8 +787,9 @@ class ItemLiveState:
         """
         context = ItemLiveContext(manifest, item, sources)
         return cls(
-            pull_request_state=context.live_state,
-            pull_request=context.pull_request_reference,
+            pull_request=PullRequestStanding(
+                context.pull_request_reference, context.live_state
+            ),
             readings={
                 section.key: section.read(context)
                 for section in LiveStateSection.every_section()
@@ -786,21 +805,12 @@ class ItemLiveState:
             reading.verdict for reading in self.readings.values()
         )
 
-    @property
-    def pull_request_summary(self) -> str:
-        """
-        Where the item's pull request stands, then its page when it has one.
-        """
-        if self.pull_request is None:
-            return self.pull_request_state.display_label
-        return f"{self.pull_request_state.display_label}, {self.pull_request.url}"
-
     def to_json(self) -> dict[str, Any]:
         """
         :return: The verdict, the pull request's state, then every section.
         """
         return {
             LiveStateKey.VERDICT.value: self.verdict.value,
-            LiveStateKey.PULL_REQUEST.value: self.pull_request_summary,
+            LiveStateKey.PULL_REQUEST.value: self.pull_request.summary,
             **{key.value: reading.to_json() for key, reading in self.readings.items()},
         }

@@ -39,7 +39,7 @@ from basstler.plan.item_live_state import (
     ItemLiveState,
     LiveStateKey,
     LiveStateSources,
-    MAXIMUM_FINDING_LENGTH,
+    PullRequestStanding,
     UncheckedReason,
     UncheckedSection,
 )
@@ -47,6 +47,7 @@ from basstler.plan.model import (
     ExternalDependency,
     ItemNotTrackedError,
     ItemStatus,
+    ItemSummaryKey,
     ManifestKey,
     PlanDocument,
     PlanItem,
@@ -91,7 +92,7 @@ The other plan one of the briefed item's dependencies belongs to.
 """
 
 UNREAD_LIVE_STATE = ItemLiveState(
-    pull_request_state=LiveState.NO_PULL_REQUEST, pull_request=None, readings={}
+    pull_request=PullRequestStanding(None, LiveState.NO_PULL_REQUEST), readings={}
 )
 """
 The live state of a brief built directly, whose tests are not about it.
@@ -254,11 +255,33 @@ def test_the_brief_holds_the_plans_standing_rules(
     brief = read_brief(briefed_repository, pull_request_source)
 
     assert (
-        brief[ItemBriefKey.STANDING_RULES]
+        brief[ItemSummaryKey.STANDING_RULES]
         == Roadmap.from_text(
             DatasetLocation.BRIEF_ROADMAP.read_text(encoding="utf-8")
         ).entries
     )
+
+
+def test_the_standing_rules_are_measured_as_the_brief_prints_them():
+    """
+    The size the plan save warns on is the size the standing rules take in a brief.
+    """
+    roadmap = Roadmap.from_text(
+        DatasetLocation.BRIEF_ROADMAP.read_text(encoding="utf-8")
+    )
+    rendered = ItemBrief(
+        manifest=BRIEFED_MANIFEST,
+        item=BRIEFED_ITEM,
+        live_state=UNREAD_LIVE_STATE,
+        dependencies=[],
+        roadmap=roadmap,
+        repository_rules=RepositoryRules(),
+    ).render()
+    printed_rules = rendered[
+        rendered.index(f"{ItemSummaryKey.STANDING_RULES}:") :
+    ].encode("utf-8")
+
+    assert roadmap.printed_size == len(printed_rules)
 
 
 def test_the_brief_holds_the_repositorys_rules(
@@ -332,10 +355,12 @@ def test_a_brief_with_a_busy_pull_request_fits_its_size_limit(
     """
     Every section full of long findings still leaves the whole brief within its limit.
     """
-    long_finding = "x" * MAXIMUM_FINDING_LENGTH * 2
+    long_finding = "x" * CheckedSection.maximum_finding_length * 2
     busy = ItemLiveState(
-        pull_request_state=LiveState.OPEN_DRAFT,
-        pull_request=pull_request_of(BRIEFED_MANIFEST, "draft-dependency"),
+        pull_request=PullRequestStanding(
+            pull_request_of(BRIEFED_MANIFEST, "draft-dependency"),
+            LiveState.OPEN_DRAFT,
+        ),
         readings={
             key: CheckedSection([long_finding] * 20, findings_need_attention=True)
             for key in (
@@ -460,7 +485,7 @@ def test_the_brief_of_an_item_with_external_dependencies_says_what_to_do_with_th
             item=item,
             live_state=UNREAD_LIVE_STATE,
             dependencies=[],
-            standing_rules=[],
+            roadmap=Roadmap(entries=[], format_violations=[]),
             repository_rules=RepositoryRules(),
         ).render()
     )
@@ -496,7 +521,7 @@ def test_the_brief_of_an_item_with_sources_says_to_read_and_compare_with_them():
             item=item,
             live_state=UNREAD_LIVE_STATE,
             dependencies=[],
-            standing_rules=[],
+            roadmap=Roadmap(entries=[], format_violations=[]),
             repository_rules=RepositoryRules(),
         ).render()
     )

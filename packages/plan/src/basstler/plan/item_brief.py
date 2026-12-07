@@ -110,11 +110,6 @@ class ItemBriefKey(StrEnum):
     What to do with the pages an item's plan names to read while implementing it.
     """
 
-    STANDING_RULES = "standing_rules"
-    """
-    The plan's standing rules, one entry each.
-    """
-
     REPOSITORY_RULES = "repository_rules"
     """
     The rules every plan of the repository follows, one entry each.
@@ -147,9 +142,9 @@ class ItemBrief:
     One readiness per entry of the item's ``depends_on``, in that order.
     """
 
-    standing_rules: list[str]
+    roadmap: Roadmap
     """
-    The plan's roadmap entries.
+    The plan's standing rules.
     """
 
     repository_rules: RepositoryRules
@@ -200,7 +195,7 @@ class ItemBrief:
             item=item,
             live_state=ItemLiveState.read(manifest, item, sources),
             dependencies=dependencies,
-            standing_rules=Roadmap.from_text(documents.roadmap_text).entries,
+            roadmap=Roadmap.from_text(documents.roadmap_text),
             repository_rules=RepositoryRulesStore.from_project_root(
                 project_root
             ).read_fetched(),
@@ -239,7 +234,7 @@ class ItemBrief:
                 ItemBriefKey.REPOSITORY_RULES.value: [
                     rule.to_json() for rule in self.repository_rules.rules
                 ],
-                ItemBriefKey.STANDING_RULES.value: self.standing_rules,
+                **self.roadmap.summary,
             }
         )
 

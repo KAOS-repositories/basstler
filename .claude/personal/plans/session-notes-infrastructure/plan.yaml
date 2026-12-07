@@ -32,6 +32,7 @@ tracks:
   wave: conventions
 items:
 - id: session-start-tests-split
+  size: L
   title: Split the session-start hook tests into modules by concern
   branch: null
   pull_request_number: null
@@ -51,6 +52,7 @@ items:
 
     '
 - id: session-start-source-split
+  size: XL
   title: Split and clean up the session-start hook source by concern
   branch: null
   pull_request_number: null
@@ -70,6 +72,7 @@ items:
     '
 
 - id: global-personal-notes
+  size: L
   title: "Personal notes that apply to every repository, beside each repository's own, each edited by one command"
   branch: null
   track: handover
@@ -85,3 +88,5 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
+
+focus: [tooling]

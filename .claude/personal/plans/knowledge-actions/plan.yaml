@@ -29,6 +29,7 @@ tracks:
   wave: library
 items:
 - id: terminological-action-model
+  size: L
   title: "Model a code modification as a terminological knowledge action: parameters, precondition and effects"
   track: model
   difficulty: intricate
@@ -46,6 +47,7 @@ items:
     and applying it is the existing reversible libcst edit. SymbolRename and ImportRelocation
     become its first subclasses. Same shape as krrood's AssertiveKnowledgeAction.
 - id: action-replay-proof
+  size: L
   title: "Prove a commit mechanical when replaying its terminological actions on the base reproduces the head"
   track: model
   difficulty: routine
@@ -60,6 +62,7 @@ items:
     action-plan-triage's replay is its proof. Each action's effects go into the review
     document, so a reviewer reads "pull up field name into HasName" instead of its hunks.
 - id: krrood-alignment
+  size: M
   title: "Use krrood's knowledge actions instead of a copy of their shape"
   track: model
   difficulty: intricate
@@ -78,6 +81,7 @@ items:
   blockers:
   - Waits for the fork's terminological-knowledge-actions/knowledge-action-base in krrood; becomes a depends_on entry once plan-graph/cross-repository-dependencies lands.
 - id: recipe-registry
+  size: L
   title: "Every terminological action is a recipe: listed, described and found by kind"
   track: recipes
   difficulty: routine
@@ -92,6 +96,7 @@ items:
     invariants. basstler code-modification recipes list and show; a distribution contributes
     its recipes through its PackageContribution, as it does rulesets.
 - id: applicable-recipes
+  size: L
   title: "Find every place a recipe applies by evaluating its precondition over a commit's catalogue"
   track: recipes
   difficulty: intricate
@@ -107,6 +112,7 @@ items:
     detector with a recipe becomes that recipe's precondition, so a finding and its fix are
     one object.
 - id: recipe-first-guard
+  size: L
   title: "The agent uses a recipe wherever one applies, instead of editing by hand"
   track: recipes
   difficulty: intricate
@@ -122,6 +128,7 @@ items:
     edit a recipe would have made is a finding: undo it and run the recipe. CI re-runs the
     comparison as the verdict.
 - id: diff-explanation
+  size: XL
   title: "Explain a pull request's class changes as a sequence of recipes, and name what no recipe explains"
   track: recipes
   difficulty: design
@@ -137,6 +144,7 @@ items:
     recipe explains are the residue to read (review-model/entity-residue). Validated on
     design-review/design-corpus.
 - id: recipe-mining
+  size: L
   title: "Propose a new recipe when the same hand-made structural change recurs"
   track: recipes
   difficulty: design
@@ -152,6 +160,7 @@ items:
     occurrences and the occurrences kept as before/after examples. The user accepts or
     rejects; an accepted recipe's replay replaces the hand edits.
 - id: migration-runs
+  size: L
   title: "Run a migration as a recorded plan of recipe applications, with the invariants checked after each step"
   track: recipes
   difficulty: routine
@@ -167,6 +176,7 @@ items:
     each replayable for action-plan-triage. The declared invariants are checked after every
     step; a broken one stops the run and names the step.
 - id: structure-recipes
+  size: L
   title: "Recipes that change the hierarchy: extract a base or mixin, pull up a member, collapse a base"
   track: library
   difficulty: intricate
@@ -182,6 +192,7 @@ items:
     subclass. Proven by replay where references only rebind. field-to-mixin and method-move
     become recipes of this family.
 - id: value-recipes
+  size: L
   title: "Recipes that structure values: constants to enums and classproperties, strings to enum members, plain classes to dataclasses"
   track: library
   difficulty: intricate
@@ -196,6 +207,7 @@ items:
     whose __init__ only assigns fields becomes a kw_only dataclass. Each with examples and
     proven by replay where it only rebinds names.
 - id: generic-recipes
+  size: M
   title: "Recipes for generics: a ClassVar type tag to a bound parameter, a redundant binding to a derived parameter"
   track: library
   difficulty: intricate
@@ -210,6 +222,7 @@ items:
     generic parameter read through get_type_of_generic_parameter; add SubClassSafeGeneric
     where a Generic lacks it.
 - id: dispatch-recipe
+  size: M
   title: "Replace a type switch with one class per case, as an agent-applied recipe the invariants check"
   track: library
   difficulty: design
@@ -224,3 +237,5 @@ items:
     SpecificityRule per branch, the agent moves each branch body, and the declared invariants
     must hold at base and head. Recorded as an action, so the review shows the move and the
     residue each branch body left.
+
+focus: [tooling]

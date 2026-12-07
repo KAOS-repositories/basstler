@@ -38,6 +38,7 @@ import yaml
 from basstler.class_property import classproperty
 from basstler.git.commands import GitCommandRunner
 from basstler.git.remote_branch import RemoteBranch
+from basstler.github.login_lending import GitHubLoginLendingRunner
 from basstler.github.repository import GitHubAddress, HasRepository, Repository
 from basstler.locations import ProjectLocation
 from basstler.plan_site.locations import SiteProjectLocation
@@ -320,7 +321,8 @@ class NotesBranch(HasRepository):
 
     git: GitCommandRunner
     """
-    Runs git in the scratch repository the branch was fetched into.
+    Runs git in the scratch repository the branch was fetched into, with the viewer's
+    ``gh`` login lent for GitHub, so a private repository's notes can be read.
     """
 
     @classproperty
@@ -362,7 +364,7 @@ class NotesBranch(HasRepository):
         :return: The fetched branch, or ``None`` when it cannot be fetched.
         """
         scratch.mkdir(parents=True, exist_ok=True)
-        git = GitCommandRunner(scratch)
+        git = GitHubLoginLendingRunner(scratch)
         git.run("init", "--quiet")
         git.run("remote", "add", cls.remote, repository.clone_url_under(remote_root))
         # The whole history without old file contents dates each plan; checking a file

@@ -12,7 +12,8 @@ from pathlib import Path
 import pytest
 
 from basstler.git.commands import GitCommandRunner
-from basstler.github.repository import Repository
+from basstler.github.login_lending import GitHubLoginLendingRunner
+from basstler.github.repository import GitHubAddress, Repository
 from basstler.locations import ProjectLocation
 from basstler.plan_site.locations import SiteProjectLocation
 from basstler.plan.model import PlanDocument
@@ -128,6 +129,26 @@ def test_a_fetched_notes_branch_reads_and_checks_out_its_plans(tmp_path: Path):
     assert (plans_directory / manifest_path).read_text(
         encoding="utf-8"
     ) == PLAN_MANIFEST.read_text(encoding="utf-8")
+
+
+def test_a_notes_branch_is_read_with_the_viewers_github_login(tmp_path: Path):
+    """
+    Git asks ``gh`` for a GitHub credential while it fetches and reads the notes, so a
+    private repository's notes are read as the viewer without any git configuration.
+    """
+    publish_notes(tmp_path, REGISTRY, {})
+
+    notes = NotesBranch.fetch(
+        REGISTRY,
+        PersonalNotesSetting.BRANCH.default,
+        str(tmp_path),
+        tmp_path / "scratch",
+    )
+    helpers = notes.git.run(
+        "config", "--get-urlmatch", "credential.helper", f"{GitHubAddress.WEB}/o/n.git"
+    )
+
+    assert helpers.splitlines()[-1] == GitHubLoginLendingRunner.credential_helper
 
 
 def test_a_file_is_read_off_the_registry_notes_branch(tmp_path: Path):

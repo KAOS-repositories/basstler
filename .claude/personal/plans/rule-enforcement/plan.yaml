@@ -37,6 +37,7 @@ tracks:
   wave: visibility
 items:
 - id: rule-model
+  size: L
   title: One declarative Rule model behind every rule a session follows
   track: model
   difficulty: design
@@ -51,6 +52,7 @@ items:
     RuleEngine interface decides a verdict for an action; the first engine evaluates the declared
     conditions. release:minor.'
 - id: session-actions
+  size: L
   title: A typed model of the git and GitHub actions a session takes
   track: model
   difficulty: intricate
@@ -64,6 +66,7 @@ items:
     UnparsedAction, which rules ask about and never silently allow. Tests use recorded PreToolUse
     payloads. Reuse basstler.maintenance.git_commands and the basstler.github models.'
 - id: rule-layers
+  size: L
   title: Shipped, repository and personal rules layered with one precedence
   track: model
   difficulty: intricate
@@ -78,6 +81,7 @@ items:
     with a reason, shown wherever the rule is. The skill-scoped pull-request rules from #184 become
     rules scoped to their skill.'
 - id: action-guard
+  size: L
   title: A PreToolUse guard allows, asks or blocks each git and GitHub call by the rules
   track: guard
   difficulty: intricate
@@ -94,6 +98,7 @@ items:
     asks. Absorbs basstler-reliability/hook-enforcement: a configuration name used without sourcing
     it, or a command run outside the project. release:minor.'
 - id: git-hooks
+  size: L
   title: Git hooks enforce the same rules on commits and pushes made outside Claude
   track: guard
   difficulty: routine
@@ -108,6 +113,7 @@ items:
     evaluation, so a verdict never differs between a session and a terminal; ask becomes a
     terminal prompt.'
 - id: decision-log
+  size: M
   title: Every guard decision is logged, and an answered ask can become a personal rule
   track: guard
   difficulty: routine
@@ -122,6 +128,7 @@ items:
     Logged cases are the cornerstone cases rdr-engine replays. Command text is stored with
     secrets redacted.'
 - id: ported-rules
+  size: L
   title: The pull-request and session rules that are prose today are enforced rules
   track: guard
   difficulty: routine
@@ -136,6 +143,7 @@ items:
     guidance, split per the Rule modelling rule. The record-claim rule from hook-enforcement waits
     for interaction-model/attempts.'
 - id: playbook-guard
+  size: L
   title: Each playbook command declares who may run it, and the guard enforces it
   track: guard
   difficulty: intricate
@@ -151,6 +159,7 @@ items:
     guard and git-hooks enforce, together with auto-approval of the commands a session may run
     alone. Ships as the opt-in basstler-guard distribution in DefaultPlaybook. release:minor.'
 - id: rules-cli
+  size: M
   title: 'basstler rules: list the rules, show one, and explain which decide an action'
   track: authoring
   difficulty: routine
@@ -165,6 +174,7 @@ items:
     validates every layer. An /edit-rule skill tightens, loosens or rewords a rule through
     rule-layers, and previews the explain output before and after.'
 - id: rdr-engine
+  size: L
   title: An EQL ripple-down rule tree is a RuleEngine for session actions
   track: authoring
   difficulty: intricate
@@ -183,6 +193,7 @@ items:
   blockers:
   - EQLSingleClassRDR and rdr.interface are in neither krrood-rdr 26.11.0 nor krrood main yet (read 2026-12-03).
 - id: session-expert
+  size: L
   title: 'The session is the RDR''s expert: its LLM proposes conditions and the user confirms them'
   track: authoring
   difficulty: design
@@ -197,6 +208,7 @@ items:
     in HINT mode pre-seeds the proposal. Interface gaps go upstream to krrood rather than diverging
     here.'
 - id: add-rule-skill
+  size: M
   title: /add-rule fits a described rule and reports conflicts with a recommended fix
   track: authoring
   difficulty: routine
@@ -213,6 +225,7 @@ items:
     never edits the rule in place. A rule with no checkable part is added as guidance.
     release:minor.'
 - id: rules-page
+  size: M
   title: A rules page on the plan site and a rules line in the session start
   track: visibility
   difficulty: routine
@@ -228,6 +241,7 @@ items:
     summary names the rules active in that session. Personal rules appear only on their owner''s
     page.'
 - id: rules-guide
+  size: S
   title: A guide to adding, changing and trusting rules
   track: visibility
   difficulty: routine
@@ -241,3 +255,5 @@ items:
   notes: 'A README section and a docs page on writing a rule, choosing its enforcement, overriding
     it personally, reading a decision and its log line, and a /add-rule walk-through that resolves
     a conflict.'
+
+focus: [tooling]

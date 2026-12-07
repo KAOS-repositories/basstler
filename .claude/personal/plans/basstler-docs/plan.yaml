@@ -39,9 +39,9 @@ items:
   difficulty: routine
   blockers:
     - >-
-      CI (at d8122e78): the docs job makes tests.yml run 9 jobs per push, over the budget's 8, so
-      the actions-budget test fails. Next: build the site in a workflow of its own, for pull
-      requests changing the docs or their tooling.
+      Review: the owner's question on docs/conf.py (other fence languages) is answered on the
+      thread, which awaits their close. CI at cd06323e: the docs site builds; the pytest jobs had
+      not reported yet.
   depends_on: []
   status: in progress
   recommended_model: sonnet

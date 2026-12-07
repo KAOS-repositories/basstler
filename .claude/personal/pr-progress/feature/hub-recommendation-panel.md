@@ -5,9 +5,9 @@
 
 ## Done
 - Implemented at 4b9d83c3; review fixes at 2f7c2d37; tasks to fix folded at 13754c65
-- Choice of day at bcba877b (hub 695, recommender 110, core 1369 passed)
+- Choice of day at bcba877b; private notes on the local site at 9d5e1fd3
 - Notes data: focus on every plan, kind and size on every open item, policy slots for startable-item and issue, startup repositories on the hub
 
 ## Next
-- Plan handed-over plans out of the ranking (/add-plan-item), then backfill krrollywood, ontomatic-port, ontomatic-reasoning, knowledge-directed-requests
+- handed-over-plans recorded in work-recommender (now 15/15); backfill the four plans once it lands
 - Owner's review of #422; open points: author of counted PRs, broken policy, failed local rebuild

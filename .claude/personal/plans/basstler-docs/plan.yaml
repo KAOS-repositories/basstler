@@ -32,6 +32,7 @@ tracks:
   wave: content
 items:
 - id: pages-deployment
+  size: M
   title: Build the site on every pull request and deploy it to GitHub Pages from main
   track: site-foundation
   difficulty: routine
@@ -65,6 +66,7 @@ items:
     note: Builds on pull requests and deploys only from main, with a concurrency group that
       never cancels a deploy; compare the triggers and the deploy job.
 - id: documentation-rules
+  size: M
   title: 'Documentation rules: page kinds, their templates, voice and chunk size'
   track: site-foundation
   difficulty: design
@@ -79,6 +81,7 @@ items:
     from what a reader judges. A ''Writing docs'' page renders them with an example page per
     kind. Decide with the owner: in the default ruleset or one a playbook adds. release:minor.'
 - id: distribution-facts
+  size: M
   title: Generate what the code declares about a distribution onto its page
   track: site-foundation
   difficulty: design
@@ -93,6 +96,7 @@ items:
     in the item. The build fails on a page naming a distribution that does not exist. release:minor
     if it adds a command.'
 - id: interactive-overview
+  size: M
   title: 'The front page: all of basstler in one short, visual, interactive tour'
   track: overview
   difficulty: design
@@ -119,6 +123,7 @@ items:
     URL: https://sphinx-design.readthedocs.io/en/latest/
     note: Grids, cards, dropdowns, tabs, steps, badges and buttons for the visual pages.
 - id: origin-story
+  size: M
   title: 'Why basstler: the story from big agent pull requests to reviewable work'
   track: overview
   difficulty: routine
@@ -134,6 +139,7 @@ items:
     and README''s note on the name, mark every claim you could not verify, and land only wording
     the owner approved. Patch.'
 - id: vision
+  size: M
   title: 'The vision: understanding and control stay with the developer'
   track: overview
   difficulty: routine
@@ -149,6 +155,7 @@ items:
     card per principle: the principle, what it rules out, where basstler enforces it. Link
     STEWARDSHIP.md for the BasstlerHub line. The owner approves the wording. Patch.'
 - id: contributing-invitation
+  size: M
   title: A Contribute page that invites people in, smallest step first
   track: overview
   difficulty: routine
@@ -163,6 +170,7 @@ items:
     stays the source of the licence terms and is included, never copied. Propose `good first
     issue` labels and a few starter issues to the owner; open none without their word. Patch.'
 - id: getting-started
+  size: M
   title: 'Get started: from install to a first reviewed plan item'
   track: overview
   difficulty: routine
@@ -177,6 +185,7 @@ items:
     it links until basstler-docs-distributions/notes-page restructures it. Run every step
     in a fresh clone before writing it down. Patch.'
 - id: readme-entry
+  size: M
   title: README becomes the pitch, and its reference sections move to the site
   track: overview
   difficulty: mechanical
@@ -191,6 +200,7 @@ items:
     Running it, Developing it, Developing against krrood - move to site pages under Contribute,
     and every link to their anchors (CONTRIBUTING.md, the skills, the docs) is updated. Patch.'
 - id: documentation-checkers
+  size: L
   title: Checkers for every documentation rule a script can decide
   track: style-enforcement
   difficulty: intricate
@@ -206,6 +216,7 @@ items:
     has a page. A FixableChecker where one fix is correct, with before and after examples.
     release:minor.'
 - id: docs-review-skill
+  size: L
   title: '/docs-review: review pages for comprehension and style'
   track: style-enforcement
   difficulty: design
@@ -222,6 +233,7 @@ items:
     review runs it. release:minor. It applies sentence-flow-rule (the docs skill asked for
     in #419''s review).'
 - id: api-reference
+  size: L
   title: An API reference generated from every distribution's docstrings
   track: reference
   difficulty: routine
@@ -248,6 +260,7 @@ items:
     note: AutoAPI over a namespace package shipped by several distributions, with bibtex and
       mermaid; the same Sphinx settings go in conf.py.
 - id: sentence-flow-rule
+  size: M
   title: 'A writing rule with examples: nothing stands between a verb and its object'
   branch: null
   pull_request_number: null
@@ -265,3 +278,5 @@ items:
     many as slot_count." /docs-review applies it.'
 tracking_issue: 415
 landed_item_count: 1
+
+focus: [tooling]

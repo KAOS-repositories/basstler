@@ -78,6 +78,12 @@ items:
   track: reviews
   session: https://claude.ai/code/session_018wfiv8efRDHECCZaGBU5zX
   difficulty: intricate
+  blockers:
+    - >-
+      Merge conflict with main in packages/github/src/basstler/github/issue.py (read at head
+      df5908e0, base 3fb99502), and 15 unresolved review threads from 2026-12-07 asking for stronger
+      types (PullRequestReference, Branch, Path, StrEnum, timedelta), an IssueReference base and a
+      WebPage rename.
   depends_on: []
   status: in progress
   recommended_model: sonnet

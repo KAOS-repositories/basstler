@@ -24,9 +24,7 @@ items:
   session: https://claude.ai/code/session_018wfiv9ZLU6k7wxgaiHumuG
   difficulty: intricate
   blockers:
-    - >-
-      Owner to answer two open threads on #406: a krrood warning base, and one pattern for section
-      classes. Both are proposed as new items.
+    - "Owner's review of #406: every review thread is answered and resolved as of 3a6dc8a8."
   depends_on: []
   status: in progress
   recommended_model: sonnet

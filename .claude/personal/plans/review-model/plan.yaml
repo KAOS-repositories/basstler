@@ -31,6 +31,7 @@ tracks:
   wave: symbol-review
 items:
 - id: shared-definition-catalogue
+  size: L
   title: "One static catalogue of a commit's definitions, shared by the triage, plan-graph and the review model"
   track: entities
   difficulty: intricate
@@ -46,6 +47,7 @@ items:
     Read with ast, never by importing. plan-graph/definition-catalogue builds on it instead
     of a second definitions.py; class diagrams read their relations from it.
 - id: soundness-edges
+  size: M
   title: "Close the import soundness edges before entity verdicts inherit them"
   track: soundness
   difficulty: intricate
@@ -61,6 +63,7 @@ items:
     effects of imports are ignored. Add an adversarial fixture per edge that must stay
     needs-review, and fix the comparison where one passes.
 - id: entity-changes
+  size: L
   title: "Match every function and class between base and head, recording how each match was made"
   track: entities
   difficulty: intricate
@@ -76,6 +79,7 @@ items:
     similarity (detected, never proven); else removed and added. A doubtful match is never
     made: an honest removed-and-added pair is preferred.
 - id: entity-verdicts
+  size: L
   title: "Give every changed function and class its own verdict and reason"
   track: entities
   difficulty: intricate
@@ -92,6 +96,7 @@ items:
     stays marked viewed only when every entity in it is mechanical, so the file verdicts and
     mark-viewed keep their meaning.
 - id: entity-residue
+  size: L
   title: "Name the code left to read in each entity once every proven change in it is reversed"
   track: entities
   difficulty: intricate
@@ -107,6 +112,7 @@ items:
     keep the remaining diff against the base. The residue is what a reviewer must read; its
     size, not the diff's, is the PR's review size.
 - id: false-mechanical-rate
+  size: L
   title: "Measure how often a behaviour change is wrongly proven mechanical, per proof kind"
   track: soundness
   difficulty: routine
@@ -121,6 +127,7 @@ items:
     run in CI; any one judged mechanical fails the build. Report the rate per proof kind with
     the corpus size, so the number a reviewer trusts is published, not assumed.
 - id: review-graph-model
+  size: L
   title: "A typed, schema-versioned review graph whose every link carries its basis"
   track: document
   difficulty: design
@@ -137,6 +144,7 @@ items:
     are the GUI's trust tiers. Findings carry closed resolutions as plan-graph's do. Code
     nodes are plan-graph's Package > Module > Class > Function, not a second hierarchy.
 - id: prose-binding
+  size: M
   title: "Bind every docstring the GUI shows to the hash of the code it describes"
   track: document
   difficulty: intricate
@@ -152,6 +160,7 @@ items:
     docstring sections are checked against signatures (pydoclint) and examples run as
     doctests; nothing else about prose is claimed as checked.
 - id: class-relations
+  size: L
   title: "Class relations at base and head, scoped to a flow or to a pull request"
   track: document
   difficulty: routine
@@ -169,6 +178,7 @@ items:
     Second design (G-DIA-09): also usage edges (use, instantiate, call) and the members that create
     each edge.
 - id: review-document
+  size: L
   title: "basstler review-triage document emits the review graph as JSON with a published JSON Schema"
   track: document
   difficulty: intricate
@@ -187,6 +197,7 @@ items:
     flows-as-code and change-evidence fill them. flow_review reads this document and keeps no format
     of its own; control trees are a section of it.
 - id: symbol-diff
+  size: M
   title: "Show any function or class at base and head as one small diff keeping the file's line numbers"
   track: symbol-review
   difficulty: routine
@@ -201,6 +212,7 @@ items:
     residue marked. The spans and hunks go into the review document so an interface renders
     them without a checkout.
 - id: symbol-interdiff
+  size: L
   title: "Show what changed in each function and class since a reviewer last viewed it, across force-pushes"
   track: symbol-review
   difficulty: intricate
@@ -216,6 +228,7 @@ items:
     checkpoint whose commit is gone after a force-push falls back to the merge base and says
     so. Head commits a review saw are recorded so they stay readable.
 - id: comment-anchors
+  size: M
   title: "Anchor a comment to a line, function or class, re-anchor it on each push, and map it to GitHub's coordinates"
   track: symbol-review
   difficulty: intricate
@@ -232,6 +245,7 @@ items:
     naming it, with a hidden marker so a synced thread maps back.
 
 - id: change-reasons
+  size: L
   title: "Record why each changed class and function was changed, as the agent's stated reason a reviewer can comment on"
   track: document
   difficulty: design
@@ -249,3 +263,4 @@ items:
     comment-anchors; BasstlerHub's viewer shows it behind a Why control. Raised in #387's second
     review (4 of 7 threads asked why).
 tracking_issue: 359
+focus: [tooling]

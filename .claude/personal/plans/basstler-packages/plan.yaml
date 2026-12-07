@@ -225,4 +225,21 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
+
+- id: site-contributions
+  title: A distribution contributes its pages and page parts to the plan site
+  branch: null
+  pull_request_number: null
+  track: playbook
+  difficulty: design
+  depends_on:
+  - work-recommender/ranked-work-list
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'From the owner''s review of #419. The site core must not import the recommender. A distribution''s
+    PackageContribution names the pages it writes, the links it adds to the hub and its build step; the
+    site runs what is registered. A page has named places a contribution adds to, a card''s chip row among
+    them. A contribution only adds: it never changes or removes what another added. The recommender registers
+    its page; a site without it builds unchanged.'
 landed_item_count: 10

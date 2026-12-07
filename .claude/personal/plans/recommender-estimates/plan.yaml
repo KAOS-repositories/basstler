@@ -17,6 +17,7 @@ tracks:
   wave: estimates
 items:
 - id: prioritisation-literature
+  size: M
   title: Read what research says on ranking work, switching tasks, estimates and deadlines
   branch: null
   pull_request_number: null
@@ -32,6 +33,7 @@ items:
     for the ranking rules and the policy, and proposals for the other items of this plan.
     It changes no ranking rule itself. Every claim names a page that was fetched and read.'
 - id: estimated-size
+  size: M
   title: An item that states no size gets an estimate, shown as an estimate
   branch: null
   pull_request_number: null
@@ -49,6 +51,7 @@ items:
     per item would size the design better than lines: read it once plans carry one, which
     is not this item''s work.'
 - id: estimate-against-actual
+  size: M
   title: Compare each merged item's size estimate with the lines its pull request changed
   branch: null
   pull_request_number: null
@@ -64,6 +67,7 @@ items:
     items are dropped from the plan on save, so decide at kickoff where the pair is recorded
     before that. The report only proposes; the owner changes the estimates or the buckets.'
 - id: item-deadlines
+  size: M
   title: An item takes a deadline and an expected duration, and ranks higher as the slack
     shrinks
   branch: null
@@ -81,6 +85,7 @@ items:
     carries a finding. Decide at kickoff where the rule sits among the ranking rules, the
     unit of the duration (days or size-bucket points) and whether the policy sets the threshold.'
 - id: work-timeline
+  size: L
   title: A page of the coming weeks, from the queue and the deadlines
   branch: null
   pull_request_number: null
@@ -96,3 +101,5 @@ items:
     deadline marked and every task that would miss its deadline named. It reads the ranking
     and plans nothing itself. Weekly, never a daily streak. A hosted or team version is BasstlerHub''s.'
 tracking_issue: 421
+
+focus: [tooling]

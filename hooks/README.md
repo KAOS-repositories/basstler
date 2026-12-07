@@ -38,7 +38,7 @@ Every run prints a summary of what it found and wrote, so a session never has to
 
 It is safe to re-run: on a clone that's already set up it reports what it found and asks nothing.
 You don't have to run it first either — `/plan-create`, `/plan-item-kickoff`,
-`/plan-item-resolve` and `/add-plan-item` each run it for you if something is missing, without
+`/plan-item-resolve`, `/pull-request-resolve` and `/add-plan-item` each run it for you if something is missing, without
 stopping to ask.
 
 To do the same without a session, one command performs every step the skill would:
@@ -260,6 +260,9 @@ the narrative that doesn't belong in structured data.
   [`packages/plan/src/basstler/plan/item_bootstrap/__main__.py`](../../packages/plan/src/basstler/plan/item_bootstrap/__main__.py), which you can also
   run by hand as `"$BASSTLER_PYTHON" -m basstler.plan.item_bootstrap` — so the
   manifest never says `not started` while the work is underway.
+- Unblock a pull request no plan tracks → `/pull-request-resolve <pull-request-number>`.
+  `/plan-item-resolve` extends it: it follows the same steps and adds the item's plan to
+  what it reads and records.
 - Decide where a new piece of work goes → `/add-plan-item <description>`. It runs the shared scope
   check in [`scope-decision.md`](../skills/add-plan-item/scope-decision.md) — the rule all four plan
   skills defer to for "is this new work, or a change to work already in flight?"

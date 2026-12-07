@@ -435,6 +435,13 @@ PLAN_BRANCH_INDEX_PATH="${PLANS_DIR}/_generated/branch-index.tsv"
 # repository holding the complete list of repositories, and that list. Every
 # registered repository's notes carry a copy (see basstler.plan_site.hub).
 PLAN_HUB_PATH="${PLANS_DIR}/_hub.yaml"
+# basstler.plan_site.recommender_command: the `basstler recommender` commands, of
+# which save-plan.sh runs check-plan-focus.
+RECOMMENDER_COMMAND_MODULE="basstler.plan_site.recommender_command"
+# PRIORITY_POLICY_PATH: the priority policy a registry's notes keep beside the hub
+# file (see docs/recommender.md). Mirrors RecommenderProjectLocation.PRIORITY_POLICY
+# in basstler.recommender.locations.
+PRIORITY_POLICY_PATH="${PLANS_DIR}/_priorities.yaml"
 # PLAN_SITE_DISPATCH_WORKFLOW_PATH: the notes branch's workflow that starts the plan
 # site's build on every push (see basstler.plan_site.publication). Mirrors
 # SiteWorkflowLocation.PLAN_SITE_DISPATCH in basstler.plan_site.locations.
@@ -493,8 +500,8 @@ NOTES_ACCESS_MODULE="basstler.personal_notes.access"
 # basstler.personal_notes.git_identity: prints where the notes branch records the
 # git identity of the account this session works as.
 GIT_IDENTITY_MODULE="basstler.personal_notes.git_identity"
-# basstler.plan.item_brief: prints one plan item's brief - the plan header, the item,
-# its dependencies' live readiness and the plan's standing rules.
+# basstler.plan.item_brief: prints one plan item's brief - the plan header, the item
+# and its live state, its dependencies' live readiness and the plan's standing rules.
 ITEM_BRIEF_MODULE="basstler.plan.item_brief"
 # basstler.plan.item_bootstrap: opens an item's branch and draft pull request and
 # records its manifest entry - invoked from plan-item-kickoff/SKILL.md and
@@ -512,8 +519,11 @@ PLAN_UNMODELLED_ITEMS_COMMAND="unmodelled-items"
 # basstler.plan.size_limits: prunes landed items and refuses a plan or progress
 # notes over their limits - the gate save-plan.sh and save-pr-progress.sh run.
 PLAN_SIZE_LIMITS_MODULE="basstler.plan.size_limits"
+# basstler.plan.save_staging: merges a session's edit of a plan into a checkout of the
+# notes branch, records its merged items, checks it and rewrites the branch index.
+PLAN_SAVE_STAGING_MODULE="basstler.plan.save_staging"
 # basstler.plan.merged_items: records a plan's items done whose pull requests GitHub
-# reports merged, so a save drops them - run by save-plan.sh and session-start.sh.
+# reports merged, so a save drops them.
 PLAN_MERGED_ITEMS_MODULE="basstler.plan.merged_items"
 # Its subcommand recording every plan on the notes branch and pushing the result.
 PLAN_MERGED_ITEMS_EVERY_PLAN_COMMAND="every-plan"

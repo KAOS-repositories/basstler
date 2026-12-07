@@ -140,7 +140,6 @@ ROADMAP_FILE="$(mktemp)"
 SCRATCH_DIR="$(mktemp -d)"
 READ_PLAN_DIR="$(mktemp -d)"
 SESSION_PLAN_DIR="$(mktemp -d)"
-MERGED_PLAN_DIR="$(mktemp -d)"
 SCRATCH_BRANCH="__save-plan-tmp-$$"
 remove_scratch_worktree() {
   git worktree remove --force "${SCRATCH_DIR}" 2>/dev/null || rm -rf "${SCRATCH_DIR}"
@@ -148,7 +147,7 @@ remove_scratch_worktree() {
 }
 cleanup() {
   remove_scratch_worktree
-  rm -rf "${READ_PLAN_DIR}" "${SESSION_PLAN_DIR}" "${MERGED_PLAN_DIR}"
+  rm -rf "${READ_PLAN_DIR}" "${SESSION_PLAN_DIR}"
   rm -f "${MANIFEST_FILE}" "${ROADMAP_FILE}"
 }
 trap cleanup EXIT
@@ -201,44 +200,26 @@ while :; do
   remove_scratch_worktree
   git worktree add -b "${SCRATCH_BRANCH}" "${SCRATCH_DIR}" "${PERSONAL_NOTES_REFERENCE}" --quiet
 
-  rm -rf "${MERGED_PLAN_DIR}"
-  # Exits CHANGED_SINCE_READ when another writer changed a part this save changes.
-  "${BASSTLER_PYTHON}" -m "${PLAN_MANIFEST_TOOLS_MODULE}" merge \
+  # Exits CHANGED_SINCE_READ when another writer changed a part this save changes; a
+  # plan whose every item landed is removed from the checkout.
+  "${BASSTLER_PYTHON}" -m "${PLAN_SAVE_STAGING_MODULE}" "${PLAN_ID}" \
     --read "${READ_PLAN_DIR}" \
     --session "${SESSION_PLAN_DIR}" \
-    --latest "${SCRATCH_DIR}/${PLAN_DIRECTORY_PATH}" \
-    --output "${MERGED_PLAN_DIR}" || exit
+    --notes-checkout "${SCRATCH_DIR}" \
+    --origin-url "${ORIGIN_URL}" || {
+    status=$?
+    echo "Nothing was saved - fix what is named above and save again." >&2
+    exit "${status}"
+  }
 
-  # Recorded done here, so the staging below drops them; a failed read changes nothing.
-  if ! "${BASSTLER_PYTHON}" -m "${PLAN_MERGED_ITEMS_MODULE}" \
-    "${MERGED_PLAN_DIR}/${PLAN_MANIFEST_FILENAME}"; then
-    echo "Saving without recording merged items; the save records them once GitHub can be read." >&2
+  # Names each focus the priority policy on this notes branch does not declare; a
+  # save warns of one and is never refused for it. A removed plan has none to name.
+  if [ -f "${SCRATCH_DIR}/${PRIORITY_POLICY_PATH}" ] && [ -f "${SCRATCH_DIR}/${MANIFEST_PATH}" ]; then
+    "${BASSTLER_PYTHON}" -m "${RECOMMENDER_COMMAND_MODULE}" check-plan-focus \
+      "${SCRATCH_DIR}/${MANIFEST_PATH}" \
+      --policy "${SCRATCH_DIR}/${PRIORITY_POLICY_PATH}" >&2 \
+      || echo "Saving all the same: the priority policy never refuses a save." >&2
   fi
-
-  # Validated against the fetched notes branch, so a <plan-id>/<item-id> entry resolves,
-  # and against origin, so a plan is saved only from a checkout of its own repository.
-  if ! "${BASSTLER_PYTHON}" -m "${PLAN_MANIFEST_TOOLS_MODULE}" validate \
-    "${MERGED_PLAN_DIR}/${PLAN_MANIFEST_FILENAME}" \
-    --plans-dir "${SCRATCH_DIR}/${PLANS_DIR}" \
-    --origin-url "${ORIGIN_URL}" \
-    --saving; then
-    echo "Nothing was saved - fix the manifest and save again." >&2
-    exit 1
-  fi
-
-  # Prints "saved" or "removed"; exits 1 naming each broken limit.
-  STAGED_PLAN="$("${BASSTLER_PYTHON}" -m "${PLAN_SIZE_LIMITS_MODULE}" stage \
-    "${MERGED_PLAN_DIR}/${PLAN_MANIFEST_FILENAME}" \
-    "${MERGED_PLAN_DIR}/${PLAN_ROADMAP_FILENAME}" \
-    --manifest-destination "${SCRATCH_DIR}/${MANIFEST_PATH}" \
-    --roadmap-destination "${SCRATCH_DIR}/${ROADMAP_PATH}")" || exit 1
-
-  mkdir -p "$(dirname "${SCRATCH_DIR}/${PLAN_BRANCH_INDEX_PATH}")"
-  "${BASSTLER_PYTHON}" -m "${PLAN_MANIFEST_TOOLS_MODULE}" regenerate-branch-index \
-    --scratch-dir "${SCRATCH_DIR}" \
-    --plans-dir "${PLANS_DIR}" \
-    --manifest-filename "${PLAN_MANIFEST_FILENAME}" \
-    --output "${SCRATCH_DIR}/${PLAN_BRANCH_INDEX_PATH}"
 
   git -C "${SCRATCH_DIR}" add --all -- \
     "${PLANS_DIR}" \
@@ -265,7 +246,7 @@ while :; do
   fi
 done
 
-if [ "${STAGED_PLAN}" = "removed" ]; then
+if [ ! -e "${SCRATCH_DIR}/${MANIFEST_PATH}" ]; then
   echo "Every item of plan '${PLAN_ID}' has landed, so the plan was removed from '${NOTES_BRANCH}' on '${ACTIVE_NOTES_REMOTE}'."
   exit 0
 fi

@@ -23,6 +23,11 @@ items:
   track: recommender
   difficulty: design
   session: https://claude.ai/code/session_018wfiv62AtsJ3G8Dnc9pyqh
+  blockers:
+    - >-
+      65 unresolved threads from the owner's review of #419, read at 1c33e250 (merge probe clean,
+      checks green). Some are fixes for this pull request; those changing what is ranked need the
+      owner's word; the rules and items the review proposes are not this item's work.
   depends_on: []
   status: in progress
   recommended_model: opus

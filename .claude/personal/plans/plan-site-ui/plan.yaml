@@ -22,6 +22,7 @@ tracks:
   description: Commands that set the site up for a repository or take it away again.
 items:
 - id: activity-ordering
+  size: M
   title: Plans and repositories are ordered by recent activity, the stalest last, with a stale
     mark
   track: display
@@ -35,6 +36,7 @@ items:
     for it. Cards say how long ago; past a stale threshold (a field default) they are muted.
     Repositories on the hub sort the same way.
 - id: site-redesign
+  size: XL
   title: A refined, professional site design with easy navigation and the same progress card
     on every plan page
   track: display
@@ -68,6 +70,7 @@ items:
     in the hub file (pydantic models). The build checks WCAG AA contrast and reports a failing
     theme in the health banner instead of publishing it.
 - id: base-chip
+  size: M
   title: 'Each item card shows what its pull request is based on: the default branch, another
     item, or another pull request'
   track: display
@@ -82,6 +85,7 @@ items:
     to the pull request; otherwise the branch''s open pull request, or the branch page. A
     base that is another item missing from the item''s depends_on is flagged as drift.'
 - id: remove-site
+  size: M
   title: One command removes a repository from the plan site
   track: lifecycle
   difficulty: routine
@@ -95,6 +99,7 @@ items:
     secrets, the token and the site repository in the browser. One command removes what it
     can and prints only the steps left to a person, as publication does.'
 - id: desktop-launcher
+  size: M
   title: The local plan site starts at login and opens from the Start menu on Windows and
     macOS
   track: lifecycle
@@ -110,6 +115,7 @@ items:
     the platform''s; removing it is one command. Implement and test each on its own system:
     a session on Windows for Windows.'
 - id: rules-and-notes-comments
+  size: L
   title: Highlight and comment on any rule or note on the site, then ask Claude or commit
     the change
   track: display
@@ -143,6 +149,7 @@ items:
     a pull request opens, turns ready or draft, merges or closes. The setup offer is
     private-plans-board-setup's.
 - id: live-card-checks
+  size: L
   title: Item cards show their pull request's CI, merge status and open review threads as
     they are now
   track: display
@@ -160,6 +167,7 @@ items:
     a page cannot call GraphQL. The local server allows these reads too. The base stays base-chip's.
 
 - id: private-plans-board-setup
+  size: M
   title: Setup offers a private repository the workflow that keeps each plan's board on its
     tracking issue
   track: lifecycle
@@ -193,3 +201,5 @@ items:
     from a template of its own, the plan site page if the site exists, the tracking issue and
     each pull request worked on in this session. Its own pull request.
 landed_item_count: 3
+
+focus: [tooling]

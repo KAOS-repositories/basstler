@@ -975,6 +975,11 @@ class ItemSummaryKey(StrEnum):
     The item's own entry.
     """
 
+    STANDING_RULES = "standing_rules"
+    """
+    The plan's standing rules, one entry each.
+    """
+
 
 @dataclass(frozen=True)
 class PlanManifest:

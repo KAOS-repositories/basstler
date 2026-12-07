@@ -260,7 +260,7 @@ builds the plan's page.
 
 Every session that loads a plan pays for every line of it, so the plan holds
 only what a future session needs to act. `save-plan.sh` enforces this with
-the limits `packages/plan/src/basstler/plan/size_limits.py` names (`Measure`):
+the limits `packages/plan/src/basstler/plan/size_limits.py` names (`DocumentMeasure`):
 
 - **Landed items are dropped on save**, along with every `depends_on` edge to
   them: the work is in the code and its history in git. A plan left with no
@@ -275,6 +275,9 @@ the limits `packages/plan/src/basstler/plan/size_limits.py` names (`Measure`):
   refused.
 - **PR progress notes** are bounded too, enforced by `save-pr-progress.sh`:
   the plan, what is done, and what is next.
+- **An item's brief keeps room for its live state**: the save warns, without
+  refusing, when the standing rules or a changed item's entry take more than
+  their share of the brief's 3 KB.
 
 A save over a limit is refused with every violation named. Read one item
 rather than the manifest with

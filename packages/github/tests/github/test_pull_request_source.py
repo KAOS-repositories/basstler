@@ -78,6 +78,27 @@ def test_github_source_reads_an_unlisted_pull_request_on_its_own():
     assert record == PullRequestRecord.from_api(unlisted)
 
 
+def test_github_source_listing_no_pull_requests_reads_each_on_its_own():
+    """
+    A source that lists no repository reads only the pull request asked for.
+    """
+    single = api_pull_request(OPEN_PULL_REQUEST, {PullRequestField.DRAFT: True})
+    client = RecordedGitHubClient(
+        responses={
+            **details_of(OPEN_PULL_REQUEST.repository),
+            pull_request_path(OPEN_PULL_REQUEST): single,
+        },
+    )
+    source = GitHubPullRequestSource(client, lists_pull_requests=False)
+
+    record = source.pull_request(OPEN_PULL_REQUEST)
+
+    assert (record, listing_path(OPEN_PULL_REQUEST.repository) in client.reads) == (
+        PullRequestRecord.from_api(single),
+        False,
+    )
+
+
 def test_github_source_answers_none_for_a_pull_request_that_does_not_exist():
     source = GitHubPullRequestSource(
         RecordedGitHubClient(

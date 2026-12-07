@@ -1,5 +1,5 @@
 """
-The size limits every plan and every pull request's progress notes are held to on save.
+The size limits every plan, item brief and pull request's progress notes are held to.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from basstler.class_property import classproperty
 from basstler.directory_tree import DirectoryTree
 from basstler.exit_codes import CommandFailure, ExitCode, SizeLimitExitCode
 from basstler.plan.dependencies import DependencyReference
-from basstler.plan.model import PlanDocument, PlanItem, PlanManifest
+from basstler.plan.model import ItemSummaryKey, PlanDocument, PlanItem, PlanManifest
 from basstler.regular_expression import Anchor, CharacterClass, RegularExpression
 from basstler.standard_streams import StandardStreamHandler
 from basstler.text_file import TextFile
@@ -29,9 +29,25 @@ This module's logger, which is also what its command prints through.
 
 # %% the limits
 
+BRIEF_SIZE_LIMIT = 3 * 1024
+"""
+The most bytes an item's brief may print.
+"""
+
+LIVE_STATE_ALLOWANCE = 512
+"""
+The bytes of a brief left for what is read as it is printed: the item's live state, its
+dependencies and the repository's rules.
+"""
+
+ITEM_ENTRY_ALLOWANCE = 1024
+"""
+The bytes of a brief left for the item's entry and its plan's header.
+"""
+
 
 @dataclass(frozen=True)
-class SizeLimit:
+class DocumentSizeLimit:
     """
     The most of one quantity a document may hold.
     """
@@ -47,7 +63,7 @@ class SizeLimit:
     """
 
 
-class Measure(SizeLimit, Enum):
+class DocumentMeasure(DocumentSizeLimit, Enum):
     """
     One quantity a document is measured by, with the most of it a document may hold.
     """
@@ -90,6 +106,22 @@ class Measure(SizeLimit, Enum):
     PROGRESS_LENGTH = ("characters in the progress notes", 2000)
     """
     A pull request's plan, what is done and what is next.
+    """
+
+    ITEM_ENTRY_SIZE = (
+        "bytes in an item's entry as its brief prints it",
+        ITEM_ENTRY_ALLOWANCE,
+    )
+    """
+    The item's share of its brief.
+    """
+
+    STANDING_RULES_SIZE = (
+        "bytes in the standing rules as a brief prints them",
+        BRIEF_SIZE_LIMIT - LIVE_STATE_ALLOWANCE - ITEM_ENTRY_ALLOWANCE,
+    )
+    """
+    The standing rules' share of every brief of the plan.
     """
 
     def violations(
@@ -227,7 +259,7 @@ class SizeViolation(Violation):
     One measure a document holds more of than its limit allows.
     """
 
-    measure: Measure
+    measure: DocumentMeasure
     """
     What was counted.
     """
@@ -478,16 +510,30 @@ class Roadmap:
                 format_violations.append(RoadmapFormatViolation(line_number, line))
         return cls(entries=entries, format_violations=format_violations)
 
+    @property
+    def summary(self) -> dict[str, list[str]]:
+        """
+        The entries, as an item's summary holds them.
+        """
+        return {ItemSummaryKey.STANDING_RULES.value: self.entries}
+
+    @property
+    def printed_size(self) -> int:
+        """
+        The bytes :attr:`summary` takes as YAML.
+        """
+        return len(PlanManifest.summary_text(self.summary).encode("utf-8"))
+
     def violations(self) -> list[Violation]:
         """
         :return: Every limit the roadmap breaks.
         """
         violations: list[Violation] = list(self.format_violations)
-        violations += Measure.ROADMAP_ENTRY_COUNT.violations(
+        violations += DocumentMeasure.ROADMAP_ENTRY_COUNT.violations(
             WholePartLocation(DocumentPart.ROADMAP), len(self.entries)
         )
         for number, entry in enumerate(self.entries, start=1):
-            violations += Measure.ROADMAP_ENTRY_LENGTH.violations(
+            violations += DocumentMeasure.ROADMAP_ENTRY_LENGTH.violations(
                 RoadmapEntryLocation(number), len(entry)
             )
         return violations
@@ -535,10 +581,14 @@ class Plan(MeasuredDocument):
         """
         location = ItemLocation(item.identifier)
         violations: list[Violation] = []
-        violations += Measure.NOTE_LENGTH.violations(location, len(item.notes))
-        violations += Measure.BLOCKER_COUNT.violations(location, len(item.blockers))
+        violations += DocumentMeasure.NOTE_LENGTH.violations(location, len(item.notes))
+        violations += DocumentMeasure.BLOCKER_COUNT.violations(
+            location, len(item.blockers)
+        )
         for blocker in item.blockers:
-            violations += Measure.BLOCKER_LENGTH.violations(location, len(blocker))
+            violations += DocumentMeasure.BLOCKER_LENGTH.violations(
+                location, len(blocker)
+            )
         return violations
 
     def manifest_violations(self) -> list[Violation]:
@@ -548,10 +598,10 @@ class Plan(MeasuredDocument):
         """
         manifest = self.manifest
         violations: list[Violation] = []
-        violations += Measure.ITEM_COUNT.violations(
+        violations += DocumentMeasure.ITEM_COUNT.violations(
             WholePartLocation(DocumentPart.PLAN), len(manifest.items)
         )
-        violations += Measure.DESCRIPTION_LENGTH.violations(
+        violations += DocumentMeasure.DESCRIPTION_LENGTH.violations(
             WholePartLocation(DocumentPart.PLAN_DESCRIPTION), len(manifest.description)
         )
         for item in manifest.items:
@@ -561,6 +611,22 @@ class Plan(MeasuredDocument):
 
     def violations(self) -> list[Violation]:
         return self.manifest_violations() + self.roadmap.violations()
+
+    def brief_size_violations(self) -> list[Violation]:
+        """
+        :return: Every share of an item's brief the plan takes more of than its limit,
+            except in an item the save leaves unchanged; a plan is never refused for one.
+        """
+        violations = DocumentMeasure.STANDING_RULES_SIZE.violations(
+            WholePartLocation(DocumentPart.ROADMAP), self.roadmap.printed_size
+        )
+        for item in self.manifest.items:
+            if self.item_is_changed(item):
+                violations += DocumentMeasure.ITEM_ENTRY_SIZE.violations(
+                    ItemLocation(item.identifier),
+                    len(self.manifest.item_summary(item).encode("utf-8")),
+                )
+        return violations
 
     def warnings(self) -> list[Violation]:
         """
@@ -599,7 +665,7 @@ class ProgressNotes(MeasuredDocument):
         return LimitedDocument.PROGRESS_NOTES
 
     def violations(self) -> list[Violation]:
-        return Measure.PROGRESS_LENGTH.violations(
+        return DocumentMeasure.PROGRESS_LENGTH.violations(
             WholePartLocation(DocumentPart.PROGRESS_NOTES), len(self.text.strip())
         )
 
@@ -644,7 +710,8 @@ class PlanFiles:
         Write the plan, without its landed items, to *destination*; a plan with no
         items left is finished, and its directory is deleted instead. A manifest with
         nothing landed is copied unchanged. An item the save leaves as it is already
-        saved at *destination* is not refused for breaking a limit; it is warned about.
+        saved at *destination* is not refused for breaking a limit, nor is a plan that
+        takes too much of an item's brief; both are warned about.
 
         :param destination: Where the plan is saved; both files share one directory.
         :raises DocumentOverLimitError: If the pruned plan breaks a limit, other than
@@ -671,6 +738,11 @@ class PlanFiles:
         for warning in plan.warnings():
             logger.warning(
                 f"Saving anyway, as this save leaves it as it was: {warning}"
+            )
+        for violation in plan.brief_size_violations():
+            logger.warning(
+                f"Saving anyway, though briefs keep {LIVE_STATE_ALLOWANCE} of their "
+                f"{BRIEF_SIZE_LIMIT} bytes for live state: {violation}"
             )
         destination.manifest.parent.mkdir(parents=True, exist_ok=True)
         if original.landed_identifiers:

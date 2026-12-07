@@ -8,6 +8,10 @@ daily_queue:
     slot_count: 3
   - task_source_name: pull-request-stage
     slot_count: 4
+  - task_source_name: startable-item
+    slot_count: 3
+  - task_source_name: issue
+    slot_count: 1
   - task_source_name: reading
     slot_count: 1
   - task_source_name: writing

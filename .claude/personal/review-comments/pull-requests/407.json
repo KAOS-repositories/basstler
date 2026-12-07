@@ -1,5 +1,301 @@
 {
   "number": 407,
-  "read_at": "2026-12-05T15:21:51.960672Z",
-  "threads": {}
+  "read_at": "2026-12-07T20:56:34.150296Z",
+  "threads": {
+    "4831159080": {
+      "id": "4831159080",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/github/src/basstler/github/issue.py",
+      "line": 171,
+      "comments": [
+        {
+          "databaseId": 4831159080,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "isn't this part of a web page? maybe we mean here that this is reachable through a web url?",
+          "diffHunk": "@@ -143,6 +144,51 @@ def path(self) -> str:\n         return self.repository.issue_comments_path(self.number)\n \n \n+class IssueCommentEdit(RepositoryWrite):\n+    \"\"\"\n+    A new body for a comment already posted on an issue or pull request.\n+    \"\"\"\n+\n+    comment: Annotated[int, Field(exclude=True)]\n+    \"\"\"\n+    The comment's own number, unique across the repository.\n+    \"\"\"\n+\n+    body: Annotated[GitHubPost, PostMarkdown()]\n+    \"\"\"\n+    The comment's new body.\n+    \"\"\"\n+\n+    @classproperty\n+    def method(cls) -> HttpMethod:\n+        return HttpMethod.PATCH\n+\n+    @property\n+    def path(self) -> str:\n+        return self.repository.issue_comment_path(self.comment)\n+\n+\n+class ListedIssueComment(WebPage):",
+          "createdAt": "2026-12-07T19:55:35Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/407#discussion_r4831159080"
+        }
+      ]
+    },
+    "4831168351": {
+      "id": "4831168351",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/github/src/basstler/github/rest_models.py",
+      "line": 330,
+      "comments": [
+        {
+          "databaseId": 4831168351,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "use Path type?",
+          "diffHunk": "@@ -322,6 +322,37 @@ class RestCheckRun(CheckResult):\n     \"\"\"\n \n \n+class CheckRunAnnotation(ValidatedJSONModel):\n+    \"\"\"\n+    One line a check run flagged, as the REST annotations listing returns it.\n+    \"\"\"\n+\n+    path: str",
+          "createdAt": "2026-12-07T19:56:24Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/407#discussion_r4831168351"
+        }
+      ]
+    },
+    "4831170437": {
+      "id": "4831170437",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/github/src/basstler/github/rest_models.py",
+      "line": 340,
+      "comments": [
+        {
+          "databaseId": 4831170437,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "StrEnum?",
+          "diffHunk": "@@ -322,6 +322,37 @@ class RestCheckRun(CheckResult):\n     \"\"\"\n \n \n+class CheckRunAnnotation(ValidatedJSONModel):\n+    \"\"\"\n+    One line a check run flagged, as the REST annotations listing returns it.\n+    \"\"\"\n+\n+    path: str\n+    \"\"\"\n+    The file it flags, relative to the repository's root.\n+    \"\"\"\n+\n+    start_line: int\n+    \"\"\"\n+    The first line of the file it flags.\n+    \"\"\"\n+\n+    annotation_level: str",
+          "createdAt": "2026-12-07T19:56:35Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/407#discussion_r4831170437"
+        }
+      ]
+    },
+    "4831197486": {
+      "id": "4831197486",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/github/src/basstler/github/sticky_comment.py",
+      "line": 23,
+      "comments": [
+        {
+          "databaseId": 4831197486,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "should't this have an issue or pull request instead of a repository which can be derived from the issue or pull request type? maybe we should have a common base class to Issue and PullRequest because they have alot of similarities.",
+          "diffHunk": "@@ -0,0 +1,72 @@\n+\"\"\"\n+The one comment of a post kind on an issue or pull request, edited in place each time\n+it is posted again.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass\n+\n+from basstler.github.client import GitHubClient, GitHubReader\n+from basstler.github.issue import (\n+    IssueComment,\n+    IssueCommentEdit,\n+    ListedIssueComment,\n+)\n+from basstler.github.post import GitHubPost\n+from basstler.github.repository import HasRepository\n+\n+# %% the comment\n+\n+\n+@dataclass(frozen=True)\n+class StickyComment[PostType: GitHubPost](HasRepository):",
+          "createdAt": "2026-12-07T19:58:52Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/407#discussion_r4831197486"
+        }
+      ]
+    },
+    "4831222193": {
+      "id": "4831222193",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/reviews/src/basstler/templates/upstream_reviews_action_readme.md",
+      "line": 1,
+      "comments": [
+        {
+          "databaseId": 4831222193,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "in basstler we also keep all reviews in the notes now, is that now duplication with this?",
+          "diffHunk": "",
+          "createdAt": "2026-12-07T20:00:58Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/407#discussion_r4831222193"
+        }
+      ]
+    },
+    "4831252782": {
+      "id": "4831252782",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/reviews/src/basstler/upstream_reviews/mirror/__main__.py",
+      "line": 1,
+      "comments": [
+        {
+          "databaseId": 4831252782,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "can an action write the review comments as comments in the fork pr isntead of saving them in a branch? then we just fetch all fork reviews and that's it?",
+          "diffHunk": "",
+          "createdAt": "2026-12-07T20:03:27Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/407#discussion_r4831252782"
+        }
+      ]
+    },
+    "4831286042": {
+      "id": "4831286042",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/reviews/src/basstler/upstream_reviews/mirror/publication.py",
+      "line": 1,
+      "comments": [
+        {
+          "databaseId": 4831286042,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "ah so we already put them in the pull request sticky comments?",
+          "diffHunk": "",
+          "createdAt": "2026-12-07T20:05:54Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/407#discussion_r4831286042"
+        }
+      ]
+    },
+    "4831294564": {
+      "id": "4831294564",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/reviews/src/basstler/upstream_reviews/mirror/refresh.py",
+      "line": 43,
+      "comments": [
+        {
+          "databaseId": 4831294564,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "why not PullRequest type?",
+          "diffHunk": "@@ -0,0 +1,208 @@\n+\"\"\"\n+Asking the fork's mirror to read fork pull requests' upstream reviews again: a push to\n+each pull request's own refresh branch, which starts its run.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import time\n+from collections.abc import Iterable\n+from dataclasses import dataclass\n+from typing import Annotated\n+\n+from basstler.git.commands import GitCommandResult, ProposedPush\n+from basstler.git.remote_branch import RemoteBranch\n+from basstler.github.client import GitHubReader\n+from basstler.github.remote import GitHubRemote\n+from basstler.github.repository import Repository\n+from basstler.github.run_listing import ListedRun, RunListing\n+from basstler.github.wire_form import RepositoryFullName\n+from basstler.json_model import ValidatedJSONModel\n+from basstler.upstream_reviews.action.branch import ActionBranch, ActionFile\n+from basstler.standard_streams import StandardStreamHandler\n+from basstler.upstream_reviews.exceptions import ActionRunNotStarted\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which warns of a refresh the fork refused.\n+\"\"\"\n+\n+# %% what a refresh asks for\n+\n+\n+class MirrorRefresh(ValidatedJSONModel):\n+    \"\"\"\n+    The fork pull request whose upstream review to mirror, and where to read it.\n+    \"\"\"\n+\n+    upstream: Annotated[Repository, RepositoryFullName()]\n+    \"\"\"\n+    The repository the fork's branches are contributed to.\n+    \"\"\"\n+\n+    fork_pull_request: int",
+          "createdAt": "2026-12-07T20:06:33Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/407#discussion_r4831294564"
+        },
+        {
+          "databaseId": 4831296509,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "or PullRequestReference?",
+          "diffHunk": "@@ -0,0 +1,208 @@\n+\"\"\"\n+Asking the fork's mirror to read fork pull requests' upstream reviews again: a push to\n+each pull request's own refresh branch, which starts its run.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import time\n+from collections.abc import Iterable\n+from dataclasses import dataclass\n+from typing import Annotated\n+\n+from basstler.git.commands import GitCommandResult, ProposedPush\n+from basstler.git.remote_branch import RemoteBranch\n+from basstler.github.client import GitHubReader\n+from basstler.github.remote import GitHubRemote\n+from basstler.github.repository import Repository\n+from basstler.github.run_listing import ListedRun, RunListing\n+from basstler.github.wire_form import RepositoryFullName\n+from basstler.json_model import ValidatedJSONModel\n+from basstler.upstream_reviews.action.branch import ActionBranch, ActionFile\n+from basstler.standard_streams import StandardStreamHandler\n+from basstler.upstream_reviews.exceptions import ActionRunNotStarted\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which warns of a refresh the fork refused.\n+\"\"\"\n+\n+# %% what a refresh asks for\n+\n+\n+class MirrorRefresh(ValidatedJSONModel):\n+    \"\"\"\n+    The fork pull request whose upstream review to mirror, and where to read it.\n+    \"\"\"\n+\n+    upstream: Annotated[Repository, RepositoryFullName()]\n+    \"\"\"\n+    The repository the fork's branches are contributed to.\n+    \"\"\"\n+\n+    fork_pull_request: int",
+          "createdAt": "2026-12-07T20:06:42Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/407#discussion_r4831296509"
+        }
+      ]
+    },
+    "4831310948": {
+      "id": "4831310948",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/reviews/src/basstler/upstream_reviews/mirror/refresh.py",
+      "line": 163,
+      "comments": [
+        {
+          "databaseId": 4831310948,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "PullRequest/PullRequestReference?",
+          "diffHunk": "@@ -0,0 +1,208 @@\n+\"\"\"\n+Asking the fork's mirror to read fork pull requests' upstream reviews again: a push to\n+each pull request's own refresh branch, which starts its run.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import time\n+from collections.abc import Iterable\n+from dataclasses import dataclass\n+from typing import Annotated\n+\n+from basstler.git.commands import GitCommandResult, ProposedPush\n+from basstler.git.remote_branch import RemoteBranch\n+from basstler.github.client import GitHubReader\n+from basstler.github.remote import GitHubRemote\n+from basstler.github.repository import Repository\n+from basstler.github.run_listing import ListedRun, RunListing\n+from basstler.github.wire_form import RepositoryFullName\n+from basstler.json_model import ValidatedJSONModel\n+from basstler.upstream_reviews.action.branch import ActionBranch, ActionFile\n+from basstler.standard_streams import StandardStreamHandler\n+from basstler.upstream_reviews.exceptions import ActionRunNotStarted\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which warns of a refresh the fork refused.\n+\"\"\"\n+\n+# %% what a refresh asks for\n+\n+\n+class MirrorRefresh(ValidatedJSONModel):\n+    \"\"\"\n+    The fork pull request whose upstream review to mirror, and where to read it.\n+    \"\"\"\n+\n+    upstream: Annotated[Repository, RepositoryFullName()]\n+    \"\"\"\n+    The repository the fork's branches are contributed to.\n+    \"\"\"\n+\n+    fork_pull_request: int\n+    \"\"\"\n+    The fork pull request's number.\n+    \"\"\"\n+\n+\n+# %% the session's side\n+\n+\n+@dataclass(frozen=True)\n+class MirrorRefreshes:\n+    \"\"\"\n+    Refreshes of one fork's mirror, each pushed on its fork pull request's refresh\n+    branch, which starts that pull request's run.\n+    \"\"\"\n+\n+    fork: Repository\n+    \"\"\"\n+    The fork whose mirror is asked.\n+    \"\"\"\n+\n+    action_branch: RemoteBranch[GitHubRemote]\n+    \"\"\"\n+    The fork's Action branch, which every refresh branch starts from.\n+    \"\"\"\n+\n+    upstream: Repository\n+    \"\"\"\n+    The repository the fork's branches are contributed to.\n+    \"\"\"\n+\n+    def installed_commit(self) -> str | None:\n+        \"\"\"\n+        :return: The Action branch's commit, ``None`` when the fork has no Action branch,\n+            it cannot be fetched, or it carries no mirror workflow.\n+        \"\"\"\n+        installed = self.action_branch.fetch_if_reachable()\n+        if installed is None:\n+            return None\n+        git = self.action_branch.repository.git\n+        if git.file_at(installed, ActionFile.MIRROR_WORKFLOW) is None:\n+            return None\n+        return installed\n+\n+    def send(self, fork_pull_requests: Iterable[int]) -> dict[int, str]:\n+        \"\"\"\n+        Push a refresh for each fork pull request, replacing any earlier one, without\n+        waiting for any run; a refresh the fork refuses is warned about and left out.\n+\n+        :param fork_pull_requests: The fork pull requests whose upstream review to\n+            mirror.\n+        :return: Each pushed refresh commit by its fork pull request; none when the\n+            mirror is not installed.\n+        \"\"\"\n+        numbers = list(dict.fromkeys(fork_pull_requests))\n+        if not numbers:\n+            return {}\n+        installed = self.installed_commit()\n+        if installed is None:\n+            return {}\n+        pushed: dict[int, str] = {}\n+        for number in numbers:\n+            commit = self.commit_refresh(installed, number)\n+            result = self.push_refresh(commit, number)\n+            if not result.succeeded:\n+                logger.warning(\n+                    f\"the fork refused the refresh of #{number}: {result.error_output}\"\n+                )\n+                continue\n+            pushed[number] = commit\n+        return pushed\n+\n+    def refresh_branch(self, fork_pull_request: int) -> RemoteBranch[GitHubRemote]:\n+        \"\"\"\n+        :param fork_pull_request: The fork pull request's number.\n+        :return: The branch whose push starts that pull request's run.\n+        \"\"\"\n+        return RemoteBranch(\n+            self.action_branch.repository, ActionBranch.for_refresh(fork_pull_request)\n+        )\n+\n+    def commit_refresh(self, installed: str, fork_pull_request: int) -> str:\n+        \"\"\"\n+        :param installed: The Action branch's commit the refresh is committed on.\n+        :param fork_pull_request: The fork pull request whose upstream review to mirror.\n+        :return: The refresh commit, not yet pushed.\n+        \"\"\"\n+        return self.refresh_branch(fork_pull_request).commit_on(\n+            installed,\n+            {ActionFile.REFRESH: MirrorRefresh(self.upstream, fork_pull_request)},\n+            f\"Refresh the upstream review of #{fork_pull_request}\",\n+        )\n+\n+    def push_refresh(self, commit: str, fork_pull_request: int) -> GitCommandResult:\n+        \"\"\"\n+        :param commit: The refresh commit.\n+        :param fork_pull_request: The fork pull request it refreshes.\n+        :return: The push replacing the pull request's refresh branch with it, which\n+            starts its run.\n+        \"\"\"\n+        repository = self.action_branch.repository\n+        return repository.git.push(\n+            ProposedPush(\n+                repository.location,\n+                f\"+{commit}:{self.refresh_branch(fork_pull_request).reference}\",\n+            )\n+        )\n+\n+\n+@dataclass(frozen=True)\n+class MirrorRunStart:\n+    \"\"\"\n+    The check that the run one pushed refresh asks for has started.\n+    \"\"\"\n+\n+    refreshes: MirrorRefreshes\n+    \"\"\"\n+    The mirror the refresh was pushed to.\n+    \"\"\"\n+\n+    fork_pull_request: int",
+          "createdAt": "2026-12-07T20:07:52Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/407#discussion_r4831310948"
+        }
+      ]
+    },
+    "4831313153": {
+      "id": "4831313153",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/reviews/src/basstler/upstream_reviews/mirror/refresh.py",
+      "line": 173,
+      "comments": [
+        {
+          "databaseId": 4831313153,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "timedelta?",
+          "diffHunk": "@@ -0,0 +1,208 @@\n+\"\"\"\n+Asking the fork's mirror to read fork pull requests' upstream reviews again: a push to\n+each pull request's own refresh branch, which starts its run.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import time\n+from collections.abc import Iterable\n+from dataclasses import dataclass\n+from typing import Annotated\n+\n+from basstler.git.commands import GitCommandResult, ProposedPush\n+from basstler.git.remote_branch import RemoteBranch\n+from basstler.github.client import GitHubReader\n+from basstler.github.remote import GitHubRemote\n+from basstler.github.repository import Repository\n+from basstler.github.run_listing import ListedRun, RunListing\n+from basstler.github.wire_form import RepositoryFullName\n+from basstler.json_model import ValidatedJSONModel\n+from basstler.upstream_reviews.action.branch import ActionBranch, ActionFile\n+from basstler.standard_streams import StandardStreamHandler\n+from basstler.upstream_reviews.exceptions import ActionRunNotStarted\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which warns of a refresh the fork refused.\n+\"\"\"\n+\n+# %% what a refresh asks for\n+\n+\n+class MirrorRefresh(ValidatedJSONModel):\n+    \"\"\"\n+    The fork pull request whose upstream review to mirror, and where to read it.\n+    \"\"\"\n+\n+    upstream: Annotated[Repository, RepositoryFullName()]\n+    \"\"\"\n+    The repository the fork's branches are contributed to.\n+    \"\"\"\n+\n+    fork_pull_request: int\n+    \"\"\"\n+    The fork pull request's number.\n+    \"\"\"\n+\n+\n+# %% the session's side\n+\n+\n+@dataclass(frozen=True)\n+class MirrorRefreshes:\n+    \"\"\"\n+    Refreshes of one fork's mirror, each pushed on its fork pull request's refresh\n+    branch, which starts that pull request's run.\n+    \"\"\"\n+\n+    fork: Repository\n+    \"\"\"\n+    The fork whose mirror is asked.\n+    \"\"\"\n+\n+    action_branch: RemoteBranch[GitHubRemote]\n+    \"\"\"\n+    The fork's Action branch, which every refresh branch starts from.\n+    \"\"\"\n+\n+    upstream: Repository\n+    \"\"\"\n+    The repository the fork's branches are contributed to.\n+    \"\"\"\n+\n+    def installed_commit(self) -> str | None:\n+        \"\"\"\n+        :return: The Action branch's commit, ``None`` when the fork has no Action branch,\n+            it cannot be fetched, or it carries no mirror workflow.\n+        \"\"\"\n+        installed = self.action_branch.fetch_if_reachable()\n+        if installed is None:\n+            return None\n+        git = self.action_branch.repository.git\n+        if git.file_at(installed, ActionFile.MIRROR_WORKFLOW) is None:\n+            return None\n+        return installed\n+\n+    def send(self, fork_pull_requests: Iterable[int]) -> dict[int, str]:\n+        \"\"\"\n+        Push a refresh for each fork pull request, replacing any earlier one, without\n+        waiting for any run; a refresh the fork refuses is warned about and left out.\n+\n+        :param fork_pull_requests: The fork pull requests whose upstream review to\n+            mirror.\n+        :return: Each pushed refresh commit by its fork pull request; none when the\n+            mirror is not installed.\n+        \"\"\"\n+        numbers = list(dict.fromkeys(fork_pull_requests))\n+        if not numbers:\n+            return {}\n+        installed = self.installed_commit()\n+        if installed is None:\n+            return {}\n+        pushed: dict[int, str] = {}\n+        for number in numbers:\n+            commit = self.commit_refresh(installed, number)\n+            result = self.push_refresh(commit, number)\n+            if not result.succeeded:\n+                logger.warning(\n+                    f\"the fork refused the refresh of #{number}: {result.error_output}\"\n+                )\n+                continue\n+            pushed[number] = commit\n+        return pushed\n+\n+    def refresh_branch(self, fork_pull_request: int) -> RemoteBranch[GitHubRemote]:\n+        \"\"\"\n+        :param fork_pull_request: The fork pull request's number.\n+        :return: The branch whose push starts that pull request's run.\n+        \"\"\"\n+        return RemoteBranch(\n+            self.action_branch.repository, ActionBranch.for_refresh(fork_pull_request)\n+        )\n+\n+    def commit_refresh(self, installed: str, fork_pull_request: int) -> str:\n+        \"\"\"\n+        :param installed: The Action branch's commit the refresh is committed on.\n+        :param fork_pull_request: The fork pull request whose upstream review to mirror.\n+        :return: The refresh commit, not yet pushed.\n+        \"\"\"\n+        return self.refresh_branch(fork_pull_request).commit_on(\n+            installed,\n+            {ActionFile.REFRESH: MirrorRefresh(self.upstream, fork_pull_request)},\n+            f\"Refresh the upstream review of #{fork_pull_request}\",\n+        )\n+\n+    def push_refresh(self, commit: str, fork_pull_request: int) -> GitCommandResult:\n+        \"\"\"\n+        :param commit: The refresh commit.\n+        :param fork_pull_request: The fork pull request it refreshes.\n+        :return: The push replacing the pull request's refresh branch with it, which\n+            starts its run.\n+        \"\"\"\n+        repository = self.action_branch.repository\n+        return repository.git.push(\n+            ProposedPush(\n+                repository.location,\n+                f\"+{commit}:{self.refresh_branch(fork_pull_request).reference}\",\n+            )\n+        )\n+\n+\n+@dataclass(frozen=True)\n+class MirrorRunStart:\n+    \"\"\"\n+    The check that the run one pushed refresh asks for has started.\n+    \"\"\"\n+\n+    refreshes: MirrorRefreshes\n+    \"\"\"\n+    The mirror the refresh was pushed to.\n+    \"\"\"\n+\n+    fork_pull_request: int\n+    \"\"\"\n+    The fork pull request whose refresh was pushed.\n+    \"\"\"\n+\n+    runs: GitHubReader\n+    \"\"\"\n+    What lists the fork's runs.\n+    \"\"\"\n+\n+    start_allowance: float = 20.0",
+          "createdAt": "2026-12-07T20:08:03Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/407#discussion_r4831313153"
+        }
+      ]
+    },
+    "4831314454": {
+      "id": "4831314454",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/reviews/src/basstler/upstream_reviews/mirror/refresh.py",
+      "line": 178,
+      "comments": [
+        {
+          "databaseId": 4831314454,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "timedelta?",
+          "diffHunk": "@@ -0,0 +1,208 @@\n+\"\"\"\n+Asking the fork's mirror to read fork pull requests' upstream reviews again: a push to\n+each pull request's own refresh branch, which starts its run.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import time\n+from collections.abc import Iterable\n+from dataclasses import dataclass\n+from typing import Annotated\n+\n+from basstler.git.commands import GitCommandResult, ProposedPush\n+from basstler.git.remote_branch import RemoteBranch\n+from basstler.github.client import GitHubReader\n+from basstler.github.remote import GitHubRemote\n+from basstler.github.repository import Repository\n+from basstler.github.run_listing import ListedRun, RunListing\n+from basstler.github.wire_form import RepositoryFullName\n+from basstler.json_model import ValidatedJSONModel\n+from basstler.upstream_reviews.action.branch import ActionBranch, ActionFile\n+from basstler.standard_streams import StandardStreamHandler\n+from basstler.upstream_reviews.exceptions import ActionRunNotStarted\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which warns of a refresh the fork refused.\n+\"\"\"\n+\n+# %% what a refresh asks for\n+\n+\n+class MirrorRefresh(ValidatedJSONModel):\n+    \"\"\"\n+    The fork pull request whose upstream review to mirror, and where to read it.\n+    \"\"\"\n+\n+    upstream: Annotated[Repository, RepositoryFullName()]\n+    \"\"\"\n+    The repository the fork's branches are contributed to.\n+    \"\"\"\n+\n+    fork_pull_request: int\n+    \"\"\"\n+    The fork pull request's number.\n+    \"\"\"\n+\n+\n+# %% the session's side\n+\n+\n+@dataclass(frozen=True)\n+class MirrorRefreshes:\n+    \"\"\"\n+    Refreshes of one fork's mirror, each pushed on its fork pull request's refresh\n+    branch, which starts that pull request's run.\n+    \"\"\"\n+\n+    fork: Repository\n+    \"\"\"\n+    The fork whose mirror is asked.\n+    \"\"\"\n+\n+    action_branch: RemoteBranch[GitHubRemote]\n+    \"\"\"\n+    The fork's Action branch, which every refresh branch starts from.\n+    \"\"\"\n+\n+    upstream: Repository\n+    \"\"\"\n+    The repository the fork's branches are contributed to.\n+    \"\"\"\n+\n+    def installed_commit(self) -> str | None:\n+        \"\"\"\n+        :return: The Action branch's commit, ``None`` when the fork has no Action branch,\n+            it cannot be fetched, or it carries no mirror workflow.\n+        \"\"\"\n+        installed = self.action_branch.fetch_if_reachable()\n+        if installed is None:\n+            return None\n+        git = self.action_branch.repository.git\n+        if git.file_at(installed, ActionFile.MIRROR_WORKFLOW) is None:\n+            return None\n+        return installed\n+\n+    def send(self, fork_pull_requests: Iterable[int]) -> dict[int, str]:\n+        \"\"\"\n+        Push a refresh for each fork pull request, replacing any earlier one, without\n+        waiting for any run; a refresh the fork refuses is warned about and left out.\n+\n+        :param fork_pull_requests: The fork pull requests whose upstream review to\n+            mirror.\n+        :return: Each pushed refresh commit by its fork pull request; none when the\n+            mirror is not installed.\n+        \"\"\"\n+        numbers = list(dict.fromkeys(fork_pull_requests))\n+        if not numbers:\n+            return {}\n+        installed = self.installed_commit()\n+        if installed is None:\n+            return {}\n+        pushed: dict[int, str] = {}\n+        for number in numbers:\n+            commit = self.commit_refresh(installed, number)\n+            result = self.push_refresh(commit, number)\n+            if not result.succeeded:\n+                logger.warning(\n+                    f\"the fork refused the refresh of #{number}: {result.error_output}\"\n+                )\n+                continue\n+            pushed[number] = commit\n+        return pushed\n+\n+    def refresh_branch(self, fork_pull_request: int) -> RemoteBranch[GitHubRemote]:\n+        \"\"\"\n+        :param fork_pull_request: The fork pull request's number.\n+        :return: The branch whose push starts that pull request's run.\n+        \"\"\"\n+        return RemoteBranch(\n+            self.action_branch.repository, ActionBranch.for_refresh(fork_pull_request)\n+        )\n+\n+    def commit_refresh(self, installed: str, fork_pull_request: int) -> str:\n+        \"\"\"\n+        :param installed: The Action branch's commit the refresh is committed on.\n+        :param fork_pull_request: The fork pull request whose upstream review to mirror.\n+        :return: The refresh commit, not yet pushed.\n+        \"\"\"\n+        return self.refresh_branch(fork_pull_request).commit_on(\n+            installed,\n+            {ActionFile.REFRESH: MirrorRefresh(self.upstream, fork_pull_request)},\n+            f\"Refresh the upstream review of #{fork_pull_request}\",\n+        )\n+\n+    def push_refresh(self, commit: str, fork_pull_request: int) -> GitCommandResult:\n+        \"\"\"\n+        :param commit: The refresh commit.\n+        :param fork_pull_request: The fork pull request it refreshes.\n+        :return: The push replacing the pull request's refresh branch with it, which\n+            starts its run.\n+        \"\"\"\n+        repository = self.action_branch.repository\n+        return repository.git.push(\n+            ProposedPush(\n+                repository.location,\n+                f\"+{commit}:{self.refresh_branch(fork_pull_request).reference}\",\n+            )\n+        )\n+\n+\n+@dataclass(frozen=True)\n+class MirrorRunStart:\n+    \"\"\"\n+    The check that the run one pushed refresh asks for has started.\n+    \"\"\"\n+\n+    refreshes: MirrorRefreshes\n+    \"\"\"\n+    The mirror the refresh was pushed to.\n+    \"\"\"\n+\n+    fork_pull_request: int\n+    \"\"\"\n+    The fork pull request whose refresh was pushed.\n+    \"\"\"\n+\n+    runs: GitHubReader\n+    \"\"\"\n+    What lists the fork's runs.\n+    \"\"\"\n+\n+    start_allowance: float = 20.0\n+    \"\"\"\n+    How many seconds GitHub gets to start the run before the refresh fails.\n+    \"\"\"\n+\n+    poll_interval: float = 4.0",
+          "createdAt": "2026-12-07T20:08:09Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/407#discussion_r4831314454"
+        }
+      ]
+    },
+    "4831321929": {
+      "id": "4831321929",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/reviews/src/basstler/upstream_reviews/mirror/target.py",
+      "line": 23,
+      "comments": [
+        {
+          "databaseId": 4831321929,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "PullRequest/PullRequestReference?",
+          "diffHunk": "@@ -0,0 +1,49 @@\n+\"\"\"\n+The fork pull request a mirror command is pointed at.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass\n+\n+from basstler.github.client import GitHubReader\n+from basstler.github.repository import HasRepository\n+from basstler.github.rest_models import PullRequestNumber\n+from basstler.upstream_reviews.exceptions import ForkPullRequestNotFound\n+\n+# %% the target\n+\n+\n+@dataclass(frozen=True)\n+class ForkPullRequestTarget(HasRepository):\n+    \"\"\"\n+    A fork pull request, named by its number or as the open one of its branch.\n+    \"\"\"\n+\n+    pull_request: int | None",
+          "createdAt": "2026-12-07T20:08:46Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/407#discussion_r4831321929"
+        }
+      ]
+    },
+    "4831323260": {
+      "id": "4831323260",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/reviews/src/basstler/upstream_reviews/mirror/target.py",
+      "line": 28,
+      "comments": [
+        {
+          "databaseId": 4831323260,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Branch?",
+          "diffHunk": "@@ -0,0 +1,49 @@\n+\"\"\"\n+The fork pull request a mirror command is pointed at.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass\n+\n+from basstler.github.client import GitHubReader\n+from basstler.github.repository import HasRepository\n+from basstler.github.rest_models import PullRequestNumber\n+from basstler.upstream_reviews.exceptions import ForkPullRequestNotFound\n+\n+# %% the target\n+\n+\n+@dataclass(frozen=True)\n+class ForkPullRequestTarget(HasRepository):\n+    \"\"\"\n+    A fork pull request, named by its number or as the open one of its branch.\n+    \"\"\"\n+\n+    pull_request: int | None\n+    \"\"\"\n+    The fork pull request's number, ``None`` to look it up by :attr:`branch`.\n+    \"\"\"\n+\n+    branch: str | None",
+          "createdAt": "2026-12-07T20:08:52Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/407#discussion_r4831323260"
+        }
+      ]
+    },
+    "4831333971": {
+      "id": "4831333971",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/reviews/src/basstler/upstream_reviews/clients.py",
+      "line": 27,
+      "comments": [
+        {
+          "databaseId": 4831333971,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Does it work only on Failed jobs?",
+          "diffHunk": "@@ -6,35 +6,51 @@\n from __future__ import annotations\n \n import json\n+import os\n import subprocess\n from abc import ABC, abstractmethod\n from dataclasses import dataclass\n from typing import Any\n \n-from basstler.class_property import classproperty\n from basstler.github.constants import GitHubExecutable\n from basstler.github.graphql import GraphQLRequest, GraphQLResponse\n+from basstler.environment import GitHubCredentialVariable\n from basstler.github.repository import Repository\n+from basstler.github.rest_models import CheckRunAnnotation\n from basstler.upstream_reviews.exceptions import (\n     GitHubCommandFailed,\n )\n \n # %% client\n \n \n-class JobLogReader(ABC):\n+class FailedJobReader(ABC):",
+          "createdAt": "2026-12-07T20:09:42Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/407#discussion_r4831333971"
+        }
+      ]
+    },
+    "4831351879": {
+      "id": "4831351879",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/reviews/src/basstler/upstream_reviews/exceptions.py",
+      "line": 217,
+      "comments": [
+        {
+          "databaseId": 4831351879,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Branch?",
+          "diffHunk": "@@ -301,22 +186,48 @@ def suggest_correction(self) -> str:\n \n \n @dataclass\n-class ActionResponseMissing(UpstreamReadError):\n+class MirrorNotInstalled(ActionUnavailable):\n     \"\"\"\n-    Raised when the replay asks for a response the run did not record - the run used a\n-    different basstler release from this one.\n+    Raised when a refresh is asked of a fork whose Action branch is missing or predates\n+    the mirror.\n     \"\"\"\n \n-    query: str\n+    remote: str\n     \"\"\"\n-    The digest of the query asked for.\n+    The remote that was looked at.\n     \"\"\"\n \n     def error_message(self) -> str:\n         return (\n-            f\"the Action's recording holds no response for query {self.query} - its \"\n-            \"basstler release differs from this one\"\n+            f\"'{self.remote}' has no {ActionBranch.NAME} branch carrying \"\n+            f\"{ActionFile.MIRROR_WORKFLOW.file_name}\"\n         )\n \n     def suggest_correction(self) -> str:\n-        return f\"Re-run {ActionBranch.install_command}\"\n+        return f\"Install it with {ActionBranch.install_command}\"\n+\n+\n+@dataclass\n+class ForkPullRequestNotFound(UpstreamReadError):\n+    \"\"\"\n+    Raised when no fork pull request to mirror onto is named, or a branch has no open\n+    one.\n+    \"\"\"\n+\n+    branch: str | None",
+          "createdAt": "2026-12-07T20:11:08Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/407#discussion_r4831351879"
+        }
+      ]
+    }
+  }
 }

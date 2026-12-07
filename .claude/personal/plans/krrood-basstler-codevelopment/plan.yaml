@@ -97,5 +97,39 @@ items:
     '
   blockers:
   - A krrood-core release carrying krrood-warning-base, from krrood's maintainers.
+
+- id: pydantic-role
+  title: A class can be both a krrood Role and a pydantic model
+  branch: null
+  pull_request_number: null
+  repository: cram2/cognitive_robot_abstract_machine
+  track: krrood-fixes
+  difficulty: design
+  depends_on:
+  - work-recommender/ranked-work-list
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'From the owner''s review of #419. krrood''s Role is a dataclass with identity equality and a
+    keyword-only role_taker; a ValidatedJSONModel is a frozen pydantic dataclass. A class cannot be both
+    today, so RecommendedTask and AuthoredIssue stayed pydantic models. Make the two combine in krrood-core,
+    test first, then move those two classes to it in basstler.'
+
+- id: source-of-pattern
+  title: Propose to krrood a pattern for a source bound to the type it draws
+  branch: null
+  pull_request_number: null
+  repository: cram2/cognitive_robot_abstract_machine
+  track: krrood-fixes
+  difficulty: routine
+  depends_on:
+  - work-recommender/ranked-work-list
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'From the owner''s review of #419. basstler-recommender''s TaskSource[Task] binds each source
+    to the task type it draws and takes the source''s name from that type. Propose the general form to
+    krrood as a pattern beside Role and SpecificityRankedAlternative, with the recommender''s sources
+    as its first use. Open at kickoff: whether krrood wants it, decided on an issue there before any code.'
 tracking_issue: 398
 landed_item_count: 4

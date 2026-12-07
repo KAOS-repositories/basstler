@@ -52,6 +52,7 @@ items:
 
     '
 - id: generated-file-triage
+  size: M
   title: Prove a generated file mechanical by regenerating it
   track: triage
   difficulty: routine
@@ -130,6 +131,7 @@ items:
     removes; when restacked onto that item, it moves onto the viewed-state start. The engine and this
     CLI stay public; marking every team reviewer''s files on each push is BasstlerHub''s (basstlerhub-review/team-viewed-state).'
 - id: repository-field-once
+  size: M
   title: Declare the repository field once in every GitHub model
   branch: null
   track: triage
@@ -226,6 +228,7 @@ items:
     CRAM 1019 in 33 s instead of 345 s.'
 
 - id: mark-viewed-own-pull-requests
+  size: M
   title: "Mark viewed on every open pull request of the owner's in one run"
   branch: null
   track: triage
@@ -239,3 +242,4 @@ items:
 landed_item_count: 6
 
 tracking_issue: 391
+focus: [tooling]

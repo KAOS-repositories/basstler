@@ -50,21 +50,36 @@
   </div>
 {% endmacro %}
 
-{# The day's queue: the task to do now, then the rest of the day's tasks. #}
-{% macro today(recommendations) %}
-  <aside class="today" aria-labelledby="today-heading">
-    <h2 id="today-heading">Today</h2>
-    <p class="meta-line mono">{{ recommendations.day_points }} / {{ recommendations.maximum_point_budget_for_the_day }} points</p>
-    {% set queue = recommendations.queue_of_the_day %}
-    {% if queue %}
+{# The menu of ways to spend the day: diverse, by each focus area, by each kind. #}
+{% macro day_choice(recommendations) %}
+    <label class="day-choice">Plan the day
+      <select {{ vocabulary.ranking_panel_attribute.DAY_CHOICE }} onchange="siteShowDay(this.value)">
+      {% for basis, days in recommendations.days_by_basis.items() %}
+        {% if basis == vocabulary.day_queue_basis.DIVERSE %}
+        {% for day in days %}<option value="{{ day.identifier }}">{{ day.label }}: every focus area</option>{% endfor %}
+        {% else %}
+        <optgroup label="By {{ basis }}">
+          {% for day in days %}<option value="{{ day.identifier }}">{{ day.label }} ({{ day.tasks | length }})</option>{% endfor %}
+        </optgroup>
+        {% endif %}
+      {% endfor %}
+      </select>
+    </label>
+{% endmacro %}
+
+{# One day's queue: the task to do now, then the rest of the day's tasks. #}
+{% macro day_queue(day, recommendations, is_shown) %}
+    <section class="day-queue" {{ vocabulary.ranking_panel_attribute.DAY_QUEUE }}="{{ day.identifier }}"{% if not is_shown %} hidden{% endif %}>
+    <p class="meta-line mono">{{ day.day_points }} / {{ recommendations.maximum_point_budget_for_the_day }} points</p>
+    {% if day.tasks %}
     <section class="do-now" aria-label="Do this now">
       <p class="eyebrow">Do this now</p>
-{{ task_card(queue[0], recommendations) }}
+{{ task_card(day.tasks[0], recommendations) }}
     </section>
-    {% if queue | length > 1 %}
+    {% if day.tasks | length > 1 %}
     <p class="eyebrow">Then</p>
     <ol class="recommended-tasks">
-      {% for task in queue[1:] %}
+      {% for task in day.tasks[1:] %}
       <li>
 {{ task_card(task, recommendations) }}
       </li>
@@ -72,8 +87,19 @@
     </ol>
     {% endif %}
     {% else %}
-    <p class="empty">Nothing fills a slot of the daily queue.</p>
+    <p class="empty">Nothing of this day fills a slot of the daily queue.</p>
     {% endif %}
+    </section>
+{% endmacro %}
+
+{# The day's queue as the owner chooses to spend the day. #}
+{% macro today(recommendations) %}
+  <aside class="today" aria-labelledby="today-heading">
+    <h2 id="today-heading">Today</h2>
+{{ day_choice(recommendations) }}
+    {% for day in recommendations.day_queues %}
+{{ day_queue(day, recommendations, loop.first) }}
+    {% endfor %}
     {% if recommendations.slots_without_source %}
     <p class="next-reason">The policy gives slots to task sources the ranking does not have yet: {{ recommendations.slots_without_source | join(", ") }}.</p>
     {% endif %}

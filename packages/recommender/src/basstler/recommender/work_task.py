@@ -249,6 +249,13 @@ class WorkTask(HasRepository, HyphenatedClassName, ABC):
         """
 
     @property
+    def focus_area_names(self) -> tuple[str, ...]:
+        """
+        The focus areas the task's work serves, none when nothing says.
+        """
+        return ()
+
+    @property
     @abstractmethod
     def actionable_because(self) -> str:
         """
@@ -294,6 +301,10 @@ class PlanItemTask(WorkTask, ABC):
     @property
     def kind(self) -> WorkKind | None:
         return self.item.kind
+
+    @property
+    def focus_area_names(self) -> tuple[str, ...]:
+        return tuple(self.item.focus)
 
     def size_bucket_in(self, policy: PriorityPolicy) -> SizeBucket | None:
         """

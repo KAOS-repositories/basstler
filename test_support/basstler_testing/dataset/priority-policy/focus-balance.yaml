@@ -1,0 +1,19 @@
+# A policy whose day holds four new items, from three focus areas of which one takes at
+# least half of each week.
+kind_order: [bug, maintenance, feature]
+daily_queue:
+  maximum_point_budget_for_the_day: 20
+  slots:
+  - task_source_name: startable-item
+    slot_count: 4
+awaiting_review_limit: 3
+size_buckets:
+- name: S
+  points: 1
+focus_areas:
+- name: phd
+- name: tooling
+- name: startup
+weekly_targets:
+- focus_area_name: phd
+  least_point_share_of_the_week: 0.5

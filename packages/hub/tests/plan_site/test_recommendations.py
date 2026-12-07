@@ -40,6 +40,7 @@ from basstler.plan_site.publication_scope import (
     PublicRepositoriesOnly,
 )
 from basstler.plan_site.recommendations import (
+    DayQueue,
     HubTab,
     RankingAddressParameter,
     RankingFinding,
@@ -50,6 +51,7 @@ from basstler.plan_site.recommendations import (
 )
 from basstler.recommender.locations import RecommenderProjectLocation
 from basstler.recommender.priority_policy import PriorityPolicy
+from basstler.recommender.work_ranker import WorkRanker
 from basstler.recommender.work_task import (
     IssueTask,
     PullRequestStageTask,
@@ -396,6 +398,24 @@ def test_the_days_queue_is_published_in_the_order_of_the_policys_slots(
         recommendations.tasks[1],
         recommendations.tasks[0],
     )
+
+
+def test_the_queue_of_each_choice_of_day_is_published(
+    recommendations: Recommendations,
+):
+    """
+    The published days are the ranker's choices, the diverse day first.
+    """
+    choices = WorkRanker(PriorityPolicy.from_yaml(POLICY_TEXT)).day_choices
+    assert [(day.basis, day.label) for day in recommendations.day_queues] == [
+        (choice.basis, choice.label) for choice in choices
+    ]
+
+
+def test_the_queue_of_the_day_is_the_first_published_day(
+    recommendations: Recommendations,
+):
+    assert recommendations.queue_of_the_day == recommendations.day_queues[0].tasks
 
 
 def test_the_days_point_budget_is_the_policys(recommendations: Recommendations):
@@ -872,9 +892,51 @@ def test_the_hub_leads_with_the_task_to_do_now(
     The day's first task is the card under "Do this now".
     """
     served.open()
-    expect(served.page.locator(".do-now h3")).to_have_text(
+    expect(served.page.locator(".do-now h3:visible")).to_have_text(
         recommendations.queue_of_the_day[0].title
     )
+
+
+def another_day_than_the_first(recommendations: Recommendations) -> DayQueue:
+    """
+    :return: The first published day whose first task differs from the diverse day's.
+    """
+    return next(
+        day
+        for day in recommendations.day_queues
+        if day.tasks and day.tasks[0] != recommendations.queue_of_the_day[0]
+    )
+
+
+def choose_day(served: ServedSite, day: DayQueue) -> None:
+    """
+    Choose *day* in the hub's choice of day.
+    """
+    served.page.locator(f"[{RankingPanelAttribute.DAY_CHOICE}]").select_option(
+        day.identifier
+    )
+
+
+def test_choosing_another_day_shows_its_queue_at_once(
+    served: ServedSite, recommendations: Recommendations
+):
+    day = another_day_than_the_first(recommendations)
+    served.open()
+    choose_day(served, day)
+    expect(served.page.locator(".do-now h3:visible")).to_have_text(day.tasks[0].title)
+
+
+def test_the_chosen_day_is_kept_when_the_hub_is_opened_again(
+    served: ServedSite, recommendations: Recommendations
+):
+    day = another_day_than_the_first(recommendations)
+    served.open()
+    choose_day(served, day)
+    served.page.reload()
+    expect(served.page.locator(f"[{RankingPanelAttribute.DAY_CHOICE}]")).to_have_value(
+        day.identifier
+    )
+    expect(served.page.locator(".do-now h3:visible")).to_have_text(day.tasks[0].title)
 
 
 def test_a_tasks_do_button_copies_its_command(
@@ -885,7 +947,7 @@ def test_a_tasks_do_button_copies_its_command(
     """
     served.page.add_init_script(path=CLIPBOARD_RECORDER)
     served.open()
-    served.page.locator(".do-now .task-actions .action-button").click()
+    served.page.locator(".do-now .task-actions .action-button:visible").click()
     assert served.page.evaluate("window.copiedTexts") == [
         recommendations.queue_of_the_day[0].command
     ]

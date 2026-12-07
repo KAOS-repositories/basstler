@@ -1585,6 +1585,12 @@ class PriorityPolicyFile(PathEnumeration):
     lacks, with three size buckets and one focus area.
     """
 
+    FOCUS_BALANCE = DIRECTORY / "focus-balance.yaml"
+    """
+    A policy whose day holds four new items, from three focus areas of which one takes
+    at least half of each week.
+    """
+
     REPEATED_KIND = DIRECTORY / "repeated-kind.yaml"
     """
     A kind order naming one kind twice and leaving another out.

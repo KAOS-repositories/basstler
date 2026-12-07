@@ -21,7 +21,12 @@ from basstler.plan_site.cards import (
     ResolveLabel,
 )
 from basstler.recommender.priority_policy import SizeBucket
-from basstler.recommender.work_ranker import RankedTask, RankedWork
+from basstler.recommender.work_ranker import (
+    DayQueueBasis,
+    QueueOfTheDay,
+    RankedTask,
+    RankedWork,
+)
 from basstler.recommender.work_task import (
     LinkedWork,
     PlanItemTask,
@@ -217,6 +222,41 @@ class TasksOfOneKind:
     """
 
 
+class DayQueue(ValidatedJSONModel):
+    """
+    One choice of how to spend the day, and the tasks its queue holds.
+    """
+
+    basis: DayQueueBasis
+    """
+    What the day picks its tasks by.
+    """
+
+    label: str
+    """
+    The day's name among the days of its basis.
+    """
+
+    tasks: tuple[RecommendedTask, ...]
+    """
+    The day's tasks, in the order of the policy's slots.
+    """
+
+    @property
+    def identifier(self) -> str:
+        """
+        The day among every published day, as the hub's choice of day names it.
+        """
+        return f"{self.basis}:{self.label}"
+
+    @property
+    def day_points(self) -> int:
+        """
+        What the day's tasks add up to.
+        """
+        return sum(task.points for task in self.tasks)
+
+
 class Recommendations(ValidatedJSONModel):
     """
     The ranking of what to work on next across the hub's repositories, as the site
@@ -233,9 +273,9 @@ class Recommendations(ValidatedJSONModel):
     Every task the owner can act on now, first ranked first.
     """
 
-    queue_of_the_day: tuple[RecommendedTask, ...]
+    day_queues: tuple[DayQueue, ...]
     """
-    The tasks of the day, in the order of the policy's slots.
+    The day's queue as each choice of day fills it, the diverse day first.
     """
 
     maximum_point_budget_for_the_day: int
@@ -285,8 +325,9 @@ class Recommendations(ValidatedJSONModel):
         return cls(
             built_at=built_at,
             tasks=published,
-            queue_of_the_day=tuple(
-                published[ranked_work.tasks.index(ranked)] for ranked in queue.tasks
+            day_queues=tuple(
+                cls.published_day(day, ranked_work, published)
+                for day in ranked_work.day_queues
             ),
             maximum_point_budget_for_the_day=queue.maximum_point_budget_for_the_day,
             slots_without_source=queue.slots_without_source,
@@ -294,12 +335,43 @@ class Recommendations(ValidatedJSONModel):
             awaiting_review_limit=awaiting_review_limit,
         )
 
+    @staticmethod
+    def published_day(
+        day: QueueOfTheDay,
+        ranked_work: RankedWork,
+        published: tuple[RecommendedTask, ...],
+    ) -> DayQueue:
+        """
+        :param day: One choice of day's queue.
+        :param ranked_work: The ranking the queue was filled from.
+        :param published: The ranking's tasks as published, in its order.
+        :return: The day as published.
+        """
+        return DayQueue(
+            basis=day.choice.basis,
+            label=day.choice.label,
+            tasks=tuple(
+                published[ranked_work.tasks.index(ranked)] for ranked in day.tasks
+            ),
+        )
+
     @property
-    def day_points(self) -> int:
+    def queue_of_the_day(self) -> tuple[RecommendedTask, ...]:
         """
-        What the day's tasks add up to.
+        The tasks of the day the owner is offered first: the diverse day.
         """
-        return sum(task.points for task in self.queue_of_the_day)
+        return self.day_queues[0].tasks
+
+    @property
+    def days_by_basis(self) -> dict[DayQueueBasis, tuple[DayQueue, ...]]:
+        """
+        :attr:`day_queues` grouped by what they pick their tasks by, in their order.
+        """
+        bases = dict.fromkeys(day.basis for day in self.day_queues)
+        return {
+            basis: tuple(day for day in self.day_queues if day.basis is basis)
+            for basis in bases
+        }
 
     @property
     def tasks_to_fix(self) -> tuple[RecommendedTask, ...]:
@@ -366,6 +438,16 @@ class RankingPanelAttribute(StrEnum):
     On a tab's panel, naming it.
     """
 
+    DAY_CHOICE = "data-day-choice"
+    """
+    On the menu choosing which day's queue Today shows.
+    """
+
+    DAY_QUEUE = "data-day-queue"
+    """
+    On one day's queue, naming the day as the menu does.
+    """
+
 
 class RankingAddressParameter(StrEnum):
     """
@@ -375,6 +457,17 @@ class RankingAddressParameter(StrEnum):
     BUILT_AT = "ranking"
     """
     The build time of the ranking asked for, so no cache answers with an older one.
+    """
+
+
+class RankingStorageKey(StrEnum):
+    """
+    What the hub's ranking script keeps in the browser between visits.
+    """
+
+    DAY_CHOICE = "basstler-hub-day-choice"
+    """
+    The day the owner last chose, by its :attr:`DayQueue.identifier`.
     """
 
 

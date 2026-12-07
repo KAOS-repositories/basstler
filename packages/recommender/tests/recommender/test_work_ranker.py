@@ -15,8 +15,20 @@ from basstler.recommender.exceptions import (
     ItemLacksRankingKey,
     TaskExceedsPointBudgetOfTheDay,
 )
-from basstler.recommender.task_source import PullRequestStageSource, StartableItemSource
-from basstler.recommender.work_ranker import WorkRanker
+from basstler.recommender.priority_policy import PriorityPolicy
+from basstler.recommender.task_source import (
+    PullRequestStageSource,
+    RepositoryWork,
+    StartableItemSource,
+)
+from basstler.recommender.work_ranker import (
+    DayOfOneFocusArea,
+    DayOfOneKind,
+    DiverseDay,
+    QueueOfTheDay,
+    RankedWork,
+    WorkRanker,
+)
 from basstler.recommender.work_task import (
     IssueTask,
     StartableItemTask,
@@ -24,6 +36,8 @@ from basstler.recommender.work_task import (
     WaitingWork,
 )
 
+from basstler.text_file import TextFile
+from basstler_testing.constants.paths import PriorityPolicyFile
 from basstler_testing.manifest_builders import manifest_item
 
 from .ranked_work_builders import (
@@ -534,3 +548,125 @@ def test_a_ranked_startable_item_holds_the_policys_judgement():
     )
     assert ranked.size_bucket == policy.size_bucket_named("S")
     assert ranked.findings == ()
+
+
+# %% the day's choices
+
+
+def focus_balance_policy() -> PriorityPolicy:
+    """
+    :return: The dataset's policy of three focus areas, one taking half of each week.
+    """
+    return PriorityPolicy.from_yaml(
+        TextFile(PriorityPolicyFile.FOCUS_BALANCE.value).read()
+    )
+
+
+def work_of_three_focus_areas(policy: PriorityPolicy) -> RepositoryWork:
+    """
+    :param policy: The policy declaring the three areas, phd first.
+    :return: Four small bugs serving phd, which rank first, then two small features each
+        serving tooling and startup.
+    """
+    phd, tooling, startup = (area.name for area in policy.focus_areas)
+    return repository_work(
+        *(
+            resolved_plan(
+                *(
+                    manifest_item(f"{area}-{number}", kind=kind.value, size="S")
+                    for number in range(1, count + 1)
+                ),
+                id=f"{area}-plan",
+                focus=[area],
+            )
+            for area, kind, count in (
+                (phd, WorkKind.BUG, 4),
+                (tooling, WorkKind.FEATURE, 2),
+                (startup, WorkKind.FEATURE, 2),
+            )
+        )
+    )
+
+
+def ranked_over_three_focus_areas() -> tuple[PriorityPolicy, RankedWork]:
+    """
+    :return: The focus balance policy and the ranking of the work of its three areas.
+    """
+    policy = focus_balance_policy()
+    ranker_of_new_items = WorkRanker(policy, (StartableItemSource(),))
+    return policy, ranker_of_new_items.rank([work_of_three_focus_areas(policy)])
+
+
+def identifiers_in(queue: QueueOfTheDay) -> list[str]:
+    """
+    :param queue: One day's queue.
+    :return: Its tasks' item ids, in the queue's order.
+    """
+    return [entry.item.identifier for entry in queue.tasks]
+
+
+def day_queue_of(ranked: RankedWork, choice) -> QueueOfTheDay:
+    """
+    :param ranked: A ranking.
+    :param choice: One of the days it offers.
+    :return: That day's queue.
+    """
+    [queue] = [queue for queue in ranked.day_queues if queue.choice == choice]
+    return queue
+
+
+def test_the_day_is_offered_diverse_then_by_each_focus_area_then_by_each_kind():
+    policy, ranked = ranked_over_three_focus_areas()
+    assert [queue.choice for queue in ranked.day_queues] == [
+        DiverseDay(policy.weekly_targets),
+        *(DayOfOneFocusArea(area.name) for area in policy.focus_areas),
+        *(DayOfOneKind(kind) for kind in policy.kind_order),
+    ]
+
+
+def test_the_queue_of_the_day_is_the_diverse_day():
+    policy, ranked = ranked_over_three_focus_areas()
+    assert ranked.queue_of_the_day == day_queue_of(
+        ranked, DiverseDay(policy.weekly_targets)
+    )
+
+
+def test_a_diverse_day_alternates_focus_areas_toward_their_weekly_shares():
+    """
+    Phd's four bugs rank first, but phd takes half of the week and the other two areas
+    share the rest, so the day's four tasks are two of phd's and one of each other's.
+    """
+    policy, ranked = ranked_over_three_focus_areas()
+    assert identifiers_in(ranked.queue_of_the_day) == [
+        "phd-1",
+        "tooling-1",
+        "startup-1",
+        "phd-2",
+    ]
+
+
+def test_a_diverse_day_over_tasks_serving_no_area_keeps_the_ranking_order():
+    plan = resolved_plan(*(manifest_item(name) for name in ("a", "b", "c")))
+    ranked = WorkRanker(focus_balance_policy(), (StartableItemSource(),)).rank(
+        [repository_work(plan)]
+    )
+    assert ranked.queue_of_the_day.tasks == list(ranked.tasks)
+
+
+def test_a_day_of_one_focus_area_holds_only_the_tasks_serving_it():
+    policy, ranked = ranked_over_three_focus_areas()
+    tooling = policy.focus_areas[1].name
+    assert identifiers_in(day_queue_of(ranked, DayOfOneFocusArea(tooling))) == [
+        "tooling-1",
+        "tooling-2",
+    ]
+
+
+def test_a_day_of_one_kind_holds_only_the_tasks_of_that_kind():
+    policy, ranked = ranked_over_three_focus_areas()
+    assert identifiers_in(day_queue_of(ranked, DayOfOneKind(WorkKind.FEATURE))) == [
+        "tooling-1",
+        "tooling-2",
+        "startup-1",
+        "startup-2",
+    ]

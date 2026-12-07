@@ -30,7 +30,9 @@ from basstler.plan_site.recommendations import (
     RankingAddressParameter,
     RankingPanel,
     RankingPanelAttribute,
+    RankingStorageKey,
 )
+from basstler.recommender.work_ranker import DayQueueBasis
 from basstler.plan_site.site_vocabulary import LiveStateVocabulary
 from basstler.render_common import TemplatePage
 
@@ -661,6 +663,18 @@ class HubPageVocabulary(LiveStateVocabulary):
     )
     """
     The query parameters of the hub's address its ranking script sets.
+    """
+
+    ranking_storage_key: type[RankingStorageKey] = field(
+        default=RankingStorageKey, init=False
+    )
+    """
+    What the hub's ranking script keeps in the browser between visits.
+    """
+
+    day_queue_basis: type[DayQueueBasis] = field(default=DayQueueBasis, init=False)
+    """
+    What a day's queue picks its tasks by.
     """
 
     plan_time_attribute: type[PlanTimeAttribute] = field(

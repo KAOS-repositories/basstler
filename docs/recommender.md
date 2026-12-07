@@ -56,6 +56,14 @@ one that fits. A task that counts more points than the whole budget takes a day 
 when it is the first task of that day. The page reports a slot that names a task source the
 ranking does not have, and that slot stays empty.
 
+The ranking fills one queue for each way the owner may want to spend the day:
+
+| Day | Which tasks it takes |
+|---|---|
+| Diverse | Every task. Each next task comes from the focus area furthest below its share of the day: an area's `weekly_targets` share, while the areas without one split what the targets leave. A task serving no area counts as an area of its own. Within an area, the first ranked goes first. |
+| One per focus area | Only the tasks serving that area, first ranked first. |
+| One per kind | Only the tasks of that kind, in `kind_order`'s order. |
+
 The page lists what to fix about a task under the task and again together at the top. Each
 finding says how to fix it:
 
@@ -72,7 +80,7 @@ shows it:
 | Part of the hub | What it shows |
 |---|---|
 | The strip | Plan items' pull requests waiting for someone else's review, whoever opened them, against the policy's `awaiting_review_limit`, when the ranking was built, and Refresh. |
-| Today | "Do this now", the day's first task, then the rest of the day's queue and its points against the budget. It sits beside the repositories, and above them at phone width. |
+| Today | A menu of the days above, the diverse day first. Choosing one shows its queue at once: "Do this now", the day's first task, then the rest of its queue and its points against the budget. The browser keeps the choice for the next visit. Today sits beside the repositories, and above them at phone width. |
 | The Recommended tab | What to fix, folded into one line naming how many tasks need it, every ranked task grouped by kind in rank order, and the work waiting on someone else. `#recommended` at the end of the hub's address opens it. |
 
 Each task shows its reasons as chips and two actions. Do copies the command its item's

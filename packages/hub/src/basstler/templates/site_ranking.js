@@ -119,6 +119,29 @@ function siteWaitForNewerRanking(button) {
   });
 }
 
+function siteShowDay(identifier) {
+  var days = document.querySelectorAll("[{{ vocabulary.ranking_panel_attribute.DAY_QUEUE }}]");
+  var isDay = Array.prototype.some.call(days, function (day) {
+    return day.getAttribute("{{ vocabulary.ranking_panel_attribute.DAY_QUEUE }}") === identifier;
+  });
+  if (!isDay) {
+    return;
+  }
+  days.forEach(function (day) {
+    day.hidden = day.getAttribute("{{ vocabulary.ranking_panel_attribute.DAY_QUEUE }}") !== identifier;
+  });
+  document.querySelector("[{{ vocabulary.ranking_panel_attribute.DAY_CHOICE }}]").value = identifier;
+  localStorage.setItem("{{ vocabulary.ranking_storage_key.DAY_CHOICE }}", identifier);
+}
+
+function siteShowChosenDay() {
+  var chosen = localStorage.getItem("{{ vocabulary.ranking_storage_key.DAY_CHOICE }}");
+  if (chosen) {
+    siteShowDay(chosen);
+  }
+}
+
 window.addEventListener("hashchange", siteShowHubTabOfAddress);
 siteShowHubTabOfAddress();
+siteShowChosenDay();
 siteOfferNewerRanking();

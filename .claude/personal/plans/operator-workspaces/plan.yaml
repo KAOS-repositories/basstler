@@ -16,6 +16,7 @@ tracks:
   wave: takeover
 items:
 - id: every-hook-event
+  size: M
   title: A playbook hook can run on every Claude Code hook event
   track: gaps
   difficulty: routine
@@ -29,6 +30,7 @@ items:
     source matcher. Gap found taking over KAOS-repositories/business_consulting''s operator workspace,
     whose recording hook also runs on SessionEnd. release:minor.'
 - id: generated-skill-bodies
+  size: L
   title: A skill whose whole SKILL.md is generated from code
   track: gaps
   difficulty: design
@@ -44,6 +46,7 @@ items:
     once, and a pointer skill in another language that only says to follow it (business_consulting''s
     start-mandate and mandat-starten, built today by its OperatorSkill and SkillWriter). release:minor.'
 - id: windows-host-hook-commands
+  size: L
   title: Hook and skill commands that run when Claude on Windows drives a package in WSL
   track: gaps
   difficulty: intricate
@@ -58,6 +61,7 @@ items:
     ClaudeHost and WindowsPathTranslation (liquidity_planning_sources/claude_host.py). Related
     to windows-support, which makes basstler itself run on Windows. release:minor.'
 - id: workspace-target
+  size: L
   title: A playbook sets up a working directory that is no git checkout
   track: gaps
   difficulty: design
@@ -72,6 +76,7 @@ items:
     and skills, and basstler''s own repository hooks stay silent there. Replaces what set_up_operator_workspace.py
     writes. release:minor.'
 - id: operator-workspace-use-case
+  size: M
   title: 'Use case in the tests: a downstream operator workspace built from a playbook'
   track: gaps
   difficulty: intricate
@@ -89,3 +94,5 @@ items:
     (startup and resume record a session, clear and compact do not, as kpi-collection/kpi-session-and-onboarding
     does there), a first set-up that records an onboarding, a Windows host and the permissions.
     It asserts the built files are what the workspace needs.'
+
+focus: [tooling]

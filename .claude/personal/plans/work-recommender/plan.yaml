@@ -22,23 +22,25 @@ items:
   pull_request_number: 419
   track: recommender
   difficulty: design
-  session: https://claude.ai/code/session_018wfiv62AtsJ3G8Dnc9pyqh
+  session: https://claude.ai/code/session_018wfiv7N5kFzqdjBxCq4Bxt
   blockers:
     - >-
-      65 unresolved threads from the owner's review of #419, read at 1c33e250 (merge probe clean,
-      checks green). Some are fixes for this pull request; those changing what is ranked need the
-      owner's word; the rules and items the review proposes are not this item's work.
+      Waits on the owner: 32 review threads of #419 hold a question or an answer to confirm (Role
+      for the tasks and for AuthoredIssue, cross-repository leverage, a finding for a stale status).
+      The review's proposals beyond this item go through /add-plan-item. CI on 05155dba was not
+      read.
   depends_on: []
   status: in progress
   recommended_model: opus
   kind: feature
-  notes: 'The ranker lives in basstler-recommender; the site build runs it. Ranks by the policy
-    what is actionable now across hub repositories: startable items, each open PR''s next
-    stage needing the owner (self-review, threads, CI, conflicts) and each external issue''s,
-    ranked as a bug. Each stage is its own task; waiting is shown, never queued. Each entry
-    gives its reason, size and a kickoff or resolve link, and an undeclared focus as a finding;
-    a plan save warns of one, never refuses, when the policy is readable. Task sources are
-    the engine''s own classes. Leverage (#353): define its criteria first.'
+  notes: >
+    The ranker lives in basstler-recommender; the site build runs it. Ranks by the policy what is
+    actionable now across hub repositories: startable items, each open PR's next stage needing the
+    owner (conflicts, CI, threads, self-review, merge) and each open issue nobody else is assigned
+    to, as a bug. A PR that only needs merging ranks first. Waiting is shown, never queued. Each
+    entry gives its reason, size, a kickoff or resolve link and findings saying how to fix them. A
+    plan save warns of an undeclared focus, never refuses. Leverage (#353) counts committed items
+    waiting.
 - id: hub-recommendation-panel
   title: Show the ranked list on the hub page as a sidebar and a full tab
   branch: null

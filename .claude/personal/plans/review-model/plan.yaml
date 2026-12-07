@@ -182,7 +182,7 @@ items:
   notes: >
     A TriageOutput writing the graph for a base and head, keyed by both commits, the basstler
     release and the rule-set hash, reproducible byte for byte. Its JSON Schema is published with
-    each release and the_reviewer's TypeScript types are generated from it; the document carries a
+    each release and the viewer's TypeScript types are generated from it; the document carries a
     major version a reader refuses when unknown. Flow and evidence sections stay empty until
     flows-as-code and change-evidence fill them. flow_review reads this document and keeps no format
     of its own; control trees are a section of it.

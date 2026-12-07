@@ -57,6 +57,7 @@ items:
   notes: From experiment commit 8a5765da (already on the packages layout). Its own branch
     and pull request off main, with no goal code.
 - id: refuse-removing-named-items
+  size: M
   title: Refuse removing an item another plan or a goal still names
   track: strays
   difficulty: routine
@@ -68,6 +69,7 @@ items:
   notes: From experiment commit cc8067a0. It reads goals, so it stacks on goal-path; no other
     goal code.
 - id: goal-path
+  size: L
   title: Compute the ordered path of plan items that reaches a goal
   track: parts
   difficulty: intricate
@@ -80,6 +82,7 @@ items:
     and goal commands (29bd414a), numbering and whose move each step is (bce15b82), and turn
     by status and checks (3a961264). Base: main.'
 - id: goal-page
+  size: L
   title: Publish each goal's path as a page of the plan site
   track: parts
   difficulty: routine
@@ -91,6 +94,7 @@ items:
   notes: 'From 52f9bc90 and 527ca5db: the goal page, the repository index''s goals, the sequence,
     whose move and refresh time. Stacked on goal-path.'
 - id: owner-steps
+  size: L
   title: Steps the owner performs, and what each pull request waits on the owner for
   track: parts
   difficulty: intricate
@@ -102,6 +106,7 @@ items:
   notes: From 419b25cc, c02831ef, 0d3a2c49 and the verdict buttons of 37d3eba2 (decision.py,
     /plan-experiment-verdict). Stacked on goal-page.
 - id: merged-dependencies
+  size: L
   title: Dependencies that require a merge, or a pull request's pushes done
   track: parts
   difficulty: routine
@@ -113,6 +118,7 @@ items:
   notes: From d46c3565 (depends_on_merged) and 897580d2 (pushes_done_at, depends_on_pushes_done,
     goal pushes-done). Stacked on owner-steps.
 - id: done-checks
+  size: L
   title: Record a step as done by a check command or on its owner's word
   track: parts
   difficulty: routine
@@ -123,6 +129,7 @@ items:
   kind: feature
   notes: 'From 10cca2c2: done_when, goal check, goal mark-done. Stacked on merged-dependencies.'
 - id: plan-goal-skill
+  size: L
   title: The /plan-goal skill, and each goal's next step at session start
   track: parts
   difficulty: mechanical
@@ -133,6 +140,7 @@ items:
   kind: feature
   notes: From f356a0c0, 8d85a0e6 and f3b9f9a0. Stacked on done-checks.
 - id: session-close-check
+  size: L
   title: Refuse a session's stop while the plans do not say what it did
   track: parts
   difficulty: routine
@@ -146,3 +154,5 @@ items:
     point stack-board''s plan-site.yml at this branch until the stack merges and at main after,
     and post the experiment-mode feedback on #192.'
 landed_item_count: 1
+
+focus: [tooling]

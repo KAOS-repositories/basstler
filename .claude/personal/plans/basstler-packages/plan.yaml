@@ -256,4 +256,4 @@ items:
     it builds unchanged.'
 landed_item_count: 10
 
-focus: [tooling]
+focus: [tooling, startup]

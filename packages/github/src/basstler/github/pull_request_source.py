@@ -157,9 +157,9 @@ class GitHubPullRequestSource(PullRequestSource):
     Pull request state read from the GitHub REST API, once per repository.
 
     A repository's pull requests are listed in bulk on first use and kept, so a site
-    covering many plans costs a handful of requests rather than one per item. A number
-    the listing missed is read on its own. A repository whose details cannot be read is
-    not listed.
+    covering many plans costs a handful of requests rather than one per item, unless
+    :attr:`lists_pull_requests` is off. A number not listed is read on its own. A
+    repository whose details cannot be read is not listed.
     """
 
     client: GitHubFullClient
@@ -228,12 +228,19 @@ class GitHubPullRequestSource(PullRequestSource):
     for them.
     """
 
+    lists_pull_requests: bool = True
+    """
+    Whether a repository's pull requests are listed in bulk on first use; off, each is
+    read on its own.
+    """
+
     @classmethod
     def from_environment(
         cls,
         reads_check_states: bool = True,
         reads_mergeable_states: bool = False,
         reads_upstream_pull_requests: bool = True,
+        lists_pull_requests: bool = True,
     ) -> GitHubPullRequestSource:
         """
         :param reads_check_states: Whether open pull requests' check states are read.
@@ -241,6 +248,8 @@ class GitHubPullRequestSource(PullRequestSource):
             read.
         :param reads_upstream_pull_requests: Whether a fork's upstream pull requests are
             read.
+        :param lists_pull_requests: Whether a repository's pull requests are listed in
+            bulk.
         :return: A source authenticating with whichever credential the environment
             carries.
         """
@@ -249,6 +258,7 @@ class GitHubPullRequestSource(PullRequestSource):
             reads_check_states=reads_check_states,
             reads_mergeable_states=reads_mergeable_states,
             reads_upstream_pull_requests=reads_upstream_pull_requests,
+            lists_pull_requests=lists_pull_requests,
         )
 
     def client_for(self, repository: Repository) -> GitHubRepository:
@@ -469,12 +479,13 @@ class GitHubPullRequestSource(PullRequestSource):
         """
         :param reference: The pull request to look up.
         :return: Its state as its repository's listing gave it, read on its own when the
-            listing missed it, or ``None`` if the repository has no such pull request or
-            cannot be read.
+            listing missed it or nothing is listed, or ``None`` if the repository has no
+            such pull request or cannot be read.
         """
         if self.read_failure_of(reference.repository) is not None:
             return None
-        self.list_pull_requests_of(reference.repository)
+        if self.lists_pull_requests:
+            self.list_pull_requests_of(reference.repository)
         if reference not in self.pull_requests:
             api_record = self.read_if_present(
                 f"/{reference.repository.pull_request_path(reference.number)}"

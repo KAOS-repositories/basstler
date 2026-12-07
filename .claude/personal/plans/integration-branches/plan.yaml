@@ -24,6 +24,7 @@ tracks:
   wave: green
 items:
 - id: integration-branch-field
+  size: M
   recommended_model: sonnet
   kind: feature
   title: Every plan has an integration branch, integration/<plan-id>, created with the plan
@@ -38,6 +39,7 @@ items:
     it from the default branch. The plan page shows it with how to use it: git merge, and the curl
     review-triage.sh one-liner with BASSTLER_REF.'
 - id: merge-on-push
+  size: L
   recommended_model: opus
   kind: feature
   title: A session merges every push of an item's branch into its plan's integration branch
@@ -54,6 +56,7 @@ items:
     session and on the item''s PR, never skipped. A push made outside a session is caught up on the
     next session push of that branch.'
 - id: integration-ci
+  size: M
   recommended_model: sonnet
   kind: feature
   title: Tests run on every push to an integration branch, and a red run opens an issue for its plan
@@ -68,6 +71,7 @@ items:
     failing branch stays open while it fails, is commented on by later failures and closed by the next
     green push. Event-driven via workflow_run, no schedule.'
 - id: failure-routing
+  size: L
   recommended_model: opus
   kind: feature
   title: Route an integration failure to the item that introduced it, or fix it on the branch
@@ -84,6 +88,7 @@ items:
     over, or directly on the integration branch, or both; a direct fix is cherry-picked back to the
     owning item''s branch when one is open.'
 - id: default-branch-sync
+  size: M
   recommended_model: sonnet
   kind: feature
   title: Merge the default branch into each integration branch when an item lands
@@ -98,6 +103,7 @@ items:
     so it carries the landed form. Once every item of a plan is done, the integration branch is deleted
     with the plan.'
 - id: adopt-existing
+  size: M
   recommended_model: haiku
   kind: maintenance
   title: Move review-triage-coverage and review-triage-stack onto integration branches
@@ -111,3 +117,5 @@ items:
   notes: 'Both plans feed claude/practical-hawking-nf0g3o today, against one branch per plan. Ask the
     user whether one plan absorbs the other or each gets its own integration branch, then move the
     branch, update the curl one-liners, and drop review-triage-coverage''s merge rule from its roadmap.'
+
+focus: [tooling]

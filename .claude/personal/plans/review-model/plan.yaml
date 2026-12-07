@@ -6,7 +6,7 @@ description: >
   class at base and head matched across the change, each change's verdict (the proof that
   makes it mechanical, or the reason to read it), the code left to read, and the links from
   changes to use cases, flows, tests and claims, each tagged by how it was established. The
-  document is the semantic diff: BasstlerHub and the_reviewer only read it, and anyone
+  document is the semantic diff: BasstlerHub and flow_review only read it, and anyone
   re-derives it with the public CLI.
 default_repository: KAOS-repositories/basstler
 waves:

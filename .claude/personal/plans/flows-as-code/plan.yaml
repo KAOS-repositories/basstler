@@ -42,13 +42,13 @@ items:
   recommended_model: opus
   kind: feature
   notes: >
-    Sandbox branch experiment/flows-as-code here and one in business_consulting. UseCase,
-    Flow, @step, @condition, FlowExample and @targets; a syntax-tree reader; a sys.monitoring
-    tracer; output in the_reviewer's current .reviewer flow YAML so the GUI shows it
-    unchanged. Rewrite one real flow (the mandate process) and record what was awkward for
-    the agent to write. Check business_consulting runs Python 3.12+, which sys.monitoring
-    needs. Judge it on business_consulting#238 (0ac359d vs main): review top-down from
-    the flow, and check the rollover shows in each step it changed.
+    Sandbox branch experiment/flows-as-code here and one in business_consulting. UseCase, Flow,
+    @step, @condition, FlowExample and @targets; a syntax-tree reader; a sys.monitoring tracer;
+    output in the current .reviewer flow YAML, which flow_review reads (the_reviewer is dropped).
+    Rewrite one real flow (the mandate process) and record what was awkward for the agent to write.
+    Check business_consulting runs Python 3.12+, which sys.monitoring needs. Judge it on
+    business_consulting#238 (0ac359d vs main): review top-down from the flow, and check the rollover
+    shows in each step it changed.
 - id: verdict
   title: "Decide the flows-as-code experiment: accept and split, drop, or keep iterating"
   track: experiment

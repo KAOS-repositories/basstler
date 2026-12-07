@@ -18,6 +18,7 @@ tracks:
   wave: now
 items:
 - id: conflict-audit
+  size: M
   title: Every step that acts on mergeability or check state reads it deterministically
   track: guards
   difficulty: routine
@@ -30,6 +31,7 @@ items:
     use stack merge-probe, or report the state as not checked. A pending or unknown value
     is never read as clean.
 - id: verified-records
+  size: M
   title: Records that claim green or conflict-free name the commit they were read at
   track: guards
   difficulty: intricate
@@ -43,6 +45,7 @@ items:
     commit and time. A claim with no stamp, or one older than the branch head, is shown as
     unverified on the plan page.
 - id: session-start-marker
+  size: M
   title: A skill knows whether the session start has finished
   track: guards
   difficulty: intricate
@@ -55,6 +58,7 @@ items:
     and basstler.sh waits on it as it waits on an install. Seen: a first turn with no summary
     and no CLAUDE.local.md.'
 - id: one-call-prose
+  size: M
   title: Prose never asks for a configuration function outside the call that sources it
   track: guards
   difficulty: routine
@@ -66,6 +70,7 @@ items:
     bare. Give each as a one-call command (a basstler.sh subcommand where one fits) and extend
     tests/skills to inline code spans, as it already checks bash blocks.
 - id: adversarial-regressions
+  size: L
   title: Regression tests replay the reliability report's failures against fixture repositories
   track: guards
   difficulty: routine
@@ -82,6 +87,7 @@ items:
     failing with stack_upstream ok, a save claiming green without a stamp. Skill evals with
     budgets stay basstler-v3/short-skills.'
 - id: hook-enforcement
+  size: L
   title: Claude Code hooks enforce the session rules as code
   branch: null
   pull_request_number: null
@@ -98,6 +104,7 @@ items:
     project, and one on the record commands that denies a claim the ledger does not back.
     Each denial says what to run instead.'
 - id: locked-install
+  size: L
   title: Every session installs identical dependencies from uv.lock
   branch: null
   pull_request_number: null
@@ -112,6 +119,7 @@ items:
     basstler-v3/plugin-bin-probe (PR 133) found no bin/ allowed, and CLAUDE_PLUGIN_DATA reaches
     hooks and MCP servers, not Bash commands.'
 - id: repeat-run-evals
+  size: L
   title: Evals run each case several times and fail on differing verdicts
   branch: null
   pull_request_number: null
@@ -127,6 +135,7 @@ items:
     Moved here because basstler-v3 is at its item limit. A case fails at once when system/init
     lists plugin_errors or mcp_server_errors.
 - id: described-exit-codes
+  size: M
   title: Every exit code prints what went wrong
   branch: null
   track: guards
@@ -141,6 +150,7 @@ items:
   recommended_model: sonnet
   kind: feature
 - id: schema-checked-records
+  size: L
   title: Records are written only from schema-validated JSON, in sessions and in Actions
   branch: null
   pull_request_number: null
@@ -156,6 +166,7 @@ items:
     A Claude run in an Action uses claude -p --bare --output-format json --json-schema with
     that schema and records only structured_output, failing when it is absent.
 - id: structured-run-listing-requests
+  size: M
   title: Tests read the run listings they asked for as models, not as parsed REST paths
   branch: null
   track: guards
@@ -165,6 +176,7 @@ items:
   recommended_model: sonnet
   kind: maintenance
 - id: action-exchange-models
+  size: L
   title: The upstream-reviews Action's requests and answers are ValidatedJSONModel subclasses
   branch: null
   track: guards
@@ -179,3 +191,5 @@ items:
   recommended_model: sonnet
   kind: maintenance
 landed_item_count: 3
+
+focus: [tooling]

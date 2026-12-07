@@ -30,6 +30,7 @@ tracks:
   wave: research
 items:
 - id: run-as-proof
+  size: M
   title: A successful run after the last config change counts as proof
   track: status
   difficulty: intricate
@@ -41,6 +42,7 @@ items:
     A 403 on the secrets endpoint or an unreadable other repository must not leave the row
     unverified; separate "cannot read from this environment" from "unverified".
 - id: short-summary
+  size: M
   title: One-line plan_site in the session-start summary
   track: status
   difficulty: routine
@@ -50,6 +52,7 @@ items:
   kind: feature
   notes: Details move to the skill; no raw 403 JSON in the summary.
 - id: fewer-questions
+  size: M
   title: Reuse the recorded site repository and name needed attachments up front
   track: setup-flow
   status: not started
@@ -62,6 +65,7 @@ items:
     be installed on the site repository, and add_repo fails while it is private; name both
     up front.'
 - id: trigger-and-done
+  size: M
   title: Start the site build without a no-op push and print done
   track: setup-flow
   difficulty: routine
@@ -74,6 +78,7 @@ items:
     plan_site.publication that starts the site workflow and reports the result. Once a run
     succeeded, print done instead of repeating the token steps.
 - id: one-call-labels
+  size: M
   title: List missing labels in one call
   track: setup-flow
   status: not started
@@ -84,6 +89,7 @@ items:
     no token, instead of one get_label call per label. An invalid GH_TOKEN made setup skip
     its owner and label checks silently (main-red went unnoticed); report them unchecked.
 - id: retry-dispatch-step
+  size: S
   title: Retry the gh workflow run step of the dispatch workflow
   track: setup-flow
   status: not started
@@ -95,6 +101,7 @@ items:
     test_publication.py pins the step's command and must change with it; deployed workflows
     are rewritten at the next setup run.
 - id: fork-issues
+  size: M
   title: Setup turns on Issues in the fork, or says how
   branch: null
   track: setup-flow
@@ -112,6 +119,7 @@ items:
   recommended_model: haiku
   kind: feature
 - id: gh-prerequisite
+  size: M
   title: Every printed gh line comes after the steps to install and log in to gh
   branch: null
   track: setup-flow
@@ -128,6 +136,7 @@ items:
   recommended_model: haiku
   kind: bug
 - id: try-before-instructing
+  size: L
   title: With a logged-in gh, setup takes every step itself and prints only the ones that
     failed
   branch: null
@@ -146,6 +155,7 @@ items:
   recommended_model: sonnet
   kind: feature
 - id: build-failure-report
+  size: M
   title: Report the plan site's failed builds, with GitHub's reason, where the user sees them
   track: status
   difficulty: routine
@@ -163,6 +173,7 @@ items:
     a run, never that the site is updated.'
 
 - id: one-token-command
+  size: L
   title: "One command stores every token basstler needs, and session start names any still missing"
   branch: null
   track: setup-flow
@@ -179,3 +190,5 @@ items:
   recommended_model: opus
   kind: feature
 tracking_issue: 135
+
+focus: [tooling]

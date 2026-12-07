@@ -67,4 +67,4 @@ items:
     personal_notes/progress_notes.py, release_version.py, actions_usage.py and actions_budget.py,
     and reword exit_codes.py's argparse mentions.
 
-focus: [tooling]
+focus: [tooling, startup]

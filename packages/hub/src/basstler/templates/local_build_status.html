@@ -1,4 +1,4 @@
-<form method="post" class="local-build-status" title="Refresh builds the site anew from the notes branches, for plan edits made since it was built">
+<form method="post" class="local-build-status" {{ local_build_attribute.REBUILD_FORM }} title="Refresh builds the site anew from the notes branches, for plan edits made since it was built">
   <button type="submit">Refresh</button>
   <span>{% if built_at %}Built {{ built_at }}{% else %}Not built yet{% endif %}{% if rebuilding %} · Rebuilding; reload in a few minutes{% endif %}</span>
 {% if release_notice and release_notice.newer_release %}

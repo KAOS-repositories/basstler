@@ -21,8 +21,10 @@ from basstler.github.review_models import PageInfo
 from basstler.github.repository import GitHubAddress, Repository
 from basstler.json_model import ValidatedJSONModel
 from basstler.locations import ProjectLocation
+from basstler.plan_site.__main__ import HubSite
 from basstler.plan_site.hub import PlanHub
 from basstler.plan_site.locations import SiteTemplate
+from basstler.recommender.priority_policy import PriorityPolicy
 from basstler.shell_configuration import PersonalNotesSetting
 from basstler.standard_streams import StandardStreamHandler
 from basstler.text_file import TextFile
@@ -265,6 +267,17 @@ class RepositorySelection:
     """
     Where repositories are fetched from, as :meth:`Repository.clone_url_under` takes it.
     """
+
+    def priority_policy(self) -> PriorityPolicy | None:
+        """
+        :raises RegistryUnreadableError: If the registry's notes branch cannot be
+            fetched.
+        :return: The policy the registry's notes hold, ``None`` without a registry or a
+            policy.
+        """
+        if self.registry is None:
+            return None
+        return HubSite.read_priority_policy(self.registry, self.remote_root)
 
     def hub(self, github: GitHubWriter, site_url: str) -> PlanHub:
         """

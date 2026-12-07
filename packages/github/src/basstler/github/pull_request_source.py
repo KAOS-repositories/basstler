@@ -241,6 +241,8 @@ class GitHubPullRequestSource(PullRequestSource):
         reads_mergeable_states: bool = False,
         reads_upstream_pull_requests: bool = True,
         lists_pull_requests: bool = True,
+        reads_changed_line_counts: bool = False,
+        reads_review_threads: bool = False,
     ) -> GitHubPullRequestSource:
         """
         :param reads_check_states: Whether open pull requests' check states are read.
@@ -250,6 +252,10 @@ class GitHubPullRequestSource(PullRequestSource):
             read.
         :param lists_pull_requests: Whether a repository's pull requests are listed in
             bulk.
+        :param reads_changed_line_counts: Whether open pull requests' changed lines are
+            read.
+        :param reads_review_threads: Whether open pull requests' review threads are
+            read.
         :return: A source authenticating with whichever credential the environment
             carries.
         """
@@ -258,6 +264,8 @@ class GitHubPullRequestSource(PullRequestSource):
             reads_check_states=reads_check_states,
             reads_mergeable_states=reads_mergeable_states,
             reads_upstream_pull_requests=reads_upstream_pull_requests,
+            reads_changed_line_counts=reads_changed_line_counts,
+            reads_review_threads=reads_review_threads,
             lists_pull_requests=lists_pull_requests,
         )
 

@@ -1,16 +1,17 @@
 """
-What the site publishes of the ranking of what to work on next: the file its pages read
-the ranking from, and the page listing it.
+What the site publishes of the ranking of what to work on next: the file the hub reads
+the ranking from, and the hub's panel showing it.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
+from enum import StrEnum
 
 from krrood.exceptions import DataclassException
 
-from basstler.class_property import classproperty
 from basstler.json_model import ValidatedJSONModel
 from basstler.plan.work_classification import WorkKind
 from basstler.plan_site.cards import (
@@ -19,16 +20,15 @@ from basstler.plan_site.cards import (
     ResolveAction,
     ResolveLabel,
 )
-from basstler.plan_site.locations import SiteTemplate
 from basstler.recommender.priority_policy import SizeBucket
 from basstler.recommender.work_ranker import RankedTask, RankedWork
 from basstler.recommender.work_task import (
     LinkedWork,
     PlanItemTask,
+    WaitingReason,
     WaitingWork,
     WorkTask,
 )
-from basstler.render_common import TemplatePage
 
 # %% where a task is taken up
 
@@ -109,6 +109,11 @@ class RecommendedTask(LinkedWork):
     One task of the ranking, as the site publishes it.
     """
 
+    rank: int
+    """
+    The task's place in the ranking, 1 for the task ranked first.
+    """
+
     task_source_name: str
     """
     The name the policy's daily queue gives the task source that drew the task.
@@ -122,6 +127,11 @@ class RecommendedTask(LinkedWork):
     actionable_because: str
     """
     Why the owner can act on the task now.
+    """
+
+    starts_new_work: bool
+    """
+    Whether taking the task up starts work not yet underway.
     """
 
     was_reviewed: bool
@@ -162,10 +172,11 @@ class RecommendedTask(LinkedWork):
 
     @classmethod
     def from_ranked_task(
-        cls, ranked: RankedTask, entry_point: TaskEntryPoint
+        cls, ranked: RankedTask, rank: int, entry_point: TaskEntryPoint
     ) -> RecommendedTask:
         """
         :param ranked: A task as the policy judges it.
+        :param rank: The task's place in the ranking, 1 for the first.
         :param entry_point: Where the task is taken up.
         :return: The task as published.
         """
@@ -174,9 +185,11 @@ class RecommendedTask(LinkedWork):
             repository=ranked.repository,
             title=ranked.title,
             page_url=entry_point.page_url,
+            rank=rank,
             task_source_name=ranked.source_name,
             kind=ranked.kind,
             actionable_because=ranked.actionable_because,
+            starts_new_work=ranked.starts_new_work,
             was_reviewed=ranked.was_reviewed,
             leverage=ranked.leverage,
             size_bucket=ranked.size_bucket,
@@ -187,10 +200,32 @@ class RecommendedTask(LinkedWork):
         )
 
 
+@dataclass(frozen=True)
+class TasksOfOneKind:
+    """
+    The ranked tasks whose work is of one kind, first ranked first.
+    """
+
+    kind: WorkKind | None
+    """
+    What the tasks' work does to the code, ``None`` for tasks that do not say.
+    """
+
+    tasks: tuple[RecommendedTask, ...]
+    """
+    The tasks, first ranked first.
+    """
+
+
 class Recommendations(ValidatedJSONModel):
     """
     The ranking of what to work on next across the hub's repositories, as the site
     publishes it.
+    """
+
+    built_at: datetime
+    """
+    When the site build ranked the work.
     """
 
     tasks: tuple[RecommendedTask, ...]
@@ -218,33 +253,45 @@ class Recommendations(ValidatedJSONModel):
     The work waiting on someone else, which is never ranked.
     """
 
+    awaiting_review_limit: int
+    """
+    The most of the owner's pull requests that may wait for review while new work
+    starts.
+    """
+
     @classmethod
     def from_ranked_work(
         cls,
         ranked_work: RankedWork,
         locate_entry_point: Callable[[WorkTask], TaskEntryPoint],
+        awaiting_review_limit: int,
+        built_at: datetime,
     ) -> Recommendations:
         """
         :param ranked_work: The ranking.
         :param locate_entry_point: Where a ranked task is taken up, given the task.
+        :param awaiting_review_limit: The policy's limit of pull requests awaiting
+            review.
+        :param built_at: When the site build ranked the work.
         :return: The ranking as published.
         """
         queue = ranked_work.queue_of_the_day
-        published_tasks, published_queue = (
-            tuple(
-                RecommendedTask.from_ranked_task(
-                    ranked, locate_entry_point(ranked.role_taker)
-                )
-                for ranked in ranked_tasks
+        published = tuple(
+            RecommendedTask.from_ranked_task(
+                ranked, rank, locate_entry_point(ranked.role_taker)
             )
-            for ranked_tasks in (ranked_work.tasks, queue.tasks)
+            for rank, ranked in enumerate(ranked_work.tasks, start=1)
         )
         return cls(
-            tasks=published_tasks,
-            queue_of_the_day=published_queue,
+            built_at=built_at,
+            tasks=published,
+            queue_of_the_day=tuple(
+                published[ranked_work.tasks.index(ranked)] for ranked in queue.tasks
+            ),
             maximum_point_budget_for_the_day=queue.maximum_point_budget_for_the_day,
             slots_without_source=queue.slots_without_source,
             waiting=ranked_work.waiting,
+            awaiting_review_limit=awaiting_review_limit,
         )
 
     @property
@@ -261,42 +308,114 @@ class Recommendations(ValidatedJSONModel):
         """
         return tuple(task for task in self.tasks if task.findings)
 
+    @property
+    def awaiting_review_count(self) -> int:
+        """
+        How many pull requests of :attr:`waiting` wait for someone else's review.
+        """
+        return sum(work.reason is WaitingReason.REVIEW for work in self.waiting)
 
-# %% the page
+    @property
+    def is_at_awaiting_review_limit(self) -> bool:
+        """
+        Whether as many pull requests wait for review as :attr:`awaiting_review_limit`
+        allows, so new work should wait until one is finished or parked.
+        """
+        return self.awaiting_review_count >= self.awaiting_review_limit
+
+    @property
+    def tasks_by_kind(self) -> tuple[TasksOfOneKind, ...]:
+        """
+        :attr:`tasks` grouped by kind, each kind where its first task ranks.
+        """
+        kinds = dict.fromkeys(task.kind for task in self.tasks)
+        return tuple(
+            TasksOfOneKind(
+                kind, tuple(task for task in self.tasks if task.kind == kind)
+            )
+            for kind in kinds
+        )
 
 
-@dataclass
-class RecommendationsPage(TemplatePage):
+# %% the hub's panel
+
+
+class RankingPanelAttribute(StrEnum):
     """
-    The site's page listing the day's queue, every ranked task with its reasons, and the
-    work waiting on someone else.
+    The data attributes marking what the hub's ranking script reads and rewrites.
+    """
+
+    STATUS = "data-ranking-status"
+    """
+    On the text saying whether a newer ranking is ready or awaited.
+    """
+
+    REFRESH = "data-ranking-refresh"
+    """
+    On the button that waits for a newer ranking.
+    """
+
+    TAB = "data-hub-tab"
+    """
+    On a tab, naming the panel it shows.
+    """
+
+    TAB_PANEL = "data-hub-tab-panel"
+    """
+    On a tab's panel, naming it.
+    """
+
+
+class RankingAddressParameter(StrEnum):
+    """
+    The query parameters of the hub's address its ranking script sets.
+    """
+
+    BUILT_AT = "ranking"
+    """
+    The build time of the ranking asked for, so no cache answers with an older one.
+    """
+
+
+class HubTab(StrEnum):
+    """
+    The hub's tabs, each named as its address's fragment selects it.
+    """
+
+    REPOSITORIES = "repositories"
+    """
+    A card per repository.
+    """
+
+    RECOMMENDED = "recommended"
+    """
+    Every ranked task by kind, the tasks to fix and the work waiting on someone else.
+    """
+
+
+@dataclass(frozen=True)
+class RankingPanel:
+    """
+    The hub's view of the ranking: the day's tasks beside the repositories, the ranked
+    list in a tab, and what keeps it current.
     """
 
     recommendations: Recommendations
     """
-    The ranking the page lists.
+    The ranking as the build published it.
     """
 
-    hub_url: str
+    file_url: str
     """
-    The hub's address, linked back up to.
-    """
-
-    stylesheet_url: str
-    """
-    The address of the site's stylesheet.
+    The address of the file the build wrote :attr:`recommendations` to.
     """
 
-    @classproperty
-    def template(cls) -> str:
-        return SiteTemplate.RECOMMENDATIONS.name
+    recheck_seconds: float = 15
+    """
+    How long the page waits between reads of the file while it waits for a newer one.
+    """
 
-    def render(self) -> str:
-        """
-        :return: The rendered HTML page.
-        """
-        return self.render_template(
-            recommendations=self.recommendations,
-            hub_url=self.hub_url,
-            stylesheet_url=self.stylesheet_url,
-        )
+    longest_wait_minutes: float = 10
+    """
+    How long the page waits for a newer ranking before it says none came.
+    """

@@ -66,12 +66,26 @@ finding says how to fix it:
 | A `focus` or a `size` the policy does not declare | Declare it in the policy, or correct the item. |
 | The task counts more points than a day's budget | Split the item, or raise the budget. |
 
-The build writes the result twice at the site's root, and the hub links the page:
+The build writes the result to `recommendations.json` at the site's root, and the hub
+shows it:
 
-| File | What it holds |
+| Part of the hub | What it shows |
 |---|---|
-| `recommendations.html` | What to fix, the day's queue, every ranked task and the waiting work. Each task shows why it ranks where it does, a link to its item's card or its issue, and the command that card offers. |
-| `recommendations.json` | The same, for the site's pages to read. |
+| The strip | Your pull requests waiting for review against the policy's `awaiting_review_limit`, when the ranking was built, and Refresh. |
+| Today | "Do this now", the day's first task, then the rest of the day's queue and its points against the budget. It sits beside the repositories, and above them at phone width. |
+| The Recommended tab | What to fix, every ranked task grouped by kind in rank order, and the work waiting on someone else. `#recommended` at the end of the hub's address opens it. |
+
+Each task shows its reasons as chips and two actions. Do copies the command its item's
+card offers, or opens its issue. Why says where the task ranks and what to fix about it.
+Once as many pull requests wait for review as the limit allows, a task that starts new
+work reads "Finish or park one first" instead of Do.
+
+The hub reads `recommendations.json` past every cache when it opens, and offers the newer
+ranking when the file is newer than the page. Refresh waits for a newer ranking and then
+shows it; it starts no build on the published site. The site served on your own computer
+(`basstler plan-site serve`) ranks too when its registry's notes hold a policy, private
+repositories included, and its Refresh builds the site anew first. The published site
+ranks only the public repositories it publishes.
 
 ## The policy file
 

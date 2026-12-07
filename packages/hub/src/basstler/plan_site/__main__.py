@@ -5,9 +5,9 @@ their pull requests' live state, and what to work on next ranked by the registry
 priority policy, if any. What cannot be read is reported and left out. It writes::
 
     <site>/                          the hub, one card per repository
-    <site>/recommendations.html      the ranking, beside recommendations.json
     <site>/<owner>/<repo>/           that repository's plans
     <site>/<owner>/<repo>/<plan>/    a plan's page
+    <site>/recommendations.json      the ranking the hub shows
 
 Usage::
 
@@ -24,6 +24,7 @@ import re
 import sys
 import tempfile
 from abc import ABC, abstractmethod
+import dataclasses
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -73,7 +74,7 @@ from basstler.plan_site.publication_scope import (
 )
 from basstler.plan_site.recommendations import (
     Recommendations,
-    RecommendationsPage,
+    RankingPanel,
     TaskEntryPoint,
 )
 from basstler.recommender.locations import RecommenderProjectLocation
@@ -92,6 +93,12 @@ from basstler.text_file import TextFile
 logger = StandardStreamHandler.logger_for(__name__)
 """
 This module's logger, which is also what its command prints through.
+"""
+
+DIGESTED_BUILD_TIME = datetime(1970, 1, 1, tzinfo=UTC)
+"""
+The build time every ranking is digested with, so builds at different times compare
+equal.
 """
 
 
@@ -122,12 +129,7 @@ class SiteFile(StrEnum):
 
     RECOMMENDATIONS = "recommendations.json"
     """
-    The ranking of what to work on next, as the site's pages read it.
-    """
-
-    RECOMMENDATIONS_PAGE = "recommendations.html"
-    """
-    The page listing that ranking, at the site's root.
+    The ranking of what to work on next, as the hub reads it.
     """
 
 
@@ -182,7 +184,12 @@ class SiteDigest:
         :return: Its content without the build time, so a build that changed nothing
             else has the published digest and skips the deploy.
         """
-        return SiteDigest.build_time_pattern.sub(b"", path.read_bytes())
+        content = SiteDigest.build_time_pattern.sub(b"", path.read_bytes())
+        if path.name != SiteFile.RECOMMENDATIONS:
+            return content
+        ranking = Recommendations.from_json(json.loads(content))
+        undated = dataclasses.replace(ranking, built_at=DIGESTED_BUILD_TIME)
+        return json.dumps(undated.to_json()).encode()
 
     def write(self) -> None:
         """
@@ -571,17 +578,21 @@ class HubSite(SiteSection[SiteSummary]):
                 for position, repository in enumerate(self.hub.repositories)
             ]
         summary = SiteSummary.over_repositories(repositories)
-        if self.priority_policy is not None:
-            self.write_recommendations(output, self.priority_policy)
+        ranking_panel = (
+            None
+            if self.priority_policy is None
+            else RankingPanel(
+                self.write_recommendations(output, self.priority_policy),
+                self.recommendations_url,
+            )
+        )
         self.write_page(
             output,
             HubPage(
                 summary,
                 self.stylesheet_url,
                 api_root=self.address.api_root,
-                recommendations_url=(
-                    None if self.priority_policy is None else self.recommendations_url
-                ),
+                ranking_panel=ranking_panel,
             ).render(),
         )
         TextFile(output / SiteFile.STYLESHEET).write(SiteStylesheet().render())
@@ -646,32 +657,35 @@ class HubSite(SiteSection[SiteSummary]):
     @property
     def recommendations_url(self) -> str:
         """
-        The address of the page ranking what to work on next.
+        The address of the file holding the ranking of what to work on next.
         """
-        return f"{self.address.hub_url}{SiteFile.RECOMMENDATIONS_PAGE}"
+        return f"{self.address.hub_url}{SiteFile.RECOMMENDATIONS}"
 
-    def write_recommendations(self, output: Path, policy: PriorityPolicy) -> None:
+    def write_recommendations(
+        self, output: Path, policy: PriorityPolicy
+    ) -> Recommendations:
         """
         Rank what the built repositories hold to work on and write the ranking as
-        :attr:`SiteFile.RECOMMENDATIONS` and its page.
+        :attr:`SiteFile.RECOMMENDATIONS`.
 
         :param output: The site's root directory.
         :param policy: The policy to rank by.
+        :return: The ranking as written.
         """
         owner = self.pull_request_source.account()
         ranked_work = WorkRanker(policy).rank(
             site.work_for(owner) for site in self.built_repositories.values()
         )
         recommendations = Recommendations.from_ranked_work(
-            ranked_work, self.entry_point_of
+            ranked_work,
+            self.entry_point_of,
+            policy.awaiting_review_limit,
+            self.built_at,
         )
         TextFile(output / SiteFile.RECOMMENDATIONS).write(
             f"{json.dumps(recommendations.to_json(), indent=2)}\n"
         )
-        page = RecommendationsPage(
-            recommendations, self.address.hub_url, self.stylesheet_url
-        )
-        TextFile(output / SiteFile.RECOMMENDATIONS_PAGE).write(page.render())
+        return recommendations
 
     def entry_point_of(self, task: WorkTask) -> TaskEntryPoint:
         """

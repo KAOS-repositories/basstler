@@ -12,12 +12,27 @@ from collections.abc import Callable
 from types import TracebackType
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from enum import StrEnum
 from pathlib import Path
 
 from basstler.directory_tree import DirectoryTree
 from basstler.json_model import ValidatedJSONModel
 from basstler.plan_site.locations import LocalBuildLocation
 from basstler.text_file import TextFile
+
+# %% the markup every locally served page carries
+
+
+class LocalBuildAttribute(StrEnum):
+    """
+    The data attributes of the build status the local server puts on every page.
+    """
+
+    REBUILD_FORM = "data-local-rebuild"
+    """
+    On the form that asks the server to build the site anew.
+    """
+
 
 # %% building
 

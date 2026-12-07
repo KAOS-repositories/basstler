@@ -20,9 +20,17 @@ from basstler.github.repository_access import (
     ListingParameter,
     PullRequestListState,
 )
+from basstler.plan_site.cards import PlanTimeAttribute
+from basstler.plan_site.local_site import LocalBuildAttribute
 from basstler.plan_site.locations import SiteTemplate
 from basstler.plan.model import ItemStatus
 from basstler.plan.structure import Item, Plan, ProgressStage
+from basstler.plan_site.recommendations import (
+    HubTab,
+    RankingAddressParameter,
+    RankingPanel,
+    RankingPanelAttribute,
+)
 from basstler.plan_site.site_vocabulary import LiveStateVocabulary
 from basstler.render_common import TemplatePage
 
@@ -636,6 +644,45 @@ class HubPageVocabulary(LiveStateVocabulary):
     How many pull requests a full page of a listing holds.
     """
 
+    ranking_panel_attribute: type[RankingPanelAttribute] = field(
+        default=RankingPanelAttribute, init=False
+    )
+    """
+    The attributes that mark what the hub's ranking script reads and rewrites.
+    """
+
+    hub_tab: type[HubTab] = field(default=HubTab, init=False)
+    """
+    The hub's tabs.
+    """
+
+    ranking_address_parameter: type[RankingAddressParameter] = field(
+        default=RankingAddressParameter, init=False
+    )
+    """
+    The query parameters of the hub's address its ranking script sets.
+    """
+
+    plan_time_attribute: type[PlanTimeAttribute] = field(
+        default=PlanTimeAttribute, init=False
+    )
+    """
+    The attribute marking the time the ranking was built, which the site's digest
+    leaves out.
+    """
+
+    ranking_build_time_key: str = field(default="built_at", init=False)
+    """
+    The key the ranking's file holds :attr:`Recommendations.built_at` under.
+    """
+
+    local_build_attribute: type[LocalBuildAttribute] = field(
+        default=LocalBuildAttribute, init=False
+    )
+    """
+    The attributes of the build status the local server puts on every page.
+    """
+
 
 @dataclass
 class LiveProgressPage(TemplatePage, ABC):
@@ -665,7 +712,8 @@ class LiveProgressPage(TemplatePage, ABC):
 @dataclass
 class HubPage(LiveProgressPage):
     """
-    The hub page: a card per registered repository.
+    The hub page: a card per registered repository, and the ranking of what to work on
+    next when the site publishes one.
     """
 
     site: SiteSummary
@@ -678,10 +726,9 @@ class HubPage(LiveProgressPage):
     The address of the site's :class:`SiteStylesheet`.
     """
 
-    recommendations_url: str | None = field(default=None, kw_only=True)
+    ranking_panel: RankingPanel | None = field(default=None, kw_only=True)
     """
-    The address of the page ranking what to work on next, ``None`` when the site
-    publishes none.
+    The ranking of what to work on next, ``None`` when the site publishes none.
     """
 
     @classproperty
@@ -696,7 +743,9 @@ class HubPage(LiveProgressPage):
             site=self.site,
             repositories=self.site.repositories,
             stylesheet_url=self.stylesheet_url,
-            recommendations_url=self.recommendations_url,
+            ranking_panel=self.ranking_panel,
+            ranking_script_template=SiteTemplate.RANKING_SCRIPT.name,
+            copy_command_script_template=SiteTemplate.COPY_COMMAND_SCRIPT.name,
         )
 
 

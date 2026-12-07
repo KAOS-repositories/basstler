@@ -24,7 +24,7 @@ from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.repository import Repository
 from basstler.github.repository_access import ListingParameter
 from basstler.plan_site.__main__ import SiteFile
-from basstler.plan_site.local_site import LocalSite
+from basstler.plan_site.local_site import LocalBuildAttribute, LocalSite
 from basstler.plan_site.locations import SiteTemplate
 from basstler.plan_site.release_notice import ReleaseNotice
 from basstler.render_common import TemplatePage
@@ -350,6 +350,7 @@ class LocalSiteRequestHandler(SimpleHTTPRequestHandler):
             failure=site.failure,
             rebuilding=site.rebuilding,
             release_notice=self.server.release_notice,
+            local_build_attribute=LocalBuildAttribute,
         )
         encoded = BuiltPage(page).with_build_status(build_status).encode()
         self.send_response(status)

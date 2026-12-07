@@ -1,17 +1,10 @@
 {% extends "site_layout.html" %}
 {% from "site_parts.html" import health_banner, progress_card, progress_line, live_progress_scripts with context %}
+{% from "site_ranking_parts.html" import ranking_strip, today, recommended with context %}
 {% block title %}Plan Hub{% endblock %}
-{% block content %}
-  <header class="masthead">
-    <p class="eyebrow">Plan Hub</p>
-    <h1>Repositories</h1>
-    <p class="lede">Each repository keeps its plans on its own notes branch. Pick one to open its plans.</p>
-{{ progress_line(site) }}
-    {% if recommendations_url %}<p class="meta-line"><a href="{{ recommendations_url }}">What to work on next →</a></p>{% endif %}
-  </header>
 
-  {{ health_banner(site.skipped_pages) }}
-
+{# A card per repository. #}
+{% macro repository_cards() %}
   <div class="card-list">
   {% for repository in repositories %}
     {{ progress_card(repository, repository.name, url=repository.index_url, error=repository.error) }}
@@ -19,8 +12,48 @@
     <p class="empty">No repositories registered in the hub file.</p>
   {% endfor %}
   </div>
+{% endmacro %}
+
+{% block content %}
+  <header class="masthead">
+    <p class="eyebrow">Plan Hub</p>
+    <h1>{% if ranking_panel %}What to work on next{% else %}Repositories{% endif %}</h1>
+    <p class="lede">{% if ranking_panel %}Today's tasks from every repository, ranked by your priority policy. {% endif %}Each repository keeps its plans on its own notes branch. Pick one to open its plans.</p>
+{{ progress_line(site) }}
+  {% if ranking_panel %}
+{{ ranking_strip(ranking_panel.recommendations) }}
+  {% endif %}
+  </header>
+
+  {{ health_banner(site.skipped_pages) }}
+
+  {% if ranking_panel %}
+  <div class="hub-layout">
+{{ today(ranking_panel.recommendations) }}
+    <div class="hub-main">
+      <nav class="hub-tabs" role="tablist">
+        <a role="tab" href="#{{ vocabulary.hub_tab.REPOSITORIES }}" aria-selected="true" {{ vocabulary.ranking_panel_attribute.TAB }}="{{ vocabulary.hub_tab.REPOSITORIES }}">Repositories</a>
+        <a role="tab" href="#{{ vocabulary.hub_tab.RECOMMENDED }}" aria-selected="false" {{ vocabulary.ranking_panel_attribute.TAB }}="{{ vocabulary.hub_tab.RECOMMENDED }}">Recommended <span class="tab-count">{{ ranking_panel.recommendations.tasks | length }}</span></a>
+      </nav>
+      <div role="tabpanel" {{ vocabulary.ranking_panel_attribute.TAB_PANEL }}="{{ vocabulary.hub_tab.REPOSITORIES }}">
+{{ repository_cards() }}
+      </div>
+      <div role="tabpanel" {{ vocabulary.ranking_panel_attribute.TAB_PANEL }}="{{ vocabulary.hub_tab.RECOMMENDED }}" hidden>
+{{ recommended(ranking_panel.recommendations) }}
+      </div>
+    </div>
+  </div>
+  {% else %}
+{{ repository_cards() }}
+  {% endif %}
 {% endblock %}
 
 {% block scripts %}
 {{ live_progress_scripts() }}
+{% if ranking_panel %}
+<script>
+{% include copy_command_script_template %}
+{% include ranking_script_template %}
+</script>
+{% endif %}
 {% endblock %}

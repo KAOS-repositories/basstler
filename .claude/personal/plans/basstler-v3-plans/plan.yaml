@@ -23,6 +23,10 @@ items:
   track: plans
   session: https://claude.ai/code/session_018wfiv9ZLU6k7wxgaiHumuG
   difficulty: intricate
+  blockers:
+    - >-
+      Seven unresolved review threads from the owner (2026-12-06) on #406; this session answers
+      them.
   depends_on: []
   status: in progress
   recommended_model: sonnet

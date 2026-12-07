@@ -27,8 +27,8 @@ items:
     - >-
       Waits on the owner: 32 review threads of #419 stay open with an answer to confirm or a
       proposal for later (HasRepository on LinkedWork, command as text, a Role that is also a
-      pydantic model). The review's proposals beyond this item go through /add-plan-item. CI on
-      bdf799b3 was not read.
+      pydantic model). The review's proposals beyond this item go through /add-plan-item. CI passed
+      on bdf799b3.
   depends_on: []
   status: in progress
   recommended_model: opus

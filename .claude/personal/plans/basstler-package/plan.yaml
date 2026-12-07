@@ -37,6 +37,7 @@ tracks:
   wave: shared-tooling
 items:
 - id: basstler-krrood-dependency
+  size: M
   title: Depend on krrood-core and use its patterns
   branch: claude/magical-albattani-9fbkd5
   status: not started

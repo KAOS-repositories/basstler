@@ -1,6 +1,6 @@
 """
-The one comment of a post kind on an issue or pull request, edited in place each time
-it is posted again.
+The one comment of a post kind on an issue or pull request, edited in place each time it
+is posted again.
 """
 
 from __future__ import annotations
@@ -14,21 +14,21 @@ from basstler.github.issue import (
     ListedIssueComment,
 )
 from basstler.github.post import GitHubPost
-from basstler.github.repository import HasRepository
+from basstler.github.repository import IssueReference
 
 # %% the comment
 
 
 @dataclass(frozen=True)
-class StickyComment[PostType: GitHubPost](HasRepository):
+class StickyComment[PostType: GitHubPost]:
     """
-    The comment of one post kind on an issue or pull request, which posting again
-    edits rather than adding another.
+    The comment of one post kind on an issue or pull request, which posting again edits
+    rather than adding another.
     """
 
-    number: int
+    issue: IssueReference
     """
-    The issue's or pull request's number in the repository.
+    The issue or pull request the comment is on.
     """
 
     post_type: type[PostType]
@@ -45,7 +45,7 @@ class StickyComment[PostType: GitHubPost](HasRepository):
         comments = (
             ListedIssueComment.from_json(entry)
             for entry in github.get_entries(
-                self.repository.issue_comments_path(self.number)
+                self.issue.repository.issue_comments_path(self.issue.number)
             )
         )
         return next(
@@ -67,6 +67,6 @@ class StickyComment[PostType: GitHubPost](HasRepository):
         """
         found = self.find(github)
         if found is None:
-            github.send(IssueComment(self.repository, self.number, post))
+            github.send(IssueComment(self.issue.repository, self.issue.number, post))
             return
-        github.send(IssueCommentEdit(self.repository, found.identifier, post))
+        github.send(IssueCommentEdit(self.issue.repository, found.identifier, post))

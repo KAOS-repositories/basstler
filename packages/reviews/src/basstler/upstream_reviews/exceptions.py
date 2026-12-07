@@ -7,6 +7,7 @@ from __future__ import annotations
 from abc import ABC
 from dataclasses import dataclass
 
+from basstler.git.branch import Branch
 from basstler.github.exceptions import UpstreamReadError
 from basstler.github.repository import Repository
 from basstler.upstream_reviews.action.branch import ActionBranch, ActionFile
@@ -214,7 +215,7 @@ class ForkPullRequestNotFound(UpstreamReadError):
     one.
     """
 
-    branch: str | None
+    branch: Branch[Repository] | None
     """
     The fork branch that was looked up, ``None`` when neither it nor a number was named.
     """
@@ -227,7 +228,7 @@ class ForkPullRequestNotFound(UpstreamReadError):
     def error_message(self) -> str:
         if self.branch is None:
             return f"no pull request on {self.fork} was named"
-        return f"'{self.branch}' has no open pull request on {self.fork}"
+        return f"'{self.branch.name}' has no open pull request on {self.fork}"
 
     def suggest_correction(self) -> str:
         return "Name the fork pull request by its number, or open one for the branch"

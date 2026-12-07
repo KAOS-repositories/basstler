@@ -8,7 +8,7 @@ import argparse
 from dataclasses import dataclass
 
 from basstler.github.repository import Repository
-from basstler.upstream_reviews.clients import FailedJobReader
+from basstler.upstream_reviews.clients import JobOutputReader
 from basstler.upstream_reviews.failure_logs import FailureLogReader
 from basstler.upstream_reviews.readers import PullRequestSource
 from basstler.upstream_reviews.report import UpstreamPullRequestReport
@@ -68,7 +68,7 @@ class UpstreamReadRequest:
     def report(
         self,
         reader: PullRequestSource,
-        failed_jobs: FailedJobReader,
+        failed_jobs: JobOutputReader,
         include_resolved: bool,
     ) -> str:
         """

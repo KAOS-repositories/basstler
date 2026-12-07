@@ -25,7 +25,7 @@ from basstler.regular_expression import (
     RegularExpression,
 )
 from basstler.upstream_reviews.clients import (
-    FailedJobReader,
+    JobOutputReader,
 )
 
 # %% the log behind a failed check
@@ -270,7 +270,7 @@ class FailureLogReader:
     Reads what the job behind every check a pull request did not pass left behind.
     """
 
-    failed_jobs: FailedJobReader
+    failed_jobs: JobOutputReader
     """
     How one job's log is fetched.
     """

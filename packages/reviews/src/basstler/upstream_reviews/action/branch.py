@@ -26,6 +26,7 @@ from basstler.regular_expression import (
 from basstler.render_common import create_template_environment
 from basstler.upstream_reviews.environment import UpstreamReviewsVariable
 from basstler.github.basstler_project import BasstlerProject, BasstlerWorkflowInput
+from basstler.github.repository import PullRequestReference
 
 # %% the Action branch's names
 
@@ -54,12 +55,12 @@ class ActionBranch(StrEnum):
     """
 
     @classmethod
-    def for_refresh(cls, fork_pull_request: int) -> str:
+    def for_refresh(cls, fork_pull_request: PullRequestReference) -> str:
         """
-        :param fork_pull_request: A fork pull request's number.
+        :param fork_pull_request: A fork pull request.
         :return: The branch whose pushes refresh that pull request's mirror.
         """
-        return f"{cls.REFRESHES}/{fork_pull_request}"
+        return f"{cls.REFRESHES}/{fork_pull_request.number}"
 
     @classmethod
     def for_request(cls, identifier: str) -> str:

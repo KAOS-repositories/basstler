@@ -28,7 +28,7 @@ from basstler.github.pull_request_models import (
 )
 from basstler.github.query_documents import QueryVariable
 from basstler.github.repository import Repository
-from basstler.github.rest_models import CheckRunAnnotation
+from basstler.github.rest_models import AnnotationLevel, CheckRunAnnotation
 from basstler.github.review_models import (
     PageInfo,
     ReviewThread,
@@ -72,7 +72,7 @@ from basstler_testing.upstream_reviews.replay import (
     RecordedJobLog,
     RecordedResponse,
     ReplayingClient,
-    ReplayingFailedJobReader,
+    ReplayingJobOutputReader,
 )
 
 
@@ -1031,6 +1031,15 @@ One annotation as the check run annotations endpoint lists it.
 """
 
 
+def test_an_annotation_reads_its_file_as_a_path_and_its_level_as_a_member():
+    annotation = CheckRunAnnotation.from_json(ANNOTATION)
+
+    assert (annotation.path, annotation.annotation_level) == (
+        Path(ANNOTATION["path"]),
+        AnnotationLevel(ANNOTATION["annotation_level"]),
+    )
+
+
 @NEEDS_SCRIPT_AS_EXECUTABLE
 def test_annotations_are_asked_for_by_the_check_run_s_own_endpoint(
     stubbed_gh, monkeypatch, tmp_path
@@ -1223,7 +1232,7 @@ def make_failure_log_reader(logs: dict[int, str]) -> FailureLogReader:
     :param logs: The log each job identifier answers with.
     :return: A reader answering from those logs.
     """
-    return FailureLogReader(ReplayingFailedJobReader(logs), UPSTREAM)
+    return FailureLogReader(ReplayingJobOutputReader(logs), UPSTREAM)
 
 
 def failing_job_identifier() -> int:
@@ -1266,7 +1275,7 @@ def test_a_job_log_is_read_from_the_upstream_repository(current_checks):
 def test_a_job_whose_log_is_refused_is_quoted_from_its_annotations(current_checks):
     annotations = [CheckRunAnnotation.from_json(ANNOTATION)]
     reader = FailureLogReader(
-        ReplayingFailedJobReader(annotations={failing_job_identifier(): annotations}),
+        ReplayingJobOutputReader(annotations={failing_job_identifier(): annotations}),
         UPSTREAM,
     )
 
@@ -1292,7 +1301,7 @@ def test_a_job_whose_log_and_annotations_are_refused_says_nothing_was_readable(
 
 def test_a_readable_log_is_quoted_without_reading_annotations(current_checks):
     reader = FailureLogReader(
-        ReplayingFailedJobReader(
+        ReplayingJobOutputReader(
             logs={failing_job_identifier(): RecordedJobLog.FAILED_JOB.load()},
             annotations={
                 failing_job_identifier(): [CheckRunAnnotation.from_json(ANNOTATION)]

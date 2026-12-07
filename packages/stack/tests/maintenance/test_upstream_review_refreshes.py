@@ -14,6 +14,7 @@ from basstler.git.commands import IntegrationStrategy
 from basstler.git.remote_branch import RemoteBranch
 from basstler.github.branch_pull_request import BranchPullRequest
 from basstler.github.remote import GitHubRemote
+from basstler.github.repository import PullRequestReference
 from basstler.maintenance.commands import PushCommand, RestackCommand
 from basstler.maintenance.restack_steps import BranchOutcome, RestackOutcome
 from basstler.maintenance.upstream_pull_request_synchronization import (
@@ -75,6 +76,18 @@ def install_the_action(fork_checkout: ForkCheckout) -> None:
     Install the fork's Action, mirror included, on the scratch fork.
     """
     ActionInstallation(BRANCH_OR_TAG).install(action_branch(fork_checkout))
+
+
+def child_refresh_branch(fork_checkout: ForkCheckout) -> str:
+    """
+    :return: The branch a refresh of the child's fork pull request is pushed on.
+    """
+    fork = AlreadyResolvedPass.over(
+        fork_checkout, the_board()
+    ).configuration.fork_repository
+    return ActionBranch.for_refresh(
+        PullRequestReference(fork, CHILD.pull_request_number)
+    )
 
 
 def refresh_branches(fork_checkout: ForkCheckout) -> list[str]:
@@ -156,9 +169,7 @@ def test_the_pass_pushes_one_refresh_per_pull_request(fork_checkout: ForkCheckou
     refreshed = maintenance.refresh_upstream_reviews([CHILD, CHILD])
 
     assert refreshed == (CHILD,)
-    assert refresh_branches(fork_checkout) == [
-        ActionBranch.for_refresh(CHILD.pull_request_number)
-    ]
+    assert refresh_branches(fork_checkout) == [child_refresh_branch(fork_checkout)]
 
 
 def test_a_fork_without_the_mirror_is_asked_for_no_refresh(
@@ -203,9 +214,7 @@ def test_pushing_a_contributed_branch_refreshes_its_upstream_review(
         argparse.Namespace(),
     )
 
-    assert refresh_branches(fork_checkout) == [
-        ActionBranch.for_refresh(CHILD.pull_request_number)
-    ]
+    assert refresh_branches(fork_checkout) == [child_refresh_branch(fork_checkout)]
 
 
 def test_restacking_a_contributed_branch_refreshes_its_upstream_review(
@@ -220,9 +229,7 @@ def test_restacking_a_contributed_branch_refreshes_its_upstream_review(
         argparse.Namespace(stacked_on=None),
     )
 
-    assert refresh_branches(fork_checkout) == [
-        ActionBranch.for_refresh(CHILD.pull_request_number)
-    ]
+    assert refresh_branches(fork_checkout) == [child_refresh_branch(fork_checkout)]
 
 
 def test_a_fork_whose_action_branch_cannot_be_fetched_is_asked_for_no_refresh(

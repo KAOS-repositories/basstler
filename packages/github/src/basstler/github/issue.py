@@ -18,7 +18,7 @@ from basstler.class_property import classproperty
 from basstler.github.account import Account
 from basstler.github.client import HttpMethod, RepositoryWrite
 from basstler.github.post import GitHubPost, PostMarkdown
-from basstler.github.web_page import WebPage
+from basstler.github.web_url import HasWebUrl
 from basstler.json_model import JSONModel, ValidatedJSONModel
 
 MAXIMUM_ISSUES_PER_PAGE = 100
@@ -195,7 +195,7 @@ class IssueCommentEdit(RepositoryWrite):
         return self.repository.issue_comment_path(self.comment)
 
 
-class ListedIssueComment(WebPage):
+class ListedIssueComment(HasWebUrl):
     """
     One comment of an issue or pull request, as its comment listing describes it.
     """

@@ -13,8 +13,10 @@ import json
 import pytest
 
 import basstler.upstream_reviews.mirror.refresh
+from basstler.git.branch import Branch
 from basstler.git.environment import GitVariable
 from basstler.github.issue import IssueComment, IssueCommentEdit
+from basstler.github.repository import HasRepository, PullRequestReference
 from basstler.upstream_reviews.action.branch import (
     ActionBranch,
     ActionFile,
@@ -32,7 +34,11 @@ from basstler.upstream_reviews.mirror.refresh import (
     MirrorRefreshes,
     MirrorRunStart,
 )
-from basstler.upstream_reviews.mirror.target import ForkPullRequestTarget
+from basstler.upstream_reviews.mirror.target import (
+    ForkPullRequestTarget,
+    NumberedForkPullRequest,
+    OpenPullRequestOfBranch,
+)
 from basstler.upstream_reviews.readers import UpstreamPullRequestReader
 from basstler.upstream_reviews.request import UpstreamReadRequest
 
@@ -42,7 +48,7 @@ from basstler_testing.upstream_reviews.replay import (
     RecordedResponse,
     RecordedRestResponse,
     ReplayingClient,
-    ReplayingFailedJobReader,
+    ReplayingJobOutputReader,
 )
 from .test_action import (
     BRANCH_OR_TAG,
@@ -60,12 +66,12 @@ from .test_command_line import (
     failing_job_identifier,
 )
 
-FORK_PULL_REQUEST = 42
+FORK_PULL_REQUEST = PullRequestReference(FORK, 42)
 """
 The fork pull request whose upstream review is mirrored.
 """
 
-OTHER_FORK_PULL_REQUEST = 43
+OTHER_FORK_PULL_REQUEST = PullRequestReference(FORK, 43)
 """
 A second fork pull request, refreshed at the same time.
 """
@@ -93,38 +99,47 @@ def test_the_comment_reads_back_as_the_post_it_was_written_from():
 
 
 def test_a_number_given_is_the_pull_request():
-    target = ForkPullRequestTarget(FORK, FORK_PULL_REQUEST, None)
+    target = ForkPullRequestTarget.from_command_line(
+        FORK, FORK_PULL_REQUEST.number, None
+    )
 
-    assert target.number(RecordedGitHubClient()) == FORK_PULL_REQUEST
+    assert target == NumberedForkPullRequest(FORK_PULL_REQUEST)
+    assert target.find(RecordedGitHubClient()) == FORK_PULL_REQUEST
+
+
+def test_a_branch_given_without_a_number_names_its_open_pull_request():
+    target = ForkPullRequestTarget.from_command_line(FORK, None, Example.BRANCH)
+
+    assert target == OpenPullRequestOfBranch(Branch(FORK, Example.BRANCH))
 
 
 def test_a_branch_names_its_open_pull_request():
     path = FORK.open_pull_requests_from_branch_path(Example.BRANCH)
-    github = RecordedGitHubClient(pages={path: [[{"number": FORK_PULL_REQUEST}]]})
+    github = RecordedGitHubClient(
+        pages={path: [[{"number": FORK_PULL_REQUEST.number}]]}
+    )
 
-    target = ForkPullRequestTarget(FORK, None, Example.BRANCH)
+    target = OpenPullRequestOfBranch(Branch(FORK, Example.BRANCH))
 
-    assert target.number(github) == FORK_PULL_REQUEST
+    assert target.find(github) == FORK_PULL_REQUEST
 
 
 def test_a_branch_without_an_open_pull_request_is_refused_by_name():
     path = FORK.open_pull_requests_from_branch_path(Example.BRANCH)
     github = RecordedGitHubClient(pages={path: [[]]})
+    branch = Branch(FORK, Example.BRANCH)
 
     with pytest.raises(ForkPullRequestNotFound) as raised:
-        ForkPullRequestTarget(FORK, None, Example.BRANCH).number(github)
+        OpenPullRequestOfBranch(branch).find(github)
 
-    assert raised.value.branch == Example.BRANCH
+    assert raised.value.branch == branch
 
 
 def test_a_target_naming_neither_a_number_nor_a_branch_is_refused():
-    github = RecordedGitHubClient()
-
     with pytest.raises(ForkPullRequestNotFound) as raised:
-        ForkPullRequestTarget(FORK, None, None).number(github)
+        ForkPullRequestTarget.from_command_line(FORK, None, None)
 
     assert raised.value.branch is None
-    assert github.reads == []
 
 
 # %% the run publishing it
@@ -137,18 +152,18 @@ def fork_pull_request_commented(*comments: str) -> RecordedGitHubClient:
     """
     return RecordedGitHubClient(
         responses={
-            FORK.pull_request_path(FORK_PULL_REQUEST): (
+            FORK.pull_request_path(FORK_PULL_REQUEST.number): (
                 RecordedRestResponse.PULL_REQUEST.load()
             )
         },
         pages={
-            FORK.issue_comments_path(FORK_PULL_REQUEST): [
+            FORK.issue_comments_path(FORK_PULL_REQUEST.number): [
                 [
                     {
                         "id": identifier,
                         "body": body,
                         "updated_at": "2026-12-05T10:00:00Z",
-                        "html_url": f"{FORK.url}/pull/{FORK_PULL_REQUEST}",
+                        "html_url": FORK_PULL_REQUEST.url,
                     }
                     for identifier, body in enumerate(comments, start=1)
                 ]
@@ -168,9 +183,9 @@ def contributed_upstream() -> ReplayingClient:
     )
 
 
-def failed_jobs() -> ReplayingFailedJobReader:
+def failed_jobs() -> ReplayingJobOutputReader:
     """:return: Jobs whose logs this credential may read."""
-    return ReplayingFailedJobReader(
+    return ReplayingJobOutputReader(
         logs={failing_job_identifier(): RecordedJobLog.FAILED_JOB.load()}
     )
 
@@ -209,7 +224,7 @@ def test_the_first_run_posts_the_upstream_report_with_its_failure_logs():
     post = publication(github, contributed_upstream()).publish()
 
     assert post.report == the_direct_report()
-    assert github.writes == [IssueComment(FORK, FORK_PULL_REQUEST, post)]
+    assert github.writes == [IssueComment(FORK, FORK_PULL_REQUEST.number, post)]
 
 
 def test_the_comment_names_the_run_and_the_fork_branch_s_commit():
@@ -248,7 +263,9 @@ def refreshes(fork: Fork) -> MirrorRefreshes:
     return MirrorRefreshes(FORK, fork.branch, UPSTREAM)
 
 
-def refresh_files(fork: Fork, fork_pull_request: int) -> dict[str, str]:
+def refresh_files(
+    fork: Fork, fork_pull_request: PullRequestReference
+) -> dict[str, str]:
     """:return: Every file on the pull request's refresh branch, by path."""
     branch = ActionBranch.for_refresh(fork_pull_request)
     names = git(fork.remote, "ls-tree", "-r", "--name-only", branch).split()
@@ -262,7 +279,12 @@ def test_a_refresh_is_pushed_on_its_pull_request_s_branch_beside_the_workflows(f
     pushed = refreshes(fork).send([FORK_PULL_REQUEST])
 
     files = refresh_files(fork, FORK_PULL_REQUEST)
-    assert MirrorRefresh.from_json(json.loads(files.pop(ActionFile.REFRESH))) == REFRESH
+    assert (
+        MirrorRefresh.from_json(
+            json.loads(files.pop(ActionFile.REFRESH)), HasRepository(FORK)
+        )
+        == REFRESH
+    )
     assert files == installation.files
     assert pushed == {
         FORK_PULL_REQUEST: git(
@@ -344,7 +366,7 @@ def test_the_run_started_for_the_refresh_is_found(fork):
         commit
     )
 
-    assert started.page_url == FORK.workflow_run_url(7)
+    assert started.web_url == FORK.workflow_run_url(7)
 
 
 def test_a_refresh_no_run_started_for_is_given_up_on_after_twenty_seconds(
@@ -360,7 +382,7 @@ def test_a_refresh_no_run_started_for_is_given_up_on_after_twenty_seconds(
     with pytest.raises(ActionRunNotStarted) as raised:
         start.started_run(commit)
 
-    assert raised.value.waited == start.start_allowance
+    assert raised.value.waited == start.start_allowance.total_seconds()
 
 
 def test_refreshing_a_fork_without_the_mirror_says_how_to_install_it(fork, capsys):
@@ -372,7 +394,7 @@ def test_refreshing_a_fork_without_the_mirror_says_how_to_install_it(fork, capsy
             "--upstream",
             str(UPSTREAM),
             "--pull-request",
-            str(FORK_PULL_REQUEST),
+            str(FORK_PULL_REQUEST.number),
             "--project-root",
             str(fork.clone),
         ]

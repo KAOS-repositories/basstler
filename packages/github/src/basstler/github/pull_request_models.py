@@ -23,7 +23,7 @@ from basstler.github.review_models import (
     ReviewThreadState,
 )
 from basstler.github.states import CheckOutcome, CombinedCheckState, ConclusionOutcome
-from basstler.github.web_page import AbsentAsEmpty
+from basstler.github.web_url import AbsentAsEmpty
 from basstler.json_model import ValidatedJSONModel
 
 # %% models mirroring the pull request

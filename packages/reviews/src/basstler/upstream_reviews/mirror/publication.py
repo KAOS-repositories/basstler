@@ -11,7 +11,7 @@ from basstler.github.client import GitHubClient
 from basstler.github.repository import Repository
 from basstler.github.rest_models import RestPullRequestSummary
 from basstler.github.sticky_comment import StickyComment
-from basstler.upstream_reviews.clients import GraphQLClient, FailedJobReader
+from basstler.upstream_reviews.clients import GraphQLClient, JobOutputReader
 from basstler.upstream_reviews.mirror.post import UpstreamReviewsPost
 from basstler.upstream_reviews.mirror.refresh import MirrorRefresh
 from basstler.upstream_reviews.readers import UpstreamPullRequestReader
@@ -51,7 +51,7 @@ class MirrorPublication:
     What reads the upstream pull request.
     """
 
-    failed_jobs: FailedJobReader
+    failed_jobs: JobOutputReader
     """
     What reads the log behind each upstream check that failed.
     """
@@ -59,9 +59,7 @@ class MirrorPublication:
     @property
     def sticky_comment(self) -> StickyComment[UpstreamReviewsPost]:
         """:return: The fork pull request's comment the review is mirrored in."""
-        return StickyComment(
-            self.fork, self.refresh.fork_pull_request, UpstreamReviewsPost
-        )
+        return StickyComment(self.refresh.fork_pull_request, UpstreamReviewsPost)
 
     def publish(self) -> UpstreamReviewsPost | None:
         """
@@ -73,7 +71,9 @@ class MirrorPublication:
         :raises UpstreamReadError: If reading the upstream fails.
         """
         fork_pull_request = RestPullRequestSummary.from_json(
-            self.github.get(self.fork.pull_request_path(self.refresh.fork_pull_request))
+            self.github.get(
+                self.fork.pull_request_path(self.refresh.fork_pull_request.number)
+            )
         )
         head = fork_pull_request.head
         reader = UpstreamPullRequestReader(

@@ -22,7 +22,7 @@ from basstler.github.repository import HasRepository, Repository
 from basstler.github.rest_models import CheckRunAnnotation
 from basstler.upstream_reviews.clients import (
     GraphQLClient,
-    FailedJobReader,
+    JobOutputReader,
 )
 
 from ..constants.paths import DatasetLocation
@@ -143,7 +143,7 @@ class RecordedFailedJobCall:
 
 
 @dataclass
-class ReplayingFailedJobReader(FailedJobReader):
+class ReplayingJobOutputReader(JobOutputReader):
     """
     A failed-job reader that answers from recorded logs and annotations instead of
     calling GitHub, refusing every job it holds no recording of.

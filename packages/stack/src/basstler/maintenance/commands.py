@@ -25,6 +25,7 @@ from basstler.github.remote import GitHubRemote
 from basstler.github.client import GitHubAttemptReader, GitHubRestClient
 from basstler.github.branch_pull_request import BranchPullRequest
 from basstler.github.constants import MaintenanceNotice
+from basstler.github.repository import PullRequestReference
 from basstler.github.repository_access import GitHubRepository, PullRequestReader
 from basstler.stack.locations import StackStateLocation
 from basstler.maintenance.board import BoardExport
@@ -170,19 +171,24 @@ class MaintenancePass:
         """
         if not pull_requests or not self.configuration.has_upstream:
             return ()
+        fork = self.configuration.fork_repository
         pushed = MirrorRefreshes(
-            self.configuration.fork_repository,
+            fork,
             RemoteBranch(
                 GitHubRemote(self.git, self.configuration.fork_remote),
                 ActionBranch.NAME,
             ),
             self.configuration.upstream_repository,
-        ).send(pull_request.pull_request_number for pull_request in pull_requests)
+        ).send(
+            PullRequestReference(fork, pull_request.pull_request_number)
+            for pull_request in pull_requests
+        )
+        pushed_numbers = {reference.number for reference in pushed}
         return tuple(
             {
                 pull_request.pull_request_number: pull_request
                 for pull_request in pull_requests
-                if pull_request.pull_request_number in pushed
+                if pull_request.pull_request_number in pushed_numbers
             }.values()
         )
 

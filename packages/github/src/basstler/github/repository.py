@@ -524,17 +524,25 @@ class HasRepository:
 
 
 @dataclass(frozen=True)
-class PullRequestReference(HasRepository):
+class IssueReference(HasRepository):
+    """
+    One issue or pull request, named by its repository and the number GitHub numbers
+    both alike by.
+    """
+
+    number: int
+    """
+    The issue's or pull request's number in the repository.
+    """
+
+
+@dataclass(frozen=True)
+class PullRequestReference(IssueReference):
     """
     One pull request, named by the repository it is opened on and its number.
 
     Identity only: what a pull request currently *is* - open, merged, labelled - is read
     into a record of its own by whichever caller needs it.
-    """
-
-    number: int
-    """
-    The pull request's number.
     """
 
     @property

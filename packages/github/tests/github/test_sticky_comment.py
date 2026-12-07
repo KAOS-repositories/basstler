@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Any
 
 from basstler.github.issue import IssueComment, IssueCommentEdit
-from basstler.github.repository import Repository
+from basstler.github.repository import PullRequestReference, Repository
 from basstler.github.sticky_comment import StickyComment
 
 from basstler_testing.github.posts import OtherKindPost, SummaryAndDetailsPost
@@ -21,7 +21,9 @@ PULL_REQUEST_NUMBER = 12
 The pull request the comment is on.
 """
 
-STICKY = StickyComment(REPOSITORY, PULL_REQUEST_NUMBER, SummaryAndDetailsPost)
+STICKY = StickyComment(
+    PullRequestReference(REPOSITORY, PULL_REQUEST_NUMBER), SummaryAndDetailsPost
+)
 
 POST = SummaryAndDetailsPost(summary="The upstream checks passed.")
 """
@@ -59,6 +61,7 @@ OTHER_KIND = listed_comment(40, OtherKindPost(summary="Unrelated").markdown)
 """
 A comment holding another kind of post.
 """
+
 
 # %% finding it
 

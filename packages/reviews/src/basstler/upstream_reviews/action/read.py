@@ -153,4 +153,4 @@ class ActionRead:
         if run is None:
             raise ActionRunNotStarted(fork, elapsed)
         if run.failed and self.collect() is None:
-            raise ActionRunFailed(f"its run ended {run.outcome}: {run.page_url}")
+            raise ActionRunFailed(f"its run ended {run.outcome}: {run.web_url}")

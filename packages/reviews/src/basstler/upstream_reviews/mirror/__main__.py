@@ -26,7 +26,7 @@ from basstler.git.commands import GitCommandFailed, GitCommandRunner
 from basstler.git.remote_branch import RemoteBranch
 from basstler.github.client import GitHubRestClient
 from basstler.github.remote import GitHubRemote
-from basstler.github.repository import Repository
+from basstler.github.repository import HasRepository, Repository
 from basstler.github.sticky_comment import StickyComment
 from basstler.standard_streams import StandardStreamHandler
 from basstler.text_file import TextFile
@@ -107,7 +107,9 @@ def refresh(
     """
     fork_repository = Repository.parse(fork)
     github = GitHubRestClient()
-    number = ForkPullRequestTarget(fork_repository, pull_request, branch).number(github)
+    fork_pull_request = ForkPullRequestTarget.from_command_line(
+        fork_repository, pull_request, branch
+    ).find(github)
     refreshes = MirrorRefreshes(
         fork_repository,
         RemoteBranch(
@@ -119,12 +121,12 @@ def refresh(
     installed = refreshes.installed_commit()
     if installed is None:
         raise MirrorNotInstalled(remote)
-    commit = refreshes.commit_refresh(installed, number)
-    refreshes.push_refresh(commit, number).raise_if_failed()
-    run = MirrorRunStart(refreshes, number, github).started_run(commit)
+    commit = refreshes.commit_refresh(installed, fork_pull_request)
+    refreshes.push_refresh(commit, fork_pull_request).raise_if_failed()
+    run = MirrorRunStart(refreshes, fork_pull_request, github).started_run(commit)
     logger.info(
-        f"Refreshing the upstream review of #{number} in {run.page_url}; read it once "
-        "that run ends."
+        f"Refreshing the upstream review of #{fork_pull_request.number} in "
+        f"{run.web_url}; read it once that run ends."
     )
     return MirrorExitCode.SUCCESS
 
@@ -144,18 +146,20 @@ def read(
     """
     fork_repository = Repository.parse(fork)
     github = GitHubRestClient()
-    number = ForkPullRequestTarget(fork_repository, pull_request, branch).number(github)
-    comment = StickyComment(fork_repository, number, UpstreamReviewsPost).find(github)
+    fork_pull_request = ForkPullRequestTarget.from_command_line(
+        fork_repository, pull_request, branch
+    ).find(github)
+    comment = StickyComment(fork_pull_request, UpstreamReviewsPost).find(github)
     if comment is None:
         logger.info(
-            f"No upstream review is mirrored on #{number} yet: its branch was never "
+            f"No upstream review is mirrored on #{fork_pull_request.number} yet: its branch was never "
             "contributed, or no refresh has run since."
         )
         return MirrorExitCode.SUCCESS
     post = UpstreamReviewsPost.from_markdown(comment.body)
     logger.info(
         f"Mirrored {comment.updated_at.isoformat()} {post.mirrored} "
-        f"<{comment.page_url}>\n\n{post.report}"
+        f"<{comment.web_url}>\n\n{post.report}"
     )
     return MirrorExitCode.SUCCESS
 
@@ -173,9 +177,12 @@ def publish(
     :param refresh_file: The pushed refresh.
     :return: :attr:`MirrorExitCode.SUCCESS`.
     """
+    fork_repository = Repository.parse(fork)
     publication = MirrorPublication(
-        Repository.parse(fork),
-        MirrorRefresh.from_json(json.loads(TextFile(refresh_file).read())),
+        fork_repository,
+        MirrorRefresh.from_json(
+            json.loads(TextFile(refresh_file).read()), HasRepository(fork_repository)
+        ),
         run,
         GitHubRestClient(),
         GitHubCommandLineClient(),
@@ -186,7 +193,7 @@ def publish(
     post = publication.publish()
     if post is None:
         logger.info(
-            f"#{publication.refresh.fork_pull_request}'s branch has no pull request "
+            f"#{publication.refresh.fork_pull_request.number}'s branch has no pull request "
             f"on {publication.refresh.upstream}: nothing to mirror."
         )
         return MirrorExitCode.SUCCESS

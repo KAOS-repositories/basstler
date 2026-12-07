@@ -24,7 +24,7 @@ from basstler.upstream_reviews.exceptions import (
 # %% client
 
 
-class FailedJobReader(ABC):
+class JobOutputReader(ABC):
     """
     Reads what one Actions job left behind: its log, and the lines its check run
     flagged.
@@ -71,7 +71,7 @@ class GraphQLClient(ABC):
 
 
 @dataclass
-class GitHubCommandLineClient(GraphQLClient, FailedJobReader):
+class GitHubCommandLineClient(GraphQLClient, JobOutputReader):
     """
     A client that shells out to ``gh api`` for GraphQL and what failed jobs left.
 

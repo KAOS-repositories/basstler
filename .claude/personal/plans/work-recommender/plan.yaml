@@ -262,6 +262,13 @@ items:
   title: "A plan handed over to someone else leaves the ranking and says so on its page"
   branch: null
   track: recommender
+  notes: >
+    Agreed in #422: mark the plan, the ranker skips it. A plan records to whom it was handed over
+    and the handover pull request; plan-handover offer and export set it. The ranker's task sources
+    skip every item of a marked plan, stages included; the policy is unchanged. Its page stays and
+    shows 'handed over to <login>' with the pull request. Then backfill krrollywood (Narenvasant,
+    offered), ontomatic-port and ontomatic-reasoning (Sorin Arion, no pull request) and
+    knowledge-directed-requests (davidprueser#31).
   depends_on: []
   status: not started
   recommended_model: sonnet

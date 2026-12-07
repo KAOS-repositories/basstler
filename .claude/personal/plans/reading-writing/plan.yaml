@@ -30,6 +30,7 @@ tracks:
   wave: guidance
 items:
 - id: item-activity
+  size: M
   title: Items record their activity - implement, read or write - when the owner opts in
   branch: null
   pull_request_number: null
@@ -44,6 +45,7 @@ items:
     when a personal setting enables it: committed default off, layered like plan-item-modes.toml.
     The item card shows an activity chip.'
 - id: thesis-repository
+  size: S
   title: Create the thesis repository for the thesis, the review paper, reading notes and references.bib
   branch: null
   pull_request_number: null
@@ -60,6 +62,7 @@ items:
     writing_projects (150 pages, references.bib). Read and write items are pull requests there.
     Ask before adding a BibTeX parsing dependency.'
 - id: problem-gate
+  size: M
   title: A read or write item addresses a problem, and starts only once one is proven
   branch: null
   pull_request_number: null
@@ -76,6 +79,7 @@ items:
     a scouting item (an initial literature review, a new area), which needs a time box instead.
     Whether evidence convinces stays the user's call.
 - id: reading-kickoff
+  size: L
   title: Kickoff of a read item writes a reading brief with sourced, located summaries
   branch: null
   pull_request_number: null
@@ -93,6 +97,7 @@ items:
     entries, and one claim worth testing in a spike. Done when the questions are answered,
     or the time box ends and what remains is registered as a smaller problem.'
 - id: writing-kickoff
+  size: M
   title: Kickoff of a write item commits a section skeleton with hints, questions and sources
   branch: null
   pull_request_number: null
@@ -109,6 +114,7 @@ items:
     results and reading notes it draws on, and a target length. Claude prepares outlines and
     hints; the user writes the prose. Fits thesis, documentation and review paper alike.
 - id: implementation-grounding
+  size: M
   title: Implementation items load the reading notes they depend on and cite them in code
   branch: null
   pull_request_number: null
@@ -123,6 +129,7 @@ items:
     the session; the code cites it with :cite: using the references.bib key. Once the item
     merges, the session proposes a write item for its method and results, added only if accepted.'
 - id: citation-checker
+  size: M
   title: 'A code rule checks that every :cite: key resolves in a references.bib'
   branch: null
   pull_request_number: null
@@ -137,6 +144,7 @@ items:
     docs/references.bib or the thesis repository''s references.bib. The rule that summaries
     are sourced and located stays a rule without a checker.'
 - id: progress-from-git
+  size: L
   title: Reading and writing progress, and working sessions, are read from git
   branch: null
   pull_request_number: null
@@ -153,6 +161,7 @@ items:
     time of day from commit timestamps. A one-line /log command only as a fallback. Feeds
     work-recommender/progress-meters and habit-statistics.'
 - id: unwritten-results
+  size: M
   title: Merged work with results and no write item is registered as a problem
   branch: null
   pull_request_number: null
@@ -167,3 +176,5 @@ items:
   notes: A scan, run at the site build, of merged implementation items that carry experiment
     output or results and that no write item addresses; each is registered as a 'result not
     written up' problem, so writing follows what is finished.
+
+focus: [tooling]

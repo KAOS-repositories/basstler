@@ -25,7 +25,7 @@ items:
   session: https://claude.ai/code/session_018wfiv7N5kFzqdjBxCq4Bxt
   blockers:
     - >-
-      Waits on the owner: 42 review threads of #419 stay open with an answer to confirm or a
+      Waits on the owner: 32 review threads of #419 stay open with an answer to confirm or a
       proposal for later (HasRepository on LinkedWork, command as text, a Role that is also a
       pydantic model). The review's proposals beyond this item go through /add-plan-item. CI on
       bdf799b3 was not read.

@@ -26,6 +26,7 @@ tracks:
   wave: cutover
 items:
 - id: short-skills
+  size: XL
   title: Short skills, one per job, each with a plugin eval token and time budget
   branch: null
   pull_request_number: null
@@ -47,6 +48,7 @@ items:
 
     '
 - id: mcp-server
+  size: XL
   title: An MCP server is the way skills call basstler, with typed tools
   branch: null
   pull_request_number: null
@@ -64,6 +66,7 @@ items:
     Made the main path 2026-11-03 (owner). Ships as the basstler-mcp distribution, serving
     the playbook''s McpTool components.'
 - id: slim-session-start
+  size: XL
   title: Session start only writes the session's context
   branch: null
   pull_request_number: null
@@ -79,6 +82,7 @@ items:
 
     '
 - id: v2-removal
+  size: XL
   title: 'Delete v2: the bash layer, plan.yaml tooling, dashboards and old maintenance'
   branch: null
   pull_request_number: null
@@ -95,3 +99,5 @@ items:
     and settings. Release notes list each removed command with its replacement.
 
     '
+
+focus: [tooling]

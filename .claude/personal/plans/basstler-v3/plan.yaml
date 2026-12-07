@@ -32,7 +32,6 @@ items:
   track: cutover
   difficulty: intricate
   depends_on:
-  - basstler-v3-plans/item-brief
   - basstler-v3-stacks/upstream-promotion
   - basstler-v3-stacks/upstream-review-mirror
   - mcp-server
@@ -53,8 +52,7 @@ items:
   pull_request_number: null
   track: cutover
   difficulty: design
-  depends_on:
-  - basstler-v3-plans/item-brief
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: feature

@@ -61,7 +61,6 @@ items:
     '
   blockers:
   - A basstler release carrying basstler-owns-rule-modules.
-
 - id: krrood-warning-base
   title: krrood-core gains a base for problems that are reported, not raised
   repository: cram2/cognitive_robot_abstract_machine
@@ -71,33 +70,30 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-  notes: 'A dataclass for a problem worth reporting that does not stop the program, with
-    warning_message and suggest_correction as DataclassException has; each kind carries its
-    logging level (exceptions ERROR, warnings WARNING). Test first. Keep the correction''s
-    shape to what interaction-model/explanations settles. From the review of
-    KAOS-repositories/basstler#406 (discussion_r4816448045).
+  notes: 'A dataclass for a problem worth reporting that does not stop the program, with warning_message
+    and suggest_correction as DataclassException has; each kind carries its logging level
+    (exceptions ERROR, warnings WARNING). Test first. Keep the correction''s shape to what
+    interaction-model/explanations settles. From the review of KAOS-repositories/basstler#406
+    (discussion_r4816448045).
 
     '
-
 - id: adopt-krrood-warning-base
   title: Report unreadable repositories and plan size warnings through krrood's warning base
   track: basstler-imports-krrood
   difficulty: routine
   depends_on:
   - krrood-warning-base
-  - basstler-v3-plans/item-brief
   status: not started
   recommended_model: sonnet
   kind: maintenance
   notes: 'Raise the krrood-core lower bound to the release carrying it. UncheckedSection.unreadable
-    (plan/item_live_state.py) holds the warning for a repository that cannot be read; the plan
-    save''s "Saving anyway" warnings (plan/size_limits.py) log through it. The fixed UncheckedReason
-    members stay reasons: they are states with nothing to correct.
+    (plan/item_live_state.py) holds the warning for a repository that cannot be read; the
+    plan save''s "Saving anyway" warnings (plan/size_limits.py) log through it. The fixed
+    UncheckedReason members stay reasons: they are states with nothing to correct.
 
     '
   blockers:
   - A krrood-core release carrying krrood-warning-base, from krrood's maintainers.
-
 - id: pydantic-role
   title: A class can be both a krrood Role and a pydantic model
   branch: null
@@ -110,11 +106,11 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-  notes: 'From the owner''s review of #419. krrood''s Role is a dataclass with identity equality and a
-    keyword-only role_taker; a ValidatedJSONModel is a frozen pydantic dataclass. A class cannot be both
-    today, so RecommendedTask and AuthoredIssue stayed pydantic models. Make the two combine in krrood-core,
-    test first, then move those two classes to it in basstler.'
-
+  notes: 'From the owner''s review of #419. krrood''s Role is a dataclass with identity equality
+    and a keyword-only role_taker; a ValidatedJSONModel is a frozen pydantic dataclass. A
+    class cannot be both today, so RecommendedTask and AuthoredIssue stayed pydantic models.
+    Make the two combine in krrood-core, test first, then move those two classes to it in
+    basstler.'
 - id: source-of-pattern
   title: Propose to krrood a pattern for a source bound to the type it draws
   branch: null
@@ -127,9 +123,10 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: 'From the owner''s review of #419. basstler-recommender''s TaskSource[Task] binds each source
-    to the task type it draws and takes the source''s name from that type. Propose the general form to
-    krrood as a pattern beside Role and SpecificityRankedAlternative, with the recommender''s sources
-    as its first use. Open at kickoff: whether krrood wants it, decided on an issue there before any code.'
+  notes: 'From the owner''s review of #419. basstler-recommender''s TaskSource[Task] binds
+    each source to the task type it draws and takes the source''s name from that type. Propose
+    the general form to krrood as a pattern beside Role and SpecificityRankedAlternative,
+    with the recommender''s sources as its first use. Open at kickoff: whether krrood wants
+    it, decided on an issue there before any code.'
 tracking_issue: 398
 landed_item_count: 4

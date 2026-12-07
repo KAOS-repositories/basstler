@@ -1,9 +1,9 @@
 schema_version: 1
 id: document-sections
 title: One pattern for the sections of a rendered document
-description: 'basstler models a titled part of a rendered document several times over:
-  AGENTS.md sections (code_rules.rule.Section), skill-part sections (SkillPartSection), post
-  sections (PostSection, FilledSection), plan site sections (SiteSection, TrackSection, WaveSection),
+description: 'basstler models a titled part of a rendered document several times over: AGENTS.md
+  sections (code_rules.rule.Section), skill-part sections (SkillPartSection), post sections
+  (PostSection, FilledSection), plan site sections (SiteSection, TrackSection, WaveSection),
   the recommender''s PolicySection and the item brief''s SectionReading. Decide one pattern,
   possibly in krrood, and port each module onto it. From the review of KAOS-repositories/basstler#406
   (discussion_r4816453098).
@@ -27,16 +27,15 @@ items:
   title: Decide one pattern for the sections of a rendered document
   track: pattern
   difficulty: open-ended
-  depends_on:
-  - basstler-v3-plans/item-brief
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: feature
   notes: 'Compare the section classes the plan names and decide the common base: key or heading,
     content, order, and reading a rendered document back. Decide whether it belongs in krrood.
     LiveStateSection reads live state and is not a printed part. Then add one port item per
-    module to this plan. Do not move PostSection while plan-feedback/proposal-template is open.
+    module to this plan. Do not move PostSection while plan-feedback/proposal-template is
+    open.
 
     '
-
 tracking_issue: 420

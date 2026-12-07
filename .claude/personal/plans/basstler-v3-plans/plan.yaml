@@ -1,8 +1,9 @@
 schema_version: 1
 id: basstler-v3-plans
 title: 'basstler v3 plans: one brief per item'
-description: 'Plans stay in plan.yaml on the notes branch, read by one brief command and by the plan
-  site. Split from basstler-v3 on 2026-11-04; plans as GitHub issues was deleted on 2026-11-11.
+description: 'Plans stay in plan.yaml on the notes branch, read by one brief command and by
+  the plan site. Split from basstler-v3 on 2026-11-04; plans as GitHub issues was deleted
+  on 2026-11-11.
 
   '
 default_repository: KAOS-repositories/basstler
@@ -16,29 +17,6 @@ tracks:
   name: Item briefs
   wave: core
 items:
-- id: item-brief
-  title: One command prints an item's whole brief in at most 3 KB
-  branch: claude/dreamy-goldberg-ms90fu
-  pull_request_number: 406
-  track: plans
-  session: https://claude.ai/code/session_018wfiv9ZLU6k7wxgaiHumuG
-  difficulty: intricate
-  blockers:
-    - "Owner's review of #406: every review thread is answered and resolved as of 3a6dc8a8."
-  depends_on: []
-  status: in progress
-  recommended_model: sonnet
-  kind: feature
-  notes: 'Item scope, dependency readiness, its pull request''s checks, unresolved threads, the mirrored
-    upstream state and tracking-issue comments naming it (read by plan-feedback/feedback-intake), built by code so a skill never fetches or reads
-    reference docs to assemble context. Builds on core-robustness/lean-kickoff (#97): reuse its brief
-    command and skill-size test, reading plan.yaml.
-
-    From basstler-reliability: conflicts come from stack merge-probe; anything unread is listed as not
-    checked with its reason, and the brief never says clean while one is.
-
-    '
-
 - id: deferred-dependency-report
   title: The plan save names the items that depend on a deferred item
   branch: claude/happy-wozniak-nsyucf
@@ -50,27 +28,26 @@ items:
   status: in progress
   recommended_model: sonnet
   kind: feature
-  notes: 'A deferred item never unblocks its dependents, and nothing rewires them. A save that leaves
-    an item depending on a deferred one names each such pair and the deferred item''s own dependencies,
-    so the owner decides whether to depend on those instead; the save never rewires depends_on itself.
-    The plan site marks those dependents blocked by a deferred item. Asked for by the owner on
-    2026-12-05, when maintenance-action was deferred.
+  notes: 'A deferred item never unblocks its dependents, and nothing rewires them. A save
+    that leaves an item depending on a deferred one names each such pair and the deferred
+    item''s own dependencies, so the owner decides whether to depend on those instead; the
+    save never rewires depends_on itself. The plan site marks those dependents blocked by
+    a deferred item. Asked for by the owner on 2026-12-05, when maintenance-action was deferred.
 
     '
-
 - id: parallel-brief-reads
   title: The brief runs its independent reads at the same time
   track: plans
   difficulty: intricate
-  depends_on:
-  - item-brief
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: maintenance
-  notes: 'A brief takes about 5 s, nearly all of it GitHub requests run one after another: the review
-    state''s requests, the dependencies'' pull requests, the tracking-issue comments and the merge
-    probe. Run the independent ones at the same time, aiming at 2-3 s, without changing what the brief
-    prints. Touches the shared GitHub client and the reviews reader, so it decides how they run
-    concurrently. Measured on live items on 2026-12-05 in #406.
+  notes: 'A brief takes about 5 s, nearly all of it GitHub requests run one after another:
+    the review state''s requests, the dependencies'' pull requests, the tracking-issue comments
+    and the merge probe. Run the independent ones at the same time, aiming at 2-3 s, without
+    changing what the brief prints. Touches the shared GitHub client and the reviews reader,
+    so it decides how they run concurrently. Measured on live items on 2026-12-05 in #406.
 
     '
+landed_item_count: 1

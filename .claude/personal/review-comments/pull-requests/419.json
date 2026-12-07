@@ -1,6 +1,6 @@
 {
   "number": 419,
-  "read_at": "2026-12-07T12:39:23.130345Z",
+  "read_at": "2026-12-07T18:33:14.059946Z",
   "threads": {
     "4816844269": {
       "id": "4816844269",
@@ -86,6 +86,16 @@
           "diffHunk": "@@ -9,12 +9,53 @@ a repository's hooks, skills and tools for everyone who works on it.\n \n | Part | Where | What it does |\n |---|---|---|\n-| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, and the ranking once it is built. It reads plans through basstler-plan and knows nothing of the site or of a playbook. |\n-| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes and mounts the `basstler recommender` commands. The site build will run the ranking and show its result. |\n+| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, the task sources and the ranking. It reads plans through basstler-plan and pull requests through basstler-github, and knows nothing of the site or of a playbook. |\n+| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes, runs the ranking in the site build, publishes its result and mounts the `basstler recommender` commands. |\n \n-The engine installs with basstler and does nothing until a policy file exists. Today it\n-checks the policy and the plans' focus; the ranking and its page are the next items of the\n-`work-recommender` plan.\n+The engine installs with basstler and does nothing until a policy file exists. With one,\n+every build of the plan site ranks what to work on next.\n+\n+## The ranking\n+\n+The site build ranks what you can act on now, across every repository the hub lists. Each\n+thing to do is a task, drawn by a task source:\n+\n+| Task source | What it draws |\n+|---|---|\n+| `pull-request-stage` | A plan item's open pull request that needs you: to resolve its conflicts, fix its failing checks, answer its unresolved review threads, or review it yourself and mark it ready. A pull request is at the first of these that applies, and that stage is the task. |\n+| `startable-item` | A plan item that is not started, has no open pull request, and whose dependencies are all ready to build on. |\n+| `external-issue` | An open issue someone else opened that nobody is assigned to. It ranks as a `bug`. |\n+\n+Work that waits on someone else is listed and never ranked: a pull request out of draft\n+with nothing for you to fix, which waits for its checks or for a review, and an issue\n+someone is assigned to. A deferred item is neither.\n+\n+Tasks are ordered by four rules, each deciding only what the one before leaves equal:\n+\n+1. The policy's `kind_order`. A task whose item names no kind comes after every kind.\n+2. Moving an open pull request on comes before starting an item or taking an issue.\n+3. Higher leverage first. A task's leverage is the number of items still to be done that\n+   wait on its item, directly or through other items, in any plan of the same repository.",
           "createdAt": "2026-12-07T11:24:44Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4824584091"
+        },
+        {
+          "databaseId": 4828013529,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "yes add it",
+          "diffHunk": "@@ -9,12 +9,53 @@ a repository's hooks, skills and tools for everyone who works on it.\n \n | Part | Where | What it does |\n |---|---|---|\n-| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, and the ranking once it is built. It reads plans through basstler-plan and knows nothing of the site or of a playbook. |\n-| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes and mounts the `basstler recommender` commands. The site build will run the ranking and show its result. |\n+| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, the task sources and the ranking. It reads plans through basstler-plan and pull requests through basstler-github, and knows nothing of the site or of a playbook. |\n+| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes, runs the ranking in the site build, publishes its result and mounts the `basstler recommender` commands. |\n \n-The engine installs with basstler and does nothing until a policy file exists. Today it\n-checks the policy and the plans' focus; the ranking and its page are the next items of the\n-`work-recommender` plan.\n+The engine installs with basstler and does nothing until a policy file exists. With one,\n+every build of the plan site ranks what to work on next.\n+\n+## The ranking\n+\n+The site build ranks what you can act on now, across every repository the hub lists. Each\n+thing to do is a task, drawn by a task source:\n+\n+| Task source | What it draws |\n+|---|---|\n+| `pull-request-stage` | A plan item's open pull request that needs you: to resolve its conflicts, fix its failing checks, answer its unresolved review threads, or review it yourself and mark it ready. A pull request is at the first of these that applies, and that stage is the task. |\n+| `startable-item` | A plan item that is not started, has no open pull request, and whose dependencies are all ready to build on. |\n+| `external-issue` | An open issue someone else opened that nobody is assigned to. It ranks as a `bug`. |\n+\n+Work that waits on someone else is listed and never ranked: a pull request out of draft\n+with nothing for you to fix, which waits for its checks or for a review, and an issue\n+someone is assigned to. A deferred item is neither.\n+\n+Tasks are ordered by four rules, each deciding only what the one before leaves equal:\n+\n+1. The policy's `kind_order`. A task whose item names no kind comes after every kind.\n+2. Moving an open pull request on comes before starting an item or taking an issue.\n+3. Higher leverage first. A task's leverage is the number of items still to be done that\n+   wait on its item, directly or through other items, in any plan of the same repository.",
+          "createdAt": "2026-12-07T15:57:47Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4828013529"
         }
       ]
     },
@@ -174,6 +184,16 @@
           "diffHunk": "@@ -9,12 +9,53 @@ a repository's hooks, skills and tools for everyone who works on it.\n \n | Part | Where | What it does |\n |---|---|---|\n-| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, and the ranking once it is built. It reads plans through basstler-plan and knows nothing of the site or of a playbook. |\n-| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes and mounts the `basstler recommender` commands. The site build will run the ranking and show its result. |\n+| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, the task sources and the ranking. It reads plans through basstler-plan and pull requests through basstler-github, and knows nothing of the site or of a playbook. |\n+| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes, runs the ranking in the site build, publishes its result and mounts the `basstler recommender` commands. |\n \n-The engine installs with basstler and does nothing until a policy file exists. Today it\n-checks the policy and the plans' focus; the ranking and its page are the next items of the\n-`work-recommender` plan.\n+The engine installs with basstler and does nothing until a policy file exists. With one,\n+every build of the plan site ranks what to work on next.\n+\n+## The ranking\n+\n+The site build ranks what you can act on now, across every repository the hub lists. Each\n+thing to do is a task, drawn by a task source:\n+\n+| Task source | What it draws |\n+|---|---|\n+| `pull-request-stage` | A plan item's open pull request that needs you: to resolve its conflicts, fix its failing checks, answer its unresolved review threads, or review it yourself and mark it ready. A pull request is at the first of these that applies, and that stage is the task. |\n+| `startable-item` | A plan item that is not started, has no open pull request, and whose dependencies are all ready to build on. |\n+| `external-issue` | An open issue someone else opened that nobody is assigned to. It ranks as a `bug`. |\n+\n+Work that waits on someone else is listed and never ranked: a pull request out of draft\n+with nothing for you to fix, which waits for its checks or for a review, and an issue\n+someone is assigned to. A deferred item is neither.\n+\n+Tasks are ordered by four rules, each deciding only what the one before leaves equal:\n+\n+1. The policy's `kind_order`. A task whose item names no kind comes after every kind.\n+2. Moving an open pull request on comes before starting an item or taking an issue.\n+3. Higher leverage first. A task's leverage is the number of items still to be done that\n+   wait on its item, directly or through other items, in any plan of the same repository.\n+   A done or deferred item does not count. Nothing is written in `plan.yaml` for it.\n+4. The smaller size bucket first. A task that is not sized comes last.\n+\n+A task's size is the bucket holding the lines its open pull request adds and deletes.\n+Before there is a pull request, it is the bucket the item's own `size` names in",
           "createdAt": "2026-12-07T11:24:48Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4824584841"
+        },
+        {
+          "databaseId": 4828041025,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "yes I agree.",
+          "diffHunk": "@@ -9,12 +9,53 @@ a repository's hooks, skills and tools for everyone who works on it.\n \n | Part | Where | What it does |\n |---|---|---|\n-| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, and the ranking once it is built. It reads plans through basstler-plan and knows nothing of the site or of a playbook. |\n-| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes and mounts the `basstler recommender` commands. The site build will run the ranking and show its result. |\n+| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, the task sources and the ranking. It reads plans through basstler-plan and pull requests through basstler-github, and knows nothing of the site or of a playbook. |\n+| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes, runs the ranking in the site build, publishes its result and mounts the `basstler recommender` commands. |\n \n-The engine installs with basstler and does nothing until a policy file exists. Today it\n-checks the policy and the plans' focus; the ranking and its page are the next items of the\n-`work-recommender` plan.\n+The engine installs with basstler and does nothing until a policy file exists. With one,\n+every build of the plan site ranks what to work on next.\n+\n+## The ranking\n+\n+The site build ranks what you can act on now, across every repository the hub lists. Each\n+thing to do is a task, drawn by a task source:\n+\n+| Task source | What it draws |\n+|---|---|\n+| `pull-request-stage` | A plan item's open pull request that needs you: to resolve its conflicts, fix its failing checks, answer its unresolved review threads, or review it yourself and mark it ready. A pull request is at the first of these that applies, and that stage is the task. |\n+| `startable-item` | A plan item that is not started, has no open pull request, and whose dependencies are all ready to build on. |\n+| `external-issue` | An open issue someone else opened that nobody is assigned to. It ranks as a `bug`. |\n+\n+Work that waits on someone else is listed and never ranked: a pull request out of draft\n+with nothing for you to fix, which waits for its checks or for a review, and an issue\n+someone is assigned to. A deferred item is neither.\n+\n+Tasks are ordered by four rules, each deciding only what the one before leaves equal:\n+\n+1. The policy's `kind_order`. A task whose item names no kind comes after every kind.\n+2. Moving an open pull request on comes before starting an item or taking an issue.\n+3. Higher leverage first. A task's leverage is the number of items still to be done that\n+   wait on its item, directly or through other items, in any plan of the same repository.\n+   A done or deferred item does not count. Nothing is written in `plan.yaml` for it.\n+4. The smaller size bucket first. A task that is not sized comes last.\n+\n+A task's size is the bucket holding the lines its open pull request adds and deletes.\n+Before there is a pull request, it is the bucket the item's own `size` names in",
+          "createdAt": "2026-12-07T15:59:48Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4828041025"
         }
       ]
     },
@@ -203,6 +223,16 @@
           "diffHunk": "@@ -9,12 +9,53 @@ a repository's hooks, skills and tools for everyone who works on it.\n \n | Part | Where | What it does |\n |---|---|---|\n-| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, and the ranking once it is built. It reads plans through basstler-plan and knows nothing of the site or of a playbook. |\n-| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes and mounts the `basstler recommender` commands. The site build will run the ranking and show its result. |\n+| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, the task sources and the ranking. It reads plans through basstler-plan and pull requests through basstler-github, and knows nothing of the site or of a playbook. |\n+| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes, runs the ranking in the site build, publishes its result and mounts the `basstler recommender` commands. |\n \n-The engine installs with basstler and does nothing until a policy file exists. Today it\n-checks the policy and the plans' focus; the ranking and its page are the next items of the\n-`work-recommender` plan.\n+The engine installs with basstler and does nothing until a policy file exists. With one,\n+every build of the plan site ranks what to work on next.\n+\n+## The ranking\n+\n+The site build ranks what you can act on now, across every repository the hub lists. Each\n+thing to do is a task, drawn by a task source:\n+\n+| Task source | What it draws |\n+|---|---|\n+| `pull-request-stage` | A plan item's open pull request that needs you: to resolve its conflicts, fix its failing checks, answer its unresolved review threads, or review it yourself and mark it ready. A pull request is at the first of these that applies, and that stage is the task. |\n+| `startable-item` | A plan item that is not started, has no open pull request, and whose dependencies are all ready to build on. |\n+| `external-issue` | An open issue someone else opened that nobody is assigned to. It ranks as a `bug`. |\n+\n+Work that waits on someone else is listed and never ranked: a pull request out of draft\n+with nothing for you to fix, which waits for its checks or for a review, and an issue\n+someone is assigned to. A deferred item is neither.\n+\n+Tasks are ordered by four rules, each deciding only what the one before leaves equal:\n+\n+1. The policy's `kind_order`. A task whose item names no kind comes after every kind.\n+2. Moving an open pull request on comes before starting an item or taking an issue.\n+3. Higher leverage first. A task's leverage is the number of items still to be done that\n+   wait on its item, directly or through other items, in any plan of the same repository.\n+   A done or deferred item does not count. Nothing is written in `plan.yaml` for it.\n+4. The smaller size bucket first. A task that is not sized comes last.\n+\n+A task's size is the bucket holding the lines its open pull request adds and deletes.\n+Before there is a pull request, it is the bucket the item's own `size` names in\n+`plan.yaml`; an item without one is shown as not sized and counts no points.\n+\n+The day's queue takes, for each entry of `daily_queue.slots` in order, the highest ranked",
           "createdAt": "2026-12-07T11:24:49Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4824585094"
+        },
+        {
+          "databaseId": 4828059536,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "no need for a checker, just a rule with examples is good enough",
+          "diffHunk": "@@ -9,12 +9,53 @@ a repository's hooks, skills and tools for everyone who works on it.\n \n | Part | Where | What it does |\n |---|---|---|\n-| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, and the ranking once it is built. It reads plans through basstler-plan and knows nothing of the site or of a playbook. |\n-| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes and mounts the `basstler recommender` commands. The site build will run the ranking and show its result. |\n+| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, the task sources and the ranking. It reads plans through basstler-plan and pull requests through basstler-github, and knows nothing of the site or of a playbook. |\n+| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes, runs the ranking in the site build, publishes its result and mounts the `basstler recommender` commands. |\n \n-The engine installs with basstler and does nothing until a policy file exists. Today it\n-checks the policy and the plans' focus; the ranking and its page are the next items of the\n-`work-recommender` plan.\n+The engine installs with basstler and does nothing until a policy file exists. With one,\n+every build of the plan site ranks what to work on next.\n+\n+## The ranking\n+\n+The site build ranks what you can act on now, across every repository the hub lists. Each\n+thing to do is a task, drawn by a task source:\n+\n+| Task source | What it draws |\n+|---|---|\n+| `pull-request-stage` | A plan item's open pull request that needs you: to resolve its conflicts, fix its failing checks, answer its unresolved review threads, or review it yourself and mark it ready. A pull request is at the first of these that applies, and that stage is the task. |\n+| `startable-item` | A plan item that is not started, has no open pull request, and whose dependencies are all ready to build on. |\n+| `external-issue` | An open issue someone else opened that nobody is assigned to. It ranks as a `bug`. |\n+\n+Work that waits on someone else is listed and never ranked: a pull request out of draft\n+with nothing for you to fix, which waits for its checks or for a review, and an issue\n+someone is assigned to. A deferred item is neither.\n+\n+Tasks are ordered by four rules, each deciding only what the one before leaves equal:\n+\n+1. The policy's `kind_order`. A task whose item names no kind comes after every kind.\n+2. Moving an open pull request on comes before starting an item or taking an issue.\n+3. Higher leverage first. A task's leverage is the number of items still to be done that\n+   wait on its item, directly or through other items, in any plan of the same repository.\n+   A done or deferred item does not count. Nothing is written in `plan.yaml` for it.\n+4. The smaller size bucket first. A task that is not sized comes last.\n+\n+A task's size is the bucket holding the lines its open pull request adds and deletes.\n+Before there is a pull request, it is the bucket the item's own `size` names in\n+`plan.yaml`; an item without one is shown as not sized and counts no points.\n+\n+The day's queue takes, for each entry of `daily_queue.slots` in order, the highest ranked",
+          "createdAt": "2026-12-07T16:01:02Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4828059536"
         }
       ]
     },
@@ -261,6 +291,16 @@
           "diffHunk": "@@ -81,6 +82,45 @@ def from_json(cls, data: dict[str, Any]) -> Issue:\n         return cls(data[\"number\"], data[\"html_url\"], data[\"title\"])\n \n \n+@dataclass(frozen=True)\n+class AuthoredIssue(Issue):",
           "createdAt": "2026-12-07T11:24:54Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4824585897"
+        },
+        {
+          "databaseId": 4828094086,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "why can't it be both? maybe make a plan item that allows for this to be both, and for now leave them as pydantic models.",
+          "diffHunk": "@@ -81,6 +82,45 @@ def from_json(cls, data: dict[str, Any]) -> Issue:\n         return cls(data[\"number\"], data[\"html_url\"], data[\"title\"])\n \n \n+@dataclass(frozen=True)\n+class AuthoredIssue(Issue):",
+          "createdAt": "2026-12-07T16:03:32Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4828094086"
         }
       ]
     },
@@ -363,7 +403,7 @@
     },
     "4817065652": {
       "id": "4817065652",
-      "isResolved": false,
+      "isResolved": true,
       "isOutdated": false,
       "path": "packages/github/src/basstler/github/pull_request_state.py",
       "line": 219,
@@ -474,6 +514,16 @@
           "diffHunk": "",
           "createdAt": "2026-12-07T11:25:10Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4824589148"
+        },
+        {
+          "databaseId": 4829246506,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "what about changing or modifying or adding into the plan item chip design?",
+          "diffHunk": "",
+          "createdAt": "2026-12-07T17:22:29Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4829246506"
         }
       ]
     },
@@ -503,6 +553,16 @@
           "diffHunk": "@@ -0,0 +1,291 @@\n+\"\"\"\n+What the site publishes of the ranking of what to work on next: the file its pages read\n+the ranking from, and the page listing it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from collections.abc import Callable\n+from dataclasses import dataclass\n+from typing import Annotated\n+\n+from basstler.class_property import classproperty\n+from basstler.github.repository import Repository\n+from basstler.github.wire_form import RepositoryFullName\n+from basstler.json_model import ValidatedJSONModel\n+from basstler.plan.work_classification import ItemKind\n+from basstler.plan_site.cards import ItemAction\n+from basstler.plan_site.locations import SiteTemplate\n+from basstler.recommender.priority_policy import DailyQueue\n+from basstler.recommender.work_ranker import RankedTask, RankedWork\n+from basstler.recommender.work_task import (\n+    TaskSourceName,\n+    WaitingReason,\n+    WaitingWork,\n+    WorkTask,\n+)\n+from basstler.render_common import TemplatePage\n+\n+# %% where a task is taken up\n+\n+\n+@dataclass(frozen=True)\n+class TaskEntryPoint:\n+    \"\"\"\n+    Where the owner takes one task up.\n+    \"\"\"\n+\n+    page_url: str\n+    \"\"\"\n+    The page showing the task's work: its item's card on the site, or its issue.\n+    \"\"\"\n+\n+    action: ItemAction | None = None\n+    \"\"\"",
           "createdAt": "2026-12-07T11:25:12Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4824589416"
+        },
+        {
+          "databaseId": 4829582915,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "ok do that.",
+          "diffHunk": "@@ -0,0 +1,291 @@\n+\"\"\"\n+What the site publishes of the ranking of what to work on next: the file its pages read\n+the ranking from, and the page listing it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from collections.abc import Callable\n+from dataclasses import dataclass\n+from typing import Annotated\n+\n+from basstler.class_property import classproperty\n+from basstler.github.repository import Repository\n+from basstler.github.wire_form import RepositoryFullName\n+from basstler.json_model import ValidatedJSONModel\n+from basstler.plan.work_classification import ItemKind\n+from basstler.plan_site.cards import ItemAction\n+from basstler.plan_site.locations import SiteTemplate\n+from basstler.recommender.priority_policy import DailyQueue\n+from basstler.recommender.work_ranker import RankedTask, RankedWork\n+from basstler.recommender.work_task import (\n+    TaskSourceName,\n+    WaitingReason,\n+    WaitingWork,\n+    WorkTask,\n+)\n+from basstler.render_common import TemplatePage\n+\n+# %% where a task is taken up\n+\n+\n+@dataclass(frozen=True)\n+class TaskEntryPoint:\n+    \"\"\"\n+    Where the owner takes one task up.\n+    \"\"\"\n+\n+    page_url: str\n+    \"\"\"\n+    The page showing the task's work: its item's card on the site, or its issue.\n+    \"\"\"\n+\n+    action: ItemAction | None = None\n+    \"\"\"",
+          "createdAt": "2026-12-07T17:48:19Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4829582915"
         }
       ]
     },
@@ -542,6 +602,16 @@
           "diffHunk": "@@ -0,0 +1,291 @@\n+\"\"\"\n+What the site publishes of the ranking of what to work on next: the file its pages read\n+the ranking from, and the page listing it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from collections.abc import Callable\n+from dataclasses import dataclass\n+from typing import Annotated\n+\n+from basstler.class_property import classproperty\n+from basstler.github.repository import Repository\n+from basstler.github.wire_form import RepositoryFullName\n+from basstler.json_model import ValidatedJSONModel\n+from basstler.plan.work_classification import ItemKind\n+from basstler.plan_site.cards import ItemAction\n+from basstler.plan_site.locations import SiteTemplate\n+from basstler.recommender.priority_policy import DailyQueue\n+from basstler.recommender.work_ranker import RankedTask, RankedWork\n+from basstler.recommender.work_task import (\n+    TaskSourceName,\n+    WaitingReason,\n+    WaitingWork,\n+    WorkTask,\n+)\n+from basstler.render_common import TemplatePage\n+\n+# %% where a task is taken up\n+\n+\n+@dataclass(frozen=True)\n+class TaskEntryPoint:\n+    \"\"\"\n+    Where the owner takes one task up.\n+    \"\"\"\n+\n+    page_url: str\n+    \"\"\"\n+    The page showing the task's work: its item's card on the site, or its issue.\n+    \"\"\"\n+\n+    action: ItemAction | None = None\n+    \"\"\"\n+    What the task's plan item offers to start or resolve it, ``None`` for a task no\n+    plan item holds.\n+    \"\"\"\n+\n+\n+# %% the published ranking\n+\n+\n+class RecommendedTask(ValidatedJSONModel):\n+    \"\"\"\n+    One task of the ranking, as the site publishes it.\n+    \"\"\"\n+\n+    title: str\n+    \"\"\"\n+    What the task's work is.\n+    \"\"\"\n+\n+    repository: Annotated[Repository, RepositoryFullName()]\n+    \"\"\"\n+    The repository whose notes or issues hold the task.\n+    \"\"\"\n+\n+    task_source_name: TaskSourceName\n+    \"\"\"\n+    The task source that drew the task.\n+    \"\"\"\n+\n+    kind: ItemKind | None",
           "createdAt": "2026-12-07T11:25:13Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4824589641"
+        },
+        {
+          "databaseId": 4829602223,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "ok do it",
+          "diffHunk": "@@ -0,0 +1,291 @@\n+\"\"\"\n+What the site publishes of the ranking of what to work on next: the file its pages read\n+the ranking from, and the page listing it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from collections.abc import Callable\n+from dataclasses import dataclass\n+from typing import Annotated\n+\n+from basstler.class_property import classproperty\n+from basstler.github.repository import Repository\n+from basstler.github.wire_form import RepositoryFullName\n+from basstler.json_model import ValidatedJSONModel\n+from basstler.plan.work_classification import ItemKind\n+from basstler.plan_site.cards import ItemAction\n+from basstler.plan_site.locations import SiteTemplate\n+from basstler.recommender.priority_policy import DailyQueue\n+from basstler.recommender.work_ranker import RankedTask, RankedWork\n+from basstler.recommender.work_task import (\n+    TaskSourceName,\n+    WaitingReason,\n+    WaitingWork,\n+    WorkTask,\n+)\n+from basstler.render_common import TemplatePage\n+\n+# %% where a task is taken up\n+\n+\n+@dataclass(frozen=True)\n+class TaskEntryPoint:\n+    \"\"\"\n+    Where the owner takes one task up.\n+    \"\"\"\n+\n+    page_url: str\n+    \"\"\"\n+    The page showing the task's work: its item's card on the site, or its issue.\n+    \"\"\"\n+\n+    action: ItemAction | None = None\n+    \"\"\"\n+    What the task's plan item offers to start or resolve it, ``None`` for a task no\n+    plan item holds.\n+    \"\"\"\n+\n+\n+# %% the published ranking\n+\n+\n+class RecommendedTask(ValidatedJSONModel):\n+    \"\"\"\n+    One task of the ranking, as the site publishes it.\n+    \"\"\"\n+\n+    title: str\n+    \"\"\"\n+    What the task's work is.\n+    \"\"\"\n+\n+    repository: Annotated[Repository, RepositoryFullName()]\n+    \"\"\"\n+    The repository whose notes or issues hold the task.\n+    \"\"\"\n+\n+    task_source_name: TaskSourceName\n+    \"\"\"\n+    The task source that drew the task.\n+    \"\"\"\n+\n+    kind: ItemKind | None",
+          "createdAt": "2026-12-07T17:49:49Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4829602223"
         }
       ]
     },
@@ -687,6 +757,16 @@
           "diffHunk": "@@ -0,0 +1,291 @@\n+\"\"\"\n+What the site publishes of the ranking of what to work on next: the file its pages read\n+the ranking from, and the page listing it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from collections.abc import Callable\n+from dataclasses import dataclass\n+from typing import Annotated\n+\n+from basstler.class_property import classproperty\n+from basstler.github.repository import Repository\n+from basstler.github.wire_form import RepositoryFullName\n+from basstler.json_model import ValidatedJSONModel\n+from basstler.plan.work_classification import ItemKind\n+from basstler.plan_site.cards import ItemAction\n+from basstler.plan_site.locations import SiteTemplate\n+from basstler.recommender.priority_policy import DailyQueue\n+from basstler.recommender.work_ranker import RankedTask, RankedWork\n+from basstler.recommender.work_task import (\n+    TaskSourceName,\n+    WaitingReason,\n+    WaitingWork,\n+    WorkTask,\n+)\n+from basstler.render_common import TemplatePage\n+\n+# %% where a task is taken up\n+\n+\n+@dataclass(frozen=True)\n+class TaskEntryPoint:\n+    \"\"\"\n+    Where the owner takes one task up.\n+    \"\"\"\n+\n+    page_url: str\n+    \"\"\"\n+    The page showing the task's work: its item's card on the site, or its issue.\n+    \"\"\"\n+\n+    action: ItemAction | None = None\n+    \"\"\"\n+    What the task's plan item offers to start or resolve it, ``None`` for a task no\n+    plan item holds.\n+    \"\"\"\n+\n+\n+# %% the published ranking\n+\n+\n+class RecommendedTask(ValidatedJSONModel):\n+    \"\"\"\n+    One task of the ranking, as the site publishes it.\n+    \"\"\"\n+\n+    title: str\n+    \"\"\"\n+    What the task's work is.\n+    \"\"\"\n+\n+    repository: Annotated[Repository, RepositoryFullName()]\n+    \"\"\"\n+    The repository whose notes or issues hold the task.\n+    \"\"\"\n+\n+    task_source_name: TaskSourceName\n+    \"\"\"\n+    The task source that drew the task.\n+    \"\"\"\n+\n+    kind: ItemKind | None\n+    \"\"\"\n+    What the task's work does to the code, ``None`` when nothing says.\n+    \"\"\"\n+\n+    reasons: tuple[str, ...]\n+    \"\"\"\n+    Why the task ranks where it does, in the order the ranking compares them.\n+    \"\"\"\n+\n+    size_bucket_name: str | None\n+    \"\"\"\n+    The policy's size bucket holding the task's work, ``None`` while it is not sized.\n+    \"\"\"\n+\n+    points: int\n+    \"\"\"\n+    What the task counts towards the day's point budget.\n+    \"\"\"\n+\n+    page_url: str\n+    \"\"\"\n+    The page showing the task's work.\n+    \"\"\"\n+\n+    action_label: str | None\n+    \"\"\"\n+    What the command does, as the item's card labels it; ``None`` without a command.\n+    \"\"\"\n+\n+    command: str | None",
           "createdAt": "2026-12-07T11:25:27Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4824591994"
+        },
+        {
+          "databaseId": 4829622818,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "what do you recommend?",
+          "diffHunk": "@@ -0,0 +1,291 @@\n+\"\"\"\n+What the site publishes of the ranking of what to work on next: the file its pages read\n+the ranking from, and the page listing it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from collections.abc import Callable\n+from dataclasses import dataclass\n+from typing import Annotated\n+\n+from basstler.class_property import classproperty\n+from basstler.github.repository import Repository\n+from basstler.github.wire_form import RepositoryFullName\n+from basstler.json_model import ValidatedJSONModel\n+from basstler.plan.work_classification import ItemKind\n+from basstler.plan_site.cards import ItemAction\n+from basstler.plan_site.locations import SiteTemplate\n+from basstler.recommender.priority_policy import DailyQueue\n+from basstler.recommender.work_ranker import RankedTask, RankedWork\n+from basstler.recommender.work_task import (\n+    TaskSourceName,\n+    WaitingReason,\n+    WaitingWork,\n+    WorkTask,\n+)\n+from basstler.render_common import TemplatePage\n+\n+# %% where a task is taken up\n+\n+\n+@dataclass(frozen=True)\n+class TaskEntryPoint:\n+    \"\"\"\n+    Where the owner takes one task up.\n+    \"\"\"\n+\n+    page_url: str\n+    \"\"\"\n+    The page showing the task's work: its item's card on the site, or its issue.\n+    \"\"\"\n+\n+    action: ItemAction | None = None\n+    \"\"\"\n+    What the task's plan item offers to start or resolve it, ``None`` for a task no\n+    plan item holds.\n+    \"\"\"\n+\n+\n+# %% the published ranking\n+\n+\n+class RecommendedTask(ValidatedJSONModel):\n+    \"\"\"\n+    One task of the ranking, as the site publishes it.\n+    \"\"\"\n+\n+    title: str\n+    \"\"\"\n+    What the task's work is.\n+    \"\"\"\n+\n+    repository: Annotated[Repository, RepositoryFullName()]\n+    \"\"\"\n+    The repository whose notes or issues hold the task.\n+    \"\"\"\n+\n+    task_source_name: TaskSourceName\n+    \"\"\"\n+    The task source that drew the task.\n+    \"\"\"\n+\n+    kind: ItemKind | None\n+    \"\"\"\n+    What the task's work does to the code, ``None`` when nothing says.\n+    \"\"\"\n+\n+    reasons: tuple[str, ...]\n+    \"\"\"\n+    Why the task ranks where it does, in the order the ranking compares them.\n+    \"\"\"\n+\n+    size_bucket_name: str | None\n+    \"\"\"\n+    The policy's size bucket holding the task's work, ``None`` while it is not sized.\n+    \"\"\"\n+\n+    points: int\n+    \"\"\"\n+    What the task counts towards the day's point budget.\n+    \"\"\"\n+\n+    page_url: str\n+    \"\"\"\n+    The page showing the task's work.\n+    \"\"\"\n+\n+    action_label: str | None\n+    \"\"\"\n+    What the command does, as the item's card labels it; ``None`` without a command.\n+    \"\"\"\n+\n+    command: str | None",
+          "createdAt": "2026-12-07T17:51:22Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4829622818"
         }
       ]
     },
@@ -745,6 +825,16 @@
           "diffHunk": "@@ -0,0 +1,291 @@\n+\"\"\"\n+What the site publishes of the ranking of what to work on next: the file its pages read\n+the ranking from, and the page listing it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from collections.abc import Callable\n+from dataclasses import dataclass\n+from typing import Annotated\n+\n+from basstler.class_property import classproperty\n+from basstler.github.repository import Repository\n+from basstler.github.wire_form import RepositoryFullName\n+from basstler.json_model import ValidatedJSONModel\n+from basstler.plan.work_classification import ItemKind\n+from basstler.plan_site.cards import ItemAction\n+from basstler.plan_site.locations import SiteTemplate\n+from basstler.recommender.priority_policy import DailyQueue\n+from basstler.recommender.work_ranker import RankedTask, RankedWork\n+from basstler.recommender.work_task import (\n+    TaskSourceName,\n+    WaitingReason,\n+    WaitingWork,\n+    WorkTask,\n+)\n+from basstler.render_common import TemplatePage\n+\n+# %% where a task is taken up\n+\n+\n+@dataclass(frozen=True)\n+class TaskEntryPoint:\n+    \"\"\"\n+    Where the owner takes one task up.\n+    \"\"\"\n+\n+    page_url: str\n+    \"\"\"\n+    The page showing the task's work: its item's card on the site, or its issue.\n+    \"\"\"\n+\n+    action: ItemAction | None = None\n+    \"\"\"\n+    What the task's plan item offers to start or resolve it, ``None`` for a task no\n+    plan item holds.\n+    \"\"\"\n+\n+\n+# %% the published ranking\n+\n+\n+class RecommendedTask(ValidatedJSONModel):\n+    \"\"\"\n+    One task of the ranking, as the site publishes it.\n+    \"\"\"\n+\n+    title: str\n+    \"\"\"\n+    What the task's work is.\n+    \"\"\"\n+\n+    repository: Annotated[Repository, RepositoryFullName()]\n+    \"\"\"\n+    The repository whose notes or issues hold the task.\n+    \"\"\"\n+\n+    task_source_name: TaskSourceName\n+    \"\"\"\n+    The task source that drew the task.\n+    \"\"\"\n+\n+    kind: ItemKind | None\n+    \"\"\"\n+    What the task's work does to the code, ``None`` when nothing says.\n+    \"\"\"\n+\n+    reasons: tuple[str, ...]\n+    \"\"\"\n+    Why the task ranks where it does, in the order the ranking compares them.\n+    \"\"\"\n+\n+    size_bucket_name: str | None\n+    \"\"\"\n+    The policy's size bucket holding the task's work, ``None`` while it is not sized.\n+    \"\"\"\n+\n+    points: int\n+    \"\"\"\n+    What the task counts towards the day's point budget.\n+    \"\"\"\n+\n+    page_url: str\n+    \"\"\"\n+    The page showing the task's work.\n+    \"\"\"\n+\n+    action_label: str | None\n+    \"\"\"\n+    What the command does, as the item's card labels it; ``None`` without a command.\n+    \"\"\"\n+\n+    command: str | None\n+    \"\"\"\n+    The command that starts or resolves the task's plan item, ``None`` for a task no\n+    plan item holds.\n+    \"\"\"\n+\n+    findings: tuple[str, ...]\n+    \"\"\"\n+    Each value of the task's plan item the policy does not declare, as a sentence.\n+    \"\"\"\n+\n+    @classmethod\n+    def from_ranked_task(\n+        cls, ranked: RankedTask, entry_point: TaskEntryPoint",
           "createdAt": "2026-12-07T11:25:32Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4824592857"
+        },
+        {
+          "databaseId": 4829646093,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "as I said in one of the previous comments, we probably need to add a plan item t allow for roles to be also pydantic models.",
+          "diffHunk": "@@ -0,0 +1,291 @@\n+\"\"\"\n+What the site publishes of the ranking of what to work on next: the file its pages read\n+the ranking from, and the page listing it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from collections.abc import Callable\n+from dataclasses import dataclass\n+from typing import Annotated\n+\n+from basstler.class_property import classproperty\n+from basstler.github.repository import Repository\n+from basstler.github.wire_form import RepositoryFullName\n+from basstler.json_model import ValidatedJSONModel\n+from basstler.plan.work_classification import ItemKind\n+from basstler.plan_site.cards import ItemAction\n+from basstler.plan_site.locations import SiteTemplate\n+from basstler.recommender.priority_policy import DailyQueue\n+from basstler.recommender.work_ranker import RankedTask, RankedWork\n+from basstler.recommender.work_task import (\n+    TaskSourceName,\n+    WaitingReason,\n+    WaitingWork,\n+    WorkTask,\n+)\n+from basstler.render_common import TemplatePage\n+\n+# %% where a task is taken up\n+\n+\n+@dataclass(frozen=True)\n+class TaskEntryPoint:\n+    \"\"\"\n+    Where the owner takes one task up.\n+    \"\"\"\n+\n+    page_url: str\n+    \"\"\"\n+    The page showing the task's work: its item's card on the site, or its issue.\n+    \"\"\"\n+\n+    action: ItemAction | None = None\n+    \"\"\"\n+    What the task's plan item offers to start or resolve it, ``None`` for a task no\n+    plan item holds.\n+    \"\"\"\n+\n+\n+# %% the published ranking\n+\n+\n+class RecommendedTask(ValidatedJSONModel):\n+    \"\"\"\n+    One task of the ranking, as the site publishes it.\n+    \"\"\"\n+\n+    title: str\n+    \"\"\"\n+    What the task's work is.\n+    \"\"\"\n+\n+    repository: Annotated[Repository, RepositoryFullName()]\n+    \"\"\"\n+    The repository whose notes or issues hold the task.\n+    \"\"\"\n+\n+    task_source_name: TaskSourceName\n+    \"\"\"\n+    The task source that drew the task.\n+    \"\"\"\n+\n+    kind: ItemKind | None\n+    \"\"\"\n+    What the task's work does to the code, ``None`` when nothing says.\n+    \"\"\"\n+\n+    reasons: tuple[str, ...]\n+    \"\"\"\n+    Why the task ranks where it does, in the order the ranking compares them.\n+    \"\"\"\n+\n+    size_bucket_name: str | None\n+    \"\"\"\n+    The policy's size bucket holding the task's work, ``None`` while it is not sized.\n+    \"\"\"\n+\n+    points: int\n+    \"\"\"\n+    What the task counts towards the day's point budget.\n+    \"\"\"\n+\n+    page_url: str\n+    \"\"\"\n+    The page showing the task's work.\n+    \"\"\"\n+\n+    action_label: str | None\n+    \"\"\"\n+    What the command does, as the item's card labels it; ``None`` without a command.\n+    \"\"\"\n+\n+    command: str | None\n+    \"\"\"\n+    The command that starts or resolves the task's plan item, ``None`` for a task no\n+    plan item holds.\n+    \"\"\"\n+\n+    findings: tuple[str, ...]\n+    \"\"\"\n+    Each value of the task's plan item the policy does not declare, as a sentence.\n+    \"\"\"\n+\n+    @classmethod\n+    def from_ranked_task(\n+        cls, ranked: RankedTask, entry_point: TaskEntryPoint",
+          "createdAt": "2026-12-07T17:53:03Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4829646093"
         }
       ]
     },
@@ -784,6 +874,16 @@
           "diffHunk": "@@ -0,0 +1,291 @@\n+\"\"\"\n+What the site publishes of the ranking of what to work on next: the file its pages read\n+the ranking from, and the page listing it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from collections.abc import Callable\n+from dataclasses import dataclass\n+from typing import Annotated\n+\n+from basstler.class_property import classproperty\n+from basstler.github.repository import Repository\n+from basstler.github.wire_form import RepositoryFullName\n+from basstler.json_model import ValidatedJSONModel\n+from basstler.plan.work_classification import ItemKind\n+from basstler.plan_site.cards import ItemAction\n+from basstler.plan_site.locations import SiteTemplate\n+from basstler.recommender.priority_policy import DailyQueue\n+from basstler.recommender.work_ranker import RankedTask, RankedWork\n+from basstler.recommender.work_task import (\n+    TaskSourceName,\n+    WaitingReason,\n+    WaitingWork,\n+    WorkTask,\n+)\n+from basstler.render_common import TemplatePage\n+\n+# %% where a task is taken up\n+\n+\n+@dataclass(frozen=True)\n+class TaskEntryPoint:\n+    \"\"\"\n+    Where the owner takes one task up.\n+    \"\"\"\n+\n+    page_url: str\n+    \"\"\"\n+    The page showing the task's work: its item's card on the site, or its issue.\n+    \"\"\"\n+\n+    action: ItemAction | None = None\n+    \"\"\"\n+    What the task's plan item offers to start or resolve it, ``None`` for a task no\n+    plan item holds.\n+    \"\"\"\n+\n+\n+# %% the published ranking\n+\n+\n+class RecommendedTask(ValidatedJSONModel):\n+    \"\"\"\n+    One task of the ranking, as the site publishes it.\n+    \"\"\"\n+\n+    title: str\n+    \"\"\"\n+    What the task's work is.\n+    \"\"\"\n+\n+    repository: Annotated[Repository, RepositoryFullName()]\n+    \"\"\"\n+    The repository whose notes or issues hold the task.\n+    \"\"\"\n+\n+    task_source_name: TaskSourceName\n+    \"\"\"\n+    The task source that drew the task.\n+    \"\"\"\n+\n+    kind: ItemKind | None\n+    \"\"\"\n+    What the task's work does to the code, ``None`` when nothing says.\n+    \"\"\"\n+\n+    reasons: tuple[str, ...]\n+    \"\"\"\n+    Why the task ranks where it does, in the order the ranking compares them.\n+    \"\"\"\n+\n+    size_bucket_name: str | None\n+    \"\"\"\n+    The policy's size bucket holding the task's work, ``None`` while it is not sized.\n+    \"\"\"\n+\n+    points: int\n+    \"\"\"\n+    What the task counts towards the day's point budget.\n+    \"\"\"\n+\n+    page_url: str\n+    \"\"\"\n+    The page showing the task's work.\n+    \"\"\"\n+\n+    action_label: str | None\n+    \"\"\"\n+    What the command does, as the item's card labels it; ``None`` without a command.\n+    \"\"\"\n+\n+    command: str | None\n+    \"\"\"\n+    The command that starts or resolves the task's plan item, ``None`` for a task no\n+    plan item holds.\n+    \"\"\"\n+\n+    findings: tuple[str, ...]\n+    \"\"\"\n+    Each value of the task's plan item the policy does not declare, as a sentence.\n+    \"\"\"\n+\n+    @classmethod\n+    def from_ranked_task(\n+        cls, ranked: RankedTask, entry_point: TaskEntryPoint\n+    ) -> RecommendedTask:\n+        \"\"\"\n+        :param ranked: A task as the policy judges it.\n+        :param entry_point: Where the task is taken up.\n+        :return: The task as published.\n+        \"\"\"\n+        action = entry_point.action\n+        return cls(\n+            title=ranked.task.title,\n+            repository=ranked.task.repository,\n+            task_source_name=ranked.task.source_name,\n+            kind=ranked.task.kind,\n+            reasons=ranked.reasons,\n+            size_bucket_name=(\n+                None if ranked.size_bucket is None else ranked.size_bucket.name\n+            ),\n+            points=ranked.points,\n+            page_url=entry_point.page_url,\n+            action_label=None if action is None else action.label,\n+            command=None if action is None else action.command,\n+            findings=tuple(finding.error_message() for finding in ranked.findings),\n+        )\n+\n+\n+class WaitingEntry(ValidatedJSONModel):\n+    \"\"\"\n+    One piece of work waiting on someone else, as the site publishes it.\n+    \"\"\"\n+\n+    title: str",
           "createdAt": "2026-12-07T11:25:33Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4824593059"
+        },
+        {
+          "databaseId": 4829657699,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "ok but the rule is gneeral, HasTitle is just an example.",
+          "diffHunk": "@@ -0,0 +1,291 @@\n+\"\"\"\n+What the site publishes of the ranking of what to work on next: the file its pages read\n+the ranking from, and the page listing it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from collections.abc import Callable\n+from dataclasses import dataclass\n+from typing import Annotated\n+\n+from basstler.class_property import classproperty\n+from basstler.github.repository import Repository\n+from basstler.github.wire_form import RepositoryFullName\n+from basstler.json_model import ValidatedJSONModel\n+from basstler.plan.work_classification import ItemKind\n+from basstler.plan_site.cards import ItemAction\n+from basstler.plan_site.locations import SiteTemplate\n+from basstler.recommender.priority_policy import DailyQueue\n+from basstler.recommender.work_ranker import RankedTask, RankedWork\n+from basstler.recommender.work_task import (\n+    TaskSourceName,\n+    WaitingReason,\n+    WaitingWork,\n+    WorkTask,\n+)\n+from basstler.render_common import TemplatePage\n+\n+# %% where a task is taken up\n+\n+\n+@dataclass(frozen=True)\n+class TaskEntryPoint:\n+    \"\"\"\n+    Where the owner takes one task up.\n+    \"\"\"\n+\n+    page_url: str\n+    \"\"\"\n+    The page showing the task's work: its item's card on the site, or its issue.\n+    \"\"\"\n+\n+    action: ItemAction | None = None\n+    \"\"\"\n+    What the task's plan item offers to start or resolve it, ``None`` for a task no\n+    plan item holds.\n+    \"\"\"\n+\n+\n+# %% the published ranking\n+\n+\n+class RecommendedTask(ValidatedJSONModel):\n+    \"\"\"\n+    One task of the ranking, as the site publishes it.\n+    \"\"\"\n+\n+    title: str\n+    \"\"\"\n+    What the task's work is.\n+    \"\"\"\n+\n+    repository: Annotated[Repository, RepositoryFullName()]\n+    \"\"\"\n+    The repository whose notes or issues hold the task.\n+    \"\"\"\n+\n+    task_source_name: TaskSourceName\n+    \"\"\"\n+    The task source that drew the task.\n+    \"\"\"\n+\n+    kind: ItemKind | None\n+    \"\"\"\n+    What the task's work does to the code, ``None`` when nothing says.\n+    \"\"\"\n+\n+    reasons: tuple[str, ...]\n+    \"\"\"\n+    Why the task ranks where it does, in the order the ranking compares them.\n+    \"\"\"\n+\n+    size_bucket_name: str | None\n+    \"\"\"\n+    The policy's size bucket holding the task's work, ``None`` while it is not sized.\n+    \"\"\"\n+\n+    points: int\n+    \"\"\"\n+    What the task counts towards the day's point budget.\n+    \"\"\"\n+\n+    page_url: str\n+    \"\"\"\n+    The page showing the task's work.\n+    \"\"\"\n+\n+    action_label: str | None\n+    \"\"\"\n+    What the command does, as the item's card labels it; ``None`` without a command.\n+    \"\"\"\n+\n+    command: str | None\n+    \"\"\"\n+    The command that starts or resolves the task's plan item, ``None`` for a task no\n+    plan item holds.\n+    \"\"\"\n+\n+    findings: tuple[str, ...]\n+    \"\"\"\n+    Each value of the task's plan item the policy does not declare, as a sentence.\n+    \"\"\"\n+\n+    @classmethod\n+    def from_ranked_task(\n+        cls, ranked: RankedTask, entry_point: TaskEntryPoint\n+    ) -> RecommendedTask:\n+        \"\"\"\n+        :param ranked: A task as the policy judges it.\n+        :param entry_point: Where the task is taken up.\n+        :return: The task as published.\n+        \"\"\"\n+        action = entry_point.action\n+        return cls(\n+            title=ranked.task.title,\n+            repository=ranked.task.repository,\n+            task_source_name=ranked.task.source_name,\n+            kind=ranked.task.kind,\n+            reasons=ranked.reasons,\n+            size_bucket_name=(\n+                None if ranked.size_bucket is None else ranked.size_bucket.name\n+            ),\n+            points=ranked.points,\n+            page_url=entry_point.page_url,\n+            action_label=None if action is None else action.label,\n+            command=None if action is None else action.command,\n+            findings=tuple(finding.error_message() for finding in ranked.findings),\n+        )\n+\n+\n+class WaitingEntry(ValidatedJSONModel):\n+    \"\"\"\n+    One piece of work waiting on someone else, as the site publishes it.\n+    \"\"\"\n+\n+    title: str",
+          "createdAt": "2026-12-07T17:53:48Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4829657699"
         }
       ]
     },
@@ -2044,6 +2144,158 @@
           "diffHunk": "@@ -0,0 +1,390 @@\n+\"\"\"\n+Tests for basstler.recommender.work_ranker: the order the policy ranks tasks in, what a\n+ranked task says of itself, and how the day's queue is filled.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from basstler.plan.exceptions import UnknownManifestValue\n+from basstler.plan.model import ItemStatus, ManifestKey\n+from basstler.plan.work_classification import ItemKind\n+from basstler.recommender.task_source import PullRequestStageSource, StartableItemSource\n+from basstler.recommender.work_ranker import RankedTask, WorkRanker\n+from basstler.recommender.work_task import (\n+    ExternalIssueTask,\n+    StartableItemTask,\n+    WaitingReason,\n+    WaitingWork,\n+)\n+\n+from basstler_testing.constants.stack import StackLabel\n+from basstler_testing.manifest_builders import manifest_item\n+\n+from .ranked_work_builders import (\n+    PULL_REQUEST_NUMBER,\n+    REPOSITORY,\n+    issues_opened_by_others,\n+    open_pull_request_on,\n+    ranking_policy,\n+    repository_work,\n+    resolved_plan,\n+)\n+\n+\n+def ranker() -> WorkRanker:\n+    \"\"\"\n+    :return: A ranker by the dataset's ranking policy, reading conflicts from the label\n+        the stack tests use.\n+    \"\"\"\n+    return WorkRanker(\n+        ranking_policy(),\n+        (\n+            PullRequestStageSource(StackLabel.NEEDS_RESOLUTION.value),\n+            StartableItemSource(),\n+        ),\n+    )\n+\n+\n+def ranked_identifiers(*items, issues=()) -> list[str]:\n+    \"\"\"\n+    :param items: The items of one plan, as a manifest writes them; one naming a pull\n+        request has it open as a draft.\n+    :param issues: The issues others opened on the repository.\n+    :return: The ranked tasks' item ids, first ranked first.\n+    \"\"\"\n+    plan = resolved_plan(*items)\n+    for item in plan.plan.items:\n+        if item.pull_request_number is not None:\n+            open_pull_request_on(item, draft=True)\n+    ranked = ranker().rank([repository_work(plan, issues=issues)])\n+    return [entry.task.item.identifier for entry in ranked.tasks]\n+\n+\n+# %% the order\n+\n+\n+def test_tasks_rank_by_the_policys_kind_order_first():\n+    \"\"\"\n+    The policy ranks a bug before maintenance before a feature, whatever the plan's\n+    order.\n+    \"\"\"\n+    assert ranked_identifiers(\n+        manifest_item(\"feature\", kind=ItemKind.FEATURE.value),\n+        manifest_item(\"maintenance\", kind=ItemKind.MAINTENANCE.value),\n+        manifest_item(\"bug\", kind=ItemKind.BUG.value),\n+    ) == [\"bug\", \"maintenance\", \"feature\"]\n+\n+\n+def test_a_task_of_no_kind_ranks_after_every_kind():\n+    \"\"\"\n+    An item saved before kinds existed names none.\n+    \"\"\"\n+    assert ranked_identifiers(\n+        manifest_item(\"kindless\", kind=None),\n+        manifest_item(\"feature\", kind=ItemKind.FEATURE.value),\n+    ) == [\"feature\", \"kindless\"]\n+\n+\n+def test_moving_an_open_pull_request_on_ranks_before_starting_an_item_of_its_kind():\n+    \"\"\"\n+    Both are features; the second has an open draft pull request.\n+    \"\"\"\n+    assert ranked_identifiers(\n+        manifest_item(\"new\"),\n+        manifest_item(\n+            \"open\",\n+            status=ItemStatus.IN_PROGRESS.value,\n+            pull_request_number=PULL_REQUEST_NUMBER,\n+        ),\n+    ) == [\"open\", \"new\"]\n+\n+\n+def test_the_kind_order_outranks_an_open_pull_request():\n+    \"\"\"\n+    Starting a bug ranks before moving a feature's pull request on.\n+    \"\"\"\n+    assert ranked_identifiers(\n+        manifest_item(\n+            \"open-feature\",\n+            status=ItemStatus.IN_PROGRESS.value,\n+            pull_request_number=PULL_REQUEST_NUMBER,\n+        ),\n+        manifest_item(\"new-bug\", kind=ItemKind.BUG.value),\n+    ) == [\"new-bug\", \"open-feature\"]\n+\n+\n+def test_the_task_more_committed_items_wait_on_ranks_first():\n+    \"\"\"\n+    A deferred item waits on ``few``, which does not count; a not-started one on\n+    ``many``.\n+    \"\"\"\n+    assert ranked_identifiers(\n+        manifest_item(\"few\"),\n+        manifest_item(\"many\"),\n+        manifest_item(\n+            \"set-aside\", depends_on=[\"few\"], status=ItemStatus.DEFERRED.value\n+        ),\n+        manifest_item(\"waiting\", depends_on=[\"many\"]),\n+    ) == [\"many\", \"few\"]\n+\n+\n+def test_the_smaller_task_ranks_first_and_one_not_sized_last():\n+    \"\"\"\n+    The items differ only in the size bucket their estimate names.\n+    \"\"\"\n+    assert ranked_identifiers(\n+        manifest_item(\"unsized\"),\n+        manifest_item(\"large\", size=\"L\"),\n+        manifest_item(\"small\", size=\"S\"),\n+    ) == [\"small\", \"large\", \"unsized\"]\n+\n+\n+def test_leverage_outranks_size():\n+    \"\"\"\n+    The large item has an item waiting on it, the small one none.\n+    \"\"\"\n+    assert ranked_identifiers(\n+        manifest_item(\"small\", size=\"S\"),\n+        manifest_item(\"large\", size=\"L\"),\n+        manifest_item(\"waiting\", depends_on=[\"large\"]),\n+    ) == [\"large\", \"small\"]\n+\n+\n+def test_equally_ranked_tasks_keep_their_plans_order():",
           "createdAt": "2026-12-07T11:27:02Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4824609336"
+        }
+      ]
+    },
+    "4828129648": {
+      "id": "4828129648",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/github/src/basstler/github/pull_request_source.py",
+      "line": 370,
+      "comments": [
+        {
+          "databaseId": 4828129648,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "should this return instead of edit in place? or should it be made private with a leading underscore?",
+          "diffHunk": "@@ -347,15 +357,23 @@ def read_on_its_own(\n             )\n         return self.own_reads[reference]\n \n-    def unresolved_thread_counts_of(self, repository: Repository) -> dict[int, int]:\n+    def unresolved_thread_count(self, reference: PullRequestReference) -> int | None:\n+        \"\"\"\n+        :param reference: An open pull request of a repository that can be read.\n+        :return: How many of its review threads are unresolved, ``None`` when GitHub\n+            refused to list them, which is reported.\n+        \"\"\"\n+        if reference.repository not in self.repositories_listed_for_threads:\n+            self.list_unresolved_threads_of(reference.repository)\n+        return self.unresolved_thread_counts.get(reference)\n+\n+    def list_unresolved_threads_of(self, repository: Repository) -> None:",
+          "createdAt": "2026-12-07T16:05:56Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4828129648"
+        }
+      ]
+    },
+    "4828138930": {
+      "id": "4828138930",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/github/src/basstler/github/pull_request_source.py",
+      "line": 513,
+      "comments": [
+        {
+          "databaseId": 4828138930,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "wht not return Account | None?",
+          "diffHunk": "@@ -472,33 +490,40 @@ def issue_url(self, repository: Repository, number: int) -> str | None:\n             return None\n         return PullRequestField.HTML_URL.read(api_record, number)\n \n-    def issues_opened_by_others(self, repository: Repository) -> list[AuthoredIssue]:\n+    def open_issues(self, repository: Repository) -> list[AuthoredIssue]:\n         \"\"\"\n-        See :meth:`PullRequestSource.issues_opened_by_others`; none also when the\n-        repository cannot be read, or GitHub does not say whose credential it is read\n-        with, which is reported.\n+        See :meth:`PullRequestSource.open_issues`.\n+\n+        A repository that cannot be read or refuses the listing, as one without issues\n+        does, gives none, which is reported.\n         \"\"\"\n         if self.read_failure_of(repository) is not None:\n             return []\n+        listing_path = f\"/{repository.issue_listing_path(IssueListing().query)}\"\n+        refusal = self.client.attempt_get(listing_path).failure\n+        if refusal is not None:\n+            logger.warning(\n+                f\"cannot list the issues of {repository}, so they are left out: \"\n+                f\"{refusal.error_message()}\"\n+            )\n+            return []\n+        listed = map(AuthoredIssue.from_json, self.client.get_entries(listing_path))\n+        return [issue for issue in listed if issue.pull_request_links is None]\n+\n+    def account_login(self) -> str | None:",
+          "createdAt": "2026-12-07T16:06:36Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4828138930"
+        }
+      ]
+    },
+    "4828149959": {
+      "id": "4828149959",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/github/src/basstler/github/pull_request_state.py",
+      "line": 231,
+      "comments": [
+        {
+          "databaseId": 4828149959,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "why not list[Account]?",
+          "diffHunk": "@@ -228,6 +228,12 @@ class PullRequestRecord:\n     were not read.\n     \"\"\"\n \n+    requested_reviewers: list[str] | None = None",
+          "createdAt": "2026-12-07T16:07:24Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4828149959"
+        }
+      ]
+    },
+    "4829606082": {
+      "id": "4829606082",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/recommendations.py",
+      "line": 75,
+      "comments": [
+        {
+          "databaseId": 4829606082,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "specify the name more. Finding of what?",
+          "diffHunk": "@@ -42,57 +41,97 @@ class TaskEntryPoint:\n \n     action: ItemAction | None = None\n     \"\"\"\n-    What the task's plan item offers to start or resolve it, ``None`` for a task no\n-    plan item holds.\n+    What starts or resolves the task's plan item, ``None`` for a task no plan item\n+    holds.\n     \"\"\"\n \n+    @classmethod\n+    def on_item_card(\n+        cls, task: PlanItemTask, card: ItemCard, card_url: str\n+    ) -> TaskEntryPoint:\n+        \"\"\"\n+        :param task: A task on a plan item.\n+        :param card: The item's card on its plan's page.\n+        :param card_url: The card's address.\n+        :return: The card with what it offers; a task moving a pull request on\n+            resolves the item, whatever status the item records.\n+        \"\"\"\n+        if task.starts_new_work or isinstance(card.action, ResolveAction):\n+            return cls(card_url, card.action)\n+        return cls(\n+            card_url,\n+            ResolveAction(\n+                ResolveLabel.RESOLVE,\n+                task.plan.id,\n+                task.item.identifier,\n+                task.item.recommended_model,\n+            ),\n+        )\n+\n \n # %% the published ranking\n \n \n-class RecommendedTask(ValidatedJSONModel):\n+class Finding(ValidatedJSONModel):",
+          "createdAt": "2026-12-07T17:50:06Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4829606082"
+        }
+      ]
+    },
+    "4829692406": {
+      "id": "4829692406",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/tests/plan_site/test_recommendations.py",
+      "line": 243,
+      "comments": [
+        {
+          "databaseId": 4829692406,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "you mean just as a draft pr that is not filled with code yet? or what do you mean by not_started?",
+          "diffHunk": "@@ -195,6 +240,58 @@ def test_a_plan_items_task_links_its_card_and_gives_the_cards_command(\n     )\n \n \n+def test_a_stage_of_an_item_recorded_not_started_gives_the_resolve_command(",
+          "createdAt": "2026-12-07T17:56:29Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4829692406"
+        }
+      ]
+    },
+    "4829981082": {
+      "id": "4829981082",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/recommender/src/basstler/recommender/task_source.py",
+      "line": 147,
+      "comments": [
+        {
+          "databaseId": 4829981082,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "this is not open closed right? everytime we could need to add here a new stage?",
+          "diffHunk": "@@ -114,13 +144,21 @@ class PullRequestStageSource(TaskSource[PullRequestStageTask]):\n     needs its owner at, the others waiting.\n     \"\"\"\n \n-    needs_resolution_label: str = field(\n-        default_factory=lambda: CommittedStackConfiguration().values()[\n-            StackSetting.NEEDS_RESOLUTION_LABEL\n-        ]\n+    stages: tuple[PullRequestStage, ...] = field(",
+          "createdAt": "2026-12-07T18:18:45Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4829981082"
+        }
+      ]
+    },
+    "4830064138": {
+      "id": "4830064138",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/recommender/src/basstler/recommender/work_task.py",
+      "line": 1,
+      "comments": [
+        {
+          "databaseId": 4830064138,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Also another thing that should rank higher is a pr that has already been reviewed once or more, so maybe what's blocking it now is just a merge conflict or a CI, or maybe a smaller next round of review. This sould rank higher than one with no review round yet for example.",
+          "diffHunk": "",
+          "createdAt": "2026-12-07T18:25:23Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4830064138"
+        }
+      ]
+    },
+    "4830116242": {
+      "id": "4830116242",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/recommender/src/basstler/recommender/work_task.py",
+      "line": 419,
+      "comments": [
+        {
+          "databaseId": 4830116242,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "why not HasRepository?",
+          "diffHunk": "@@ -330,20 +416,30 @@ def of_pull_request(cls, record: PullRequestRecord) -> WaitingReason:\n         return cls.REVIEW\n \n \n-@dataclass(frozen=True)\n-class WaitingWork(HasRepository):\n+class LinkedWork(ValidatedJSONModel):",
+          "createdAt": "2026-12-07T18:29:31Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/419#discussion_r4830116242"
         }
       ]
     }

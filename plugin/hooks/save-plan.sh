@@ -212,6 +212,15 @@ while :; do
     exit "${status}"
   }
 
+  # Names each focus the priority policy on this notes branch does not declare; a
+  # save warns of one and is never refused for it. A removed plan has none to name.
+  if [ -f "${SCRATCH_DIR}/${PRIORITY_POLICY_PATH}" ] && [ -f "${SCRATCH_DIR}/${MANIFEST_PATH}" ]; then
+    "${BASSTLER_PYTHON}" -m "${RECOMMENDER_COMMAND_MODULE}" check-plan-focus \
+      "${SCRATCH_DIR}/${MANIFEST_PATH}" \
+      --policy "${SCRATCH_DIR}/${PRIORITY_POLICY_PATH}" >&2 \
+      || echo "Saving all the same: the priority policy never refuses a save." >&2
+  fi
+
   git -C "${SCRATCH_DIR}" add --all -- \
     "${PLANS_DIR}" \
     "${PLAN_BRANCH_INDEX_PATH}"

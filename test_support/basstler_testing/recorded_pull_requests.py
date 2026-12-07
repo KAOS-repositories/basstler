@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from basstler.github.exceptions import GitHubCallFailed, GitHubUnreachableError
+from basstler.github.account import Account
+from basstler.github.issue import AuthoredIssue
 from basstler.github.pull_request_source import PullRequestSource
 from basstler.github.pull_request_state import (
     ForkLineage,
@@ -61,6 +63,16 @@ class RecordedPullRequestSource(PullRequestSource):
     What each repository that is a fork was forked from.
     """
 
+    issues: dict[Repository, list[AuthoredIssue]] = field(default_factory=dict)
+    """
+    The open issues of each repository that has any.
+    """
+
+    reading_account: Account | None = None
+    """
+    The account GitHub is read with, ``None`` when it is unknown.
+    """
+
     looked_up: list[PullRequestReference] = field(default_factory=list)
     """
     Every pull request asked for, in order.
@@ -78,6 +90,18 @@ class RecordedPullRequestSource(PullRequestSource):
 
     def fork_lineage_of(self, repository: Repository) -> ForkLineage | None:
         return self.fork_lineages.get(repository)
+
+    def open_issues(self, repository: Repository) -> list[AuthoredIssue]:
+        """
+        :meth:`PullRequestSource.open_issues`, answered from :attr:`issues`.
+        """
+        return self.issues.get(repository, [])
+
+    def account(self) -> Account | None:
+        """
+        :meth:`PullRequestSource.account`, answered from :attr:`reading_account`.
+        """
+        return self.reading_account
 
 
 # %% an unreachable GitHub

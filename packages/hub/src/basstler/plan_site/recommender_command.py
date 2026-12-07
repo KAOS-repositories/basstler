@@ -9,6 +9,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+import yaml
 from cyclopts import App
 
 from basstler.exit_codes import ExitCode
@@ -18,7 +19,7 @@ from basstler.plan.dependencies import PlanDirectory
 from basstler.plan.exceptions import UnknownManifestValue
 from basstler.plan.structure import Plan
 from basstler.plan.validation import PlanValidator
-from basstler.plan_site.__main__ import PlanSource
+from basstler.plan_site.__main__ import HubSite, PlanSource
 from basstler.plan_site.exceptions import NoRegistryNamed, RegistryFileMissing
 from basstler.plan_site.hub import NotesBranch, PlanHub
 from basstler.plan_site.local_commands import ServeSettings
@@ -26,6 +27,7 @@ from basstler.plan_site.locations import SiteProjectLocation
 from basstler.recommender.locations import RecommenderProjectLocation
 from basstler.recommender.priority_policy import PriorityPolicy
 from basstler.standard_streams import StandardStreamHandler
+from basstler.text_file import TextFile
 
 logger = StandardStreamHandler.logger_for(__name__)
 """
@@ -89,14 +91,11 @@ class HubPriorityPolicy:
         registry = registry or ServeSettings.registry_of_checkout(Path.cwd())
         if registry is None:
             raise NoRegistryNamed(Path.cwd())
-        policy_text = NotesBranch.read_registry_file(
-            registry, RecommenderProjectLocation.PRIORITY_POLICY, remote_root
-        )
-        if policy_text is None:
+        policy = HubSite.read_priority_policy(registry, remote_root)
+        if policy is None:
             raise RegistryFileMissing(
                 registry, RecommenderProjectLocation.PRIORITY_POLICY
             )
-        policy = PriorityPolicy.from_yaml(policy_text)
         hub = PlanHub.from_registry(registry, remote_root)
         if hub is None:
             raise RegistryFileMissing(registry, SiteProjectLocation.PLAN_HUB)
@@ -153,6 +152,33 @@ class HubPriorityPolicy:
         return undeclared
 
 
+# %% reporting
+
+
+def report_undeclared_focus(
+    undeclared_by_plan: dict[str, tuple[UnknownManifestValue, ...]],
+    policy: PriorityPolicy,
+) -> RecommenderExitCode:
+    """
+    Print each ``focus`` a policy does not declare, and how to correct one.
+
+    :param undeclared_by_plan: Each such ``focus``, by the plan holding it.
+    :param policy: The policy they were checked against.
+    :return: Whether any plan holds one.
+    """
+    if not undeclared_by_plan:
+        return RecommenderExitCode.SUCCESS
+    for plan_path, found in undeclared_by_plan.items():
+        for focus in found:
+            logger.error(f"{plan_path}: {focus.error_message()}")
+    declared = ", ".join(policy.focus_area_names) or "none so far"
+    logger.error(
+        f"Name one of the policy's focus areas ({declared}), or declare the area in "
+        f"focus_areas of {RecommenderProjectLocation.PRIORITY_POLICY.name}."
+    )
+    return RecommenderExitCode.UNDECLARED_FOCUS
+
+
 # %% the commands
 
 recommender_app = App(
@@ -201,15 +227,28 @@ def check_focus(
     :raises pydantic.ValidationError: If the policy file breaks a rule of the policy.
     """
     hub_policy = HubPriorityPolicy.from_registry(registry, remote_root)
-    undeclared = hub_policy.undeclared_focus_for_hub_plans(remote_root)
-    if not undeclared:
-        return RecommenderExitCode.SUCCESS
-    for plan_path, found in undeclared.items():
-        for focus in found:
-            logger.error(f"{plan_path}: {focus.error_message()}")
-    declared = ", ".join(hub_policy.policy.focus_area_names) or "none so far"
-    logger.error(
-        f"Name one of the policy's focus areas ({declared}), or declare the area in "
-        f"focus_areas of {RecommenderProjectLocation.PRIORITY_POLICY.name}."
+    return report_undeclared_focus(
+        hub_policy.undeclared_focus_for_hub_plans(remote_root), hub_policy.policy
     )
-    return RecommenderExitCode.UNDECLARED_FOCUS
+
+
+@recommender_app.command(name="check-plan-focus")
+def check_plan_focus(manifest: Path, policy: Path) -> RecommenderExitCode:
+    """
+    Name every ``focus`` of one valid plan, and of its items, that a priority policy
+    file does not declare.
+
+    :param manifest: The plan's ``plan.yaml``.
+    :param policy: The priority policy file to check the plan against.
+    :raises pydantic.ValidationError: If the policy file breaks a rule of the policy.
+    """
+    priority_policy = PriorityPolicy.from_yaml(TextFile(policy).read())
+    plan = Plan.from_mapping(yaml.safe_load(TextFile(manifest).read()))
+    undeclared = priority_policy.undeclared_focus_of(plan)
+    return report_undeclared_focus(
+        {plan.id: undeclared} if undeclared else {}, priority_policy
+    )
+
+
+if __name__ == "__main__":
+    recommender_app()

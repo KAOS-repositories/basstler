@@ -8,7 +8,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from basstler.git.branch import Branch
-from basstler.github.constants import MergeableState
 from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.pull_request_state import (
     ForkLineage,
@@ -30,10 +29,11 @@ from basstler.plan.model import ItemStatus
 from basstler.plan.structure import Item, Plan
 from basstler.plan_site.cards import (
     DependencyChip,
-    ItemAction,
+    PlanItemAction,
     ItemCard,
     PromotionButton,
     ResolveAction,
+    ResolveLabel,
     StartNowAction,
 )
 from basstler.plan_site.workflows import PlanSiteSecret
@@ -161,13 +161,11 @@ class ItemClassifier:
         """
         :return: What decides whether the item's pull request may be promoted; an open
             upstream pull request is found from its description's link or from the
-            upstream's own listing, and a conflict from GitHub's mergeable state, the
-            withholding label deciding only while that is unread.
+            upstream's own listing.
         """
         upstream_pull_requests = self.live_pull_requests.upstream_pull_requests.get(
             self._repository_of(item), {}
         )
-        conflict_unread = record.mergeable_state in (None, MergeableState.UNKNOWN)
         return PromotionReadiness(
             status=BranchStatus.derive(
                 draft=record.draft,
@@ -176,8 +174,7 @@ class ItemClassifier:
                 or item.branch in upstream_pull_requests,
             ),
             parent_landed=self._base_has_landed(record, lineage),
-            withheld=record.mergeable_state is MergeableState.DIRTY
-            or (conflict_unread and self.needs_resolution_label in record.labels),
+            withheld=record.conflicts_with_base(self.needs_resolution_label),
             checks_failed=record.check_state is not None and record.check_state.failed,
         )
 
@@ -214,7 +211,7 @@ class ItemClassifier:
         )
         return repository_pull_requests.get(str(item.pull_request_number))
 
-    def _action_for(self, item: Item) -> ItemAction | None:
+    def _action_for(self, item: Item) -> PlanItemAction | None:
         """
         One item's action button: none for a done item, or for a not-started item until
         its dependencies are ready to build on.
@@ -227,11 +224,11 @@ class ItemClassifier:
                     return None
                 return self._start_action_for(item)
             case ItemStatus.BLOCKED:
-                label = "Resolve"
+                label = ResolveLabel.RESOLVE
             case ItemStatus.IN_PROGRESS:
-                label = "Resume"
+                label = ResolveLabel.RESUME
             case ItemStatus.DEFERRED:
-                label = "Reconsider"
+                label = ResolveLabel.RECONSIDER
         return ResolveAction(
             label=label,
             plan_id=self.plan.id,

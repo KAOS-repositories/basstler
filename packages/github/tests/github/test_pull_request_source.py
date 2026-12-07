@@ -11,9 +11,11 @@ from typing import Any
 
 import pytest
 
+from basstler.github.account import Account
 from basstler.github.comparison import ComparisonStatus
 from basstler.github.constants import MergeableState
 from basstler.github.exceptions import GitHubRequestFailed
+from basstler.github.issue import AuthoredIssue, IssueListing
 from basstler.github.pull_request_record import (
     PullRequestField,
     PullRequestHeadKey,
@@ -24,15 +26,21 @@ from basstler.github.pull_request_state import (
     PullRequestRecord,
     PullRequestState,
 )
-from basstler.github.repository import Repository
+from basstler.github.repository import PullRequestReference, Repository
 from basstler.github.repository_access import (
     CommitReport,
+    GitHubPath,
     GitHubRepository,
     GitHubRepositoryPath,
 )
 from basstler.github.states import CombinedCheckState
+from basstler.text_file import TextFile
 
-from basstler_testing.constants.paths import DatasetLocation, RecordedCommitChecks
+from basstler_testing.constants.paths import (
+    DatasetLocation,
+    RecordedCommitChecks,
+    RecordedRankedWorkAnswer,
+)
 from basstler_testing.constants.site import SiteSampleText
 from basstler_testing.github.pull_request_api import (
     api_pull_request,
@@ -265,6 +273,225 @@ def test_github_source_leaves_the_mergeable_state_of_a_closed_or_draft_pull_requ
         ),
     )
     assert source.pull_request(OPEN_PULL_REQUEST).mergeable_state is None
+
+
+def test_github_source_reads_the_changed_lines_of_an_open_pull_request_on_its_own():
+    """
+    A listing leaves additions and deletions out, so the pull request is read alone.
+    """
+    source = a_source_reading_mergeable_states(
+        listed=api_pull_request(OPEN_PULL_REQUEST),
+        own_read=api_pull_request(
+            OPEN_PULL_REQUEST,
+            {PullRequestField.ADDITIONS: 120, PullRequestField.DELETIONS: 30},
+        ),
+        reads_mergeable_states=False,
+    )
+    source.reads_changed_line_counts = True
+
+    assert source.pull_request(OPEN_PULL_REQUEST).changed_line_count == 120 + 30
+
+
+def test_github_source_reads_a_pull_request_on_its_own_once_for_both_of_its_reads():
+    """
+    The mergeable state and the changed lines come from one request.
+    """
+    source = a_source_reading_mergeable_states(
+        listed=api_pull_request(OPEN_PULL_REQUEST),
+        own_read=api_pull_request(
+            OPEN_PULL_REQUEST,
+            {
+                PullRequestField.MERGEABLE_STATE: MergeableState.DIRTY.value,
+                PullRequestField.ADDITIONS: 1,
+                PullRequestField.DELETIONS: 1,
+            },
+        ),
+    )
+    source.reads_changed_line_counts = True
+
+    source.pull_request(OPEN_PULL_REQUEST)
+
+    assert source.client.reads.count(pull_request_path(OPEN_PULL_REQUEST)) == 1
+
+
+def test_github_source_reading_no_changed_lines_leaves_them_unread():
+    """
+    Reading changed lines is off unless asked for.
+    """
+    source = a_source_reading_mergeable_states(
+        listed=api_pull_request(OPEN_PULL_REQUEST),
+        own_read=api_pull_request(
+            OPEN_PULL_REQUEST,
+            {PullRequestField.ADDITIONS: 120, PullRequestField.DELETIONS: 30},
+        ),
+    )
+
+    assert source.pull_request(OPEN_PULL_REQUEST).changed_line_count is None
+
+
+# %% reading unresolved review threads
+
+
+def recorded_answer(answer: RecordedRankedWorkAnswer) -> Any:
+    """
+    :param answer: One of GitHub's recorded answers.
+    :return: It, parsed.
+    """
+    return json.loads(TextFile(answer.value).read())
+
+
+def a_source_reading_review_threads(
+    reference: PullRequestReference, answers: list[RecordedRankedWorkAnswer]
+) -> GitHubPullRequestSource:
+    """
+    :param reference: An open pull request the repository's listing gives.
+    :param answers: What GitHub answers the listings of review threads with, in order.
+    :return: A source that reads review threads and no check states.
+    """
+    return GitHubPullRequestSource(
+        RecordedGitHubClient(
+            responses=details_of(reference.repository),
+            pages={listing_path(reference.repository): [[api_pull_request(reference)]]},
+            write_answers=[recorded_answer(answer) for answer in answers],
+        ),
+        reads_check_states=False,
+        reads_review_threads=True,
+    )
+
+
+@pytest.mark.parametrize(
+    ("number", "unresolved_count", "review_count"),
+    [(11, 2, 3), (12, 0, 0)],
+    ids=[
+        "two of three threads open and three reviews on the first page",
+        "no thread open and no review on the last page",
+    ],
+)
+def test_github_source_counts_the_reviews_and_unresolved_threads_of_each_open_pull_request(
+    number: int, unresolved_count: int, review_count: int
+):
+    """
+    The numbers, thread states and review counts are those of the two recorded pages.
+    """
+    reference = PullRequestReference(OPEN_PULL_REQUEST.repository, number)
+    source = a_source_reading_review_threads(
+        reference,
+        [
+            RecordedRankedWorkAnswer.OPEN_PULL_REQUEST_THREADS_FIRST_PAGE,
+            RecordedRankedWorkAnswer.OPEN_PULL_REQUEST_THREADS_LAST_PAGE,
+        ],
+    )
+
+    record = source.pull_request(reference)
+
+    assert record.unresolved_review_thread_count == unresolved_count
+    assert record.review_count == review_count
+
+
+def test_github_source_leaves_review_threads_unread_when_their_listing_is_refused(
+    caplog: pytest.LogCaptureFixture,
+):
+    """
+    A refused listing is reported, naming the repository, and no count is made up.
+    """
+    source = a_source_reading_review_threads(
+        OPEN_PULL_REQUEST, [RecordedRankedWorkAnswer.OPEN_PULL_REQUEST_THREADS_REFUSED]
+    )
+
+    record = source.pull_request(OPEN_PULL_REQUEST)
+
+    assert record.unresolved_review_thread_count is None
+    assert record.review_count is None
+    assert str(OPEN_PULL_REQUEST.repository) in caplog.text
+
+
+def test_github_source_reading_no_review_threads_sends_no_listing():
+    """
+    Reading review threads is off unless asked for.
+    """
+    source = GitHubPullRequestSource(
+        RecordedGitHubClient(
+            responses=details_of(OPEN_PULL_REQUEST.repository),
+            pages={
+                listing_path(OPEN_PULL_REQUEST.repository): [
+                    [api_pull_request(OPEN_PULL_REQUEST)]
+                ]
+            },
+        ),
+        reads_check_states=False,
+    )
+
+    source.pull_request(OPEN_PULL_REQUEST)
+
+    assert source.client.writes == []
+
+
+# %% reading open issues and the account
+
+
+def issue_listing_path(repository: Repository) -> str:
+    """
+    :param repository: The repository whose open issues are listed.
+    :return: The path they are listed from.
+    """
+    return f"/{repository.issue_listing_path(IssueListing().query)}"
+
+
+def test_github_source_lists_the_open_issues_that_are_no_pull_requests():
+    """
+    Of the recorded issues, #31 to #34 are issues and #35 is a pull request.
+    """
+    repository = OPEN_PULL_REQUEST.repository
+    listed = recorded_answer(RecordedRankedWorkAnswer.OPEN_ISSUES)
+    source = GitHubPullRequestSource(
+        RecordedGitHubClient(
+            responses=details_of(repository),
+            pages={issue_listing_path(repository): [listed]},
+        )
+    )
+
+    issues = source.open_issues(repository)
+
+    assert issues == [AuthoredIssue.from_json(entry) for entry in listed[:4]]
+
+
+def test_github_source_lists_no_issues_of_a_repository_that_refuses_the_listing(
+    caplog: pytest.LogCaptureFixture,
+):
+    """
+    A repository with its issues turned off answers the listing with a refusal.
+    """
+    repository = OPEN_PULL_REQUEST.repository
+    source = GitHubPullRequestSource(
+        RecordedGitHubClient(responses=details_of(repository), refusal=HTTPStatus.GONE)
+    )
+
+    assert source.open_issues(repository) == []
+    assert str(repository) in caplog.text
+
+
+def test_github_source_reads_the_account_it_reads_github_with():
+    """
+    The account is the recorded one.
+    """
+    account = recorded_answer(RecordedRankedWorkAnswer.AUTHENTICATED_ACCOUNT)
+    source = GitHubPullRequestSource(
+        RecordedGitHubClient(responses={str(GitHubPath.AUTHENTICATED_USER): account})
+    )
+
+    assert source.account() == Account.from_json(account)
+
+
+def test_github_source_reads_no_account_when_github_names_none(
+    caplog: pytest.LogCaptureFixture,
+):
+    """
+    An Actions token is refused the account, which is reported.
+    """
+    source = GitHubPullRequestSource(RecordedGitHubClient())
+
+    assert source.account() is None
+    assert "which account" in caplog.text
 
 
 # %% reading issue urls

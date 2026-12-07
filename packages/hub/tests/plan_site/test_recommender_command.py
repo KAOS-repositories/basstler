@@ -12,7 +12,7 @@ import yaml
 
 from basstler.github.repository import Repository
 from basstler.plan.exceptions import UnknownManifestValue
-from basstler.plan.model import ManifestKey, PlanDocument
+from basstler.plan.model import ManifestKey, PlanDocument, PlanManifest
 from basstler.plan_site.contribution import HubContribution
 from basstler.plan_site.exceptions import (
     NoRegistryNamed,
@@ -25,6 +25,7 @@ from basstler.plan_site.recommender_command import (
     HubPriorityPolicy,
     RecommenderExitCode,
     check_focus,
+    check_plan_focus,
     recommender_app,
     show_policy,
 )
@@ -33,7 +34,7 @@ from basstler.recommender.locations import RecommenderProjectLocation
 from basstler.recommender.priority_policy import PriorityPolicy
 from basstler.text_file import TextFile
 
-from basstler_testing.constants.paths import PriorityPolicyFile
+from basstler_testing.constants.paths import DatasetLocation, PriorityPolicyFile
 from basstler_testing.manifest_builders import (
     PLAN_UNDER_TEST_ID,
     manifest_item,
@@ -208,6 +209,43 @@ def test_a_registry_without_a_hub_file_is_refused_by_the_focus_check(tmp_path: P
         check_focus(REGISTRY, str(tmp_path))
 
     assert refused.value == RegistryFileMissing(REGISTRY, SiteProjectLocation.PLAN_HUB)
+
+
+# %% checking one plan's focus
+
+
+def test_one_plan_serving_no_undeclared_area_passes_its_focus_check():
+    """
+    The dataset's plan names no focus at all.
+    """
+    status = check_plan_focus(
+        DatasetLocation.PLAN.value, PriorityPolicyFile.EVERY_SECTION.value
+    )
+
+    assert status == RecommenderExitCode.SUCCESS
+
+
+def test_one_plans_undeclared_focus_fails_its_check_and_is_named(
+    capsys: pytest.CaptureFixture[str],
+):
+    """
+    The plan serves an area the policy does not declare, which is named under its id.
+    """
+    plan = PlanManifest.from_file(DatasetLocation.PLAN_WITH_UNDECLARED_FOCUS.value)
+    undeclared = UnknownManifestValue(
+        ManifestKey.FOCUS, plan.content[ManifestKey.FOCUS.key][0], None
+    )
+
+    status = check_plan_focus(
+        DatasetLocation.PLAN_WITH_UNDECLARED_FOCUS.value,
+        PriorityPolicyFile.EVERY_SECTION.value,
+    )
+
+    assert status == RecommenderExitCode.UNDECLARED_FOCUS
+    assert (
+        f"{plan.identifier}: {undeclared.error_message()}"
+        in capsys.readouterr().err.splitlines()
+    )
 
 
 # %% joining the default playbook

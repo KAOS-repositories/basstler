@@ -18,8 +18,8 @@ from basstler.github.wire_form import RepositoryFullName
 from basstler.json_model import ValidatedJSONModel
 from basstler.plan.exceptions import UnknownManifestValue
 from basstler.plan.model import ManifestKey
-from basstler.plan.structure import Plan
-from basstler.plan.work_classification import ItemKind
+from basstler.plan.structure import Item, Plan
+from basstler.plan.work_classification import WorkKind
 from basstler.recommender.exceptions import (
     EmptyWorkMatcher,
     IncompleteKindOrder,
@@ -282,7 +282,7 @@ class PriorityPolicy(PolicySection):
     Every rule the ranking follows, as the owner configures it.
     """
 
-    kind_order: tuple[ItemKind, ...]
+    kind_order: tuple[WorkKind, ...]
     """
     Every item kind once, the kind ranked first leading.
     """
@@ -338,14 +338,14 @@ class PriorityPolicy(PolicySection):
     @pydantic.field_validator("kind_order")
     @classmethod
     def refuse_incomplete_kind_order(
-        cls, kind_order: tuple[ItemKind, ...]
-    ) -> tuple[ItemKind, ...]:
+        cls, kind_order: tuple[WorkKind, ...]
+    ) -> tuple[WorkKind, ...]:
         """
         :param kind_order: The kind order as read.
         :raises IncompleteKindOrder: If it does not name every kind exactly once.
         :return: The same order.
         """
-        if sorted(kind_order) == sorted(ItemKind):
+        if sorted(kind_order) == sorted(WorkKind):
             return kind_order
         raise IncompleteKindOrder(kind_order)
 
@@ -439,19 +439,56 @@ class PriorityPolicy(PolicySection):
         :return: Each area the plan's ``focus``, then an item's own, names that
             :attr:`focus_areas` does not declare.
         """
-        focus_by_owner = {
-            None: plan.focus,
-            **{
-                item.identifier: item.focus
+        return (
+            *self._undeclared_areas_among(plan.focus, None),
+            *(
+                undeclared
                 for item in plan.items
                 if item.focus != plan.focus
-            },
-        }
+                for undeclared in self.undeclared_focus_of_item(item)
+            ),
+        )
+
+    def undeclared_focus_of_item(self, item: Item) -> tuple[UnknownManifestValue, ...]:
+        """
+        :param item: An item of a valid plan.
+        :return: Each area the item serves that :attr:`focus_areas` does not declare.
+        """
+        return self._undeclared_areas_among(item.focus, item.identifier)
+
+    def _undeclared_areas_among(
+        self, focus: list[str], item_identifier: str | None
+    ) -> tuple[UnknownManifestValue, ...]:
+        """
+        :param focus: The areas a plan or an item serves.
+        :param item_identifier: The item serving them, ``None`` for a plan.
+        :return: Each of them :attr:`focus_areas` does not declare.
+        """
         return tuple(
-            UnknownManifestValue(ManifestKey.FOCUS, area_name, owner)
-            for owner, focus in focus_by_owner.items()
+            UnknownManifestValue(ManifestKey.FOCUS, area_name, item_identifier)
             for area_name in focus
             if area_name not in self.focus_area_names
+        )
+
+    def size_bucket_holding(self, changed_line_count: int) -> SizeBucket:
+        """
+        :param changed_line_count: How many lines a change adds and deletes together.
+        :return: The bucket the change falls in.
+        """
+        return next(
+            bucket
+            for bucket in self.size_buckets
+            if bucket.most_changed_lines is None
+            or changed_line_count <= bucket.most_changed_lines
+        )
+
+    def size_bucket_named(self, bucket_name: str | None) -> SizeBucket | None:
+        """
+        :param bucket_name: A size estimate, as a plan item's ``size`` gives it.
+        :return: The bucket of that name, ``None`` when :attr:`size_buckets` hold none.
+        """
+        return next(
+            (bucket for bucket in self.size_buckets if bucket.name == bucket_name), None
         )
 
     def render(self, line_width: int = 92) -> str:

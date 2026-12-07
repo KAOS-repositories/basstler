@@ -1,6 +1,7 @@
 """
-Tests for what kind of work an item is and which focus it serves: the values
-``plan.yaml`` accepts, and how an item's focus follows its plan's.
+Tests for what kind of work an item is, which focus it serves and how large it is
+expected to be: the values ``plan.yaml`` accepts, and how an item's focus follows its
+plan's.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from basstler.plan.model import ManifestKey
 from basstler.plan.structure import Plan
 from basstler.plan.validation import PlanValidator
 from basstler.plan.validation_configuration import ValidationConfiguration
-from basstler.plan.work_classification import ItemKind, NewItemRequirement
+from basstler.plan.work_classification import WorkKind, NewItemRequirement
 from basstler.playbook.playbook import DefaultPlaybook
 
 from basstler_testing.manifest_builders import manifest_item, minimal_plan
@@ -34,10 +35,15 @@ OTHER_AREA = "tooling"
 A second area of work a plan under test serves.
 """
 
+SIZE_BUCKET_NAME = "M"
+"""
+The size bucket an item under test is expected to fall in.
+"""
+
 # %% accepted values
 
 
-@pytest.mark.parametrize("kind", list(ItemKind))
+@pytest.mark.parametrize("kind", list(WorkKind))
 def test_validation_accepts_every_item_kind(kind):
     items = [manifest_item("a", kind=kind.value)]
     PlanValidator(minimal_plan(items=items)).validate()
@@ -50,6 +56,14 @@ def test_validation_accepts_several_focuses_on_one_plan():
 def test_validation_accepts_one_focus_on_an_item():
     items = [manifest_item("a", focus=OTHER_AREA)]
     PlanValidator(minimal_plan(focus=[AREA], items=items)).validate()
+
+
+def test_validation_accepts_a_size_bucket_name_on_an_item():
+    """
+    Any name is accepted: which buckets exist is the priority policy's to say.
+    """
+    items = [manifest_item("a", size=SIZE_BUCKET_NAME)]
+    PlanValidator(minimal_plan(items=items)).validate()
 
 
 # %% refused values
@@ -86,6 +100,18 @@ def test_validation_rejects_several_focuses_on_one_item():
     assert problems == [ItemServesSeveralAreas(item_identifier="a", areas=focus)]
 
 
+def test_validation_rejects_an_item_size_that_is_no_bucket_name():
+    """
+    An item falls in one bucket, so a list of them is refused.
+    """
+    size = [SIZE_BUCKET_NAME]
+    items = [manifest_item("a", size=size)]
+    problems = PlanValidator(minimal_plan(items=items)).problems
+    assert problems == [
+        UnknownManifestValue(key=ManifestKey.SIZE, value=size, item_identifier="a")
+    ]
+
+
 def test_a_rejected_classification_is_reported_with_the_other_problems():
     items = [manifest_item("a", kind="chore")]
     with pytest.raises(PlanValidationError) as error:
@@ -108,7 +134,7 @@ def test_a_save_requires_a_kind_on_an_item_the_saved_plan_lacks():
 
 
 def test_a_save_accepts_a_new_item_that_has_a_kind():
-    items = [manifest_item("new", kind=ItemKind.BUG.value)]
+    items = [manifest_item("new", kind=WorkKind.BUG.value)]
     PlanValidator(
         minimal_plan(items=items), saved_item_identifiers=frozenset()
     ).validate()
@@ -151,10 +177,26 @@ def test_an_item_and_plan_without_focus_serve_none():
 
 
 def test_an_item_reads_its_kind():
-    items = [manifest_item("a", kind=ItemKind.BUG.value)]
-    assert Plan.from_mapping(minimal_plan(items=items)).items[0].kind == ItemKind.BUG
+    items = [manifest_item("a", kind=WorkKind.BUG.value)]
+    assert Plan.from_mapping(minimal_plan(items=items)).items[0].kind == WorkKind.BUG
 
 
 def test_an_item_without_a_kind_has_none():
     items = [manifest_item("a", kind=None)]
     assert Plan.from_mapping(minimal_plan(items=items)).items[0].kind is None
+
+
+def test_an_item_reads_its_size_estimate():
+    """
+    The manifest's ``size`` is the item's estimate.
+    """
+    items = [manifest_item("a", size=SIZE_BUCKET_NAME)]
+    plan = Plan.from_mapping(minimal_plan(items=items))
+    assert plan.items[0].size_estimate == SIZE_BUCKET_NAME
+
+
+def test_an_item_without_a_size_has_no_estimate():
+    """
+    The builders' item names no size.
+    """
+    assert Plan.from_mapping(minimal_plan()).items[0].size_estimate is None

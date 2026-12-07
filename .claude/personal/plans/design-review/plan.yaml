@@ -267,4 +267,4 @@ items:
     prompt with the threads as evidence and applies only once the user accepts it. Tests on
     labelled sample threads.
 
-focus: [tooling]
+focus: [tooling, startup]

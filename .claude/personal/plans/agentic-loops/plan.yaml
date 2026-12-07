@@ -276,4 +276,4 @@ items:
     2009; Faros AI and DORA 2025), research/agent-loops section 1.
     Tests on mocked GitHub.
 
-focus: [tooling]
+focus: [tooling, startup]

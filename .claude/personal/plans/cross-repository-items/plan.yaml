@@ -20,6 +20,7 @@ tracks:
 
 items:
   - id: fork-repository-for-upstream-items
+    size: M
     title: "Record the fork, not its upstream, as an item's repository"
     track: item-repository
     difficulty: routine
@@ -36,6 +37,7 @@ items:
       validation.py (#382).
 
   - id: plans-in-another-repository
+    size: L
     title: "Brief and bootstrap an item whose plan lives in another repository's notes"
     track: item-repository
     difficulty: intricate
@@ -51,6 +53,7 @@ items:
       documents.py (#374).
 
   - id: bootstrap-update-repository
+    size: M
     title: "Let item_bootstrap update set an item's repository"
     track: item-repository
     difficulty: mechanical
@@ -63,6 +66,7 @@ items:
       the tool instead of a hand edit of plan.yaml. Overlaps item_bootstrap commands.py (#374).
 
   - id: missing-pull-request-drift
+    size: M
     title: "Flag an in-progress item with a branch but no pull request number"
     track: item-repository
     difficulty: mechanical
@@ -76,3 +80,5 @@ items:
       Overlaps plan_site/item_classifier.py (#382).
 
 tracking_issue: 400
+
+focus: [tooling]

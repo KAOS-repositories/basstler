@@ -5,10 +5,10 @@
       {% for finding in task.findings %}<p class="drift">{{ finding.message }}{% if finding.correction %}: {{ finding.correction }}{% endif %}</p>{% endfor %}
 {% endmacro %}
 
-{# How the owner takes a task up: copy its command, open its issue, or, at the awaiting-review limit, finish other work first. #}
+{# How the owner takes a task up: copy its command, open its issue, or, over the awaiting-review limit, finish other work first. #}
 {% macro do_action(task, recommendations) %}
-{% if task.starts_new_work and recommendations.is_at_awaiting_review_limit %}
-        <button type="button" class="action-button" disabled title="{{ recommendations.awaiting_review_count }} pull requests wait for review, the most your policy allows while new work starts">Finish or park one first</button>
+{% if task.starts_new_work and recommendations.is_over_awaiting_review_limit %}
+        <button type="button" class="action-button" disabled title="{{ recommendations.awaiting_review_count }} pull requests wait for review, more than the {{ recommendations.awaiting_review_limit }} your policy allows while new work starts">Finish or park one first</button>
 {% elif task.command %}
         <button type="button" class="action-button" data-action-command="{{ task.command }}" title="{{ task.command }}" onclick="siteCopyCommand(this, this.getAttribute('data-action-command'), 'Copied!')">▸ {{ task.action_label }}</button>
 {% else %}
@@ -43,7 +43,7 @@
 {# Work in progress against the policy's limit, when the ranking was built, and the button that waits for a newer one. #}
 {% macro ranking_strip(recommendations) %}
   <div class="status-strip ranking-strip">
-    <span class="stat{% if recommendations.is_at_awaiting_review_limit %} stat-at-limit{% endif %}"><strong>{{ recommendations.awaiting_review_count }} / {{ recommendations.awaiting_review_limit }}</strong>awaiting review</span>
+    <span class="stat{% if recommendations.is_over_awaiting_review_limit %} stat-over-limit{% endif %}"><strong>{{ recommendations.awaiting_review_count }} / {{ recommendations.awaiting_review_limit }}</strong>awaiting review</span>
     <span class="stat">Ranked <time {{ vocabulary.plan_time_attribute.REFRESHED }} datetime="{{ recommendations.built_at.isoformat() }}">{{ recommendations.built_at.strftime("%Y-%m-%d %H:%M %Z") }}</time></span>
     <button type="button" class="action-button" {{ vocabulary.ranking_panel_attribute.REFRESH }} onclick="siteWaitForNewerRanking(this)">Refresh</button>
     <span class="ranking-status" role="status" {{ vocabulary.ranking_panel_attribute.STATUS }}></span>

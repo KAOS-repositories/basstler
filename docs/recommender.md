@@ -71,13 +71,13 @@ shows it:
 
 | Part of the hub | What it shows |
 |---|---|
-| The strip | Your pull requests waiting for review against the policy's `awaiting_review_limit`, when the ranking was built, and Refresh. |
+| The strip | Plan items' pull requests waiting for someone else's review, whoever opened them, against the policy's `awaiting_review_limit`, when the ranking was built, and Refresh. |
 | Today | "Do this now", the day's first task, then the rest of the day's queue and its points against the budget. It sits beside the repositories, and above them at phone width. |
 | The Recommended tab | What to fix, every ranked task grouped by kind in rank order, and the work waiting on someone else. `#recommended` at the end of the hub's address opens it. |
 
 Each task shows its reasons as chips and two actions. Do copies the command its item's
 card offers, or opens its issue. Why says where the task ranks and what to fix about it.
-Once as many pull requests wait for review as the limit allows, a task that starts new
+Once more pull requests wait for review than the limit allows, a task that starts new
 work reads "Finish or park one first" instead of Do.
 
 The hub reads `recommendations.json` past every cache when it opens, and offers the newer

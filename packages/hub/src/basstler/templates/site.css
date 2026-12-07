@@ -271,7 +271,7 @@ a.chip:hover { border-color: currentColor; }
 .recommended-task .chip { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
 .waiting-work { margin: var(--space-3) 0 0; padding-left: var(--space-5); font-size: 0.88rem; }
 .ranking-strip { align-items: center; }
-.ranking-strip .stat-at-limit, .ranking-strip .stat-at-limit strong { color: var(--warn); }
+.ranking-strip .stat-over-limit, .ranking-strip .stat-over-limit strong { color: var(--warn); }
 .ranking-status { font-size: 0.82rem; color: var(--text-muted); }
 .hub-layout { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: start; }
 .hub-main { min-width: 0; }

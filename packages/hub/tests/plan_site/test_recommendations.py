@@ -12,13 +12,13 @@ import json
 import mimetypes
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from http import HTTPMethod
+from http import HTTPMethod, HTTPStatus
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import yaml
-from playwright.sync_api import Page, Route, expect
+from playwright.sync_api import Locator, Page, Route, expect
 
 from basstler.github.issue import AuthoredIssue
 from basstler.github.repository import Repository
@@ -504,12 +504,12 @@ def test_only_pull_requests_waiting_for_review_count_against_the_limit(
 
 
 @pytest.mark.parametrize(
-    ("limit", "is_reached"),
-    [(1, True), (2, True), (3, False)],
+    ("limit", "is_exceeded"),
+    [(1, True), (2, False), (3, False)],
     ids=["below the count", "equal to the count", "above the count"],
 )
-def test_the_limit_is_reached_once_as_many_wait_as_it_allows(
-    recommendations: Recommendations, limit: int, is_reached: bool
+def test_the_limit_is_exceeded_once_more_wait_than_it_allows(
+    recommendations: Recommendations, limit: int, is_exceeded: bool
 ):
     """
     Two pull requests wait for review.
@@ -519,7 +519,7 @@ def test_the_limit_is_reached_once_as_many_wait_as_it_allows(
         waiting=waiting_for(WaitingReason.REVIEW, WaitingReason.REVIEW),
         awaiting_review_limit=limit,
     )
-    assert ranking.is_at_awaiting_review_limit is is_reached
+    assert ranking.is_over_awaiting_review_limit is is_exceeded
 
 
 # %% the ranked list by kind
@@ -749,6 +749,11 @@ CLIPBOARD_RECORDER = Path(__file__).with_name("clipboard_recorder.js")
 The script standing in for the browser's clipboard, recording what is copied.
 """
 
+PAGE_FITS_ITS_WIDTH = Path(__file__).with_name("page_fits_its_width.js")
+"""
+The script saying whether the page is no wider than the browser's window.
+"""
+
 PHONE_VIEWPORT = {"width": 390, "height": 844}
 """
 The size of a phone's screen held upright, in CSS pixels.
@@ -799,7 +804,7 @@ class ServedSite:
             return
         if route.request.method == HTTPMethod.POST:
             self.posts.append(url)
-            route.fulfill(status=200, body="")
+            route.fulfill(status=HTTPStatus.OK, body="")
             return
         relative = url.removeprefix(SiteSampleText.SITE_URL)
         if relative == SiteFile.RECOMMENDATIONS and self.rankings:
@@ -814,7 +819,7 @@ class ServedSite:
         if path.is_dir():
             path = path / SiteFile.PAGE
         if not path.is_file():
-            route.fulfill(status=404, body="")
+            route.fulfill(status=HTTPStatus.NOT_FOUND, body="")
             return
         content_type, _ = mimetypes.guess_type(path.name)
         route.fulfill(content_type=content_type, body=path.read_bytes())
@@ -842,7 +847,7 @@ def later(ranking: Recommendations) -> Recommendations:
     return dataclasses.replace(ranking, built_at=ranking.built_at + timedelta(hours=1))
 
 
-def ranking_status(page: Page):
+def ranking_status(page: Page) -> Locator:
     """
     :return: The text saying whether a newer ranking is ready or awaited.
     """
@@ -886,18 +891,22 @@ def test_a_tasks_do_button_copies_its_command(
     ]
 
 
-def test_new_work_asks_to_finish_or_park_one_first_at_the_limit(
+def test_new_work_asks_to_finish_or_park_one_first_over_the_limit(
     served: ServedSite,
     built: SiteSummary,
     built_site: Path,
     recommendations: Recommendations,
 ):
     """
-    With the limit at none awaiting review, the issue, which starts new work, cannot be
-    taken up; the open item's pull request still can.
+    One pull request waits for review where the limit allows none: the issue, which
+    starts new work, cannot be taken up; the open item's pull request still can.
     """
-    at_limit = dataclasses.replace(recommendations, awaiting_review_limit=0)
-    write_hub(built_site, built, RankingPanel(at_limit, RANKING_FILE_URL))
+    over_limit = dataclasses.replace(
+        recommendations,
+        waiting=waiting_for(WaitingReason.REVIEW),
+        awaiting_review_limit=0,
+    )
+    write_hub(built_site, built, RankingPanel(over_limit, RANKING_FILE_URL))
     served.open()
     buttons = served.page.locator(
         f"[{RankingPanelAttribute.TAB_PANEL}='{HubTab.RECOMMENDED}'] "
@@ -908,7 +917,7 @@ def test_new_work_asks_to_finish_or_park_one_first_at_the_limit(
             "Finish or park one first"
             if task.starts_new_work
             else f"▸ {task.action_label}"
-            for task in at_limit.tasks
+            for task in over_limit.tasks
         ]
     )
 
@@ -1062,9 +1071,7 @@ def test_the_day_comes_first_and_nothing_overflows_at_phone_width(
     today = served.page.locator(".today").bounding_box()
     tabs = served.page.locator(".hub-tabs").bounding_box()
     assert today["y"] + today["height"] <= tabs["y"]
-    assert served.page.evaluate(
-        "document.documentElement.scrollWidth <= window.innerWidth"
-    )
+    assert served.page.evaluate(TextFile(PAGE_FITS_ITS_WIDTH).read())
 
 
 def test_a_hub_site_without_a_policy_has_no_panel(

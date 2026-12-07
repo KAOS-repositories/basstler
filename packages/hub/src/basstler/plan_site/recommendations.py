@@ -311,17 +311,18 @@ class Recommendations(ValidatedJSONModel):
     @property
     def awaiting_review_count(self) -> int:
         """
-        How many pull requests of :attr:`waiting` wait for someone else's review.
+        How many plan items' pull requests of :attr:`waiting` wait for someone else's
+        review, whoever opened them.
         """
         return sum(work.reason is WaitingReason.REVIEW for work in self.waiting)
 
     @property
-    def is_at_awaiting_review_limit(self) -> bool:
+    def is_over_awaiting_review_limit(self) -> bool:
         """
-        Whether as many pull requests wait for review as :attr:`awaiting_review_limit`
-        allows, so new work should wait until one is finished or parked.
+        Whether more pull requests wait for review than :attr:`awaiting_review_limit`
+        allows, so new work waits until one is finished or parked.
         """
-        return self.awaiting_review_count >= self.awaiting_review_limit
+        return self.awaiting_review_count > self.awaiting_review_limit
 
     @property
     def tasks_by_kind(self) -> tuple[TasksOfOneKind, ...]:

@@ -82,7 +82,11 @@ function siteAskForRebuild() {
   if (!form) {
     return Promise.resolve();
   }
-  return fetch(form.action || location.href, { method: "POST" });
+  return fetch(form.action || location.href, { method: "POST" }).then(function (response) {
+    if (!response.ok) {
+      throw new Error("the local server answered " + response.status);
+    }
+  });
 }
 
 function siteWaitForNewerRanking(button) {

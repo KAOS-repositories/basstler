@@ -29,6 +29,7 @@ tracks:
   wave: loop
 items:
 - id: invariant-model
+  size: L
   title: "Declare invariants and measurements in the reviewed repository, each with its kind and how it is checked"
   track: model
   difficulty: design
@@ -44,6 +45,7 @@ items:
     playbook contribution, read statically, and their results join change-evidence's
     evidence record as claims.
 - id: golden-outputs
+  size: L
   title: "Golden outputs of queries and rules: pinned results a change keeps or declares changed"
   track: kinds
   difficulty: routine
@@ -58,6 +60,7 @@ items:
     changed golden output fails unless the pull request declares it, the new value shown
     beside the old in the review. Regenerating golden files is a reviewed commit.
 - id: ratchet-invariants
+  size: L
   title: "Debt counts that may only fall: rule violations and guardrails with recorded baselines"
   track: kinds
   difficulty: routine
@@ -72,6 +75,7 @@ items:
     violation fails; a fixed one lowers the baseline in the same commit. Existing rules become
     invariants without fixing the whole repository first.
 - id: benchmark-invariants
+  size: L
   title: "Speed bounds on named functions and flows, checked base against head"
   track: kinds
   difficulty: routine
@@ -87,6 +91,7 @@ items:
     an interval, a named model. Outside the bound is a broken invariant whatever was claimed;
     inside it is the unchanged-speed claim a refactor needs.
 - id: quality-measurements
+  size: L
   title: "Track design-review's measures per commit, as measurements with a direction"
   track: kinds
   difficulty: routine
@@ -103,6 +108,7 @@ items:
     knowledge more accessible. Coupling and cohesion (Chidamber and Kemerer 1994) count only
     with their better direction stated (research/agent-loops section 6).
 - id: safety-net-first
+  size: M
   title: "A refactoring item declares its invariants before its first change"
   track: loop
   difficulty: routine
@@ -120,6 +126,7 @@ items:
     invariants is flagged at kickoff, not started silently. Kickoff also asks for the item's
     competency questions.
 - id: invariant-loop
+  size: L
   title: "Check the declared invariants on every agent commit and in CI, stopping at the first broken one"
   track: loop
   difficulty: intricate
@@ -137,6 +144,7 @@ items:
     of changed golden tests also run on the head (change-evidence/test-weakening).
     agentic-loops/stop-rule counts a broken invariant as a blocking finding.
 - id: invariant-evidence
+  size: L
   title: "Show each invariant's result at base and head in the review document"
   track: loop
   difficulty: routine
@@ -152,6 +160,7 @@ items:
     reading. BasstlerHub's semantic-review/invariants-panel renders them.
 
 - id: competency-questions
+  size: L
   title: "Competency questions: what an item's code must answer, as queries over the static catalogue"
   track: kinds
   difficulty: design
@@ -168,3 +177,5 @@ items:
     at head. A question unanswered at kickoff is the design's failing test. After Grüninger
     and Fox (1995), research/agent-loops section 5. Tests on sample
     catalogues.
+
+focus: [tooling]

@@ -28,6 +28,7 @@ tracks:
   wave: setup
 items:
 - id: setup-creates-notes-branch-on-notes-repository
+  size: M
   title: Setup with a separate notes repository creates the notes branch there, not on origin
   track: notes-setup
   difficulty: routine
@@ -43,6 +44,7 @@ items:
 
     '
 - id: setup-remote-name-resolution
+  size: M
   title: Setup resolves a --remote given as a remote name to its GitHub repository
   track: notes-setup
   difficulty: routine
@@ -56,6 +58,7 @@ items:
 
     '
 - id: separate-notes-repository-setup
+  size: M
   title: /setup-personal-notes offers a separate notes repository for a private project, and
     teammates join it
   track: notes-setup
@@ -74,6 +77,7 @@ items:
 
     '
 - id: stale-plugin-copy-warning
+  size: M
   title: Session start warns when an older copy of the basstler plugin is also enabled
   track: plugin-health
   difficulty: routine
@@ -89,6 +93,7 @@ items:
 
     '
 - id: notes-visibility-check
+  size: M
   title: Session start warns when the notes repository is more public than the project
   branch: null
   status: not started
@@ -103,3 +108,5 @@ items:
     read both repositories'' visibility, warn with the fix (make the notes private, or move
     them to a private notes repository), and setup refuses such a pair unless confirmed.'
 landed_item_count: 2
+
+focus: [tooling]

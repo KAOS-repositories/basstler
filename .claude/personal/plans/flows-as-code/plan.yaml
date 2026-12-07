@@ -202,10 +202,12 @@ items:
   recommended_model: sonnet
   kind: feature
   notes: >
-    AgentRules with checkers in AGENTS.md: run calls only steps and conditions; I/O only
-    through ports; every user-facing entry point is a flow; the_reviewer's word limits for
-    titles and summaries. Fast advice from a PostToolUse hook and the stop hook; the same
-    rules re-run in CI are the verdict.
+    AgentRules with checkers in AGENTS.md: run calls only steps and conditions; I/O only through
+    ports; every user-facing entry point is a flow; the_reviewer's word limits for titles and
+    summaries. Fast advice from a PostToolUse hook and the stop hook; the same rules re-run in CI
+    are the verdict. flow_review's second design, decided at verdict: the function-shape standard
+    (goals G-STD-01..09), scoped to code a pull request adds, modifies or newly reaches, in place of
+    UNDECIDED_CALL and UNDESCRIBED_DECISION. Needs base and head on flows check.
 - id: authoring-guide
   title: "Port the_reviewer's authoring guide to flows written as code"
   track: rules

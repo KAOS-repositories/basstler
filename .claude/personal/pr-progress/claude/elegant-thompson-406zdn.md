@@ -1,14 +1,9 @@
 ## Plan
-- Merge main (conflict in github/issue.py imports) - done locally
-- Answer the 15 review threads of #407 (2026-12-07):
-  - rename WebPage -> HasWebUrl, page_url -> web_url (owner chose it)
-  - IssueReference as common base of PullRequestReference; StickyComment holds it
-  - mirror refresh/target and exceptions take PullRequestReference / Branch[Repository]
-  - timedelta for start allowance and poll interval
-  - CheckAnnotation: Path for path, StrEnum for annotation_level
-  - reply to the questions (notes duplication, comments vs branch, FailedJobReader)
-- Tests first, ruff, pytest; push through maintenance push; update PR description
+- Wait for the owner's answers on the three open question threads of #407
+- Check CI at 2b4e4229 once it has run
 ## Done
-- Merged main at 3fb99502
+- Merged main (3fb99502); merge probe CLEAN at 2b4e4229
+- Review 2026-12-07: WebPage -> HasWebUrl; IssueReference base; StickyComment holds it; mirror refresh/target/exception take PullRequestReference and Branch; timedelta; Path and AnnotationLevel in CheckRunAnnotation; FailedJobReader -> JobOutputReader
+- Replied to all 15 threads, resolved the 12 changes; description updated
 ## Next
-- Review-thread changes
+- Act on the owner's answers (a follow-up may read the mirrored comment into the notes)

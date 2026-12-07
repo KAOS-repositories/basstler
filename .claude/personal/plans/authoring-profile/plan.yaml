@@ -108,3 +108,18 @@ items:
     success, time, tokens and waivers against the share of entities proven mechanical,
     receivers resolved and recipes applicable. A rule that lowers success more than it raises
     determinism leaves the profile. Thresholds come from these numbers.
+
+- id: no-static-methods-rule
+  title: A code rule against static methods, with its checker
+  branch: null
+  pull_request_number: null
+  track: profile
+  difficulty: routine
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: maintenance
+  notes: 'From the owner''s review of #419. No static methods: behaviour that needs neither the instance
+    nor the class belongs to the class that owns the data it works on, or is a classmethod. A rule in
+    basstler.code_rules.rules with a CodeRuleChecker over the syntax tree. Decide at kickoff whether one
+    fix is always right (then a FixableChecker) and how existing static methods are handled.'

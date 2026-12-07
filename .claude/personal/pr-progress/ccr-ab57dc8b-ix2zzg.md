@@ -5,9 +5,9 @@
 ## Done
 - Pushed 05155dba (round 1) and bdf799b3 (round 2: a reviewed pull request ranks before an unreviewed one, stages as specificity-ranked alternatives, Account model, review states returned, RankingFinding, PlanItemAction, WorkKind).
 - Replied on every thread of both rounds; 41 resolved. Description updated.
-- Every distribution's tests, ruff and code-rules passed locally at bdf799b3.
+- Every distribution's tests, ruff and code-rules passed locally at bdf799b3; CI read green there.
 
 ## Next
 - Owner's answers on the open threads (HasRepository on LinkedWork, command as text, assignees as Account).
-- Read CI on bdf799b3.
+
 - Run /add-plan-item for the follow-ups: session fix of kind and size findings, cross-repository leverage weight, Role that is also a pydantic model, card chips as an extension point, writing-style rule with examples, general Has<Field> rule, and the rest of round 1's list.

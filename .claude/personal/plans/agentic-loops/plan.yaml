@@ -55,6 +55,7 @@ items:
     every pushed pull request as viewed. The on switch and the round limit live in LoopSettings on the
     notes branch. Every other item here builds on this branch.'
 - id: loop-end-to-end
+  size: L
   title: Run one real loop, locally and in the cloud, and fix what breaks
   track: loops
   difficulty: open-ended
@@ -74,6 +75,7 @@ items:
     down the round the loop ended in and why, every hand-over comment, and each stage's cost. loop-review-quality
     is reordered from these results.
 - id: loud-handover
+  size: L
   title: Post every loop step on the pull request, and fail early when the next session cannot start
   track: loop-safety
   difficulty: intricate
@@ -88,6 +90,7 @@ items:
     guardrail, what the user must decide, the command that resumes it). Tests - claude missing, a cloud
     turn that never calls create_session, and a repeated stop that must start only one session.
 - id: github-loop-state
+  size: L
   title: Read the loop's state from GitHub, not from what the model reports
   track: loop-safety
   difficulty: intricate
@@ -102,6 +105,7 @@ items:
     reads. If the next stage finds a newer commit, it re-reads the threads for that commit and says so.
     Tests on mocked GitHub data, including a review that failed to post and a commit pushed between stages.
 - id: headless-session-limits
+  size: L
   title: Give every loop session turn and budget limits, and hand over before they run out
   track: loop-safety
   difficulty: routine
@@ -116,6 +120,7 @@ items:
     id goes in the step comment. Guardrail 2 - once the loop has spent 80% of its budget, it hands over
     instead of starting the next stage. Tests check the exact command line against a mocked claude.
 - id: no-progress-stop
+  size: L
   title: Hand over when a round makes no progress
   track: loop-safety
   difficulty: routine
@@ -128,6 +133,7 @@ items:
     round before, repeats a finding on a line an earlier round flagged, or leaves the commit unchanged.
     The comment says which. Tests over sequences of round states read from the step markers.
 - id: loop-metrics
+  size: L
   title: Show what each loop did on the plan site
   track: loop-acceptance
   difficulty: intricate
@@ -142,6 +148,7 @@ items:
     the loop ended done, per item kind, read from the user's own threads at the loop's last commit.
     The escape rate measures missing criteria, the not-useful rate wrong ones (research/agent-loops section 5).
 - id: loop-contract
+  size: XL
   title: Let the user set the loop's checkpoints - goal, checks, intent, budgets, autonomy and acceptance
   track: whole-plan
   difficulty: design
@@ -156,6 +163,7 @@ items:
     without the user's answers cannot be built. It also lets the user change or add guardrails. One default
     per user, changeable per plan.
 - id: checkpoint-suggestions
+  size: M
   title: Suggest an answer for each checkpoint from the repository and the plan
   track: whole-plan
   difficulty: routine
@@ -169,6 +177,7 @@ items:
     the dependency files - and from the plan's items and the repository rules. A suggestion is only an
     offer; the user still chooses. Tests on sample repositories and plans.
 - id: guided-loop-setup
+  size: M
   title: Walk the user through every checkpoint and the guardrails before a whole-plan loop starts
   track: whole-plan
   difficulty: design
@@ -185,6 +194,7 @@ items:
     leave done, checks and acceptance to the user.
 
 - id: checker-tamper-guard
+  size: L
   title: Stop loop sessions from changing the checks that judge them
   track: guardrail-hooks
   difficulty: routine
@@ -201,6 +211,7 @@ items:
     and sample diffs. Models pass contradictory tests and edit scoring code (ImpossibleBench
     2025; METR, June 2025), research/agent-loops section 6.
 - id: scope-action-guard
+  size: L
   title: Hand over when a loop session adds dependencies, takes a risky action, or is refused a permission
   track: guardrail-hooks
   difficulty: intricate
@@ -215,6 +226,7 @@ items:
     (7). Changes outside an item's files wait for the loop contract. Tests on recorded hook calls.
 
 - id: stop-rule
+  size: L
   title: End the loop only when the checks pass and the review finds nothing blocking
   track: loop-safety
   difficulty: intricate
@@ -231,6 +243,7 @@ items:
     weighted score (research/agent-loops section 6).
 
 - id: whole-plan-loop
+  size: XL
   title: Run one loop over a whole plan instead of one item at a time
   track: whole-plan
   difficulty: design
@@ -247,6 +260,7 @@ items:
     checks and design findings, so the user's declared criteria judge it, not CI alone.
 
 - id: review-queue-limit
+  size: L
   title: Start no new loop while too many of the user's loop pull requests await review
   track: loop-safety
   difficulty: routine
@@ -261,3 +275,5 @@ items:
     At a fixed review rate more work in progress only adds waiting (Little's law, Reinertsen
     2009; Faros AI and DORA 2025), research/agent-loops section 1.
     Tests on mocked GitHub.
+
+focus: [tooling]

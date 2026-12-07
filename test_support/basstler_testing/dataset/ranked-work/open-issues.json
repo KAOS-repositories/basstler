@@ -1,0 +1,38 @@
+[
+  {
+    "number": 31,
+    "html_url": "https://github.com/owner/notes/issues/31",
+    "title": "A crash someone else reported",
+    "user": {"login": "a-reporter"},
+    "assignees": []
+  },
+  {
+    "number": 32,
+    "html_url": "https://github.com/owner/notes/issues/32",
+    "title": "A report already taken on",
+    "user": {"login": "a-reporter"},
+    "assignees": [{"login": "a-colleague"}]
+  },
+  {
+    "number": 33,
+    "html_url": "https://github.com/owner/notes/issues/33",
+    "title": "The owner's own note",
+    "user": {"login": "the-owner"},
+    "assignees": []
+  },
+  {
+    "number": 34,
+    "html_url": "https://github.com/owner/notes/issues/34",
+    "title": "A report the owner took on",
+    "user": {"login": "a-reporter"},
+    "assignees": [{"login": "the-owner"}]
+  },
+  {
+    "number": 35,
+    "html_url": "https://github.com/owner/notes/pull/35",
+    "title": "Someone else's pull request",
+    "user": {"login": "a-reporter"},
+    "assignees": [],
+    "pull_request": {"url": "https://api.github.com/repos/owner/notes/pulls/35"}
+  }
+]

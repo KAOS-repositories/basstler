@@ -1,35 +1,136 @@
-# Recommender: the priority policy
+# Recommender: what to work on next
 
-`basstler-recommender` ranks what to work on next by one policy file the owner writes:
-`.claude/personal/plans/_priorities.yaml` on the personal-notes branch of the hub's
-registry, next to `_hub.yaml`. Every rule the ranking follows comes from this file; the
-recommender itself names no repository, plan or topic.
+The recommender decides what to implement and in which order, across every plan of every
+repository a plan hub lists. It is a personal feature of the plan site: each person ranks
+by a policy they keep themselves. It is not part of a project's playbook, which configures
+a repository's hooks, skills and tools for everyone who works on it.
 
-The distribution is opt-in. Installing it adds nothing to the default playbook; a
-project adds it in its own playbook module:
+## How it is built
 
-```python
-BASSTLER_PLAYBOOK = DefaultPlaybook().with_components(
-    *RecommenderContribution.playbook_components
-)
-```
+| Part | Where | What it does |
+|---|---|---|
+| The engine | `basstler-recommender` (`basstler.recommender`) | The policy model, the task sources and the ranking. It reads plans through basstler-plan and pull requests through basstler-github, and knows nothing of the site or of a playbook. |
+| The site | `basstler-hub` (`basstler.plan_site`) | Reads the policy from the registry's notes, runs the ranking in the site build, publishes its result and mounts the `basstler recommender` commands. |
 
-`basstler recommender show-policy` reads the registry's policy, checks it against the
-playbook of the checkout it runs in and prints it.
+The engine installs with basstler and does nothing until a policy file exists. With one,
+every build of the plan site ranks what to work on next.
+
+## The ranking
+
+The site build ranks what you can act on now, across every repository the hub lists. Each
+thing to do is a task, and a task source draws it:
+
+| Task source | What it draws |
+|---|---|
+| `pull-request-stage` | A plan item's open pull request that needs you. The stages are, in order: resolve its conflicts, fix its failing checks, answer its unresolved review threads, review a draft yourself and mark it ready, merge it. The first stage that applies is the task. |
+| `startable-item` | A plan item that is not started, has no open pull request, and whose dependencies are all ready to build on. |
+| `issue` | An open issue that nobody else is assigned to: yours or someone else's, unassigned or assigned to you. An issue a plan is tracked in is left out. It ranks as a `bug`. |
+
+A pull request only needs merging when it is out of draft, its checks passed, every review
+thread is resolved and no reviewer is asked for.
+
+Work that waits on someone else is listed and never ranked. A pull request waits when its
+checks still run or when it waits for someone else's review. An issue waits when it is
+assigned only to other accounts. A deferred item is neither a task nor waiting.
+
+Six rules order the tasks, and each rule decides only what the rules before it leave equal:
+
+1. A pull request that only needs merging comes first, since merging takes no effort.
+2. The policy's `kind_order`. A task whose item names no kind comes after every kind.
+3. Moving an open pull request on comes before starting an item or taking an issue.
+4. An open pull request that already has a review comes before one that has none.
+5. Higher leverage first. A task's leverage is the number of items still to be done that
+   wait on its item, directly or through other items, in any plan of the same repository.
+   A done or deferred item does not count. Nothing is written in `plan.yaml` for it.
+6. The smaller size bucket first. A task that is not sized comes last.
+
+The size of a task is the bucket holding the lines its open pull request adds and deletes.
+Before there is a pull request, the size is the bucket the item's own `size` names in
+`plan.yaml`. A task counts its bucket's points; merging and a task that is not sized count
+none.
+
+The day's queue fills the entries of `daily_queue.slots` in order. Each entry takes the
+highest ranked tasks of its task source, as many as `slot_count`. The queue passes over a
+task that would take the day past `maximum_point_budget_for_the_day` and takes the next
+one that fits. A task that counts more points than the whole budget takes a day by itself
+when it is the first task of that day. The page reports a slot that names a task source the
+ranking does not have, and that slot stays empty.
+
+The page lists what to fix about a task under the task and again together at the top. Each
+finding says how to fix it:
+
+| Finding | Fix |
+|---|---|
+| The item names no `kind` | Set `kind` in `plan.yaml`. |
+| Nothing sizes the item | Set `size` in `plan.yaml` to one of the policy's size buckets. |
+| A `focus` or a `size` the policy does not declare | Declare it in the policy, or correct the item. |
+| The task counts more points than a day's budget | Split the item, or raise the budget. |
+
+The build writes the result twice at the site's root, and the hub links the page:
+
+| File | What it holds |
+|---|---|
+| `recommendations.html` | What to fix, the day's queue, every ranked task and the waiting work. Each task shows why it ranks where it does, a link to its item's card or its issue, and the command that card offers. |
+| `recommendations.json` | The same, for the site's pages to read. |
+
+## The policy file
+
+Every rule the ranking follows comes from one file, `_priorities.yaml`, in the plans
+directory of the notes branch of a person's own registry, next to `_hub.yaml`. The
+recommender itself names no repository, plan, topic or focus area.
+
 A policy that breaks a rule is refused with an error naming the rule and how to fix it,
 and a key no section reads is refused rather than ignored.
-
-## The sections
 
 | Key | What it sets |
 |---|---|
 | `kind_order` | Every item kind (`bug`, `maintenance`, `feature`) once, the one ranked first leading. |
-| `daily_queue` | The day's queue: `maximum_point_budget_for_the_day`, and `slots`, each a `task_source_name` and its `slot_count`. A task source is named by the playbook that provides it. |
+| `daily_queue` | The day's queue: `maximum_point_budget_for_the_day`, and `slots`, each a `task_source_name` and its `slot_count`. |
 | `awaiting_review_limit` | No new item starts while more of the owner's own open pull requests wait for review than this. |
 | `size_buckets` | The size classes a change falls in, smallest first; see below. |
-| `weekly_targets` | Optional. A `focus_area_name`, as `plan.yaml`'s `focus` names it, and the `least_point_share_of_the_week` its items take. The project's playbook declares the area as a `FocusArea`, so a misspelt name is refused rather than never met. The shares add up to 1 at most. |
-| `topics` | Optional. A subject within a focus area, such as a thesis chapter: a `name`, the `focus_area_name` it belongs to, and a `work_matcher` saying what marks work no plan item describes, such as someone else's pull request, as about it: `repositories`, `path_patterns` (globs over changed files), `labels` and `keywords`. A plan item names its area through its own `focus`. |
+| `focus_areas` | Optional. The areas of work plans and items serve, each a `name`: why work is done, such as a degree or a product. |
+| `weekly_targets` | Optional. A `focus_area_name` and the `least_point_share_of_the_week` its items take. The shares add up to 1 at most. |
+| `topics` | Optional. A subject within a focus area, such as a thesis chapter: a `name`, the `focus_area_name` it belongs to, and a `work_matcher` saying what marks work no plan item describes, such as someone else's pull request, as about it: `repositories`, `path_patterns` (globs over changed files), `labels` and `keywords`. |
 | `writing_projects` | Optional. A long document: its `repository`, `target_page_count` and `bibliography_files` (BibTeX, relative to the repository's root). |
+
+## Focus areas
+
+A focus area is declared once, under `focus_areas`:
+
+```yaml
+focus_areas:
+- name: research
+- name: tooling
+weekly_targets:
+- focus_area_name: research
+  least_point_share_of_the_week: 0.5
+```
+
+A weekly target or a topic naming an area the policy does not declare is refused, so a
+misspelt name is never silently left unmet.
+
+A plan names the areas it serves in `plan.yaml`'s `focus`, and an item may name one of its
+own. Saving a plan refuses only a `focus` of the wrong shape. When the notes branch it
+saves to holds the policy, the save also names every `focus` the policy does not declare,
+and saves all the same. Across every repository of the hub, the same check is:
+
+```bash
+basstler recommender check-focus
+```
+
+It names every plan and item, across the hub's repositories, whose `focus` is an area the
+policy does not declare, and exits with a status of its own when there is one.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `basstler recommender show-policy` | Reads the registry's policy, checks it and prints it. |
+| `basstler recommender check-focus` | Checks every hub plan's `focus` against the policy's focus areas. |
+| `basstler recommender check-plan-focus <plan.yaml> --policy <file>` | Checks one plan's `focus` against a policy file. A plan save runs it. |
+
+The first two take `--registry <owner/repository>`; without it they use the registry the
+checkout's notes name.
 
 ## Size buckets
 

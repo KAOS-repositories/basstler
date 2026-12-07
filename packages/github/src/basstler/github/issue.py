@@ -15,10 +15,11 @@ from urllib.parse import urlencode
 from pydantic import Field
 
 from basstler.class_property import classproperty
+from basstler.github.account import Account
 from basstler.github.client import HttpMethod, RepositoryWrite
 from basstler.github.post import GitHubPost, PostMarkdown
 from basstler.github.web_page import WebPage
-from basstler.json_model import JSONModel
+from basstler.json_model import JSONModel, ValidatedJSONModel
 
 MAXIMUM_ISSUES_PER_PAGE = 100
 """
@@ -56,8 +57,7 @@ class ClosingReason(StrEnum):
 # %% an issue as GitHub returns it
 
 
-@dataclass(frozen=True)
-class Issue(JSONModel):
+class Issue(ValidatedJSONModel):
     """
     One issue of a repository.
     """
@@ -67,7 +67,7 @@ class Issue(JSONModel):
     Its number in the repository.
     """
 
-    url: str
+    url: Annotated[str, Field(alias="html_url")]
     """
     Its page on GitHub.
     """
@@ -77,9 +77,36 @@ class Issue(JSONModel):
     Its title.
     """
 
-    @classmethod
-    def from_json(cls, data: dict[str, Any]) -> Issue:
-        return cls(data["number"], data["html_url"], data["title"])
+
+class AuthoredIssue(Issue):
+    """
+    One issue of a repository, with who opened it and who it is assigned to.
+    """
+
+    author: Annotated[Account, Field(alias="user")]
+    """
+    The account that opened it.
+    """
+
+    assignees: tuple[Account, ...]
+    """
+    The accounts it is assigned to.
+    """
+
+    pull_request_links: Annotated[
+        dict[str, Any] | None, Field(alias="pull_request")
+    ] = None
+    """
+    Where its pull request is read from, ``None`` for an issue that is no pull request:
+    the issues API lists pull requests among the issues.
+    """
+
+    def is_assigned_only_to_others(self, account: Account | None) -> bool:
+        """
+        :param account: The account the ranking is for, ``None`` when it is unknown.
+        :return: Whether the issue has assignees and that account is none of them.
+        """
+        return bool(self.assignees) and account not in self.assignees
 
 
 # %% what is sent to GitHub

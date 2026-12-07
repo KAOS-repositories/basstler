@@ -50,6 +50,14 @@ class SiteTemplate(PathEnumeration):
     One repository's index: a card per plan.
     """
 
+    RECOMMENDATIONS = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "site_recommendations.html"
+    )
+    """
+    The ranking of what to work on next: the day's queue, every ranked task and the
+    work waiting on someone else.
+    """
+
     PLAN = INSTALLED_PACKAGE.shipped(ShippedPath.TEMPLATES / "site_plan.html")
     """
     One plan's page: a column per wave, a card per item.

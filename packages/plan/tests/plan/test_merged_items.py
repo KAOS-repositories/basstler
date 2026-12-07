@@ -5,8 +5,6 @@ its pull request merged.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import UTC, datetime
 from http import HTTPStatus
 from pathlib import Path
 
@@ -17,10 +15,8 @@ from basstler.github.client import HttpMethod
 from basstler.github.exceptions import GitHubUnreachableError
 from basstler.github.pull_request_source import (
     GitHubPullRequestSource,
-    PullRequestSource,
 )
-from basstler.github.pull_request_state import PullRequestRecord, PullRequestState
-from basstler.github.repository import PullRequestReference, Repository
+from basstler.github.repository import Repository
 from basstler.locations import ProjectLocation
 from basstler.plan.merged_items.every_plan import (
     MergedItemsInEveryPlan,
@@ -33,53 +29,14 @@ from basstler.plan.model import ItemStatus, ManifestKey, PlanDocument, PlanManif
 from basstler_testing.github.pull_request_api import refusal
 from basstler_testing.github.recorded_client import RecordedGitHubClient
 from basstler_testing.plan_dataset import LandedItemsPlan
-from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
-
-# %% the pull requests GitHub reports
-
-
-MERGED = PullRequestRecord(
-    state=PullRequestState.CLOSED,
-    merged_at=datetime(2026, 11, 1, tzinfo=UTC),
+from basstler_testing.recorded_pull_requests import (
+    MERGED,
+    OPEN,
+    RecordedPullRequestSource,
+    UnreachablePullRequestSource,
 )
-"""
-A pull request GitHub reports merged.
-"""
 
-OPEN = PullRequestRecord(state=PullRequestState.OPEN)
-"""
-A pull request GitHub reports still open.
-"""
-
-
-def reference_of(plan: LandedItemsPlan, status: ItemStatus) -> PullRequestReference:
-    """
-    :param plan: The dataset plan.
-    :param status: The status of the item whose pull request to name.
-    :return: That item's pull request.
-    """
-    item = plan.item_with_status(status)
-    return PullRequestReference(
-        plan.manifest.repository_of(item), item.pull_request_number
-    )
-
-
-@dataclass
-class UnreachablePullRequestSource(PullRequestSource):
-    """
-    A source whose every read gets no answer from GitHub.
-    """
-
-    failure: GitHubUnreachableError
-    """
-    What every read raises.
-    """
-
-    def pull_request(self, reference: PullRequestReference) -> PullRequestRecord | None:
-        raise self.failure
-
-    def issue_url(self, repository: Repository, number: int) -> str | None:
-        raise self.failure
+# %% the plan under test
 
 
 @pytest.fixture
@@ -99,7 +56,7 @@ def test_an_item_whose_pull_request_merged_is_recorded_done(plan: LandedItemsPla
     """
     in_progress = plan.item_with_status(ItemStatus.IN_PROGRESS)
     source = RecordedPullRequestSource(
-        records={reference_of(plan, ItemStatus.IN_PROGRESS): MERGED}
+        records={plan.pull_request_of_item_with_status(ItemStatus.IN_PROGRESS): MERGED}
     )
 
     recorded = MergedItems(plan.manifest, source).recorded_manifest
@@ -113,7 +70,7 @@ def test_an_item_whose_pull_request_is_open_stays_as_it_was(plan: LandedItemsPla
     An item whose pull request is still open keeps its status.
     """
     source = RecordedPullRequestSource(
-        records={reference_of(plan, ItemStatus.IN_PROGRESS): OPEN}
+        records={plan.pull_request_of_item_with_status(ItemStatus.IN_PROGRESS): OPEN}
     )
 
     assert MergedItems(plan.manifest, source).recorded_manifest == plan.manifest
@@ -127,7 +84,9 @@ def test_only_items_not_yet_done_are_looked_up(plan: LandedItemsPlan):
 
     MergedItems(plan.manifest, source).recorded_manifest
 
-    assert source.looked_up == [reference_of(plan, ItemStatus.IN_PROGRESS)]
+    assert source.looked_up == [
+        plan.pull_request_of_item_with_status(ItemStatus.IN_PROGRESS)
+    ]
 
 
 # %% recording them in a manifest file
@@ -143,7 +102,7 @@ def test_recording_writes_the_items_recorded_done(
     plan.manifest.write(manifest_path)
     in_progress = plan.item_with_status(ItemStatus.IN_PROGRESS)
     source = RecordedPullRequestSource(
-        records={reference_of(plan, ItemStatus.IN_PROGRESS): MERGED}
+        records={plan.pull_request_of_item_with_status(ItemStatus.IN_PROGRESS): MERGED}
     )
 
     status = MergedItems.record(manifest_path, source)
@@ -174,13 +133,19 @@ def test_a_failed_read_ends_with_its_own_status_and_changes_nothing(
 def test_recording_reports_a_repository_it_cannot_read(
     plan: LandedItemsPlan, tmp_path: Path, capsys: pytest.CaptureFixture
 ):
+    """
+    A repository whose pull requests cannot be read is named in what the recording
+    prints.
+    """
     manifest_path = tmp_path / PlanDocument.MANIFEST
     plan.manifest.write(manifest_path)
     source = GitHubPullRequestSource(RecordedGitHubClient())
 
     MergedItems.record(manifest_path, source)
 
-    repository = reference_of(plan, ItemStatus.IN_PROGRESS).repository
+    repository = plan.pull_request_of_item_with_status(
+        ItemStatus.IN_PROGRESS
+    ).repository
     assert source.read_failure_of(repository).error_message() in capsys.readouterr().err
 
 
@@ -206,10 +171,13 @@ def notes_root_holding(plan: LandedItemsPlan, root: Path) -> Path:
 def test_every_plan_drops_its_merged_items_as_a_save_would(
     plan: LandedItemsPlan, tmp_path: Path
 ):
+    """
+    Recording every plan prunes a merged item exactly as saving its plan would.
+    """
     manifest_path = notes_root_holding(plan, tmp_path)
     in_progress = plan.item_with_status(ItemStatus.IN_PROGRESS)
     source = RecordedPullRequestSource(
-        records={reference_of(plan, ItemStatus.IN_PROGRESS): MERGED}
+        records={plan.pull_request_of_item_with_status(ItemStatus.IN_PROGRESS): MERGED}
     )
 
     MergedItemsInEveryPlan(source).apply(tmp_path)
@@ -225,6 +193,9 @@ def test_every_plan_drops_its_merged_items_as_a_save_would(
 def test_every_plan_whose_items_all_merged_is_removed(
     plan: LandedItemsPlan, tmp_path: Path
 ):
+    """
+    A plan whose every item merged is removed from the notes branch.
+    """
     manifest_path = notes_root_holding(plan, tmp_path)
     plan_of_pull_requests = PlanManifest(
         {
@@ -238,7 +209,7 @@ def test_every_plan_whose_items_all_merged_is_removed(
     )
     plan_of_pull_requests.write(manifest_path)
     source = RecordedPullRequestSource(
-        records={reference_of(plan, ItemStatus.IN_PROGRESS): MERGED}
+        records={plan.pull_request_of_item_with_status(ItemStatus.IN_PROGRESS): MERGED}
     )
 
     MergedItemsInEveryPlan(source).apply(tmp_path)
@@ -265,7 +236,7 @@ def test_every_plan_regenerates_the_branch_index(plan: LandedItemsPlan, tmp_path
         }
     ).write(manifest_path)
     source = RecordedPullRequestSource(
-        records={reference_of(plan, ItemStatus.IN_PROGRESS): MERGED}
+        records={plan.pull_request_of_item_with_status(ItemStatus.IN_PROGRESS): MERGED}
     )
 
     MergedItemsInEveryPlan(source).apply(tmp_path)
@@ -312,12 +283,17 @@ def test_every_plan_changes_nothing_when_a_pull_request_cannot_be_read(
 
 
 def test_every_plan_names_each_item_it_dropped(plan: LandedItemsPlan, tmp_path: Path):
+    """
+    Recording every plan names each item it dropped as landed.
+    """
     notes_root_holding(plan, tmp_path)
     landed = plan.item_with_status(ItemStatus.DONE)
     in_progress = plan.item_with_status(ItemStatus.IN_PROGRESS)
     recording = MergedItemsInEveryPlan(
         RecordedPullRequestSource(
-            records={reference_of(plan, ItemStatus.IN_PROGRESS): MERGED}
+            records={
+                plan.pull_request_of_item_with_status(ItemStatus.IN_PROGRESS): MERGED
+            }
         )
     )
 

@@ -212,6 +212,16 @@ class PlanItemResolve(PlanSavingSkill):
     """
 
 
+class PullRequestResolve(BasstlerSkill):
+    """
+    Unblocks or resumes a pull request, saving its progress note and committing to it.
+    """
+
+    @classproperty
+    def additional_checks(cls) -> frozenset[SetupCheck]:
+        return frozenset({SetupCheck.NOTES_FILE, SetupCheck.GIT_IDENTITY})
+
+
 class UpstreamReviews(BasstlerSkill):
     """
     Reports a fork branch's upstream pull request.

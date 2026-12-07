@@ -11,12 +11,12 @@ from typing import Any
 
 import pytest
 
+from basstler.github.account import Account
 from basstler.github.comparison import ComparisonStatus
 from basstler.github.constants import MergeableState
 from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.issue import AuthoredIssue, IssueListing
 from basstler.github.pull_request_record import (
-    AccountField,
     PullRequestField,
     PullRequestHeadKey,
 )
@@ -339,15 +339,18 @@ def a_source_reading_review_threads(
 
 
 @pytest.mark.parametrize(
-    ("number", "unresolved_count"),
-    [(11, 2), (12, 0)],
-    ids=["two of three threads open on the first page", "none open on the last page"],
+    ("number", "unresolved_count", "review_count"),
+    [(11, 2, 3), (12, 0, 0)],
+    ids=[
+        "two of three threads open and three reviews on the first page",
+        "no thread open and no review on the last page",
+    ],
 )
-def test_github_source_counts_the_unresolved_threads_of_each_open_pull_request(
-    number: int, unresolved_count: int
+def test_github_source_counts_the_reviews_and_unresolved_threads_of_each_open_pull_request(
+    number: int, unresolved_count: int, review_count: int
 ):
     """
-    The numbers and thread states are those of the two recorded pages.
+    The numbers, thread states and review counts are those of the two recorded pages.
     """
     reference = PullRequestReference(OPEN_PULL_REQUEST.repository, number)
     source = a_source_reading_review_threads(
@@ -361,6 +364,7 @@ def test_github_source_counts_the_unresolved_threads_of_each_open_pull_request(
     record = source.pull_request(reference)
 
     assert record.unresolved_review_thread_count == unresolved_count
+    assert record.review_count == review_count
 
 
 def test_github_source_leaves_review_threads_unread_when_their_listing_is_refused(
@@ -376,6 +380,7 @@ def test_github_source_leaves_review_threads_unread_when_their_listing_is_refuse
     record = source.pull_request(OPEN_PULL_REQUEST)
 
     assert record.unresolved_review_thread_count is None
+    assert record.review_count is None
     assert str(OPEN_PULL_REQUEST.repository) in caplog.text
 
 
@@ -444,19 +449,19 @@ def test_github_source_lists_no_issues_of_a_repository_that_refuses_the_listing(
     assert str(repository) in caplog.text
 
 
-def test_github_source_reads_the_login_of_the_account_it_reads_github_with():
+def test_github_source_reads_the_account_it_reads_github_with():
     """
-    The login is the recorded account's.
+    The account is the recorded one.
     """
     account = recorded_answer(RecordedRankedWorkAnswer.AUTHENTICATED_ACCOUNT)
     source = GitHubPullRequestSource(
         RecordedGitHubClient(responses={str(GitHubPath.AUTHENTICATED_USER): account})
     )
 
-    assert source.account_login() == account[AccountField.LOGIN]
+    assert source.account() == Account.from_json(account)
 
 
-def test_github_source_reads_no_login_when_github_names_no_account(
+def test_github_source_reads_no_account_when_github_names_none(
     caplog: pytest.LogCaptureFixture,
 ):
     """
@@ -464,7 +469,7 @@ def test_github_source_reads_no_login_when_github_names_no_account(
     """
     source = GitHubPullRequestSource(RecordedGitHubClient())
 
-    assert source.account_login() is None
+    assert source.account() is None
     assert "which account" in caplog.text
 
 

@@ -20,7 +20,7 @@ from basstler.plan.model import ManifestKey
 from basstler.plan.structure import Plan
 from basstler.plan.validation import PlanValidator
 from basstler.plan.validation_configuration import ValidationConfiguration
-from basstler.plan.work_classification import ItemKind, NewItemRequirement
+from basstler.plan.work_classification import WorkKind, NewItemRequirement
 from basstler.playbook.playbook import DefaultPlaybook
 
 from basstler_testing.manifest_builders import manifest_item, minimal_plan
@@ -43,7 +43,7 @@ The size bucket an item under test is expected to fall in.
 # %% accepted values
 
 
-@pytest.mark.parametrize("kind", list(ItemKind))
+@pytest.mark.parametrize("kind", list(WorkKind))
 def test_validation_accepts_every_item_kind(kind):
     items = [manifest_item("a", kind=kind.value)]
     PlanValidator(minimal_plan(items=items)).validate()
@@ -134,7 +134,7 @@ def test_a_save_requires_a_kind_on_an_item_the_saved_plan_lacks():
 
 
 def test_a_save_accepts_a_new_item_that_has_a_kind():
-    items = [manifest_item("new", kind=ItemKind.BUG.value)]
+    items = [manifest_item("new", kind=WorkKind.BUG.value)]
     PlanValidator(
         minimal_plan(items=items), saved_item_identifiers=frozenset()
     ).validate()
@@ -177,8 +177,8 @@ def test_an_item_and_plan_without_focus_serve_none():
 
 
 def test_an_item_reads_its_kind():
-    items = [manifest_item("a", kind=ItemKind.BUG.value)]
-    assert Plan.from_mapping(minimal_plan(items=items)).items[0].kind == ItemKind.BUG
+    items = [manifest_item("a", kind=WorkKind.BUG.value)]
+    assert Plan.from_mapping(minimal_plan(items=items)).items[0].kind == WorkKind.BUG
 
 
 def test_an_item_without_a_kind_has_none():

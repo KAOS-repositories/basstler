@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 from pydantic import Field
 
 from basstler.class_property import classproperty
+from basstler.github.account import Account
 from basstler.github.client import HttpMethod, RepositoryWrite
 from basstler.github.post import GitHubPost, PostMarkdown
 from basstler.json_model import JSONModel, ValidatedJSONModel
@@ -53,17 +54,6 @@ class ClosingReason(StrEnum):
 
 
 # %% an issue as GitHub returns it
-
-
-class Account(ValidatedJSONModel):
-    """
-    One GitHub account, as an issue names its author and assignees.
-    """
-
-    login: str
-    """
-    The name the account signs in with.
-    """
 
 
 class Issue(ValidatedJSONModel):
@@ -110,15 +100,12 @@ class AuthoredIssue(Issue):
     the issues API lists pull requests among the issues.
     """
 
-    def is_assigned_only_to_others(self, login: str | None) -> bool:
+    def is_assigned_only_to_others(self, account: Account | None) -> bool:
         """
-        :param login: The login of the account the ranking is for, ``None`` when it
-            is unknown.
+        :param account: The account the ranking is for, ``None`` when it is unknown.
         :return: Whether the issue has assignees and that account is none of them.
         """
-        return bool(self.assignees) and login not in {
-            assignee.login for assignee in self.assignees
-        }
+        return bool(self.assignees) and account not in self.assignees
 
 
 # %% what is sent to GitHub

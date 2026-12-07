@@ -29,7 +29,7 @@ from basstler.plan.model import ItemStatus
 from basstler.plan.structure import Item, Plan
 from basstler.plan_site.cards import (
     DependencyChip,
-    ItemAction,
+    PlanItemAction,
     ItemCard,
     PromotionButton,
     ResolveAction,
@@ -211,7 +211,7 @@ class ItemClassifier:
         )
         return repository_pull_requests.get(str(item.pull_request_number))
 
-    def _action_for(self, item: Item) -> ItemAction | None:
+    def _action_for(self, item: Item) -> PlanItemAction | None:
         """
         One item's action button: none for a done item, or for a not-started item until
         its dependencies are ready to build on.

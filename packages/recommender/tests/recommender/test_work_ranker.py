@@ -10,7 +10,7 @@ import dataclasses
 from basstler.github.states import CombinedCheckState
 from basstler.plan.exceptions import UnknownManifestValue
 from basstler.plan.model import ItemStatus, ManifestKey
-from basstler.plan.work_classification import ItemKind
+from basstler.plan.work_classification import WorkKind
 from basstler.recommender.exceptions import (
     ItemLacksRankingKey,
     TaskExceedsPointBudgetOfTheDay,
@@ -70,9 +70,9 @@ def test_tasks_rank_by_the_policys_kind_order_first():
     order.
     """
     assert ranked_identifiers(
-        manifest_item("feature", kind=ItemKind.FEATURE.value),
-        manifest_item("maintenance", kind=ItemKind.MAINTENANCE.value),
-        manifest_item("bug", kind=ItemKind.BUG.value),
+        manifest_item("feature", kind=WorkKind.FEATURE.value),
+        manifest_item("maintenance", kind=WorkKind.MAINTENANCE.value),
+        manifest_item("bug", kind=WorkKind.BUG.value),
     ) == ["bug", "maintenance", "feature"]
 
 
@@ -82,7 +82,7 @@ def test_a_task_of_no_kind_ranks_after_every_kind():
     """
     assert ranked_identifiers(
         manifest_item("kindless", kind=None),
-        manifest_item("feature", kind=ItemKind.FEATURE.value),
+        manifest_item("feature", kind=WorkKind.FEATURE.value),
     ) == ["feature", "kindless"]
 
 
@@ -110,8 +110,51 @@ def test_the_kind_order_outranks_an_open_pull_request():
             status=ItemStatus.IN_PROGRESS.value,
             pull_request_number=PULL_REQUEST_NUMBER,
         ),
-        manifest_item("new-bug", kind=ItemKind.BUG.value),
+        manifest_item("new-bug", kind=WorkKind.BUG.value),
     ) == ["new-bug", "open-feature"]
+
+
+def open_pull_requests_ranked(**review_counts: int | None) -> list[str]:
+    """
+    :param review_counts: How many reviews the open draft pull request of each item
+        has, by the item's id, in the plan's order; the first item has an item waiting
+        on it.
+    :return: The ranked tasks' item ids, first ranked first.
+    """
+    plan = resolved_plan(
+        *(
+            manifest_item(
+                identifier,
+                status=ItemStatus.IN_PROGRESS.value,
+                pull_request_number=PULL_REQUEST_NUMBER,
+            )
+            for identifier in review_counts
+        ),
+        manifest_item("waiting", depends_on=[next(iter(review_counts))]),
+    )
+    for item, review_count in zip(
+        plan.plan.items, review_counts.values(), strict=False
+    ):
+        open_pull_request_on(item, draft=True, review_count=review_count)
+    ranked = ranker().rank([repository_work(plan)])
+    return [entry.item.identifier for entry in ranked.tasks]
+
+
+def test_a_pull_request_reviewed_before_ranks_before_one_never_reviewed():
+    """
+    The reviewed one ranks first though an item waits on the other.
+    """
+    assert open_pull_requests_ranked(unreviewed=0, reviewed=2) == [
+        "reviewed",
+        "unreviewed",
+    ]
+
+
+def test_a_pull_request_whose_reviews_were_not_read_ranks_as_never_reviewed():
+    """
+    Unread reviews are not taken as a review.
+    """
+    assert open_pull_requests_ranked(unread=None, reviewed=1) == ["reviewed", "unread"]
 
 
 def test_the_task_more_committed_items_wait_on_ranks_first():
@@ -231,7 +274,7 @@ def test_an_item_naming_no_kind_is_a_finding_saying_which_kinds_it_takes():
     plan = resolved_plan(manifest_item("a", kind=None, size="S"))
     ranked = ranker().rank([repository_work(plan)])
     assert ranked.tasks[0].findings == (
-        ItemLacksRankingKey("a", ManifestKey.KIND, tuple(ItemKind)),
+        ItemLacksRankingKey("a", ManifestKey.KIND, tuple(WorkKind)),
     )
 
 
@@ -257,7 +300,7 @@ def plan_with_a_pull_request_to_merge():
         passed checks, no unresolved thread and no reviewer asked for.
     """
     plan = resolved_plan(
-        manifest_item("new-bug", kind=ItemKind.BUG.value, size="S"),
+        manifest_item("new-bug", kind=WorkKind.BUG.value, size="S"),
         manifest_item(
             "to-merge",
             status=ItemStatus.IN_PROGRESS.value,
@@ -302,7 +345,7 @@ def test_an_issue_nobody_is_assigned_to_ranks_as_a_bug():
         manifest_item("feature"),
         manifest_item(
             "open-bug",
-            kind=ItemKind.BUG.value,
+            kind=WorkKind.BUG.value,
             status=ItemStatus.IN_PROGRESS.value,
             pull_request_number=PULL_REQUEST_NUMBER,
         ),
@@ -356,7 +399,7 @@ def test_the_days_queue_lists_tasks_in_the_order_of_the_policys_slots():
     the bug to start ranks first.
     """
     plan = resolved_plan(
-        manifest_item("new-bug", kind=ItemKind.BUG.value),
+        manifest_item("new-bug", kind=WorkKind.BUG.value),
         manifest_item(
             "open-feature",
             status=ItemStatus.IN_PROGRESS.value,
@@ -388,9 +431,9 @@ def test_the_days_queue_passes_over_a_task_that_would_exceed_the_point_budget():
                 size=size,
             )
             for identifier, kind, size in (
-                ("large-bug", ItemKind.BUG, "L"),
-                ("also-large-bug", ItemKind.BUG, "L"),
-                ("small-feature", ItemKind.FEATURE, "S"),
+                ("large-bug", WorkKind.BUG, "L"),
+                ("also-large-bug", WorkKind.BUG, "L"),
+                ("small-feature", WorkKind.FEATURE, "S"),
             )
         )
     )
@@ -440,8 +483,8 @@ def large_bug_and_small_feature(budget_fits_large: bool):
                 size=size,
             )
             for identifier, kind, size in (
-                ("large-bug", ItemKind.BUG, "L"),
-                ("small-feature", ItemKind.FEATURE, "S"),
+                ("large-bug", WorkKind.BUG, "L"),
+                ("small-feature", WorkKind.FEATURE, "S"),
             )
         )
     )

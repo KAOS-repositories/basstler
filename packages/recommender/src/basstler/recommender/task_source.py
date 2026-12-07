@@ -6,31 +6,23 @@ what the owner can do there now, and what waits on someone else.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from functools import cached_property
 
 from basstler.class_property import classproperty
+from basstler.github.account import Account
 from basstler.github.issue import AuthoredIssue
 from basstler.github.repository import HasRepository
 from basstler.github.repository_resources import TypeBinding
-from basstler.github.stack_configuration import (
-    CommittedStackConfiguration,
-    StackSetting,
-)
 from basstler.plan.dependencies import DependencyResolver
 from basstler.plan.model import ItemStatus
 from basstler.plan.structure import Item
 from basstler.recommender.dependent_items import DependentItems
 from basstler.recommender.work_task import (
-    ChecksFailed,
-    ConflictsWithBase,
-    DraftToReview,
     IssueTask,
     PullRequestStage,
     PullRequestStageTask,
-    ReadyToMerge,
     StartableItemTask,
-    ThreadsUnresolved,
     WaitingReason,
     WaitingWork,
     WorkTask,
@@ -56,9 +48,9 @@ class RepositoryWork(HasRepository):
     The repository's open issues, pull requests left out.
     """
 
-    owner_login: str | None = None
+    owner: Account | None = None
     """
-    The login of the account the work is ranked for, ``None`` when it is unknown.
+    The account the work is ranked for, ``None`` when it is unknown.
     """
 
     @cached_property
@@ -137,28 +129,10 @@ class StartableItemSource(TaskSource[StartableItemTask]):
         return []
 
 
-@dataclass(frozen=True)
 class PullRequestStageSource(TaskSource[PullRequestStageTask]):
     """
     The open pull requests of plan items not set aside: a task for each at the stage it
     needs its owner at, the others waiting.
-    """
-
-    stages: tuple[PullRequestStage, ...] = field(
-        default_factory=lambda: (
-            ConflictsWithBase(
-                CommittedStackConfiguration().values()[
-                    StackSetting.NEEDS_RESOLUTION_LABEL
-                ]
-            ),
-            ChecksFailed(),
-            ThreadsUnresolved(),
-            DraftToReview(),
-            ReadyToMerge(),
-        )
-    )
-    """
-    The stages a pull request can need its owner at; it is at the first one due.
     """
 
     def tasks_in(self, work: RepositoryWork) -> list[PullRequestStageTask]:
@@ -197,22 +171,15 @@ class PullRequestStageSource(TaskSource[PullRequestStageTask]):
         """
         return item.has_open_pull_request and item.status is not ItemStatus.DEFERRED
 
-    def stage_due_on(self, item: Item) -> PullRequestStage | None:
+    def stage_due_on(self, item: Item) -> type[PullRequestStage] | None:
         """
         :param item: A plan item holding its live state.
-        :return: The first of :attr:`stages` the item's open pull request is at,
-            ``None`` when it is at none or the item has no pursued pull request.
+        :return: The stage the item's open pull request is at, ``None`` when it is at
+            none or the item has no pursued pull request.
         """
         if not self.has_pursued_pull_request(item):
             return None
-        return next(
-            (
-                stage
-                for stage in self.stages
-                if stage.is_due_on(item.pull_request_record)
-            ),
-            None,
-        )
+        return PullRequestStage.most_applicable(record=item.pull_request_record)
 
 
 class IssueSource(TaskSource[IssueTask]):
@@ -225,14 +192,14 @@ class IssueSource(TaskSource[IssueTask]):
         return [
             IssueTask(work.repository, issue)
             for issue in self.issues_to_take_in(work)
-            if not issue.is_assigned_only_to_others(work.owner_login)
+            if not issue.is_assigned_only_to_others(work.owner)
         ]
 
     def waiting_work_in(self, work: RepositoryWork) -> list[WaitingWork]:
         return [
             WaitingWork(work.repository, issue.title, issue.url, WaitingReason.ASSIGNEE)
             for issue in self.issues_to_take_in(work)
-            if issue.is_assigned_only_to_others(work.owner_login)
+            if issue.is_assigned_only_to_others(work.owner)
         ]
 
     def issues_to_take_in(self, work: RepositoryWork) -> list[AuthoredIssue]:

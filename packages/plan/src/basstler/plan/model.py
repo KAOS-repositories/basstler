@@ -397,7 +397,7 @@ class ManifestKey(KeySpecification, Enum):
 
     KIND = ("kind",)
     """
-    What the item does to the code - see :class:`ItemKind`.
+    What the item does to the code - see :class:`WorkKind`.
     """
 
     FOCUS = ("focus", ValueStyle.SEQUENCE)

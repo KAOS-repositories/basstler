@@ -34,6 +34,7 @@ import yaml
 
 from basstler.class_property import classproperty
 
+from basstler.github.account import Account
 from basstler.github.client import GitHubRestClient, ResponseStore
 from basstler.github.pull_request_source import (
     GitHubPullRequestSource,
@@ -479,10 +480,9 @@ class RepositorySite(SiteSection[RepositorySummary]):
             directory_name=source.directory_name,
         )
 
-    def work_for(self, owner_login: str | None) -> RepositoryWork:
+    def work_for(self, owner: Account | None) -> RepositoryWork:
         """
-        :param owner_login: The login of the account the work is ranked for, ``None``
-            when it is unknown.
+        :param owner: The account the work is ranked for, ``None`` when it is unknown.
         :return: What the repository holds to work on: the plans :meth:`build`
             rendered and its open issues.
         """
@@ -490,7 +490,7 @@ class RepositorySite(SiteSection[RepositorySummary]):
             self.notes.repository,
             tuple(plan.dependencies for plan in self.published_plans.values()),
             tuple(self.pull_request_source.open_issues(self.notes.repository)),
-            owner_login,
+            owner,
         )
 
     def entry_point_of(self, task: PlanItemTask) -> TaskEntryPoint:
@@ -658,9 +658,9 @@ class HubSite(SiteSection[SiteSummary]):
         :param output: The site's root directory.
         :param policy: The policy to rank by.
         """
-        owner_login = self.pull_request_source.account_login()
+        owner = self.pull_request_source.account()
         ranked_work = WorkRanker(policy).rank(
-            site.work_for(owner_login) for site in self.built_repositories.values()
+            site.work_for(owner) for site in self.built_repositories.values()
         )
         recommendations = Recommendations.from_ranked_work(
             ranked_work, self.entry_point_of

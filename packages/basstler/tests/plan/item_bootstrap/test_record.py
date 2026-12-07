@@ -19,7 +19,7 @@ from basstler.plan.model import (
     PlanItem,
 )
 from basstler.plan.model_alias import ModelAlias
-from basstler.plan.work_classification import ItemKind
+from basstler.plan.work_classification import WorkKind
 from basstler.plan.size_limits import (
     Roadmap,
 )
@@ -135,7 +135,7 @@ def test_recording_a_new_item_appends_it_to_the_manifest(
         title="A brand new item",
         track="a-track",
         status=ItemStatus.NOT_STARTED,
-        kind=ItemKind.FEATURE,
+        kind=WorkKind.FEATURE,
         recommended_model=ModelAlias.SONNET,
     ).record(project_root=bootstrap_repository.project_root)
 
@@ -149,7 +149,7 @@ def test_recording_a_new_item_appends_it_to_the_manifest(
         + manifest_line(ManifestKey.DEPENDS_ON, ())
         + manifest_line(ManifestKey.STATUS, ItemStatus.NOT_STARTED.value)
         + manifest_line(ManifestKey.RECOMMENDED_MODEL, ModelAlias.SONNET.value)
-        + manifest_line(ManifestKey.KIND, ItemKind.FEATURE.value)
+        + manifest_line(ManifestKey.KIND, WorkKind.FEATURE.value)
     )
 
 
@@ -162,7 +162,7 @@ def test_recording_a_new_item_writes_its_recommended_model(
         title="A brand new item",
         track="a-track",
         status=ItemStatus.NOT_STARTED,
-        kind=ItemKind.FEATURE,
+        kind=WorkKind.FEATURE,
         recommended_model=ModelAlias.OPUS,
     ).record(project_root=bootstrap_repository.project_root)
 
@@ -170,7 +170,7 @@ def test_recording_a_new_item_writes_its_recommended_model(
     assert manifest.endswith(
         manifest_line(ManifestKey.STATUS, ItemStatus.NOT_STARTED.value)
         + manifest_line(ManifestKey.RECOMMENDED_MODEL, ModelAlias.OPUS.value)
-        + manifest_line(ManifestKey.KIND, ItemKind.FEATURE.value)
+        + manifest_line(ManifestKey.KIND, WorkKind.FEATURE.value)
     )
 
 
@@ -196,7 +196,7 @@ def test_recording_a_new_item_writes_its_sources(
         title="A brand new item",
         track="a-track",
         status=ItemStatus.NOT_STARTED,
-        kind=ItemKind.FEATURE,
+        kind=WorkKind.FEATURE,
         sources_to_add=[ITEM_SOURCE],
     ).record(project_root=bootstrap_repository.project_root)
 

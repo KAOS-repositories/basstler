@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from krrood.exceptions import DataclassException
 
 from basstler.plan.model import ManifestKey
-from basstler.plan.work_classification import ItemKind
+from basstler.plan.work_classification import WorkKind
 
 # %% the violations
 
@@ -27,7 +27,7 @@ class IncompleteKindOrder(PolicyViolation):
     Raised when the kind order does not name every item kind exactly once.
     """
 
-    kind_order: tuple[ItemKind, ...]
+    kind_order: tuple[WorkKind, ...]
     """
     The kind order as the file lists it.
     """
@@ -36,7 +36,7 @@ class IncompleteKindOrder(PolicyViolation):
         return f"the kind order names {', '.join(self.kind_order)}"
 
     def suggest_correction(self) -> str:
-        return f"list each of {', '.join(ItemKind)} once, the one ranked first leading"
+        return f"list each of {', '.join(WorkKind)} once, the one ranked first leading"
 
 
 @dataclass

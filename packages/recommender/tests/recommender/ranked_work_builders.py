@@ -8,8 +8,8 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
+from basstler.github.account import Account
 from basstler.github.issue import AuthoredIssue
-from basstler.github.pull_request_record import AccountField
 from basstler.github.pull_request_state import (
     LiveState,
     PullRequestRecord,
@@ -33,11 +33,11 @@ REPOSITORY = Repository("owner", "repo")
 The repository whose notes hold the plans under test, which their pull requests are on.
 """
 
-OWNER_LOGIN: str = json.loads(
-    TextFile(RecordedRankedWorkAnswer.AUTHENTICATED_ACCOUNT.value).read()
-)[AccountField.LOGIN]
+OWNER = Account.from_json(
+    json.loads(TextFile(RecordedRankedWorkAnswer.AUTHENTICATED_ACCOUNT.value).read())
+)
 """
-The login of the account the work under test is ranked for.
+The account the work under test is ranked for.
 """
 
 PULL_REQUEST_NUMBER = 12
@@ -96,9 +96,9 @@ def repository_work(
     """
     :param plans: The plans of :data:`REPOSITORY`.
     :param issues: Its open issues.
-    :return: Its work, ranked for :data:`OWNER_LOGIN`.
+    :return: Its work, ranked for :data:`OWNER`.
     """
-    return RepositoryWork(REPOSITORY, plans, issues, OWNER_LOGIN)
+    return RepositoryWork(REPOSITORY, plans, issues, OWNER)
 
 
 # %% issues

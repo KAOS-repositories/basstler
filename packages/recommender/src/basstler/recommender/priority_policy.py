@@ -19,7 +19,7 @@ from basstler.json_model import ValidatedJSONModel
 from basstler.plan.exceptions import UnknownManifestValue
 from basstler.plan.model import ManifestKey
 from basstler.plan.structure import Item, Plan
-from basstler.plan.work_classification import ItemKind
+from basstler.plan.work_classification import WorkKind
 from basstler.recommender.exceptions import (
     EmptyWorkMatcher,
     IncompleteKindOrder,
@@ -282,7 +282,7 @@ class PriorityPolicy(PolicySection):
     Every rule the ranking follows, as the owner configures it.
     """
 
-    kind_order: tuple[ItemKind, ...]
+    kind_order: tuple[WorkKind, ...]
     """
     Every item kind once, the kind ranked first leading.
     """
@@ -338,14 +338,14 @@ class PriorityPolicy(PolicySection):
     @pydantic.field_validator("kind_order")
     @classmethod
     def refuse_incomplete_kind_order(
-        cls, kind_order: tuple[ItemKind, ...]
-    ) -> tuple[ItemKind, ...]:
+        cls, kind_order: tuple[WorkKind, ...]
+    ) -> tuple[WorkKind, ...]:
         """
         :param kind_order: The kind order as read.
         :raises IncompleteKindOrder: If it does not name every kind exactly once.
         :return: The same order.
         """
-        if sorted(kind_order) == sorted(ItemKind):
+        if sorted(kind_order) == sorted(WorkKind):
             return kind_order
         raise IncompleteKindOrder(kind_order)
 

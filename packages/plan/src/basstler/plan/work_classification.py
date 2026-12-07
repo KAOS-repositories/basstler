@@ -11,10 +11,10 @@ from basstler.class_property import classproperty
 from basstler.plan.model import ManifestKey
 from basstler.playbook.component import PlaybookComponent
 
-# %% item kind
+# %% work kind
 
 
-class ItemKind(StrEnum):
+class WorkKind(StrEnum):
     """
     What a plan item does to the code.
     """

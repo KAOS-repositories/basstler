@@ -13,7 +13,7 @@ from basstler.github.repository import MalformedRepositoryError, Repository
 from basstler.plan.exceptions import UnknownManifestValue
 from basstler.plan.model import ManifestKey
 from basstler.plan.structure import Plan
-from basstler.plan.work_classification import ItemKind
+from basstler.plan.work_classification import WorkKind
 from basstler.recommender.exceptions import (
     IncompleteKindOrder,
     PolicyViolation,
@@ -49,7 +49,7 @@ def test_a_policy_reads_its_kind_order_as_item_kinds():
     """
     policy = read_policy(PriorityPolicyFile.EVERY_SECTION)
 
-    assert policy.kind_order == (ItemKind.BUG, ItemKind.MAINTENANCE, ItemKind.FEATURE)
+    assert policy.kind_order == (WorkKind.BUG, WorkKind.MAINTENANCE, WorkKind.FEATURE)
 
 
 def test_a_policy_reads_the_repositories_it_names():

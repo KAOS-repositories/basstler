@@ -12,8 +12,13 @@ from krrood.exceptions import DataclassException
 
 from basstler.class_property import classproperty
 from basstler.json_model import ValidatedJSONModel
-from basstler.plan.work_classification import ItemKind
-from basstler.plan_site.cards import ItemAction, ItemCard, ResolveAction, ResolveLabel
+from basstler.plan.work_classification import WorkKind
+from basstler.plan_site.cards import (
+    PlanItemAction,
+    ItemCard,
+    ResolveAction,
+    ResolveLabel,
+)
 from basstler.plan_site.locations import SiteTemplate
 from basstler.recommender.priority_policy import SizeBucket
 from basstler.recommender.work_ranker import RankedTask, RankedWork
@@ -39,7 +44,7 @@ class TaskEntryPoint:
     The page showing the task's work: its item's card on the site, or its issue.
     """
 
-    action: ItemAction | None = None
+    action: PlanItemAction | None = None
     """
     What starts or resolves the task's plan item, ``None`` for a task no plan item
     holds.
@@ -72,7 +77,7 @@ class TaskEntryPoint:
 # %% the published ranking
 
 
-class Finding(ValidatedJSONModel):
+class RankingFinding(ValidatedJSONModel):
     """
     Something the owner should fix about a task for the policy to rank it well.
     """
@@ -88,7 +93,7 @@ class Finding(ValidatedJSONModel):
     """
 
     @classmethod
-    def from_exception(cls, exception: DataclassException) -> Finding:
+    def from_exception(cls, exception: DataclassException) -> RankingFinding:
         """
         :param exception: What the ranking found wrong with a task.
         :return: The finding as published.
@@ -109,7 +114,7 @@ class RecommendedTask(LinkedWork):
     The name the policy's daily queue gives the task source that drew the task.
     """
 
-    kind: ItemKind | None
+    kind: WorkKind | None
     """
     What the task's work does to the code, ``None`` when nothing says.
     """
@@ -117,6 +122,11 @@ class RecommendedTask(LinkedWork):
     actionable_because: str
     """
     Why the owner can act on the task now.
+    """
+
+    was_reviewed: bool
+    """
+    Whether a review was already submitted on the task's work.
     """
 
     leverage: int
@@ -145,7 +155,7 @@ class RecommendedTask(LinkedWork):
     plan item holds.
     """
 
-    findings: tuple[Finding, ...]
+    findings: tuple[RankingFinding, ...]
     """
     What the owner should fix about the task for the policy to rank it well.
     """
@@ -167,12 +177,13 @@ class RecommendedTask(LinkedWork):
             task_source_name=ranked.source_name,
             kind=ranked.kind,
             actionable_because=ranked.actionable_because,
+            was_reviewed=ranked.was_reviewed,
             leverage=ranked.leverage,
             size_bucket=ranked.size_bucket,
             points=ranked.points,
             action_label=None if action is None else action.label,
             command=None if action is None else action.command,
-            findings=tuple(map(Finding.from_exception, ranked.findings)),
+            findings=tuple(map(RankingFinding.from_exception, ranked.findings)),
         )
 
 

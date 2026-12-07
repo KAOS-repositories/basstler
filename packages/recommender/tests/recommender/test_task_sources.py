@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import pytest
 
+from basstler.github.account import Account
 from basstler.github.constants import MergeableState
 from basstler.github.pull_request_state import (
     LiveState,
@@ -78,7 +79,7 @@ def plan_with_an_open_pull_request(
         ({"draft": True}, DraftToReview),
         ({"draft": True, "check_state": CombinedCheckState.FAILURE}, ChecksFailed),
         (ONLY_MERGING_LEFT, ReadyToMerge),
-        ({**ONLY_MERGING_LEFT, "requested_reviewers": ["a-reviewer"]}, None),
+        ({**ONLY_MERGING_LEFT, "requested_reviewers": [Account("a-reviewer")]}, None),
         ({**ONLY_MERGING_LEFT, "requested_reviewers": None}, None),
         ({**ONLY_MERGING_LEFT, "unresolved_review_thread_count": None}, None),
         ({**ONLY_MERGING_LEFT, "check_state": CombinedCheckState.PENDING}, None),
@@ -96,7 +97,7 @@ def test_an_open_pull_request_is_at_the_first_stage_it_needs_its_owner_at(
     """
     plan = plan_with_an_open_pull_request(**record_fields)
     stage = PullRequestStageSource().stage_due_on(plan.plan.items[0])
-    assert (None if stage is None else type(stage)) is stage_class
+    assert stage is stage_class
 
 
 # %% startable items
@@ -173,7 +174,7 @@ def test_an_open_pull_request_at_a_stage_is_a_task_for_that_stage():
     """
     plan = plan_with_an_open_pull_request(draft=True)
     assert stage_source().tasks_in(repository_work(plan)) == [
-        PullRequestStageTask(REPOSITORY, plan.plan, plan.plan.items[0], DraftToReview())
+        PullRequestStageTask(REPOSITORY, plan.plan, plan.plan.items[0], DraftToReview)
     ]
 
 

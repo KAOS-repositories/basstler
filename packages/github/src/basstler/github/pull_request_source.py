@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from http import HTTPStatus
 from typing import Any
 
+from basstler.github.account import Account
 from basstler.github.client import (
     GitHubFullClient,
     GitHubResponse,
@@ -20,9 +21,11 @@ from basstler.github.constants import MergeableState
 from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.graphql_listing import AttemptedGraphQLRequest, GraphQLListing
 from basstler.github.issue import AuthoredIssue, IssueListing
-from basstler.github.pull_request_models import OpenPullRequestThreadsResult
+from basstler.github.pull_request_models import (
+    OpenPullRequestThreadsResult,
+    PullRequestReviewState,
+)
 from basstler.github.pull_request_record import (
-    AccountField,
     PullRequestField,
     PullRequestHead,
 )
@@ -109,10 +112,10 @@ class PullRequestSource(ABC):
         """
         return []
 
-    def account_login(self) -> str | None:
+    def account(self) -> Account | None:
         """
-        :return: The login of the account the source reads GitHub with, ``None`` when
-            the source cannot tell.
+        :return: The account the source reads GitHub with, ``None`` when the source
+            cannot tell.
         """
         return None
 
@@ -217,16 +220,12 @@ class GitHubPullRequestSource(PullRequestSource):
     Every pull request read on its own so far, ``None`` for one that cannot be read.
     """
 
-    unresolved_thread_counts: dict[PullRequestReference, int] = field(
-        default_factory=dict
-    )
+    review_states: dict[
+        Repository, dict[PullRequestReference, PullRequestReviewState]
+    ] = field(default_factory=dict)
     """
-    How many review threads of each open pull request listed so far are unresolved.
-    """
-
-    repositories_listed_for_threads: set[Repository] = field(default_factory=set)
-    """
-    Every repository whose open pull requests were listed for their review threads.
+    The reviews and review threads of each open pull request, by the repository listed
+    for them.
     """
 
     @classmethod
@@ -315,9 +314,7 @@ class GitHubPullRequestSource(PullRequestSource):
         if self.reads_changed_line_counts and record.is_open:
             record.changed_line_count = self.changed_line_count(reference)
         if self.reads_review_threads and record.is_open:
-            record.unresolved_review_thread_count = self.unresolved_thread_count(
-                reference
-            )
+            self.read_review_state_into(record, reference)
         if record.landed_upstream is None:
             record.landed_upstream = self.landed_upstream(reference.repository, record)
         return record
@@ -357,22 +354,32 @@ class GitHubPullRequestSource(PullRequestSource):
             )
         return self.own_reads[reference]
 
-    def unresolved_thread_count(self, reference: PullRequestReference) -> int | None:
+    def read_review_state_into(
+        self, record: PullRequestRecord, reference: PullRequestReference
+    ) -> None:
         """
-        :param reference: An open pull request of a repository that can be read.
-        :return: How many of its review threads are unresolved, ``None`` when GitHub
-            refused to list them, which is reported.
-        """
-        if reference.repository not in self.repositories_listed_for_threads:
-            self.list_unresolved_threads_of(reference.repository)
-        return self.unresolved_thread_counts.get(reference)
+        Fill in how many reviews an open pull request has and how many of its review
+        threads are unresolved; both stay unread when GitHub refused to list them.
 
-    def list_unresolved_threads_of(self, repository: Repository) -> None:
+        :param record: The pull request's record.
+        :param reference: The pull request, of a repository that can be read.
         """
-        Read the unresolved review threads of every open pull request of a repository
-        into :attr:`unresolved_thread_counts`, reporting a listing GitHub refuses.
+        repository = reference.repository
+        if repository not in self.review_states:
+            self.review_states[repository] = self.list_review_states_of(repository)
+        review_state = self.review_states[repository].get(reference)
+        if review_state is None:
+            return
+        record.review_count = review_state.review_count
+        record.unresolved_review_thread_count = review_state.unresolved_count
 
+    def list_review_states_of(
+        self, repository: Repository
+    ) -> dict[PullRequestReference, PullRequestReviewState]:
+        """
         :param repository: A repository that can be read.
+        :return: The reviews and review threads of each of its open pull requests; a
+            page GitHub refuses is left out, which is reported.
         """
         listing = GraphQLListing(
             GraphQLDocument.OPEN_PULL_REQUEST_THREADS.read(),
@@ -395,12 +402,11 @@ class GitHubPullRequestSource(PullRequestSource):
                 f"cannot list the review threads of {repository}'s open pull "
                 f"requests, so they stay unknown: {'; '.join(attempt.refusals)}"
             )
-        self.repositories_listed_for_threads.add(repository)
-        self.unresolved_thread_counts.update(
-            (pull_request.reference, pull_request.unresolved_count)
+        return {
+            pull_request.reference: pull_request
             for page in attempt.pages
             for pull_request in page.pull_requests
-        )
+        }
 
     def landed_upstream(
         self, repository: Repository, record: PullRequestRecord
@@ -510,20 +516,20 @@ class GitHubPullRequestSource(PullRequestSource):
         listed = map(AuthoredIssue.from_json, self.client.get_entries(listing_path))
         return [issue for issue in listed if issue.pull_request_links is None]
 
-    def account_login(self) -> str | None:
+    def account(self) -> Account | None:
         """
-        See :meth:`PullRequestSource.account_login`.
+        See :meth:`PullRequestSource.account`.
 
         A credential GitHub names no account for, as an Actions token is, is reported.
         """
-        account = self.client.attempt_get(str(GitHubPath.AUTHENTICATED_USER))
-        if account.failure is not None:
+        answer = self.client.attempt_get(str(GitHubPath.AUTHENTICATED_USER))
+        if answer.failure is not None:
             logger.warning(
                 "cannot tell which account reads GitHub, so no issue counts as "
-                f"assigned to you: {account.failure.error_message()}"
+                f"assigned to you: {answer.failure.error_message()}"
             )
             return None
-        return account.body[AccountField.LOGIN]
+        return Account.from_json(answer.body)
 
     def list_pull_requests_of(self, repository: Repository) -> None:
         """

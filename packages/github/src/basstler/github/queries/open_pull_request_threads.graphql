@@ -11,6 +11,9 @@ query OpenPullRequestThreads(
       }
       nodes {
         number
+        reviews {
+          totalCount
+        }
         reviewThreads(first: 100) {
           nodes {
             id

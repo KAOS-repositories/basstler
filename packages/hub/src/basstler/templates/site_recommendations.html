@@ -15,6 +15,7 @@
       <div class="chips">
         <span class="chip chip-idle">{{ task.kind or "no kind" }}</span>
         <span class="chip chip-idle">{{ task.actionable_because }}</span>
+        {% if task.was_reviewed %}<span class="chip chip-idle">reviewed before</span>{% endif %}
         {% if task.leverage %}<span class="chip chip-idle">committed items waiting on it: {{ task.leverage }}</span>{% endif %}
         <span class="chip chip-idle">{% if task.size_bucket %}size {{ task.size_bucket.name }}, {{ task.points }} points{% else %}not sized{% endif %}</span>
       </div>
@@ -28,7 +29,7 @@
     <p class="crumbs"><a href="{{ hub_url }}">All repositories</a> › What to work on next</p>
     <p class="eyebrow">Plan Hub</p>
     <h1>What to work on next</h1>
-    <p class="lede">Everything you can act on now across the hub's repositories, ranked by your priority policy: a pull request that only needs merging first, then the kind order, then moving an open pull request on before starting new work, then what more committed items wait on, then the smaller change.</p>
+    <p class="lede">Everything you can act on now across the hub's repositories, ranked by your priority policy: a pull request that only needs merging first, then the kind order, then moving an open pull request on before starting new work, then a pull request reviewed before, then what more committed items wait on, then the smaller change.</p>
   </header>
 
   {% if recommendations.tasks_to_fix %}

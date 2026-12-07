@@ -33,15 +33,16 @@ Work that waits on someone else is listed and never ranked. A pull request waits
 checks still run or when it waits for someone else's review. An issue waits when it is
 assigned only to other accounts. A deferred item is neither a task nor waiting.
 
-Five rules order the tasks, and each rule decides only what the rules before it leave equal:
+Six rules order the tasks, and each rule decides only what the rules before it leave equal:
 
 1. A pull request that only needs merging comes first, since merging takes no effort.
 2. The policy's `kind_order`. A task whose item names no kind comes after every kind.
 3. Moving an open pull request on comes before starting an item or taking an issue.
-4. Higher leverage first. A task's leverage is the number of items still to be done that
+4. An open pull request that already has a review comes before one that has none.
+5. Higher leverage first. A task's leverage is the number of items still to be done that
    wait on its item, directly or through other items, in any plan of the same repository.
    A done or deferred item does not count. Nothing is written in `plan.yaml` for it.
-5. The smaller size bucket first. A task that is not sized comes last.
+6. The smaller size bucket first. A task that is not sized comes last.
 
 The size of a task is the bucket holding the lines its open pull request adds and deletes.
 Before there is a pull request, the size is the bucket the item's own `size` names in

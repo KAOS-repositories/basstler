@@ -331,9 +331,10 @@ class ReviewThreadsPageResult(ValidatedJSONModel):
 # %% the review threads of every open pull request
 
 
-class PullRequestThreadStates(ValidatedJSONModel):
+class PullRequestReviewState(ValidatedJSONModel):
     """
-    One open pull request's review threads, each read only for whether it is resolved.
+    How far one open pull request's review is: how many reviews it has, and its review
+    threads, each read only for whether it is resolved.
     """
 
     reference: Annotated[
@@ -350,6 +351,13 @@ class PullRequestThreadStates(ValidatedJSONModel):
     Its review threads, as many as one page of them holds.
     """
 
+    review_count: Annotated[
+        int, Field(validation_alias=AliasPath("reviews", "totalCount"))
+    ]
+    """
+    How many reviews were submitted on it.
+    """
+
     @property
     def unresolved_count(self) -> int:
         """
@@ -363,7 +371,7 @@ class OpenPullRequestThreadsPage(ValidatedJSONModel):
     One page of a repository's open pull requests, with where it stands in the list.
     """
 
-    pull_requests: Annotated[list[PullRequestThreadStates], Field(alias="nodes")]
+    pull_requests: Annotated[list[PullRequestReviewState], Field(alias="nodes")]
     """
     The pull requests on this page.
     """

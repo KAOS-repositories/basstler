@@ -6,34 +6,42 @@ open issue - and the work that waits on someone else.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Annotated
 
 from krrood.exceptions import DataclassException
+from krrood.patterns.specificity_ranking import SpecificityRankedAlternative
 
 from basstler.class_name import HyphenatedClassName
 from basstler.class_property import classproperty
 from basstler.github.issue import AuthoredIssue
 from basstler.github.pull_request_state import PullRequestRecord
 from basstler.github.repository import HasRepository, Repository
+from basstler.github.stack_configuration import (
+    CommittedStackConfiguration,
+    StackSetting,
+)
 from basstler.github.states import CombinedCheckState
 from basstler.github.wire_form import RepositoryFullName
 from basstler.json_model import ValidatedJSONModel
 from basstler.plan.exceptions import UnknownManifestValue
 from basstler.plan.model import ManifestKey
 from basstler.plan.structure import Item, Plan
-from basstler.plan.work_classification import ItemKind
+from basstler.plan.work_classification import WorkKind
 from basstler.recommender.exceptions import ItemLacksRankingKey
 from basstler.recommender.priority_policy import PriorityPolicy, SizeBucket
 
 # %% an open pull request's stage
 
 
-@dataclass(frozen=True)
-class PullRequestStage(ABC):
+class PullRequestStage(SpecificityRankedAlternative, ABC):
     """
     Something an open pull request needs from its owner.
+
+    A pull request is at the stage whose guard holds for its record and that outranks
+    every other such stage.
     """
 
     @classproperty
@@ -44,82 +52,43 @@ class PullRequestStage(ABC):
         """
 
     @classproperty
+    @abstractmethod
+    def outranked_stage(cls) -> type[PullRequestStage] | None:
+        """
+        The stage this one is due right before, ``None`` for the stage due last.
+        """
+
+    @classproperty
+    def specificity(cls) -> int:
+        """
+        One more than the stage this one outranks, so the stage due first wins.
+        """
+        outranked = cls.outranked_stage
+        return 0 if outranked is None else outranked.specificity + 1
+
+    @classproperty
     def takes_no_effort(cls) -> bool:
         """
         Whether the owner's action is one click that changes no code.
         """
         return False
 
+    @classproperty
+    def guard(cls) -> Callable[..., bool]:
+        """
+        :meth:`is_due_on`.
+        """
+        return cls.is_due_on
+
+    @classmethod
     @abstractmethod
-    def is_due_on(self, record: PullRequestRecord) -> bool:
+    def is_due_on(cls, record: PullRequestRecord) -> bool:
         """
         :param record: An open pull request.
         :return: Whether the pull request is at the stage.
         """
 
 
-@dataclass(frozen=True)
-class ConflictsWithBase(PullRequestStage):
-    """
-    The pull request cannot merge into its base as it is.
-    """
-
-    needs_resolution_label: str
-    """
-    The label marking a pull request that conflicts while GitHub gives no verdict.
-    """
-
-    @classproperty
-    def owner_action(cls) -> str:
-        return "resolve its conflicts with its base"
-
-    def is_due_on(self, record: PullRequestRecord) -> bool:
-        return record.conflicts_with_base(self.needs_resolution_label)
-
-
-@dataclass(frozen=True)
-class ChecksFailed(PullRequestStage):
-    """
-    A check on the pull request's head failed.
-    """
-
-    @classproperty
-    def owner_action(cls) -> str:
-        return "fix its failing checks"
-
-    def is_due_on(self, record: PullRequestRecord) -> bool:
-        return record.check_state is not None and record.check_state.failed
-
-
-@dataclass(frozen=True)
-class ThreadsUnresolved(PullRequestStage):
-    """
-    A review thread on the pull request is unresolved.
-    """
-
-    @classproperty
-    def owner_action(cls) -> str:
-        return "answer its unresolved review threads"
-
-    def is_due_on(self, record: PullRequestRecord) -> bool:
-        return bool(record.unresolved_review_thread_count)
-
-
-@dataclass(frozen=True)
-class DraftToReview(PullRequestStage):
-    """
-    The pull request is a draft, which it stays until its author has reviewed it.
-    """
-
-    @classproperty
-    def owner_action(cls) -> str:
-        return "review it yourself and mark it ready"
-
-    def is_due_on(self, record: PullRequestRecord) -> bool:
-        return record.draft
-
-
-@dataclass(frozen=True)
 class ReadyToMerge(PullRequestStage):
     """
     The pull request is out of draft with passed checks, every review thread resolved
@@ -131,15 +100,94 @@ class ReadyToMerge(PullRequestStage):
         return "merge it"
 
     @classproperty
+    def outranked_stage(cls) -> type[PullRequestStage] | None:
+        return None
+
+    @classproperty
     def takes_no_effort(cls) -> bool:
         return True
 
-    def is_due_on(self, record: PullRequestRecord) -> bool:
+    @classmethod
+    def is_due_on(cls, record: PullRequestRecord) -> bool:
         return (
             not record.draft
             and record.check_state is CombinedCheckState.SUCCESS
             and record.unresolved_review_thread_count == 0
             and record.requested_reviewers == []
+        )
+
+
+class DraftToReview(PullRequestStage):
+    """
+    The pull request is a draft, which it stays until its author has reviewed it.
+    """
+
+    @classproperty
+    def owner_action(cls) -> str:
+        return "review it yourself and mark it ready"
+
+    @classproperty
+    def outranked_stage(cls) -> type[PullRequestStage] | None:
+        return ReadyToMerge
+
+    @classmethod
+    def is_due_on(cls, record: PullRequestRecord) -> bool:
+        return record.draft
+
+
+class ThreadsUnresolved(PullRequestStage):
+    """
+    A review thread on the pull request is unresolved.
+    """
+
+    @classproperty
+    def owner_action(cls) -> str:
+        return "answer its unresolved review threads"
+
+    @classproperty
+    def outranked_stage(cls) -> type[PullRequestStage] | None:
+        return DraftToReview
+
+    @classmethod
+    def is_due_on(cls, record: PullRequestRecord) -> bool:
+        return bool(record.unresolved_review_thread_count)
+
+
+class ChecksFailed(PullRequestStage):
+    """
+    A check on the pull request's head failed.
+    """
+
+    @classproperty
+    def owner_action(cls) -> str:
+        return "fix its failing checks"
+
+    @classproperty
+    def outranked_stage(cls) -> type[PullRequestStage] | None:
+        return ThreadsUnresolved
+
+    @classmethod
+    def is_due_on(cls, record: PullRequestRecord) -> bool:
+        return record.check_state is not None and record.check_state.failed
+
+
+class ConflictsWithBase(PullRequestStage):
+    """
+    The pull request cannot merge into its base as it is.
+    """
+
+    @classproperty
+    def owner_action(cls) -> str:
+        return "resolve its conflicts with its base"
+
+    @classproperty
+    def outranked_stage(cls) -> type[PullRequestStage] | None:
+        return ChecksFailed
+
+    @classmethod
+    def is_due_on(cls, record: PullRequestRecord) -> bool:
+        return record.conflicts_with_base(
+            CommittedStackConfiguration().values()[StackSetting.NEEDS_RESOLUTION_LABEL]
         )
 
 
@@ -180,6 +228,13 @@ class WorkTask(HasRepository, HyphenatedClassName, ABC):
         return False
 
     @property
+    def was_reviewed(self) -> bool:
+        """
+        Whether a review was already submitted on the task's work.
+        """
+        return False
+
+    @property
     @abstractmethod
     def title(self) -> str:
         """
@@ -188,7 +243,7 @@ class WorkTask(HasRepository, HyphenatedClassName, ABC):
 
     @property
     @abstractmethod
-    def kind(self) -> ItemKind | None:
+    def kind(self) -> WorkKind | None:
         """
         What the task's work does to the code, ``None`` when nothing says.
         """
@@ -237,7 +292,7 @@ class PlanItemTask(WorkTask, ABC):
         return self.item.title
 
     @property
-    def kind(self) -> ItemKind | None:
+    def kind(self) -> WorkKind | None:
         return self.item.kind
 
     def size_bucket_in(self, policy: PriorityPolicy) -> SizeBucket | None:
@@ -269,7 +324,7 @@ class PlanItemTask(WorkTask, ABC):
             return ()
         return (
             ItemLacksRankingKey(
-                self.item.identifier, ManifestKey.KIND, tuple(ItemKind)
+                self.item.identifier, ManifestKey.KIND, tuple(WorkKind)
             ),
         )
 
@@ -317,7 +372,7 @@ class PullRequestStageTask(PlanItemTask):
     Moving a plan item's open pull request past the stage it needs its owner at.
     """
 
-    stage: PullRequestStage
+    stage: type[PullRequestStage]
     """
     What the pull request needs from its owner.
     """
@@ -332,6 +387,14 @@ class PullRequestStageTask(PlanItemTask):
         :meth:`WorkTask.takes_no_effort`, which the stage decides.
         """
         return self.stage.takes_no_effort
+
+    @property
+    def was_reviewed(self) -> bool:
+        """
+        :meth:`WorkTask.was_reviewed`, read from the pull request; reviews that were not
+        read count as none.
+        """
+        return bool(self.item.pull_request_record.review_count)
 
     @property
     def actionable_because(self) -> str:
@@ -361,8 +424,8 @@ class IssueTask(WorkTask):
         return self.issue.title
 
     @property
-    def kind(self) -> ItemKind | None:
-        return ItemKind.BUG
+    def kind(self) -> WorkKind | None:
+        return WorkKind.BUG
 
     @property
     def actionable_because(self) -> str:

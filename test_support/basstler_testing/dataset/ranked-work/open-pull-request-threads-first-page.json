@@ -6,6 +6,7 @@
         "nodes": [
           {
             "number": 11,
+            "reviews": {"totalCount": 3},
             "reviewThreads": {
               "nodes": [{"id": "first-page-thread-1", "isResolved": false}, {"id": "first-page-thread-2", "isResolved": true}, {"id": "first-page-thread-3", "isResolved": false}]
             }

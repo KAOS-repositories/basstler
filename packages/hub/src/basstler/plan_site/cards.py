@@ -247,7 +247,7 @@ class DependencyChip:
 
 
 @dataclass(frozen=True)
-class ItemAction(ABC):
+class PlanItemAction(ABC):
     """One not-done item's actionable button - see
     :attr:`ItemCard.action`. The label matches what the status actually calls
     for (starting fresh work reads differently from resolving a blocker),
@@ -287,7 +287,7 @@ class ItemAction(ABC):
 
 
 @dataclass(frozen=True)
-class StartNowAction(ItemAction):
+class StartNowAction(PlanItemAction):
     """Routes a not-started item, once every dependency is ready, to
     ``plan-item-kickoff``."""
 
@@ -319,9 +319,9 @@ class ResolveLabel(StrEnum):
 
 
 @dataclass(frozen=True)
-class ResolveAction(ItemAction):
+class ResolveAction(PlanItemAction):
     """Routes a blocked, in-progress, or deferred item to
-    ``plan-item-resolve`` - :attr:`ItemAction.label` is worded to match
+    ``plan-item-resolve`` - :attr:`PlanItemAction.label` is worded to match
     which of those three it actually is."""
 
     @classproperty
@@ -436,7 +436,7 @@ class ItemCard:
     One chip per entry of the item's :attr:`Item.depends_on`.
     """
 
-    action: ItemAction | None
+    action: PlanItemAction | None
     """
     The item's action button; ``None`` for a done item, and for a not-started item
     until its dependencies are ready to build on.

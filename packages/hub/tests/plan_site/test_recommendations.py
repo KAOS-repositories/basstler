@@ -22,7 +22,7 @@ from basstler.plan_site.hub import PlanHub, SiteAddress
 from basstler.plan_site.locations import SiteProjectLocation
 from basstler.plan_site.publication_scope import EveryRepository
 from basstler.plan_site.recommendations import (
-    Finding,
+    RankingFinding,
     Recommendations,
     RecommendationsPage,
 )
@@ -240,11 +240,14 @@ def test_a_plan_items_task_links_its_card_and_gives_the_cards_command(
     )
 
 
-def test_a_stage_of_an_item_recorded_not_started_gives_the_resolve_command(
+def test_a_stage_of_an_item_whose_status_still_says_not_started_gives_the_resolve_command(
     tmp_path: Path, pull_request_source: RecordedPullRequestSource
 ):
     """
-    The open item's card would start it; its pull request's stage is resolved instead.
+    The item's pull request is already open while ``plan.yaml`` still records the item
+    as not started.
+
+    Its card would start it; its pull request's stage is resolved instead.
     """
     plans = dataset_plans()
     manifest_path = Path(SitePlan.FIRST) / PlanDocument.MANIFEST
@@ -398,7 +401,9 @@ def test_the_page_shows_a_finding_with_how_to_fix_it(recommendations: Recommenda
     """
     Both what is wrong and its correction are on the page.
     """
-    finding = Finding(message="the item has an unknown focus", correction="declare it")
+    finding = RankingFinding(
+        message="the item has an unknown focus", correction="declare it"
+    )
     with_finding = dataclasses.replace(
         recommendations,
         tasks=(dataclasses.replace(recommendations.tasks[1], findings=(finding,)),),

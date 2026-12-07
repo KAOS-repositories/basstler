@@ -53,6 +53,12 @@ class RankingCriteria:
     Whether the task begins work, which ranks it after moving an open pull request on.
     """
 
+    never_reviewed: bool
+    """
+    Whether no review was submitted on the task's work yet, which ranks it after work a
+    review already went into.
+    """
+
     negated_leverage: int
     """
     The task's leverage negated, so the task more items wait on compares smaller.
@@ -211,7 +217,8 @@ class RankedWork:
 class WorkRanker:
     """
     Orders tasks by the policy: a task that takes no effort first, then the kind order,
-    then an open pull request before new work, the higher leverage, the smaller size.
+    an open pull request before new work, reviewed work before unreviewed, the higher
+    leverage, the smaller size.
     """
 
     policy: PriorityPolicy
@@ -290,6 +297,7 @@ class WorkRanker:
                 else kind_order.index(ranked.kind)
             ),
             starts_new_work=ranked.starts_new_work,
+            never_reviewed=not ranked.was_reviewed,
             negated_leverage=-ranked.leverage,
             size_position=(
                 len(size_buckets)

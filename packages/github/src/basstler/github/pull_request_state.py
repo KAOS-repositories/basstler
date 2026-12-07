@@ -17,6 +17,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
+from basstler.github.account import Account
 from basstler.github.constants import MergeableState
 from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.pull_request_description import PullRequestDescription
@@ -228,10 +229,16 @@ class PullRequestRecord:
     were not read.
     """
 
-    requested_reviewers: list[str] | None = None
+    requested_reviewers: list[Account] | None = None
     """
-    The logins of the accounts asked to review the pull request, ``None`` when the
-    source it was read from does not say.
+    The accounts asked to review the pull request, ``None`` when the source it was read
+    from does not say.
+    """
+
+    review_count: int | None = None
+    """
+    How many reviews were submitted on the pull request, ``None`` while they were not
+    read.
     """
 
     @property
@@ -299,6 +306,7 @@ class PullRequestRecord:
             }
         )
         mergeable_state = PullRequestField.MERGEABLE_STATE.read(api_record, number)
+        reviewer_logins = PullRequestField.REQUESTED_REVIEWERS.read(api_record, number)
         changed_lines = [
             PullRequestField.ADDITIONS.read(api_record, number),
             PullRequestField.DELETIONS.read(api_record, number),
@@ -311,8 +319,10 @@ class PullRequestRecord:
             changed_line_count=None if None in changed_lines else sum(changed_lines),
             head_commit=PullRequestHead.commit_in(api_record),
             assignees=PullRequestField.ASSIGNEES.read(api_record, number) or [],
-            requested_reviewers=PullRequestField.REQUESTED_REVIEWERS.read(
-                api_record, number
+            requested_reviewers=(
+                None
+                if reviewer_logins is None
+                else [Account(login) for login in reviewer_logins]
             ),
             base=PullRequestField.BASE.read(api_record, number),
             title=PullRequestField.TITLE.read(api_record, number),

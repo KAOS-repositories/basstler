@@ -46,3 +46,5 @@ items:
     decide how CRAM''s CI gets the plugin; then it needs a real run to confirm the run-time
     exclude and the all-excluded skip on GitHub.'
 landed_item_count: 2
+
+focus: [tooling]

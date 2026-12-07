@@ -162,11 +162,12 @@ items:
   recommended_model: sonnet
   kind: feature
   notes: >
-    From the catalogue: inheritance, and associations from annotated fields and attribute
-    types. Two scopes: the classes a flow visits with only the members it calls, and the
-    classes a PR touches plus one step out, with relations and fields added or removed
-    marked. pyreverse's depth controls are the model. krrood's ClassDiagram (LGPL, imports
-    classes) is a reference only, never copied.
+    From the catalogue: inheritance, and associations from annotated fields and attribute types. Two
+    scopes: the classes a flow visits with only the members it calls, and the classes a PR touches
+    plus one step out, with relations and fields added or removed marked. pyreverse's depth controls
+    are the model. krrood's ClassDiagram (LGPL, imports classes) is a reference only, never copied.
+    Second design (G-DIA-09): also usage edges (use, instantiate, call) and the members that create
+    each edge.
 - id: review-document
   title: "basstler review-triage document emits the review graph as JSON with a published JSON Schema"
   track: document

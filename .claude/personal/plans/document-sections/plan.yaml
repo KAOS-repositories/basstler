@@ -24,6 +24,7 @@ tracks:
   wave: ports
 items:
 - id: section-pattern-design
+  size: M
   title: Decide one pattern for the sections of a rendered document
   track: pattern
   difficulty: open-ended
@@ -39,3 +40,5 @@ items:
 
     '
 tracking_issue: 420
+
+focus: [tooling]

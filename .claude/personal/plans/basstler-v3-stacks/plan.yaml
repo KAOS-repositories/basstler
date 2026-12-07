@@ -80,10 +80,8 @@ items:
   difficulty: intricate
   blockers:
     - >-
-      Merge conflict with main in packages/github/src/basstler/github/issue.py (read at head
-      df5908e0, base 3fb99502), and 15 unresolved review threads from 2026-12-07 asking for stronger
-      types (PullRequestReference, Branch, Path, StrEnum, timedelta), an IssueReference base and a
-      WebPage rename.
+      Owner to answer three open question threads on #407: notes vs mirror duplication, fork review
+      comments vs one comment. Merge probe clean at 2b4e4229; CI there not yet read.
   depends_on: []
   status: in progress
   recommended_model: sonnet

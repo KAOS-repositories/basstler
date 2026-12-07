@@ -1,6 +1,6 @@
 {
   "number": 406,
-  "read_at": "2026-12-06T15:21:37.217049Z",
+  "read_at": "2026-12-07T10:51:03.524408Z",
   "threads": {
     "4813655292": {
       "id": "4813655292",
@@ -191,7 +191,7 @@
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/plan/src/basstler/plan/model.py",
-      "line": 1159,
+      "line": 1158,
       "comments": [
         {
           "databaseId": 4816465990,
@@ -210,7 +210,7 @@
       "isResolved": false,
       "isOutdated": true,
       "path": "packages/plan/src/basstler/plan/size_limits.py",
-      "line": 67,
+      "line": 66,
       "comments": [
         {
           "databaseId": 4816470102,
@@ -229,7 +229,7 @@
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/plan/src/basstler/plan/size_limits.py",
-      "line": 51,
+      "line": 50,
       "comments": [
         {
           "databaseId": 4816470979,

@@ -24,6 +24,7 @@ tracks:
   wave: pages
 items:
 - id: notes-page
+  size: M
   title: 'basstler-notes: notes that follow you across sessions'
   track: planning
   difficulty: routine
@@ -38,6 +39,7 @@ items:
     into the page and a set-up how-to under it. Picture: what a session start loads, and from
     where.'
 - id: plan-page
+  size: M
   title: 'basstler-plan: plans and their items'
   track: planning
   difficulty: routine
@@ -53,6 +55,7 @@ items:
     it. Picture: an item''s life from idea to merged pull request. The schema reference stays
     plugin/skills/plan-create/plan-schema.md: link it, never copy it.'
 - id: hub-page
+  size: M
   title: 'basstler-hub: the plan site'
   track: planning
   difficulty: routine
@@ -67,6 +70,7 @@ items:
     Show real pages: decide with the owner whether Playwright takes the screenshots in the build,
     so they never go stale, or static ones are enough.'
 - id: recommender-page
+  size: M
   title: 'basstler-recommender: what to work on next'
   track: planning
   difficulty: mechanical
@@ -81,6 +85,7 @@ items:
     main, and write the page after 412 if it has landed by then. Its picture is the class diagram #419''s
     review asked for.'
 - id: basstler-page
+  size: M
   title: 'basstler: the command tree and what installing it brings'
   track: planning
   difficulty: routine
@@ -95,6 +100,7 @@ items:
     start installs the package into an environment of its own. Takes over the README''s environment
     section once basstler-docs/readme-entry moves it. The site''s install instructions link here.'
 - id: rules-page
+  size: M
   title: 'basstler-rules: code rules, checkers and fixes'
   track: review
   difficulty: routine
@@ -110,6 +116,7 @@ items:
     fix. rule-enforcement/rules-guide later adds a guide below this page: leave room for it, do
     not write it.'
 - id: review-triage-page
+  size: M
   title: 'basstler-review-triage: which files a reviewer has to read'
   track: review
   difficulty: routine
@@ -126,6 +133,7 @@ items:
     Show one pull request before and after triage. Many triage pull requests are open: describe
     only what is on main.'
 - id: stack-page
+  size: M
   title: 'basstler-stack: stacked pull requests kept in order'
   track: review
   difficulty: routine
@@ -140,6 +148,7 @@ items:
     and docs/stack/maintenance-pass.md into it, with a picture of a stack before and after a pass.
     Pull request 408 changes how stacks are read: describe only what is on main.'
 - id: reviews-page
+  size: M
   title: 'basstler-reviews: what upstream reviewers and CI said'
   track: review
   difficulty: mechanical
@@ -153,6 +162,7 @@ items:
     review threads with /upstream-reviews, and the workflow a fork installs (docs/examples/upstream-reviews.yml).
     Show one report.'
 - id: core-page
+  size: M
   title: 'basstler-core: the foundation and the playbook'
   track: foundation
   difficulty: routine
@@ -168,6 +178,7 @@ items:
     basstler; basstler-packages/customization-docs writes the full guide later, so link it rather
     than pre-empt it.'
 - id: github-page
+  size: M
   title: 'basstler-github: the GitHub client and its models'
   track: foundation
   difficulty: routine
@@ -181,6 +192,7 @@ items:
     and comments are posted from GitHubPost templates, how an address is built by the class of
     what it addresses. One picture of a request''s path from a command to GitHub and back.'
 - id: git-page
+  size: M
   title: 'basstler-git: git commands and branches'
   track: foundation
   difficulty: mechanical
@@ -193,6 +205,7 @@ items:
   notes: 'For people building on basstler: the git command runner, branches, and what the distributions
     above it rely on. A short page.'
 - id: build-page
+  size: M
   title: 'basstler-build: one version for every distribution'
   track: foundation
   difficulty: mechanical
@@ -206,6 +219,7 @@ items:
     to its own release, why all distributions release at one version, and how to build one locally.
     A short page.'
 - id: packaging-page
+  size: M
   title: 'basstler-packaging: the model of a Python release'
   track: foundation
   difficulty: mechanical
@@ -219,3 +233,4 @@ items:
     workflow''s model, and how publish.yml uses them. A short page.'
 
 tracking_issue: 416
+focus: [tooling]

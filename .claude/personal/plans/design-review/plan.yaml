@@ -108,7 +108,7 @@ items:
     compared at base and head (ichumuh: "so many new interfaces"). Findings name every
     inheritor and the counts.
 - id: duplication-detectors
-  title: "Find copied code, repeated value sets, and members several classes share without a base"
+  title: Find copied code, repeated value sets, and members several classes share without a base
   track: detectors
   difficulty: intricate
   depends_on:
@@ -117,13 +117,12 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-  notes: >
-    Exact copies by the catalogue's normalised body hash (proven); near copies by token
-    similarity (detected); two enums or literal sets holding the same values. A concept
-    lattice over classes and their fields and signatures (Snelting and Tip) finds members
-    shared by classes with no common ancestor; the fix is a mixin or base
-    (code-rule-fixes/field-to-mixin, knowledge-actions/structure-recipes). Clone types 1-3
-    after Roy and Cordy (2007); type 4 is not covered (research/agent-loops section 5).
+  notes: 'Exact copies by the catalogue''s normalised body hash (proven); near copies by token similarity
+    (detected); two enums or literal sets holding the same values. A concept lattice over classes and
+    their fields and signatures (Snelting and Tip) finds members shared by classes with no common ancestor;
+    the fix is a mixin or base (code-rule-fixes/field-to-mixin, knowledge-actions/structure-recipes).
+    Clone types 1-3 after Roy and Cordy (2007); type 4 is not covered (research/agent-loops section 5).
+    From #419''s review: also two fields or classes that model one concept under different names.'
 - id: type-precision-detectors
   title: "Find values typed less precisely than their uses: Any, strings for enum members, ints used as bools, concrete parameters"
   track: detectors
@@ -207,7 +206,7 @@ items:
     declared competency questions that get a definite answer.
 
 - id: meaning-structure-gap
-  title: "Find classes close in meaning but unrelated in the model"
+  title: Find classes close in meaning but unrelated in the model
   track: graph
   difficulty: routine
   depends_on:
@@ -216,12 +215,10 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: >
-    Similarity of identifiers and docstrings (TF-IDF or LSI, deterministic, after C3
-    conceptual cohesion) against distance in the inheritance and association graph. Pairs
-    close in meaning and far in structure are reported for a reviewer to relate or rename.
-    Language-model embeddings appear only as a labelled opinion.
-
+  notes: 'Similarity of identifiers and docstrings (TF-IDF or LSI, deterministic, after C3 conceptual
+    cohesion) against distance in the inheritance and association graph. Pairs close in meaning and far
+    in structure are reported for a reviewer to relate or rename. Language-model embeddings appear only
+    as a labelled opinion. #419''s review asks for this as a duplicated-concept checker.'
 - id: explicitness-determinism-study
   title: "Test whether code whose knowledge is explicit is more deterministic to read, review and modify"
   track: corpus

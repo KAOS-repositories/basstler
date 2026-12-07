@@ -198,4 +198,4 @@ items:
     no checker disputes basstler. Chose Pyrefly for #240. CI on the head not read. Next: review,
     after #214.'
 
-focus: [tooling]
+focus: [tooling, startup]

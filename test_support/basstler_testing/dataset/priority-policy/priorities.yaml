@@ -1,4 +1,4 @@
-# A policy setting every section, its weekly target on a focus area the playbook declares.
+# A policy setting every section, its weekly target on a focus area it declares.
 kind_order: [bug, maintenance, feature]
 daily_queue:
   maximum_point_budget_for_the_day: 12
@@ -26,6 +26,9 @@ size_buckets:
   points: 4
 - name: XL
   points: 8
+focus_areas:
+- name: declared
+- name: other-declared
 weekly_targets:
 - focus_area_name: declared
   least_point_share_of_the_week: 0.5

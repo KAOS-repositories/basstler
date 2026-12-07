@@ -155,29 +155,29 @@ class EmptyWorkMatcher(PolicyViolation):
 @dataclass
 class UndeclaredFocusArea(PolicyViolation):
     """
-    Raised when a weekly target or a topic names a focus area the project's playbook
-    does not declare, so no item can serve it.
+    Raised when a weekly target or a topic names a focus area the policy's own
+    ``focus_areas`` do not declare, so no item can serve it.
     """
 
     focus_area_names: tuple[str, ...]
     """
-    The area names the policy gives that the playbook does not declare.
+    The area names a weekly target or a topic gives that the policy does not declare.
     """
 
     declared_area_names: tuple[str, ...]
     """
-    The names of the areas the playbook declares.
+    The names of the areas the policy declares.
     """
 
     def error_message(self) -> str:
         return (
-            "the policy names focus areas the playbook does not declare: "
-            f"{', '.join(self.focus_area_names)}"
+            "a weekly target or a topic names focus areas the policy does not "
+            f"declare: {', '.join(self.focus_area_names)}"
         )
 
     def suggest_correction(self) -> str:
         declared = ", ".join(self.declared_area_names) or "none so far"
         return (
-            f"name one of the playbook's focus areas ({declared}), or declare the area "
-            "in the project's playbook"
+            f"name one of the policy's focus areas ({declared}), or declare the area "
+            "under focus_areas"
         )

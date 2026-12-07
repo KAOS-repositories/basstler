@@ -9,6 +9,8 @@ awaiting_review_limit: 2
 size_buckets:
 - name: any
   points: 1
+focus_areas:
+- name: declared
 topics:
 - name: empty
   focus_area_name: declared

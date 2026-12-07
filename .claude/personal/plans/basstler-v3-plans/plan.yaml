@@ -36,6 +36,7 @@ items:
 
     '
 - id: parallel-brief-reads
+  size: M
   title: The brief runs its independent reads at the same time
   track: plans
   difficulty: intricate
@@ -51,3 +52,5 @@ items:
 
     '
 landed_item_count: 1
+
+focus: [tooling]

@@ -69,6 +69,7 @@ items:
     timeline). Optional issue_number on items; a fold records it there. Closes #N in the PR
     body. Comments since the branch''s last PR-progress save. Router issue situations.'
 - id: skill-description-parts
+  size: M
   title: A skill's description is built from parts - what it does, how to invoke it, when
     to use it
   branch: null
@@ -83,3 +84,5 @@ items:
     invoke it and when to use it, so an extending skill reuses its base's parts instead of
     restating them. Raised in the review of PR 369.
 landed_item_count: 1
+
+focus: [tooling]

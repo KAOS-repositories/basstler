@@ -16,6 +16,7 @@ tracks:
   wave: port
 items:
 - id: command-line-commands
+  size: XL
   title: The Command base, basstler.maintenance and plan.item_bootstrap run on cyclopts
   track: packages
   difficulty: intricate
@@ -29,6 +30,7 @@ items:
     maintenance tests that build argparse.Namespace move with them. command_line.py already holds
     the shared cyclopts group plan_item_selection (#142).
 - id: upstream-reviews-command-lines
+  size: L
   title: basstler.upstream_reviews' command lines run on cyclopts
   track: packages
   difficulty: routine
@@ -40,6 +42,7 @@ items:
     Port upstream_reviews/__main__.py, request.py, action/__main__.py, helper/__main__.py and
     helper/fetch.py.
 - id: plan-site-command-lines
+  size: L
   title: basstler.plan_site's command lines run on cyclopts
   track: packages
   difficulty: routine
@@ -51,6 +54,7 @@ items:
     Port plan_site/__main__.py and plan_site/hub.py. Open #141 and #140 also change these files;
     probe with stack merge-probe before starting.
 - id: setup-command-lines
+  size: L
   title: Setup, progress notes, release and Actions command lines run on cyclopts
   track: packages
   difficulty: routine
@@ -62,3 +66,5 @@ items:
     Port setup/steps.py, setup/dependencies.py, setup/personal_notes.py,
     personal_notes/progress_notes.py, release_version.py, actions_usage.py and actions_budget.py,
     and reword exit_codes.py's argparse mentions.
+
+focus: [tooling]

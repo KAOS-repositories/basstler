@@ -131,4 +131,4 @@ items:
     basstler.code_rules.rules with a CodeRuleChecker over the syntax tree. Decide at kickoff whether one
     fix is always right (then a FixableChecker) and how existing static methods are handled.'
 
-focus: [tooling]
+focus: [tooling, startup]

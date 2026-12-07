@@ -942,6 +942,21 @@ def test_the_recommended_tab_lists_the_tasks_by_kind(
     )
 
 
+def test_the_tasks_to_fix_fold_into_one_line_above_the_ranked_list(
+    served: ServedSite, recommendations: Recommendations
+):
+    """
+    However many tasks carry a finding, the list of them starts folded, naming how many.
+    """
+    served.open(f"#{HubTab.RECOMMENDED}")
+    tasks_to_fix = served.page.locator(".tasks-to-fix")
+    expect(tasks_to_fix).not_to_have_attribute("open", "")
+    expect(tasks_to_fix.locator("summary")).to_have_text(
+        f"Fix these so they rank well: {len(recommendations.tasks_to_fix)}"
+    )
+    expect(tasks_to_fix.locator("li").first).to_be_hidden()
+
+
 def test_an_address_naming_the_recommended_tab_opens_it(served: ServedSite):
     """
     The repositories are hidden behind it.

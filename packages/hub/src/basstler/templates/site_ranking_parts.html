@@ -83,8 +83,8 @@
 {# Every ranked task by kind, the tasks to fix and the work waiting on someone else. #}
 {% macro recommended(recommendations) %}
     {% if recommendations.tasks_to_fix %}
-    <section class="recommendations">
-      <h2>Fix these so they rank well</h2>
+    <details class="recommendations tasks-to-fix">
+      <summary>Fix these so they rank well: {{ recommendations.tasks_to_fix | length }}</summary>
       <ul class="waiting-work">
       {% for task in recommendations.tasks_to_fix %}
         <li><a href="{{ task.page_url }}">{{ task.title }}</a> <span class="item-identifier">{{ task.repository }}</span>
@@ -92,7 +92,7 @@
         </li>
       {% endfor %}
       </ul>
-    </section>
+    </details>
     {% endif %}
 
     {% for group in recommendations.tasks_by_kind %}

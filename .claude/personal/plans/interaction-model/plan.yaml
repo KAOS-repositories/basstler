@@ -166,4 +166,4 @@ items:
 
     '
 
-focus: [tooling]
+focus: [tooling, startup]

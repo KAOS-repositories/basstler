@@ -1,6 +1,6 @@
 """
 What the owner can do now - start a plan item, move an open pull request on, take an
-issue someone else opened - and the work that waits on someone else.
+open issue - and the work that waits on someone else.
 """
 
 from __future__ import annotations
@@ -8,96 +8,146 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from enum import StrEnum
+from typing import Annotated
 
+from krrood.exceptions import DataclassException
+
+from basstler.class_name import HyphenatedClassName
 from basstler.class_property import classproperty
 from basstler.github.issue import AuthoredIssue
 from basstler.github.pull_request_state import PullRequestRecord
-from basstler.github.repository import HasRepository
+from basstler.github.repository import HasRepository, Repository
 from basstler.github.states import CombinedCheckState
+from basstler.github.wire_form import RepositoryFullName
+from basstler.json_model import ValidatedJSONModel
 from basstler.plan.exceptions import UnknownManifestValue
 from basstler.plan.model import ManifestKey
 from basstler.plan.structure import Item, Plan
 from basstler.plan.work_classification import ItemKind
+from basstler.recommender.exceptions import ItemLacksRankingKey
 from basstler.recommender.priority_policy import PriorityPolicy, SizeBucket
-
-# %% what draws a task
-
-
-class TaskSourceName(StrEnum):
-    """
-    The task sources a slot of the policy's daily queue may name.
-    """
-
-    STARTABLE_ITEM = "startable-item"
-    """
-    Plan items not started yet whose dependencies are ready to build on.
-    """
-
-    PULL_REQUEST_STAGE = "pull-request-stage"
-    """
-    Open pull requests of plan items that need their owner before anyone else can act.
-    """
-
-    EXTERNAL_ISSUE = "external-issue"
-    """
-    Open issues someone else opened that nobody is assigned to.
-    """
-
 
 # %% an open pull request's stage
 
 
-class PullRequestStage(StrEnum):
+@dataclass(frozen=True)
+class PullRequestStage(ABC):
     """
-    What an open pull request needs from its owner, the stage due first leading; a
-    member's value is what the owner does at it.
+    Something an open pull request needs from its owner.
     """
 
-    CONFLICTS_WITH_BASE = "resolve its conflicts with its base"
+    @classproperty
+    @abstractmethod
+    def owner_action(cls) -> str:
+        """
+        What the owner does at the stage, completing "needs you to".
+        """
+
+    @classproperty
+    def takes_no_effort(cls) -> bool:
+        """
+        Whether the owner's action is one click that changes no code.
+        """
+        return False
+
+    @abstractmethod
+    def is_due_on(self, record: PullRequestRecord) -> bool:
+        """
+        :param record: An open pull request.
+        :return: Whether the pull request is at the stage.
+        """
+
+
+@dataclass(frozen=True)
+class ConflictsWithBase(PullRequestStage):
     """
     The pull request cannot merge into its base as it is.
     """
 
-    CHECKS_FAILED = "fix its failing checks"
+    needs_resolution_label: str
+    """
+    The label marking a pull request that conflicts while GitHub gives no verdict.
+    """
+
+    @classproperty
+    def owner_action(cls) -> str:
+        return "resolve its conflicts with its base"
+
+    def is_due_on(self, record: PullRequestRecord) -> bool:
+        return record.conflicts_with_base(self.needs_resolution_label)
+
+
+@dataclass(frozen=True)
+class ChecksFailed(PullRequestStage):
     """
     A check on the pull request's head failed.
     """
 
-    THREADS_UNRESOLVED = "answer its unresolved review threads"
+    @classproperty
+    def owner_action(cls) -> str:
+        return "fix its failing checks"
+
+    def is_due_on(self, record: PullRequestRecord) -> bool:
+        return record.check_state is not None and record.check_state.failed
+
+
+@dataclass(frozen=True)
+class ThreadsUnresolved(PullRequestStage):
     """
-    A review thread on the pull request is not resolved.
+    A review thread on the pull request is unresolved.
     """
 
-    DRAFT = "review it yourself and mark it ready"
+    @classproperty
+    def owner_action(cls) -> str:
+        return "answer its unresolved review threads"
+
+    def is_due_on(self, record: PullRequestRecord) -> bool:
+        return bool(record.unresolved_review_thread_count)
+
+
+@dataclass(frozen=True)
+class DraftToReview(PullRequestStage):
     """
     The pull request is a draft, which it stays until its author has reviewed it.
     """
 
-    @classmethod
-    def due_on(
-        cls, record: PullRequestRecord, needs_resolution_label: str
-    ) -> PullRequestStage | None:
-        """
-        :param record: An open pull request.
-        :param needs_resolution_label: The label marking a pull request that conflicts.
-        :return: The stage the pull request needs its owner at, ``None`` while it waits
-            on someone else.
-        """
-        reached = {
-            cls.CONFLICTS_WITH_BASE: record.conflicts_with_base(needs_resolution_label),
-            cls.CHECKS_FAILED: record.check_state is not None
-            and record.check_state.failed,
-            cls.THREADS_UNRESOLVED: bool(record.unresolved_review_thread_count),
-            cls.DRAFT: record.draft,
-        }
-        return next((stage for stage in cls if reached[stage]), None)
+    @classproperty
+    def owner_action(cls) -> str:
+        return "review it yourself and mark it ready"
+
+    def is_due_on(self, record: PullRequestRecord) -> bool:
+        return record.draft
+
+
+@dataclass(frozen=True)
+class ReadyToMerge(PullRequestStage):
+    """
+    The pull request is out of draft with passed checks, every review thread resolved
+    and no reviewer asked for: only merging it is left.
+    """
+
+    @classproperty
+    def owner_action(cls) -> str:
+        return "merge it"
+
+    @classproperty
+    def takes_no_effort(cls) -> bool:
+        return True
+
+    def is_due_on(self, record: PullRequestRecord) -> bool:
+        return (
+            not record.draft
+            and record.check_state is CombinedCheckState.SUCCESS
+            and record.unresolved_review_thread_count == 0
+            and record.requested_reviewers == []
+        )
 
 
 # %% tasks
 
 
 @dataclass(frozen=True)
-class WorkTask(HasRepository, ABC):
+class WorkTask(HasRepository, HyphenatedClassName, ABC):
     """
     One thing the owner can do now, in the repository whose notes or issues hold it.
     """
@@ -109,11 +159,11 @@ class WorkTask(HasRepository, ABC):
     """
 
     @classproperty
-    @abstractmethod
-    def source_name(cls) -> TaskSourceName:
+    def source_name(cls) -> str:
         """
-        The task source that draws tasks of this class.
+        The name a slot of the policy's daily queue gives the tasks of this class.
         """
+        return cls.hyphenated_class_name("Task")
 
     @classproperty
     @abstractmethod
@@ -121,6 +171,13 @@ class WorkTask(HasRepository, ABC):
         """
         Whether the task begins work, rather than moving on work a pull request holds.
         """
+
+    @property
+    def takes_no_effort(self) -> bool:
+        """
+        Whether the task is one click that changes no code.
+        """
+        return False
 
     @property
     @abstractmethod
@@ -151,10 +208,11 @@ class WorkTask(HasRepository, ABC):
         """
 
     @abstractmethod
-    def findings_in(self, policy: PriorityPolicy) -> tuple[UnknownManifestValue, ...]:
+    def findings_in(self, policy: PriorityPolicy) -> tuple[DataclassException, ...]:
         """
         :param policy: The policy the task is ranked by.
-        :return: Each value of the task's plan item the policy does not declare.
+        :return: What the owner should fix about the task for the policy to rank it
+            well, each saying how.
         """
 
 
@@ -192,17 +250,49 @@ class PlanItemTask(WorkTask, ABC):
             return policy.size_bucket_named(self.item.size_estimate)
         return policy.size_bucket_holding(record.changed_line_count)
 
-    def findings_in(self, policy: PriorityPolicy) -> tuple[UnknownManifestValue, ...]:
+    def findings_in(self, policy: PriorityPolicy) -> tuple[DataclassException, ...]:
         """
         :return: Each focus area the item serves that the policy does not declare, then
-            its size estimate when no bucket of the policy has that name.
+            a kind the item lacks, then a size it lacks or names no bucket with.
         """
-        estimate = self.item.size_estimate
-        if estimate is None or policy.size_bucket_named(estimate) is not None:
-            return policy.undeclared_focus_of_item(self.item)
         return (
             *policy.undeclared_focus_of_item(self.item),
-            UnknownManifestValue(ManifestKey.SIZE, estimate, self.item.identifier),
+            *self._kind_findings(),
+            *self._size_findings_in(policy),
+        )
+
+    def _kind_findings(self) -> tuple[ItemLacksRankingKey, ...]:
+        """
+        :return: A finding when the item names no kind.
+        """
+        if self.item.kind is not None:
+            return ()
+        return (
+            ItemLacksRankingKey(
+                self.item.identifier, ManifestKey.KIND, tuple(ItemKind)
+            ),
+        )
+
+    def _size_findings_in(
+        self, policy: PriorityPolicy
+    ) -> tuple[ItemLacksRankingKey | UnknownManifestValue, ...]:
+        """
+        :param policy: The policy whose size buckets size the item.
+        :return: A finding when nothing sizes the item, or its estimate names no bucket.
+        """
+        if self.size_bucket_in(policy) is not None:
+            return ()
+        estimate = self.item.size_estimate
+        if estimate is not None:
+            return (
+                UnknownManifestValue(ManifestKey.SIZE, estimate, self.item.identifier),
+            )
+        return (
+            ItemLacksRankingKey(
+                self.item.identifier,
+                ManifestKey.SIZE,
+                tuple(bucket.name for bucket in policy.size_buckets),
+            ),
         )
 
 
@@ -211,10 +301,6 @@ class StartableItemTask(PlanItemTask):
     """
     Starting a plan item nothing holds back.
     """
-
-    @classproperty
-    def source_name(cls) -> TaskSourceName:
-        return TaskSourceName.STARTABLE_ITEM
 
     @classproperty
     def starts_new_work(cls) -> bool:
@@ -237,35 +323,34 @@ class PullRequestStageTask(PlanItemTask):
     """
 
     @classproperty
-    def source_name(cls) -> TaskSourceName:
-        return TaskSourceName.PULL_REQUEST_STAGE
-
-    @classproperty
     def starts_new_work(cls) -> bool:
         return False
+
+    @property
+    def takes_no_effort(self) -> bool:
+        """
+        :meth:`WorkTask.takes_no_effort`, which the stage decides.
+        """
+        return self.stage.takes_no_effort
 
     @property
     def actionable_because(self) -> str:
         return (
             f"pull request #{self.item.pull_request_number} needs you to "
-            f"{self.stage.value}"
+            f"{self.stage.owner_action}"
         )
 
 
 @dataclass(frozen=True)
-class ExternalIssueTask(WorkTask):
+class IssueTask(WorkTask):
     """
-    Taking an open issue someone else opened that nobody is assigned to, ranked as a bug.
+    Taking an open issue that nobody else is assigned to, ranked as a bug.
     """
 
     issue: AuthoredIssue
     """
     The issue to take.
     """
-
-    @classproperty
-    def source_name(cls) -> TaskSourceName:
-        return TaskSourceName.EXTERNAL_ISSUE
 
     @classproperty
     def starts_new_work(cls) -> bool:
@@ -281,15 +366,16 @@ class ExternalIssueTask(WorkTask):
 
     @property
     def actionable_because(self) -> str:
+        assigned = "assigned to you" if self.issue.assignees else "assigned to nobody"
         return (
-            f"issue #{self.issue.number}, opened by {self.issue.author_login}, is "
-            "assigned to nobody"
+            f"issue #{self.issue.number}, opened by {self.issue.author.login}, is "
+            f"{assigned}"
         )
 
     def size_bucket_in(self, policy: PriorityPolicy) -> SizeBucket | None:
         return None
 
-    def findings_in(self, policy: PriorityPolicy) -> tuple[UnknownManifestValue, ...]:
+    def findings_in(self, policy: PriorityPolicy) -> tuple[DataclassException, ...]:
         return ()
 
 
@@ -306,14 +392,14 @@ class WaitingReason(StrEnum):
     A pull request whose checks have not all reported yet.
     """
 
-    REVIEW = "waits for a review"
+    REVIEW = "waits for someone else's review"
     """
-    A pull request out of draft with nothing for its owner to fix.
+    A pull request out of draft with nothing for its owner to fix or merge.
     """
 
-    ASSIGNEE = "someone is assigned to it"
+    ASSIGNEE = "someone else is assigned to it"
     """
-    An issue someone else opened that an account is assigned to.
+    An issue assigned to accounts other than the owner's.
     """
 
     @classmethod
@@ -330,10 +416,14 @@ class WaitingReason(StrEnum):
         return cls.REVIEW
 
 
-@dataclass(frozen=True)
-class WaitingWork(HasRepository):
+class LinkedWork(ValidatedJSONModel):
     """
-    Work that waits on someone else, which is shown and never queued.
+    Work of one repository, with the page that shows it.
+    """
+
+    repository: Annotated[Repository, RepositoryFullName()]
+    """
+    The repository whose notes or issues hold the work.
     """
 
     title: str
@@ -341,9 +431,15 @@ class WaitingWork(HasRepository):
     What the work is, as its plan item or its issue titles it.
     """
 
-    url: str
+    page_url: str
     """
-    The page of the pull request or issue that waits.
+    The page showing the work: a plan item's card, a pull request or an issue.
+    """
+
+
+class WaitingWork(LinkedWork):
+    """
+    Work that waits on someone else, which is shown and never queued.
     """
 
     reason: WaitingReason

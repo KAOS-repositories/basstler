@@ -16,6 +16,7 @@ from basstler.github.constants import MergeableState
 from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.issue import AuthoredIssue, IssueListing
 from basstler.github.pull_request_record import (
+    AccountField,
     PullRequestField,
     PullRequestHeadKey,
 )
@@ -399,7 +400,7 @@ def test_github_source_reading_no_review_threads_sends_no_listing():
     assert source.client.writes == []
 
 
-# %% reading the issues others opened
+# %% reading open issues and the account
 
 
 def issue_listing_path(repository: Repository) -> str:
@@ -410,50 +411,22 @@ def issue_listing_path(repository: Repository) -> str:
     return f"/{repository.issue_listing_path(IssueListing().query)}"
 
 
-def test_github_source_lists_the_open_issues_another_account_opened():
+def test_github_source_lists_the_open_issues_that_are_no_pull_requests():
     """
-    Of the recorded issues, #31 and #32 are another account's; #33 is the credential's
-    own and #34 is a pull request.
+    Of the recorded issues, #31 to #34 are issues and #35 is a pull request.
     """
     repository = OPEN_PULL_REQUEST.repository
     listed = recorded_answer(RecordedRankedWorkAnswer.OPEN_ISSUES)
     source = GitHubPullRequestSource(
         RecordedGitHubClient(
-            responses={
-                **details_of(repository),
-                str(GitHubPath.AUTHENTICATED_USER): recorded_answer(
-                    RecordedRankedWorkAnswer.AUTHENTICATED_ACCOUNT
-                ),
-            },
+            responses=details_of(repository),
             pages={issue_listing_path(repository): [listed]},
         )
     )
 
-    issues = source.issues_opened_by_others(repository)
+    issues = source.open_issues(repository)
 
-    assert issues == [AuthoredIssue.from_json(entry) for entry in listed[:2]]
-
-
-def test_github_source_lists_no_issues_when_it_cannot_tell_whose_credential_it_has(
-    caplog: pytest.LogCaptureFixture,
-):
-    """
-    Without the credential's account, no issue can be told from the owner's own.
-    """
-    repository = OPEN_PULL_REQUEST.repository
-    source = GitHubPullRequestSource(
-        RecordedGitHubClient(
-            responses=details_of(repository),
-            pages={
-                issue_listing_path(repository): [
-                    recorded_answer(RecordedRankedWorkAnswer.OPEN_ISSUES)
-                ]
-            },
-        )
-    )
-
-    assert source.issues_opened_by_others(repository) == []
-    assert str(repository) in caplog.text
+    assert issues == [AuthoredIssue.from_json(entry) for entry in listed[:4]]
 
 
 def test_github_source_lists_no_issues_of_a_repository_that_refuses_the_listing(
@@ -464,19 +437,35 @@ def test_github_source_lists_no_issues_of_a_repository_that_refuses_the_listing(
     """
     repository = OPEN_PULL_REQUEST.repository
     source = GitHubPullRequestSource(
-        RecordedGitHubClient(
-            responses={
-                **details_of(repository),
-                str(GitHubPath.AUTHENTICATED_USER): recorded_answer(
-                    RecordedRankedWorkAnswer.AUTHENTICATED_ACCOUNT
-                ),
-            },
-            refusal=HTTPStatus.GONE,
-        )
+        RecordedGitHubClient(responses=details_of(repository), refusal=HTTPStatus.GONE)
     )
 
-    assert source.issues_opened_by_others(repository) == []
+    assert source.open_issues(repository) == []
     assert str(repository) in caplog.text
+
+
+def test_github_source_reads_the_login_of_the_account_it_reads_github_with():
+    """
+    The login is the recorded account's.
+    """
+    account = recorded_answer(RecordedRankedWorkAnswer.AUTHENTICATED_ACCOUNT)
+    source = GitHubPullRequestSource(
+        RecordedGitHubClient(responses={str(GitHubPath.AUTHENTICATED_USER): account})
+    )
+
+    assert source.account_login() == account[AccountField.LOGIN]
+
+
+def test_github_source_reads_no_login_when_github_names_no_account(
+    caplog: pytest.LogCaptureFixture,
+):
+    """
+    An Actions token is refused the account, which is reported.
+    """
+    source = GitHubPullRequestSource(RecordedGitHubClient())
+
+    assert source.account_login() is None
+    assert "which account" in caplog.text
 
 
 # %% reading issue urls

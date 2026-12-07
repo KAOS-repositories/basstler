@@ -64,7 +64,12 @@ class RecordedPullRequestSource(PullRequestSource):
 
     issues: dict[Repository, list[AuthoredIssue]] = field(default_factory=dict)
     """
-    The open issues others opened on each repository that has any.
+    The open issues of each repository that has any.
+    """
+
+    login: str | None = None
+    """
+    The login of the account GitHub is read with, ``None`` when it is unknown.
     """
 
     looked_up: list[PullRequestReference] = field(default_factory=list)
@@ -85,11 +90,17 @@ class RecordedPullRequestSource(PullRequestSource):
     def fork_lineage_of(self, repository: Repository) -> ForkLineage | None:
         return self.fork_lineages.get(repository)
 
-    def issues_opened_by_others(self, repository: Repository) -> list[AuthoredIssue]:
+    def open_issues(self, repository: Repository) -> list[AuthoredIssue]:
         """
-        :meth:`PullRequestSource.issues_opened_by_others`, answered from :attr:`issues`.
+        :meth:`PullRequestSource.open_issues`, answered from :attr:`issues`.
         """
         return self.issues.get(repository, [])
+
+    def account_login(self) -> str | None:
+        """
+        :meth:`PullRequestSource.account_login`, answered from :attr:`login`.
+        """
+        return self.login
 
 
 # %% an unreachable GitHub

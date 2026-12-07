@@ -11,7 +11,7 @@
     "html_url": "https://github.com/owner/notes/issues/32",
     "title": "A report already taken on",
     "user": {"login": "a-reporter"},
-    "assignees": [{"login": "the-owner"}]
+    "assignees": [{"login": "a-colleague"}]
   },
   {
     "number": 33,
@@ -22,10 +22,17 @@
   },
   {
     "number": 34,
-    "html_url": "https://github.com/owner/notes/pull/34",
+    "html_url": "https://github.com/owner/notes/issues/34",
+    "title": "A report the owner took on",
+    "user": {"login": "a-reporter"},
+    "assignees": [{"login": "the-owner"}]
+  },
+  {
+    "number": 35,
+    "html_url": "https://github.com/owner/notes/pull/35",
     "title": "Someone else's pull request",
     "user": {"login": "a-reporter"},
     "assignees": [],
-    "pull_request": {"url": "https://api.github.com/repos/owner/notes/pulls/34"}
+    "pull_request": {"url": "https://api.github.com/repos/owner/notes/pulls/35"}
   }
 ]

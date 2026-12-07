@@ -5,24 +5,26 @@ the day's queue from the ranking.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 
-from basstler.plan.exceptions import UnknownManifestValue
+from krrood.exceptions import DataclassException
+from krrood.patterns.role import Role
+
+from basstler.recommender.exceptions import TaskExceedsPointBudgetOfTheDay
 from basstler.recommender.priority_policy import (
-    DailyQueue,
     PriorityPolicy,
     SizeBucket,
     TaskSourceSlotsOfTheDay,
 )
 from basstler.recommender.task_source import (
-    ExternalIssueSource,
+    IssueSource,
     PullRequestStageSource,
     RepositoryWork,
     StartableItemSource,
     TaskSource,
 )
-from basstler.recommender.work_task import TaskSourceName, WaitingWork, WorkTask
+from basstler.recommender.work_task import WaitingWork, WorkTask
 
 # %% a ranked task
 
@@ -32,6 +34,12 @@ class RankingCriteria:
     """
     What one task is ranked by, the criterion compared first leading: of two tasks, the
     one whose criteria compare smaller ranks first.
+    """
+
+    takes_effort: bool
+    """
+    Whether the task is more than one click, which ranks it after every task that is
+    not.
     """
 
     kind_position: int
@@ -57,15 +65,10 @@ class RankingCriteria:
     """
 
 
-@dataclass(frozen=True)
-class RankedTask:
+@dataclass(eq=False)
+class RankedTask(Role[WorkTask]):
     """
-    One task as the policy judges it.
-    """
-
-    task: WorkTask
-    """
-    What the owner can do.
+    A task as the policy judges it.
     """
 
     size_bucket: SizeBucket | None
@@ -73,120 +76,110 @@ class RankedTask:
     The policy's bucket holding the task's work, ``None`` when nothing sizes it.
     """
 
-    findings: tuple[UnknownManifestValue, ...]
+    findings: tuple[DataclassException, ...]
     """
-    Each value of the task's plan item the policy does not declare.
+    What the owner should fix about the task for the policy to rank it well.
     """
+
+    @classmethod
+    def judged_by(cls, policy: PriorityPolicy, task: WorkTask) -> RankedTask:
+        """
+        :param policy: The policy to judge by.
+        :param task: Something the owner can do now.
+        :return: The task with its size bucket and findings, one of them a size above
+            the day's whole point budget.
+        """
+        ranked = cls(
+            role_taker=task,
+            size_bucket=task.size_bucket_in(policy),
+            findings=task.findings_in(policy),
+        )
+        budget = policy.daily_queue.maximum_point_budget_for_the_day
+        if ranked.points > budget:
+            ranked.findings += (TaskExceedsPointBudgetOfTheDay(ranked.points, budget),)
+        return ranked
 
     @property
     def points(self) -> int:
         """
-        What the task counts towards a budget: its bucket's points, none while it is not
-        sized.
+        What the task counts towards a budget: its bucket's points, none for a task that
+        takes no effort or is not sized.
         """
-        return 0 if self.size_bucket is None else self.size_bucket.points
-
-    @property
-    def size_label(self) -> str:
-        """
-        The task's size as an entry shows it.
-        """
-        if self.size_bucket is None:
-            return "not sized"
-        return f"size {self.size_bucket.name}, {self.size_bucket.points} points"
-
-    @property
-    def reasons(self) -> tuple[str, ...]:
-        """
-        Why the task ranks where it does: its kind, why it is actionable, what waits on
-        it and its size, in the order they are compared.
-        """
-        kind = "no kind" if self.task.kind is None else self.task.kind.value
-        waiting = (
-            ()
-            if not self.task.leverage
-            else (f"committed items waiting on it: {self.task.leverage}",)
-        )
-        return (kind, self.task.actionable_because, *waiting, self.size_label)
+        if self.role_taker.takes_no_effort or self.size_bucket is None:
+            return 0
+        return self.size_bucket.points
 
 
 # %% the day's queue
 
 
-@dataclass(frozen=True)
+@dataclass
 class QueueOfTheDay:
     """
-    The tasks of one day: the highest ranked of each task source the policy gives slots,
-    within the day's point budget.
+    The tasks of one day, taken from the highest ranked of each task source the policy
+    gives slots.
     """
 
-    tasks: tuple[RankedTask, ...]
+    maximum_point_budget_for_the_day: int
     """
-    The day's tasks, in the order of the policy's slots and by rank within one source.
+    The most points the day's tasks add up to, unless one task alone counts more.
     """
 
-    slots_without_source: tuple[str, ...]
+    slots_without_source: tuple[str, ...] = ()
     """
-    The task source names the policy gives slots that no task source has.
+    Each task source name the policy gives slots that the ranking draws no tasks from.
+    """
+
+    tasks: list[RankedTask] = field(default_factory=list)
+    """
+    The day's tasks, ordered by the policy's slots and by rank within one source.
     """
 
     @property
-    def points(self) -> int:
+    def day_points(self) -> int:
         """
         What the day's tasks add up to.
         """
         return sum(ranked.points for ranked in self.tasks)
 
-    @classmethod
-    def filled_from(
-        cls, ranked_tasks: tuple[RankedTask, ...], daily_queue: DailyQueue
-    ) -> QueueOfTheDay:
+    def has_room_for(self, ranked: RankedTask) -> bool:
         """
-        :param ranked_tasks: Every task, first ranked first.
-        :param daily_queue: The slots and the point budget of the day.
-        :return: The day's queue; a task that would exceed the budget is passed over
-            for the next of its source that fits.
+        :param ranked: A task not in the queue.
+        :return: Whether the task fits the points left; the first task of the day
+            always does, so a task above the whole budget takes a day by itself.
         """
-        queued: list[RankedTask] = []
-        for slot in daily_queue.slots:
-            spent = sum(ranked.points for ranked in queued)
-            queued.extend(
-                cls._tasks_filling(
-                    slot,
-                    ranked_tasks,
-                    daily_queue.maximum_point_budget_for_the_day - spent,
-                )
-            )
-        return cls(
-            tuple(queued),
-            tuple(
-                slot.task_source_name
-                for slot in daily_queue.slots
-                if slot.task_source_name not in TaskSourceName
-            ),
+        return (
+            not self.tasks
+            or self.day_points + ranked.points <= self.maximum_point_budget_for_the_day
         )
 
-    @staticmethod
-    def _tasks_filling(
-        slot: TaskSourceSlotsOfTheDay,
-        ranked_tasks: tuple[RankedTask, ...],
-        point_budget: int,
-    ) -> list[RankedTask]:
+    def fill(
+        self, slot: TaskSourceSlotsOfTheDay, ranked_tasks: Iterable[RankedTask]
+    ) -> None:
         """
-        :return: The first tasks of the slot's source, as many as it has slots, that fit
-            into the budget together.
+        Add the highest ranked tasks of one source that fit the day, one per slot.
+
+        :param slot: The source and how many slots of the day it fills.
+        :param ranked_tasks: Every task, first ranked first.
         """
-        chosen: list[RankedTask] = []
-        for ranked in ranked_tasks:
-            if len(chosen) == slot.slot_count:
-                break
-            if ranked.task.source_name != slot.task_source_name:
+        of_source: Iterator[RankedTask] = (
+            ranked
+            for ranked in ranked_tasks
+            if ranked.source_name == slot.task_source_name
+        )
+        for fitting in of_source:
+            if not self.has_room_for(fitting):
                 continue
-            if ranked.points > point_budget:
-                continue
-            chosen.append(ranked)
-            point_budget -= ranked.points
-        return chosen
+            self.tasks.append(fitting)
+            if self.count_of(slot) == slot.slot_count:
+                return
+
+    def count_of(self, slot: TaskSourceSlotsOfTheDay) -> int:
+        """
+        :param slot: A task source's slots of the day.
+        :return: How many of the day's tasks that source drew.
+        """
+        return sum(ranked.source_name == slot.task_source_name for ranked in self.tasks)
 
 
 # %% the ranking
@@ -217,8 +210,8 @@ class RankedWork:
 @dataclass(frozen=True)
 class WorkRanker:
     """
-    Orders tasks by the policy's kind order, then moving an open pull request on before
-    starting new work, then the higher leverage, then the smaller size bucket.
+    Orders tasks by the policy: a task that takes no effort first, then the kind order,
+    then an open pull request before new work, the higher leverage, the smaller size.
     """
 
     policy: PriorityPolicy
@@ -230,7 +223,7 @@ class WorkRanker:
         default_factory=lambda: (
             PullRequestStageSource(),
             StartableItemSource(),
-            ExternalIssueSource(),
+            IssueSource(),
         )
     )
     """
@@ -247,11 +240,7 @@ class WorkRanker:
         tasks = tuple(
             sorted(
                 (
-                    RankedTask(
-                        task,
-                        task.size_bucket_in(self.policy),
-                        task.findings_in(self.policy),
-                    )
+                    RankedTask.judged_by(self.policy, task)
                     for work in repositories
                     for source in self.sources
                     for task in source.tasks_in(work)
@@ -265,9 +254,26 @@ class WorkRanker:
             for source in self.sources
             for waiting_work in source.waiting_work_in(work)
         )
-        return RankedWork(
-            tasks, waiting, QueueOfTheDay.filled_from(tasks, self.policy.daily_queue)
+        return RankedWork(tasks, waiting, self.queue_of_the_day_from(tasks))
+
+    def queue_of_the_day_from(self, tasks: tuple[RankedTask, ...]) -> QueueOfTheDay:
+        """
+        :param tasks: Every task, first ranked first.
+        :return: The day's queue, each slot of the policy filled in the policy's order.
+        """
+        daily_queue = self.policy.daily_queue
+        drawn_names = {source.task_source_name for source in self.sources}
+        queue = QueueOfTheDay(
+            daily_queue.maximum_point_budget_for_the_day,
+            tuple(
+                slot.task_source_name
+                for slot in daily_queue.slots
+                if slot.task_source_name not in drawn_names
+            ),
         )
+        for slot in daily_queue.slots:
+            queue.fill(slot, tasks)
+        return queue
 
     def criteria_of(self, ranked: RankedTask) -> RankingCriteria:
         """
@@ -277,13 +283,14 @@ class WorkRanker:
         kind_order = self.policy.kind_order
         size_buckets = self.policy.size_buckets
         return RankingCriteria(
+            takes_effort=not ranked.takes_no_effort,
             kind_position=(
                 len(kind_order)
-                if ranked.task.kind is None
-                else kind_order.index(ranked.task.kind)
+                if ranked.kind is None
+                else kind_order.index(ranked.kind)
             ),
-            starts_new_work=ranked.task.starts_new_work,
-            negated_leverage=-ranked.task.leverage,
+            starts_new_work=ranked.starts_new_work,
+            negated_leverage=-ranked.leverage,
             size_position=(
                 len(size_buckets)
                 if ranked.size_bucket is None

@@ -5,9 +5,11 @@ Builders for the plans, pull requests and issues the ranking tests draw tasks fr
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from typing import Any
 
 from basstler.github.issue import AuthoredIssue
+from basstler.github.pull_request_record import AccountField
 from basstler.github.pull_request_state import (
     LiveState,
     PullRequestRecord,
@@ -29,6 +31,13 @@ from basstler_testing.manifest_builders import minimal_plan
 REPOSITORY = Repository("owner", "repo")
 """
 The repository whose notes hold the plans under test, which their pull requests are on.
+"""
+
+OWNER_LOGIN: str = json.loads(
+    TextFile(RecordedRankedWorkAnswer.AUTHENTICATED_ACCOUNT.value).read()
+)[AccountField.LOGIN]
+"""
+The login of the account the work under test is ranked for.
 """
 
 PULL_REQUEST_NUMBER = 12
@@ -86,20 +95,47 @@ def repository_work(
 ) -> RepositoryWork:
     """
     :param plans: The plans of :data:`REPOSITORY`.
-    :param issues: The issues others opened on it.
-    :return: Its work.
+    :param issues: Its open issues.
+    :return: Its work, ranked for :data:`OWNER_LOGIN`.
     """
-    return RepositoryWork(REPOSITORY, plans, issues)
+    return RepositoryWork(REPOSITORY, plans, issues, OWNER_LOGIN)
 
 
 # %% issues
 
 
-def issues_opened_by_others() -> tuple[AuthoredIssue, ...]:
+@dataclass(frozen=True)
+class RecordedIssues:
     """
-    :return: The dataset's two issues someone else opened: the first assigned to
-        nobody, the second assigned.
+    The dataset's open issues, by who they are assigned to.
     """
-    recorded = json.loads(TextFile(RecordedRankedWorkAnswer.OPEN_ISSUES.value).read())
-    unassigned, assigned = (AuthoredIssue.from_json(issue) for issue in recorded[:2])
-    return unassigned, assigned
+
+    unassigned: AuthoredIssue
+    """
+    Someone else's report, assigned to nobody.
+    """
+
+    assigned_to_another: AuthoredIssue
+    """
+    Someone else's report, assigned to an account other than the owner's.
+    """
+
+    opened_by_owner: AuthoredIssue
+    """
+    The owner's own issue, assigned to nobody.
+    """
+
+    assigned_to_owner: AuthoredIssue
+    """
+    Someone else's report, assigned to the owner.
+    """
+
+    @classmethod
+    def read(cls) -> RecordedIssues:
+        """
+        :return: The dataset's issues, its pull request left out.
+        """
+        recorded = json.loads(
+            TextFile(RecordedRankedWorkAnswer.OPEN_ISSUES.value).read()
+        )
+        return cls(*(AuthoredIssue.from_json(issue) for issue in recorded[:4]))

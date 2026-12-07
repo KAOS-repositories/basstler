@@ -22,13 +22,18 @@ from basstler.plan_site.hub import PlanHub, SiteAddress
 from basstler.plan_site.locations import SiteProjectLocation
 from basstler.plan_site.publication_scope import EveryRepository
 from basstler.plan_site.recommendations import (
-    RecommendationsPage,
+    Finding,
     Recommendations,
-    WaitingEntry,
+    RecommendationsPage,
 )
 from basstler.recommender.locations import RecommenderProjectLocation
 from basstler.recommender.priority_policy import PriorityPolicy
-from basstler.recommender.work_task import TaskSourceName, WaitingReason
+from basstler.recommender.work_task import (
+    IssueTask,
+    PullRequestStageTask,
+    WaitingReason,
+    WaitingWork,
+)
 from basstler.text_file import TextFile
 
 from basstler_testing.constants.paths import (
@@ -64,7 +69,8 @@ UNASSIGNED_ISSUE, ASSIGNED_ISSUE = (
     )[:2]
 )
 """
-The dataset's two issues someone else opened: one assigned to nobody, one assigned.
+The dataset's first two issues someone else opened: one assigned to nobody, one assigned
+to another account.
 """
 
 # %% the built site
@@ -156,8 +162,8 @@ def hub_site(
     registry_remotes: Path, pull_request_source: RecordedPullRequestSource
 ) -> HubSite:
     """
-    The site over the registry, ranking by its policy, where two issues others opened
-    are open on the notes repository.
+    The site over the registry, ranking by its policy, where two issues are open on the
+    notes repository.
     """
     pull_request_source.issues[NOTES_REPOSITORY] = [UNASSIGNED_ISSUE, ASSIGNED_ISSUE]
     return hub_site_over(registry_remotes, pull_request_source)
@@ -304,29 +310,28 @@ def test_a_task_is_published_with_the_source_that_drew_it(
     recommendations: Recommendations,
 ):
     """
-    The issue comes from the external issues, the open item from the pull request
-    stages.
+    The issue comes from the issues, the open item from the pull request stages.
     """
     assert [task.task_source_name for task in recommendations.tasks] == [
-        TaskSourceName.EXTERNAL_ISSUE,
-        TaskSourceName.PULL_REQUEST_STAGE,
+        IssueTask.source_name,
+        PullRequestStageTask.source_name,
     ]
 
 
-def test_an_item_of_another_plan_waiting_on_a_task_is_among_its_reasons(
+def test_an_item_of_another_plan_waiting_on_a_task_counts_as_its_leverage(
     recommendations: Recommendations,
 ):
     """
     The second plan's one item depends on the open item.
     """
-    assert "committed items waiting on it: 1" in recommendations.tasks[1].reasons
+    assert recommendations.tasks[1].leverage == 1
 
 
 def test_the_days_queue_is_published_in_the_order_of_the_policys_slots(
     recommendations: Recommendations,
 ):
     """
-    The policy lists the pull request stages' slots before the external issues'.
+    The policy lists the pull request stages' slots before the issues'.
     """
     assert recommendations.queue_of_the_day == (
         recommendations.tasks[1],
@@ -340,19 +345,21 @@ def test_the_days_point_budget_is_the_policys(recommendations: Recommendations):
     """
     policy = PriorityPolicy.from_yaml(POLICY_TEXT)
     assert (
-        recommendations.point_budget_of_the_day
+        recommendations.maximum_point_budget_for_the_day
         == policy.daily_queue.maximum_point_budget_for_the_day
     )
 
 
-def test_an_assigned_issue_is_published_as_waiting(recommendations: Recommendations):
+def test_an_issue_assigned_to_someone_else_is_published_as_waiting(
+    recommendations: Recommendations,
+):
     """
     It is no task, and says what it waits on.
     """
     assert recommendations.waiting == (
-        WaitingEntry(
-            title=ASSIGNED_ISSUE.title,
+        WaitingWork(
             repository=NOTES_REPOSITORY,
+            title=ASSIGNED_ISSUE.title,
             page_url=ASSIGNED_ISSUE.url,
             reason=WaitingReason.ASSIGNEE,
         ),
@@ -362,17 +369,17 @@ def test_an_assigned_issue_is_published_as_waiting(recommendations: Recommendati
 # %% the page
 
 
-def test_the_page_lists_every_task_with_its_reasons_and_command(
+def test_the_page_lists_every_task_with_why_it_is_actionable_and_its_command(
     built_site: Path, recommendations: Recommendations
 ):
     """
-    Each task's title, each of its reasons and its command are on the page.
+    Each task's title, why the owner can act on it and its command are on the page.
     """
     page = TextFile(built_site / SiteFile.RECOMMENDATIONS_PAGE).read()
     expected = [
         text
         for task in recommendations.tasks
-        for text in (task.title, *task.reasons, task.command)
+        for text in (task.title, task.actionable_because, task.command)
         if text is not None
     ]
     assert [text for text in expected if html.escape(text) not in page] == []
@@ -387,11 +394,11 @@ def test_the_page_lists_the_waiting_work_with_what_it_waits_on(built_site: Path)
     assert WaitingReason.ASSIGNEE.value in page
 
 
-def test_the_page_shows_a_finding_beside_its_task(recommendations: Recommendations):
+def test_the_page_shows_a_finding_with_how_to_fix_it(recommendations: Recommendations):
     """
-    A value the policy does not declare is named under the task it was found on.
+    Both what is wrong and its correction are on the page.
     """
-    finding = "the item has an unknown focus"
+    finding = Finding(message="the item has an unknown focus", correction="declare it")
     with_finding = dataclasses.replace(
         recommendations,
         tasks=(dataclasses.replace(recommendations.tasks[1], findings=(finding,)),),
@@ -399,7 +406,15 @@ def test_the_page_shows_a_finding_beside_its_task(recommendations: Recommendatio
     page = RecommendationsPage(
         with_finding, SiteSampleText.SITE_URL, SiteSampleText.SITE_URL
     ).render()
-    assert finding in page
+    assert finding.message in page
+    assert finding.correction in page
+
+
+def test_only_tasks_with_a_finding_are_listed_to_fix(recommendations: Recommendations):
+    """
+    The issue has no finding; the open item names no kind.
+    """
+    assert recommendations.tasks_to_fix == (recommendations.tasks[1],)
 
 
 # %% the hub's link

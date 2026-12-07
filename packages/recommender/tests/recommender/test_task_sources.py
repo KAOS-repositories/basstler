@@ -10,68 +10,93 @@ import pytest
 from basstler.github.constants import MergeableState
 from basstler.github.pull_request_state import (
     LiveState,
-    PullRequestRecord,
-    PullRequestState,
 )
 from basstler.github.states import CombinedCheckState
 from basstler.plan.model import ItemStatus
 from basstler.recommender.task_source import (
-    ExternalIssueSource,
+    IssueSource,
     PullRequestStageSource,
     StartableItemSource,
 )
 from basstler.recommender.work_task import (
-    ExternalIssueTask,
-    PullRequestStage,
+    ChecksFailed,
+    ConflictsWithBase,
+    DraftToReview,
+    IssueTask,
     PullRequestStageTask,
+    ReadyToMerge,
     StartableItemTask,
+    ThreadsUnresolved,
     WaitingReason,
     WaitingWork,
 )
 
-from basstler_testing.constants.stack import StackLabel
 from basstler_testing.manifest_builders import manifest_item
 
 from .ranked_work_builders import (
     PULL_REQUEST_NUMBER,
     REPOSITORY,
-    issues_opened_by_others,
+    RecordedIssues,
     open_pull_request_on,
     repository_work,
     resolved_plan,
 )
 
+ONLY_MERGING_LEFT = {
+    "check_state": CombinedCheckState.SUCCESS,
+    "unresolved_review_thread_count": 0,
+    "requested_reviewers": [],
+}
+"""
+The record fields of a pull request out of draft that only needs merging.
+"""
+
 # %% the stage an open pull request is at
 
 
+def plan_with_an_open_pull_request(
+    status: ItemStatus = ItemStatus.IN_PROGRESS, **record_fields
+):
+    """
+    :param status: The status of the plan's one item.
+    :param record_fields: The fields of its open pull request's record.
+    :return: The plan, its item holding the pull request.
+    """
+    plan = resolved_plan(
+        manifest_item("a", status=status.value, pull_request_number=PULL_REQUEST_NUMBER)
+    )
+    open_pull_request_on(plan.plan.items[0], **record_fields)
+    return plan
+
+
 @pytest.mark.parametrize(
-    ("record_fields", "stage"),
+    ("record_fields", "stage_class"),
     [
-        (
-            {"mergeable_state": MergeableState.DIRTY},
-            PullRequestStage.CONFLICTS_WITH_BASE,
-        ),
-        ({"check_state": CombinedCheckState.FAILURE}, PullRequestStage.CHECKS_FAILED),
-        ({"unresolved_review_thread_count": 2}, PullRequestStage.THREADS_UNRESOLVED),
-        ({"draft": True}, PullRequestStage.DRAFT),
-        (
-            {"draft": True, "check_state": CombinedCheckState.FAILURE},
-            PullRequestStage.CHECKS_FAILED,
-        ),
-        ({"check_state": CombinedCheckState.SUCCESS}, None),
-        ({"unresolved_review_thread_count": 0}, None),
+        ({"mergeable_state": MergeableState.DIRTY}, ConflictsWithBase),
+        ({"check_state": CombinedCheckState.FAILURE}, ChecksFailed),
+        ({"unresolved_review_thread_count": 2}, ThreadsUnresolved),
+        ({"draft": True}, DraftToReview),
+        ({"draft": True, "check_state": CombinedCheckState.FAILURE}, ChecksFailed),
+        (ONLY_MERGING_LEFT, ReadyToMerge),
+        ({**ONLY_MERGING_LEFT, "requested_reviewers": ["a-reviewer"]}, None),
+        ({**ONLY_MERGING_LEFT, "requested_reviewers": None}, None),
+        ({**ONLY_MERGING_LEFT, "unresolved_review_thread_count": None}, None),
+        ({**ONLY_MERGING_LEFT, "check_state": CombinedCheckState.PENDING}, None),
         ({}, None),
     ],
 )
 def test_an_open_pull_request_is_at_the_first_stage_it_needs_its_owner_at(
-    record_fields, stage
+    record_fields, stage_class
 ):
     """
-    A draft with failed checks is at the checks first; a ready pull request with nothing
-    to fix is at no stage.
+    A draft with failed checks is at the checks first.
+
+    A ready pull request is merged only once its checks passed, its threads were read as
+    resolved and no reviewer is asked for; otherwise it is at no stage.
     """
-    record = PullRequestRecord(state=PullRequestState.OPEN, **record_fields)
-    assert PullRequestStage.due_on(record, StackLabel.NEEDS_RESOLUTION.value) is stage
+    plan = plan_with_an_open_pull_request(**record_fields)
+    stage = PullRequestStageSource().stage_due_on(plan.plan.items[0])
+    assert (None if stage is None else type(stage)) is stage_class
 
 
 # %% startable items
@@ -137,24 +162,9 @@ def test_a_not_started_item_with_an_open_pull_request_is_not_startable():
 
 def stage_source() -> PullRequestStageSource:
     """
-    :return: The source, reading conflicts from the label the stack tests use.
+    :return: The source with the stages it has by default.
     """
-    return PullRequestStageSource(StackLabel.NEEDS_RESOLUTION.value)
-
-
-def plan_with_an_open_pull_request(
-    status: ItemStatus = ItemStatus.IN_PROGRESS, **record_fields
-):
-    """
-    :param status: The status of the plan's one item.
-    :param record_fields: The fields of its open pull request's record.
-    :return: The plan, its item holding the pull request.
-    """
-    plan = resolved_plan(
-        manifest_item("a", status=status.value, pull_request_number=PULL_REQUEST_NUMBER)
-    )
-    open_pull_request_on(plan.plan.items[0], **record_fields)
-    return plan
+    return PullRequestStageSource()
 
 
 def test_an_open_pull_request_at_a_stage_is_a_task_for_that_stage():
@@ -163,9 +173,7 @@ def test_an_open_pull_request_at_a_stage_is_a_task_for_that_stage():
     """
     plan = plan_with_an_open_pull_request(draft=True)
     assert stage_source().tasks_in(repository_work(plan)) == [
-        PullRequestStageTask(
-            REPOSITORY, plan.plan, plan.plan.items[0], PullRequestStage.DRAFT
-        )
+        PullRequestStageTask(REPOSITORY, plan.plan, plan.plan.items[0], DraftToReview())
     ]
 
 
@@ -183,12 +191,14 @@ def test_an_open_pull_request_at_a_stage_does_not_wait():
         (CombinedCheckState.PENDING, WaitingReason.CHECKS_RUNNING),
         (CombinedCheckState.EXPECTED, WaitingReason.CHECKS_RUNNING),
         (CombinedCheckState.SUCCESS, WaitingReason.REVIEW),
+        (CombinedCheckState.NOT_REPORTED, WaitingReason.REVIEW),
         (None, WaitingReason.REVIEW),
     ],
 )
 def test_a_ready_pull_request_with_nothing_to_fix_waits(check_state, reason):
     """
-    It waits on its checks while they run, on a review otherwise, and is no task.
+    Its reviewers were not read, so it is not known to need only merging: it waits on
+    its checks while they run, on a review otherwise, and is no task.
     """
     plan = plan_with_an_open_pull_request(check_state=check_state)
     item = plan.plan.items[0]
@@ -209,26 +219,55 @@ def test_a_deferred_items_open_pull_request_is_neither_a_task_nor_waiting():
     assert stage_source().waiting_work_in(work) == []
 
 
-# %% issues others opened
+# %% open issues
 
 
-def test_an_issue_nobody_is_assigned_to_is_a_task():
+def issue_work():
     """
-    Of the two issues others opened, only the first is assigned to nobody.
+    :return: The recorded issues, and the work of a repository holding all of them
+        whose one plan is tracked in the owner's own issue.
     """
-    unassigned, assigned = issues_opened_by_others()
-    work = repository_work(issues=(unassigned, assigned))
-    assert ExternalIssueSource().tasks_in(work) == [
-        ExternalIssueTask(REPOSITORY, unassigned)
+    issues = RecordedIssues.read()
+    plan = resolved_plan(tracking_issue=issues.opened_by_owner.number)
+    return issues, repository_work(
+        plan,
+        issues=(
+            issues.unassigned,
+            issues.assigned_to_another,
+            issues.opened_by_owner,
+            issues.assigned_to_owner,
+        ),
+    )
+
+
+def test_an_issue_nobody_else_is_assigned_to_is_a_task():
+    """
+    The unassigned issue and the one assigned to the owner are tasks; the one a plan is
+    tracked in and the one assigned to someone else are not.
+    """
+    issues, work = issue_work()
+    assert IssueSource().tasks_in(work) == [
+        IssueTask(REPOSITORY, issues.unassigned),
+        IssueTask(REPOSITORY, issues.assigned_to_owner),
     ]
 
 
-def test_an_assigned_issue_waits():
+def test_the_owners_own_issue_no_plan_is_tracked_in_is_a_task():
     """
-    The assigned issue is shown with what it waits on.
+    The repository has no plan, so the owner's own issue tracks none.
     """
-    unassigned, assigned = issues_opened_by_others()
-    work = repository_work(issues=(unassigned, assigned))
-    assert ExternalIssueSource().waiting_work_in(work) == [
+    own = RecordedIssues.read().opened_by_owner
+    assert IssueSource().tasks_in(repository_work(issues=(own,))) == [
+        IssueTask(REPOSITORY, own)
+    ]
+
+
+def test_an_issue_assigned_to_someone_else_waits():
+    """
+    Only the issue assigned to another account is shown as waiting.
+    """
+    issues, work = issue_work()
+    assigned = issues.assigned_to_another
+    assert IssueSource().waiting_work_in(work) == [
         WaitingWork(REPOSITORY, assigned.title, assigned.url, WaitingReason.ASSIGNEE)
     ]

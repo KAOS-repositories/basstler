@@ -79,7 +79,7 @@ from basstler.recommender.locations import RecommenderProjectLocation
 from basstler.recommender.priority_policy import PriorityPolicy
 from basstler.recommender.task_source import RepositoryWork
 from basstler.recommender.work_ranker import WorkRanker
-from basstler.recommender.work_task import ExternalIssueTask, PlanItemTask, WorkTask
+from basstler.recommender.work_task import IssueTask, PlanItemTask, WorkTask
 from basstler.regular_expression import (
     CharacterSet,
     MarkupElement,
@@ -479,17 +479,18 @@ class RepositorySite(SiteSection[RepositorySummary]):
             directory_name=source.directory_name,
         )
 
-    def work(self) -> RepositoryWork:
+    def work_for(self, owner_login: str | None) -> RepositoryWork:
         """
+        :param owner_login: The login of the account the work is ranked for, ``None``
+            when it is unknown.
         :return: What the repository holds to work on: the plans :meth:`build`
-            rendered and the open issues others opened on it.
+            rendered and its open issues.
         """
         return RepositoryWork(
             self.notes.repository,
             tuple(plan.dependencies for plan in self.published_plans.values()),
-            tuple(
-                self.pull_request_source.issues_opened_by_others(self.notes.repository)
-            ),
+            tuple(self.pull_request_source.open_issues(self.notes.repository)),
+            owner_login,
         )
 
     def entry_point_of(self, task: PlanItemTask) -> TaskEntryPoint:
@@ -657,11 +658,12 @@ class HubSite(SiteSection[SiteSummary]):
         :param output: The site's root directory.
         :param policy: The policy to rank by.
         """
+        owner_login = self.pull_request_source.account_login()
         ranked_work = WorkRanker(policy).rank(
-            site.work() for site in self.built_repositories.values()
+            site.work_for(owner_login) for site in self.built_repositories.values()
         )
         recommendations = Recommendations.from_ranked_work(
-            ranked_work, policy.daily_queue, self.entry_point_of
+            ranked_work, self.entry_point_of
         )
         TextFile(output / SiteFile.RECOMMENDATIONS).write(
             f"{json.dumps(recommendations.to_json(), indent=2)}\n"
@@ -680,7 +682,7 @@ class HubSite(SiteSection[SiteSummary]):
         match task:
             case PlanItemTask():
                 return self.built_repositories[task.repository].entry_point_of(task)
-            case ExternalIssueTask():
+            case IssueTask():
                 return TaskEntryPoint(task.issue.url)
 
 

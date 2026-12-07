@@ -18,44 +18,59 @@ every build of the plan site ranks what to work on next.
 ## The ranking
 
 The site build ranks what you can act on now, across every repository the hub lists. Each
-thing to do is a task, drawn by a task source:
+thing to do is a task, and a task source draws it:
 
 | Task source | What it draws |
 |---|---|
-| `pull-request-stage` | A plan item's open pull request that needs you: to resolve its conflicts, fix its failing checks, answer its unresolved review threads, or review it yourself and mark it ready. A pull request is at the first of these that applies, and that stage is the task. |
+| `pull-request-stage` | A plan item's open pull request that needs you. The stages are, in order: resolve its conflicts, fix its failing checks, answer its unresolved review threads, review a draft yourself and mark it ready, merge it. The first stage that applies is the task. |
 | `startable-item` | A plan item that is not started, has no open pull request, and whose dependencies are all ready to build on. |
-| `external-issue` | An open issue someone else opened that nobody is assigned to. It ranks as a `bug`. |
+| `issue` | An open issue that nobody else is assigned to: yours or someone else's, unassigned or assigned to you. An issue a plan is tracked in is left out. It ranks as a `bug`. |
 
-Work that waits on someone else is listed and never ranked: a pull request out of draft
-with nothing for you to fix, which waits for its checks or for a review, and an issue
-someone is assigned to. A deferred item is neither.
+A pull request only needs merging when it is out of draft, its checks passed, every review
+thread is resolved and no reviewer is asked for.
 
-Tasks are ordered by four rules, each deciding only what the one before leaves equal:
+Work that waits on someone else is listed and never ranked. A pull request waits when its
+checks still run or when it waits for someone else's review. An issue waits when it is
+assigned only to other accounts. A deferred item is neither a task nor waiting.
 
-1. The policy's `kind_order`. A task whose item names no kind comes after every kind.
-2. Moving an open pull request on comes before starting an item or taking an issue.
-3. Higher leverage first. A task's leverage is the number of items still to be done that
+Five rules order the tasks, and each rule decides only what the rules before it leave equal:
+
+1. A pull request that only needs merging comes first, since merging takes no effort.
+2. The policy's `kind_order`. A task whose item names no kind comes after every kind.
+3. Moving an open pull request on comes before starting an item or taking an issue.
+4. Higher leverage first. A task's leverage is the number of items still to be done that
    wait on its item, directly or through other items, in any plan of the same repository.
    A done or deferred item does not count. Nothing is written in `plan.yaml` for it.
-4. The smaller size bucket first. A task that is not sized comes last.
+5. The smaller size bucket first. A task that is not sized comes last.
 
-A task's size is the bucket holding the lines its open pull request adds and deletes.
-Before there is a pull request, it is the bucket the item's own `size` names in
-`plan.yaml`; an item without one is shown as not sized and counts no points.
+The size of a task is the bucket holding the lines its open pull request adds and deletes.
+Before there is a pull request, the size is the bucket the item's own `size` names in
+`plan.yaml`. A task counts its bucket's points; merging and a task that is not sized count
+none.
 
-The day's queue takes, for each entry of `daily_queue.slots` in order, the highest ranked
-tasks of that task source, as many as `slot_count`. A task that would take the day past
-`maximum_point_budget_for_the_day` is passed over for the next one that fits. A slot
-naming a task source the ranking does not have is reported and stays empty.
+The day's queue fills the entries of `daily_queue.slots` in order. Each entry takes the
+highest ranked tasks of its task source, as many as `slot_count`. The queue passes over a
+task that would take the day past `maximum_point_budget_for_the_day` and takes the next
+one that fits. A task that counts more points than the whole budget takes a day by itself
+when it is the first task of that day. The page reports a slot that names a task source the
+ranking does not have, and that slot stays empty.
+
+The page lists what to fix about a task under the task and again together at the top. Each
+finding says how to fix it:
+
+| Finding | Fix |
+|---|---|
+| The item names no `kind` | Set `kind` in `plan.yaml`. |
+| Nothing sizes the item | Set `size` in `plan.yaml` to one of the policy's size buckets. |
+| A `focus` or a `size` the policy does not declare | Declare it in the policy, or correct the item. |
+| The task counts more points than a day's budget | Split the item, or raise the budget. |
 
 The build writes the result twice at the site's root, and the hub links the page:
 
 | File | What it holds |
 |---|---|
-| `recommendations.html` | The day's queue, every ranked task and the waiting work. Each task shows its reasons, in the order of the four rules, a link to its item's card or its issue, and the command that card offers. |
+| `recommendations.html` | What to fix, the day's queue, every ranked task and the waiting work. Each task shows why it ranks where it does, a link to its item's card or its issue, and the command that card offers. |
 | `recommendations.json` | The same, for the site's pages to read. |
-
-A `focus` or a `size` the policy does not declare is shown under its task as a finding.
 
 ## The policy file
 

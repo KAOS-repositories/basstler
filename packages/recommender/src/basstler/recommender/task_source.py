@@ -9,8 +9,10 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from functools import cached_property
 
+from basstler.class_property import classproperty
 from basstler.github.issue import AuthoredIssue
 from basstler.github.repository import HasRepository
+from basstler.github.repository_resources import TypeBinding
 from basstler.github.stack_configuration import (
     CommittedStackConfiguration,
     StackSetting,
@@ -20,10 +22,15 @@ from basstler.plan.model import ItemStatus
 from basstler.plan.structure import Item
 from basstler.recommender.dependent_items import DependentItems
 from basstler.recommender.work_task import (
-    ExternalIssueTask,
+    ChecksFailed,
+    ConflictsWithBase,
+    DraftToReview,
+    IssueTask,
     PullRequestStage,
     PullRequestStageTask,
+    ReadyToMerge,
     StartableItemTask,
+    ThreadsUnresolved,
     WaitingReason,
     WaitingWork,
     WorkTask,
@@ -35,7 +42,7 @@ from basstler.recommender.work_task import (
 @dataclass(frozen=True)
 class RepositoryWork(HasRepository):
     """
-    What one repository holds to work on: its plans and the issues others opened on it.
+    What one repository holds to work on: its plans and its open issues.
     """
 
     plans: tuple[DependencyResolver, ...]
@@ -44,9 +51,14 @@ class RepositoryWork(HasRepository):
     holding its live state, its pull request and that pull request's record.
     """
 
-    issues_opened_by_others: tuple[AuthoredIssue, ...] = ()
+    open_issues: tuple[AuthoredIssue, ...] = ()
     """
-    The repository's open issues that an account other than the owner's opened.
+    The repository's open issues, pull requests left out.
+    """
+
+    owner_login: str | None = None
+    """
+    The login of the account the work is ranked for, ``None`` when it is unknown.
     """
 
     @cached_property
@@ -56,14 +68,32 @@ class RepositoryWork(HasRepository):
         """
         return DependentItems.from_plans(self.plans)
 
+    @cached_property
+    def tracking_issue_numbers(self) -> frozenset[int]:
+        """
+        The number of each issue a plan of :attr:`plans` is tracked in.
+        """
+        return frozenset(
+            resolver.plan.tracking_issue
+            for resolver in self.plans
+            if resolver.plan.tracking_issue is not None
+        )
+
 
 # %% the sources
 
 
-class TaskSource[Task: WorkTask](ABC):
+class TaskSource[Task: WorkTask](TypeBinding, ABC):
     """
     Draws the tasks of one class from a repository's work.
     """
+
+    @classproperty
+    def task_source_name(cls) -> str:
+        """
+        The name a slot of the policy's daily queue gives this source.
+        """
+        return cls.bound_type_argument(TaskSource).source_name
 
     @abstractmethod
     def tasks_in(self, work: RepositoryWork) -> list[Task]:
@@ -114,13 +144,21 @@ class PullRequestStageSource(TaskSource[PullRequestStageTask]):
     needs its owner at, the others waiting.
     """
 
-    needs_resolution_label: str = field(
-        default_factory=lambda: CommittedStackConfiguration().values()[
-            StackSetting.NEEDS_RESOLUTION_LABEL
-        ]
+    stages: tuple[PullRequestStage, ...] = field(
+        default_factory=lambda: (
+            ConflictsWithBase(
+                CommittedStackConfiguration().values()[
+                    StackSetting.NEEDS_RESOLUTION_LABEL
+                ]
+            ),
+            ChecksFailed(),
+            ThreadsUnresolved(),
+            DraftToReview(),
+            ReadyToMerge(),
+        )
     )
     """
-    The label marking a pull request that conflicts with its base.
+    The stages a pull request can need its owner at; it is at the first one due.
     """
 
     def tasks_in(self, work: RepositoryWork) -> list[PullRequestStageTask]:
@@ -136,8 +174,7 @@ class PullRequestStageSource(TaskSource[PullRequestStageTask]):
             )
             for resolver in work.plans
             for item in resolver.plan.items
-            if self._is_open_and_pursued(item)
-            and (stage := self._stage_due_on(item)) is not None
+            if (stage := self.stage_due_on(item)) is not None
         ]
 
     def waiting_work_in(self, work: RepositoryWork) -> list[WaitingWork]:
@@ -150,41 +187,61 @@ class PullRequestStageSource(TaskSource[PullRequestStageTask]):
             )
             for resolver in work.plans
             for item in resolver.plan.items
-            if self._is_open_and_pursued(item) and self._stage_due_on(item) is None
+            if self.has_pursued_pull_request(item) and self.stage_due_on(item) is None
         ]
 
-    @staticmethod
-    def _is_open_and_pursued(item: Item) -> bool:
+    def has_pursued_pull_request(self, item: Item) -> bool:
         """
+        :param item: A plan item holding its live state.
         :return: Whether the item has an open pull request and is not set aside.
         """
         return item.has_open_pull_request and item.status is not ItemStatus.DEFERRED
 
-    def _stage_due_on(self, item: Item) -> PullRequestStage | None:
+    def stage_due_on(self, item: Item) -> PullRequestStage | None:
         """
-        :return: The stage the item's open pull request needs its owner at, if any.
+        :param item: A plan item holding its live state.
+        :return: The first of :attr:`stages` the item's open pull request is at,
+            ``None`` when it is at none or the item has no pursued pull request.
         """
-        return PullRequestStage.due_on(
-            item.pull_request_record, self.needs_resolution_label
+        if not self.has_pursued_pull_request(item):
+            return None
+        return next(
+            (
+                stage
+                for stage in self.stages
+                if stage.is_due_on(item.pull_request_record)
+            ),
+            None,
         )
 
 
-class ExternalIssueSource(TaskSource[ExternalIssueTask]):
+class IssueSource(TaskSource[IssueTask]):
     """
-    The open issues others opened: a task for each nobody is assigned to, the assigned
-    ones waiting.
+    The open issues no plan is tracked in: a task for each that nobody else is assigned
+    to, the others waiting.
     """
 
-    def tasks_in(self, work: RepositoryWork) -> list[ExternalIssueTask]:
+    def tasks_in(self, work: RepositoryWork) -> list[IssueTask]:
         return [
-            ExternalIssueTask(work.repository, issue)
-            for issue in work.issues_opened_by_others
-            if not issue.assignee_logins
+            IssueTask(work.repository, issue)
+            for issue in self.issues_to_take_in(work)
+            if not issue.is_assigned_only_to_others(work.owner_login)
         ]
 
     def waiting_work_in(self, work: RepositoryWork) -> list[WaitingWork]:
         return [
             WaitingWork(work.repository, issue.title, issue.url, WaitingReason.ASSIGNEE)
-            for issue in work.issues_opened_by_others
-            if issue.assignee_logins
+            for issue in self.issues_to_take_in(work)
+            if issue.is_assigned_only_to_others(work.owner_login)
+        ]
+
+    def issues_to_take_in(self, work: RepositoryWork) -> list[AuthoredIssue]:
+        """
+        :param work: One repository's work.
+        :return: Its open issues, those its plans are tracked in left out.
+        """
+        return [
+            issue
+            for issue in work.open_issues
+            if issue.number not in work.tracking_issue_numbers
         ]

@@ -228,6 +228,12 @@ class PullRequestRecord:
     were not read.
     """
 
+    requested_reviewers: list[str] | None = None
+    """
+    The logins of the accounts asked to review the pull request, ``None`` when the
+    source it was read from does not say.
+    """
+
     @property
     def identified_labels(self) -> frozenset[GitHubLabel]:
         """The subset of :attr:`labels` that match a known
@@ -305,6 +311,9 @@ class PullRequestRecord:
             changed_line_count=None if None in changed_lines else sum(changed_lines),
             head_commit=PullRequestHead.commit_in(api_record),
             assignees=PullRequestField.ASSIGNEES.read(api_record, number) or [],
+            requested_reviewers=PullRequestField.REQUESTED_REVIEWERS.read(
+                api_record, number
+            ),
             base=PullRequestField.BASE.read(api_record, number),
             title=PullRequestField.TITLE.read(api_record, number),
         )

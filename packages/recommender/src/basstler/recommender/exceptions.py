@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from krrood.exceptions import DataclassException
 
+from basstler.plan.model import ManifestKey
 from basstler.plan.work_classification import ItemKind
 
 # %% the violations
@@ -180,4 +181,70 @@ class UndeclaredFocusArea(PolicyViolation):
         return (
             f"name one of the policy's focus areas ({declared}), or declare the area "
             "under focus_areas"
+        )
+
+
+# %% what a ranked task lacks
+
+
+@dataclass
+class ItemLacksRankingKey(DataclassException):
+    """
+    Raised as a finding when a plan item sets no value for a key the ranking compares.
+    """
+
+    item_identifier: str
+    """
+    The item's effective id.
+    """
+
+    key: ManifestKey
+    """
+    The key the item leaves out.
+    """
+
+    accepted_values: tuple[str, ...]
+    """
+    The values the key takes.
+    """
+
+    def error_message(self) -> str:
+        return (
+            f"{self.item_identifier!r} has no {self.key.key}, so it ranks after every "
+            "task that has one"
+        )
+
+    def suggest_correction(self) -> str:
+        return (
+            f"set {self.key.key} in plan.yaml to one of "
+            f"{', '.join(self.accepted_values)}"
+        )
+
+
+@dataclass
+class TaskExceedsPointBudgetOfTheDay(DataclassException):
+    """
+    Raised as a finding when one task counts more points than a whole day's budget.
+    """
+
+    points: int
+    """
+    The points the task counts.
+    """
+
+    maximum_point_budget_for_the_day: int
+    """
+    The most points the policy lets one day's tasks add up to.
+    """
+
+    def error_message(self) -> str:
+        return (
+            f"it counts {self.points} points, more than the day's budget of "
+            f"{self.maximum_point_budget_for_the_day}"
+        )
+
+    def suggest_correction(self) -> str:
+        return (
+            "split it into smaller items, or raise maximum_point_budget_for_the_day "
+            "in the priority policy"
         )

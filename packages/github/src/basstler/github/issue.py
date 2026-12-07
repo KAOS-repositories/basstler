@@ -17,8 +17,7 @@ from pydantic import Field
 from basstler.class_property import classproperty
 from basstler.github.client import HttpMethod, RepositoryWrite
 from basstler.github.post import GitHubPost, PostMarkdown
-from basstler.github.pull_request_record import AccountField
-from basstler.json_model import JSONModel
+from basstler.json_model import JSONModel, ValidatedJSONModel
 
 MAXIMUM_ISSUES_PER_PAGE = 100
 """
@@ -56,8 +55,18 @@ class ClosingReason(StrEnum):
 # %% an issue as GitHub returns it
 
 
-@dataclass(frozen=True)
-class Issue(JSONModel):
+class Account(ValidatedJSONModel):
+    """
+    One GitHub account, as an issue names its author and assignees.
+    """
+
+    login: str
+    """
+    The name the account signs in with.
+    """
+
+
+class Issue(ValidatedJSONModel):
     """
     One issue of a repository.
     """
@@ -67,7 +76,7 @@ class Issue(JSONModel):
     Its number in the repository.
     """
 
-    url: str
+    url: Annotated[str, Field(alias="html_url")]
     """
     Its page on GitHub.
     """
@@ -77,48 +86,39 @@ class Issue(JSONModel):
     Its title.
     """
 
-    @classmethod
-    def from_json(cls, data: dict[str, Any]) -> Issue:
-        return cls(data["number"], data["html_url"], data["title"])
 
-
-@dataclass(frozen=True)
 class AuthoredIssue(Issue):
     """
     One issue of a repository, with who opened it and who it is assigned to.
     """
 
-    author_login: str
+    author: Annotated[Account, Field(alias="user")]
     """
-    The login of the account that opened it.
-    """
-
-    assignee_logins: tuple[str, ...]
-    """
-    The logins of the accounts it is assigned to.
+    The account that opened it.
     """
 
-    is_pull_request: bool
+    assignees: tuple[Account, ...]
     """
-    Whether it is a pull request, which the issues API lists among the issues.
+    The accounts it is assigned to.
     """
 
-    @classmethod
-    def from_json(cls, data: dict[str, Any]) -> AuthoredIssue:
+    pull_request_links: Annotated[
+        dict[str, Any] | None, Field(alias="pull_request")
+    ] = None
+    """
+    Where its pull request is read from, ``None`` for an issue that is no pull request:
+    the issues API lists pull requests among the issues.
+    """
+
+    def is_assigned_only_to_others(self, login: str | None) -> bool:
         """
-        :meth:`Issue.from_json`, also reading who opened the issue, who it is assigned
-        to and whether it is a pull request.
+        :param login: The login of the account the ranking is for, ``None`` when it
+            is unknown.
+        :return: Whether the issue has assignees and that account is none of them.
         """
-        return cls(
-            data["number"],
-            data["html_url"],
-            data["title"],
-            author_login=data["user"][AccountField.LOGIN],
-            assignee_logins=tuple(
-                assignee[AccountField.LOGIN] for assignee in data["assignees"]
-            ),
-            is_pull_request="pull_request" in data,
-        )
+        return bool(self.assignees) and login not in {
+            assignee.login for assignee in self.assignees
+        }
 
 
 # %% what is sent to GitHub

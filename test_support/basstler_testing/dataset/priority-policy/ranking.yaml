@@ -8,7 +8,7 @@ daily_queue:
     slot_count: 2
   - task_source_name: startable-item
     slot_count: 1
-  - task_source_name: external-issue
+  - task_source_name: issue
     slot_count: 1
   - task_source_name: reading
     slot_count: 1

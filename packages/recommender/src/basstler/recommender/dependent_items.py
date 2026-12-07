@@ -34,9 +34,11 @@ class DependentItems:
     on.
     """
 
-    node_indices_by_reference: dict[str, int] = field(default_factory=dict)
+    node_indices_by_reference: dict[DependencyReference, int] = field(
+        default_factory=dict
+    )
     """
-    Each node's index in :attr:`graph`, by its item's ``<plan-id>/<item-id>``.
+    Each node's index in :attr:`graph`, by the reference naming its item and plan.
     """
 
     @classmethod
@@ -64,19 +66,18 @@ class DependentItems:
             other items.
         """
         waiting = rustworkx.ancestors(self.graph, self._node_index_of(plan, item))
-        return sum(self.is_committed(self.graph[index]) for index in waiting)
-
-    @staticmethod
-    def is_committed(item: Item) -> bool:
-        """
-        :param item: A plan item holding its live state.
-        :return: Whether it is work still to be done: neither landed nor set aside.
-        """
-        return not item.is_effectively_done() and item.status is not ItemStatus.DEFERRED
+        return sum(
+            not self.graph[index].is_effectively_done()
+            and self.graph[index].status is not ItemStatus.DEFERRED
+            for index in waiting
+        )
 
     def _add_dependencies_of(self, item: Item, resolver: DependencyResolver) -> None:
         """
         Record an edge from one item to each item its ``depends_on`` resolves to.
+
+        :param item: An item whose node the graph holds.
+        :param resolver: The item's plan with its dependencies resolved.
         """
         item_index = self._node_index_of(resolver.plan, item)
         for dependency in resolver.dependencies_of(item):
@@ -88,9 +89,11 @@ class DependentItems:
 
     def _node_index_of(self, plan: Plan, item: Item) -> int:
         """
+        :param plan: The plan holding the item.
+        :param item: An item of that plan.
         :return: The index of the item's node, added when the item is new to the graph.
         """
-        reference = DependencyReference(item.identifier, plan.id).text
+        reference = DependencyReference(item.identifier, plan.id)
         if reference not in self.node_indices_by_reference:
             self.node_indices_by_reference[reference] = self.graph.add_node(item)
         return self.node_indices_by_reference[reference]

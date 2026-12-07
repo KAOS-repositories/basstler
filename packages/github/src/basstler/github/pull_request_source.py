@@ -102,13 +102,19 @@ class PullRequestSource(ABC):
         """
         return {}
 
-    def issues_opened_by_others(self, repository: Repository) -> list[AuthoredIssue]:
+    def open_issues(self, repository: Repository) -> list[AuthoredIssue]:
         """
         :param repository: A repository whose work is ranked.
-        :return: Its open issues that an account other than the one the source reads
-            GitHub as opened; none when the source cannot tell.
+        :return: Its open issues, pull requests left out.
         """
         return []
+
+    def account_login(self) -> str | None:
+        """
+        :return: The login of the account the source reads GitHub with, ``None`` when
+            the source cannot tell.
+        """
+        return None
 
     def live_pull_requests_of(
         self, references: Iterable[PullRequestReference]
@@ -211,12 +217,16 @@ class GitHubPullRequestSource(PullRequestSource):
     Every pull request read on its own so far, ``None`` for one that cannot be read.
     """
 
-    unresolved_thread_counts: dict[Repository, dict[int, int]] = field(
+    unresolved_thread_counts: dict[PullRequestReference, int] = field(
         default_factory=dict
     )
     """
-    The unresolved review threads of each open pull request, by number, of every
-    repository listed for them so far.
+    How many review threads of each open pull request listed so far are unresolved.
+    """
+
+    repositories_listed_for_threads: set[Repository] = field(default_factory=set)
+    """
+    Every repository whose open pull requests were listed for their review threads.
     """
 
     @classmethod
@@ -305,9 +315,9 @@ class GitHubPullRequestSource(PullRequestSource):
         if self.reads_changed_line_counts and record.is_open:
             record.changed_line_count = self.changed_line_count(reference)
         if self.reads_review_threads and record.is_open:
-            record.unresolved_review_thread_count = self.unresolved_thread_counts_of(
-                reference.repository
-            ).get(reference.number)
+            record.unresolved_review_thread_count = self.unresolved_thread_count(
+                reference
+            )
         if record.landed_upstream is None:
             record.landed_upstream = self.landed_upstream(reference.repository, record)
         return record
@@ -347,15 +357,23 @@ class GitHubPullRequestSource(PullRequestSource):
             )
         return self.own_reads[reference]
 
-    def unresolved_thread_counts_of(self, repository: Repository) -> dict[int, int]:
+    def unresolved_thread_count(self, reference: PullRequestReference) -> int | None:
         """
+        :param reference: An open pull request of a repository that can be read.
+        :return: How many of its review threads are unresolved, ``None`` when GitHub
+            refused to list them, which is reported.
+        """
+        if reference.repository not in self.repositories_listed_for_threads:
+            self.list_unresolved_threads_of(reference.repository)
+        return self.unresolved_thread_counts.get(reference)
+
+    def list_unresolved_threads_of(self, repository: Repository) -> None:
+        """
+        Read the unresolved review threads of every open pull request of a repository
+        into :attr:`unresolved_thread_counts`, reporting a listing GitHub refuses.
+
         :param repository: A repository that can be read.
-        :return: How many review threads of each of its open pull requests are not
-            resolved, by number, listed once; a pull request GitHub refused the listing
-            before is left out, which is reported.
         """
-        if repository in self.unresolved_thread_counts:
-            return self.unresolved_thread_counts[repository]
         listing = GraphQLListing(
             GraphQLDocument.OPEN_PULL_REQUEST_THREADS.read(),
             lambda result: (
@@ -377,12 +395,12 @@ class GitHubPullRequestSource(PullRequestSource):
                 f"cannot list the review threads of {repository}'s open pull "
                 f"requests, so they stay unknown: {'; '.join(attempt.refusals)}"
             )
-        self.unresolved_thread_counts[repository] = {
-            pull_request.reference.number: pull_request.unresolved_count
+        self.repositories_listed_for_threads.add(repository)
+        self.unresolved_thread_counts.update(
+            (pull_request.reference, pull_request.unresolved_count)
             for page in attempt.pages
             for pull_request in page.pull_requests
-        }
-        return self.unresolved_thread_counts[repository]
+        )
 
     def landed_upstream(
         self, repository: Repository, record: PullRequestRecord
@@ -472,21 +490,14 @@ class GitHubPullRequestSource(PullRequestSource):
             return None
         return PullRequestField.HTML_URL.read(api_record, number)
 
-    def issues_opened_by_others(self, repository: Repository) -> list[AuthoredIssue]:
+    def open_issues(self, repository: Repository) -> list[AuthoredIssue]:
         """
-        See :meth:`PullRequestSource.issues_opened_by_others`; none also when the
-        repository cannot be read, GitHub does not say whose credential it is read with,
-        or it refuses the listing, as a repository without issues does; each is
-        reported.
+        See :meth:`PullRequestSource.open_issues`.
+
+        A repository that cannot be read or refuses the listing, as one without issues
+        does, gives none, which is reported.
         """
         if self.read_failure_of(repository) is not None:
-            return []
-        account = self.client.attempt_get(str(GitHubPath.AUTHENTICATED_USER))
-        if account.failure is not None:
-            logger.warning(
-                f"cannot tell whose credential reads {repository}, so its issues are "
-                f"left out: {account.failure.error_message()}"
-            )
             return []
         listing_path = f"/{repository.issue_listing_path(IssueListing().query)}"
         refusal = self.client.attempt_get(listing_path).failure
@@ -497,12 +508,22 @@ class GitHubPullRequestSource(PullRequestSource):
             )
             return []
         listed = map(AuthoredIssue.from_json, self.client.get_entries(listing_path))
-        return [
-            issue
-            for issue in listed
-            if not issue.is_pull_request
-            and issue.author_login != account.body[AccountField.LOGIN]
-        ]
+        return [issue for issue in listed if issue.pull_request_links is None]
+
+    def account_login(self) -> str | None:
+        """
+        See :meth:`PullRequestSource.account_login`.
+
+        A credential GitHub names no account for, as an Actions token is, is reported.
+        """
+        account = self.client.attempt_get(str(GitHubPath.AUTHENTICATED_USER))
+        if account.failure is not None:
+            logger.warning(
+                "cannot tell which account reads GitHub, so no issue counts as "
+                f"assigned to you: {account.failure.error_message()}"
+            )
+            return None
+        return account.body[AccountField.LOGIN]
 
     def list_pull_requests_of(self, repository: Repository) -> None:
         """

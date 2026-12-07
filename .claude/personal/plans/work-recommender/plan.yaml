@@ -241,4 +241,38 @@ items:
   status: deferred
   recommended_model: opus
   kind: feature
+
+- id: ranking-finding-fixes
+  title: A session fixes the ranking's findings, asking only where a decision is needed
+  branch: null
+  pull_request_number: null
+  track: recommender
+  difficulty: intricate
+  depends_on:
+  - ranked-work-list
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'From the owner''s review of #419. The ranked page lists findings with their fix: an item without
+    a kind or a size, a focus or size the policy does not declare. A session that sees one fixes it without
+    asking where no decision is needed, and otherwise asks with AskUserQuestion, fixing recommended. Decide
+    at kickoff where the session reads the findings (session start or the plan skills). plan-graph/resolve-finding-skill
+    does the same for collision findings: share what can be shared.'
+
+- id: provided-leverage
+  title: Leverage counts work in other repositories and what an item provides to later work
+  branch: null
+  pull_request_number: null
+  track: recommender
+  difficulty: design
+  depends_on:
+  - ranked-work-list
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'From the owner''s review of #419. Two additions to leverage, which today counts committed items
+    waiting through depends_on. A policy weight for an item that work in another repository waits on.
+    And an item names what it provides (a pattern, a tool) so later items name what they use; the count
+    is marked an estimate until something uses it. Nobody types a leverage number. Cross-repository edges
+    come from plan-graph/cross-repository-dependencies.'
 landed_item_count: 3

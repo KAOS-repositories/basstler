@@ -96,7 +96,7 @@ items:
   notes: >
     Never imports. A scenario is a path through the named conditions in run, enumerated statically;
     loops count once. Each node goes into the review graph with its docstring as declared prose, so
-    the sky view needs no run at all. A run that calls anything but steps and conditions is a
+    the overview needs no run at all. A run that calls anything but steps and conditions is a
     FlowShape finding, not a silent gap. Second design (G-EXT-01, G-EXT-02, G-EXT-04): also emits
     each reached function's control tree (sequence, guard, decision, case, loop, inline
     comprehension) for the Logic chart.

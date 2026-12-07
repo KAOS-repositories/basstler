@@ -24,6 +24,7 @@ tracks:
   wave: agent
 items:
 - id: analysis-assumptions
+  size: L
   title: "Every proof, detector, recipe and extractor declares the code forms it assumes"
   track: profile
   difficulty: design
@@ -38,6 +39,7 @@ items:
     keeps the rename proof from applying here". Start from review-triage's judgments and the
     code-rule checkers that exist.
 - id: profile-rules
+  size: L
   title: "Derive the authoring profile from the declared assumptions, as rules with checkers and fixes"
   track: profile
   difficulty: intricate
@@ -52,6 +54,7 @@ items:
     exists without a reason; an assumption no analysis needs any more drops its rule. Applies
     to new and changed code; old code is held by invariants/ratchet-invariants.
 - id: declared-waivers
+  size: M
   title: "A declared waiver with its reason, instead of a workaround, visible in review and counted"
   track: profile
   difficulty: design
@@ -65,6 +68,7 @@ items:
     waiver naming the rule and the reason, which the checker accepts and the review lists.
     Waiver counts per rule feed profile-cost-experiment: a rule waived often is rethought.
 - id: just-in-time-feedback
+  size: L
   title: "Give each profile rule on the lines just edited, with mechanical fixes applied"
   track: agent
   difficulty: design
@@ -80,6 +84,7 @@ items:
     that contradicts the task becomes a question to the user, never an order (models follow
     contradicting analyzers and break programs). CI re-runs the same rules as the verdict.
 - id: scaffold-recipes
+  size: L
   title: "Scaffolds that make the explicit form the shortest one to write"
   track: agent
   difficulty: routine
@@ -94,6 +99,7 @@ items:
     the most specific type with derived parameters, a custom exception. The agent asks for the
     scaffold and fills in meaning, writing less than the implicit form would take.
 - id: profile-cost-experiment
+  size: L
   title: "Measure what the profile costs agents and what it gives the analyses, rule by rule"
   track: agent
   difficulty: open-ended
@@ -110,6 +116,7 @@ items:
     determinism leaves the profile. Thresholds come from these numbers.
 
 - id: no-static-methods-rule
+  size: M
   title: A code rule against static methods, with its checker
   branch: null
   pull_request_number: null
@@ -123,3 +130,5 @@ items:
     nor the class belongs to the class that owns the data it works on, or is a classmethod. A rule in
     basstler.code_rules.rules with a CodeRuleChecker over the syntax tree. Decide at kickoff whether one
     fix is always right (then a FixableChecker) and how existing static methods are handled.'
+
+focus: [tooling]

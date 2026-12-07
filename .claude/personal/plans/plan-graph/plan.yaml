@@ -39,6 +39,7 @@ tracks:
   wave: acting
 items:
 - id: graph-model
+  size: L
   title: A typed, schema-versioned graph of plans, items, code and docs, queried in slices
   branch: null
   pull_request_number: null
@@ -55,6 +56,7 @@ items:
     answers which items introduce or modify a package, module, class or function, rolled up
     the hierarchy, to a depth; `--doc` returns its documentation.'
 - id: declared-claims
+  size: L
   title: Let an item declare what it will introduce and modify before its branch exists
   branch: null
   pull_request_number: null
@@ -72,6 +74,7 @@ items:
     code and carries its docstring; one on something planned carries its intent as its doc
     until built.'
 - id: definition-catalogue
+  size: L
   title: Record what each unlanded branch defines, derived rather than written
   branch: null
   pull_request_number: null
@@ -89,6 +92,7 @@ items:
     path, kind, file, bases, signature, docstring, added or modified. Non-Python files by path and first
     heading: the #110/#106 collision was two sessions building the same markdown under two names.'
 - id: overlap-detector
+  size: L
   title: Report the items that define the same thing, declared or derived, under any name
   branch: null
   pull_request_number: null
@@ -106,6 +110,7 @@ items:
     similarity; intent and docstring token overlap, which catches a rename. Deterministic,
     no model call, ranked pairs and no verdict. From design-overlap, widened to declared claims.'
 - id: claim-drift
+  size: M
   title: Report where a branch's derived definitions differ from what its item declared
   branch: null
   pull_request_number: null
@@ -122,6 +127,7 @@ items:
     or claimed but not built, is a ClaimDrift finding. This is what keeps declared claims
     honest instead of prose that goes stale.'
 - id: findings-and-resolutions
+  size: L
   title: Report every collision as a typed finding with enumerated resolutions a script applies
   branch: null
   pull_request_number: null
@@ -138,6 +144,7 @@ items:
     <finding> --resolution ...` applies one; ACKNOWLEDGE stores a rationale so it never re-fires.
     Commands that find one exit with a dedicated ExitCode and print the findings as JSON.
 - id: resolve-finding-skill
+  size: L
   title: A /resolve-finding skill, started by a hook whenever a command reports a finding
   branch: null
   pull_request_number: null
@@ -155,6 +162,7 @@ items:
     context. Absorbs design-overlap/skill-wiring: kickoff''s early query. work-recommender/ranking-finding-fixes
     does the same for ranking findings.'
 - id: common-parent
+  size: L
   title: Give a set of branches a new common parent, after costing the move
   branch: null
   pull_request_number: null
@@ -172,6 +180,7 @@ items:
     It mutates nothing, so it is the cost report a direction change is decided against. From
     design-overlap.'
 - id: plan-graphs
+  size: L
   title: A clean, always-current graph view one click from the plan page, drawn from the model
   branch: null
   pull_request_number: null
@@ -191,6 +200,7 @@ items:
     dashed;'
 
 - id: cross-repository-dependencies
+  size: M
   title: An item depends on an item in another repository's plans, read live
   track: cross-repository
   difficulty: intricate
@@ -203,3 +213,5 @@ items:
     one the token cannot read is unverified, never ready. The cycle check spans repositories. external_dependencies
     stays a handover snapshot. Needed first by basstlerhub-review, whose items depend on review-model,
     flows-as-code and change-evidence. Share the parser with goal-paths/cross-repository-goal-targets.
+
+focus: [tooling]

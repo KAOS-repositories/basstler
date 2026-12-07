@@ -242,10 +242,10 @@ items:
   recommended_model: opus
   kind: feature
   notes: >
-    A reason record per changed class or function per commit: why it changed, what it matters
-    for, and the comment or item it answers. The agent writes it with the commit; a commit
-    check refuses a changed definition without one. Not in the docstring (AGENTS.md). The
-    review document carries it with basis declared, reusing plan-graph's declared-claims
-    intent. Comments attach through comment-anchors; BasstlerHub and the_reviewer show it
-    behind a Why control. Raised in #387's second review (4 of 7 threads asked why).
+    A reason record per changed class or function per commit: why it changed, what it matters for,
+    and the comment or item it answers. The agent writes it with the commit; a commit check refuses
+    a changed definition without one. Not in the docstring (AGENTS.md). The review document carries
+    it with basis declared, reusing plan-graph's declared-claims intent. Comments attach through
+    comment-anchors; BasstlerHub's viewer shows it behind a Why control. Raised in #387's second
+    review (4 of 7 threads asked why).
 tracking_issue: 359

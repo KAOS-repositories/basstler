@@ -25,6 +25,7 @@ tracks:
   wave: ports
 items:
 - id: explanations
+  size: L
   title: An explanation states a failure and the commands that fix it, rendered in one place
   track: model
   difficulty: design
@@ -39,6 +40,7 @@ items:
 
     '
 - id: attempts
+  size: L
   title: Attempts try techniques in order, and every attempt and check verdict is recorded
   track: model
   difficulty: intricate
@@ -55,6 +57,7 @@ items:
 
     '
 - id: reactions
+  size: L
   title: A failed interaction names who acts next, with options and a recommended one
   track: model
   difficulty: design
@@ -70,6 +73,7 @@ items:
 
     '
 - id: port-build-start
+  size: M
   title: The plan site build start runs as attempts and reactions
   track: ports
   difficulty: routine
@@ -85,6 +89,7 @@ items:
 
     '
 - id: port-user-steps
+  size: M
   title: Publishing's user steps are reactions for the user
   track: ports
   difficulty: routine
@@ -98,6 +103,7 @@ items:
 
     '
 - id: port-corrections
+  size: M
   title: Exceptions and credentials explain themselves with explanations
   track: ports
   difficulty: intricate
@@ -112,6 +118,7 @@ items:
 
     '
 - id: port-setup-report
+  size: M
   title: Setup report rows carry explanations and reactions
   track: ports
   difficulty: routine
@@ -126,6 +133,7 @@ items:
 
     '
 - id: port-upstream-routes
+  size: M
   title: Upstream reads try their routes as an attempt sequence
   track: ports
   difficulty: routine
@@ -141,6 +149,7 @@ items:
     '
 
 - id: session-actions
+  size: M
   title: Research a deterministic way for basstler to have the session act
   track: model
   difficulty: open-ended
@@ -156,3 +165,5 @@ items:
     port item for each. separate-notes-repository-attach in basstler-v2-fixes is the first case.
 
     '
+
+focus: [tooling]

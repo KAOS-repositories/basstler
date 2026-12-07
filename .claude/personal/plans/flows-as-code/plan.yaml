@@ -254,4 +254,23 @@ items:
     variant count against distinct input features, dispatch visibility and comprehension units
     (Hamou-Lhadj), each with its hidden-call count. Recorded as measurements
     (invariants/quality-measurements), never as a size score.
+
+- id: function-shape-refactor
+  title: 'Refactor reached code to the function-shape standard: an extract-function action,
+    a gate and trace equivalence'
+  track: rules
+  difficulty: design
+  depends_on:
+  - flow-shape-rules
+  - flow-tracer
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'From flow_review''s second design (its goals G-PIPE-01..05), decided at verdict.
+    An extract-function Action in basstler-rules'' code_modification, where libcst already
+    is, its cuts recorded as an ActionPlan so the triage can prove them mechanical. The
+    checker alone decides whether a function is created; where several behaviour-preserving
+    edits exist the recommended one is taken and recorded with the options not taken. Gate:
+    checker clean, tests pass, traces equal before and after each cut, bounded rounds. First
+    run: the code business_consulting#238 reaches, on branches beside the experiment''s.'
 tracking_issue: 360

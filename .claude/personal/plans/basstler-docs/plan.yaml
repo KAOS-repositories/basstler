@@ -266,10 +266,11 @@ items:
   recommended_model: opus
   kind: feature
   notes: '/docs-review [page...]: a Skill class in its distribution''s contribution, for the documentation
-    rules no checker can decide - can someone new follow it, does the page say one thing, does
-    the visual do work. Each page is read by a fresh subagent that has not seen the code, and
-    reported per rule with the passage quoted and a proposed rewrite. It changes nothing unless
-    asked. Decide with the owner whether a docs pull request''s kickoff review runs it. release:minor.'
+    rules no checker can decide - can someone new follow it, does the page say one thing, does the visual
+    do work. Each page is read by a fresh subagent that has not seen the code, and reported per rule with
+    the passage quoted and a proposed rewrite. It changes nothing unless asked. Decide with the owner
+    whether a docs pull request''s kickoff review runs it. release:minor. It applies sentence-flow-rule
+    (the docs skill asked for in #419''s review).'
 - id: api-reference
   title: An API reference generated from every distribution's docstrings
   track: reference
@@ -293,4 +294,19 @@ items:
       and must name the namespace package directories.
   - *id003
 
+- id: sentence-flow-rule
+  title: 'A writing rule with examples: nothing stands between a verb and its object'
+  branch: null
+  pull_request_number: null
+  track: style-enforcement
+  difficulty: routine
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: maintenance
+  notes: 'From the owner''s review of #419. The owner calls this rule very important. A sentence keeps
+    its verb and its object together: no inserted clause between them. It is a rule of basstler.code_rules.rules
+    for docstrings, comments, docs and posts, with a wrong and a right sentence for each case, and no
+    checker (the owner''s decision). Example from the review, right form: "Each entry takes the highest
+    ranked tasks of its task source, as many as slot_count." /docs-review applies it.'
 tracking_issue: 415

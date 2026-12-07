@@ -47,4 +47,4 @@ items:
     exclude and the all-excluded skip on GitHub.'
 landed_item_count: 2
 
-focus: [tooling]
+focus: [tooling, startup]

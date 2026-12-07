@@ -257,6 +257,15 @@ items:
     repository waits on. And an item names what it provides (a pattern, a tool) so later items
     name what they use; the count is marked an estimate until something uses it. Nobody types
     a leverage number. Cross-repository edges come from plan-graph/cross-repository-dependencies.'
+
+- id: handed-over-plans
+  title: "A plan handed over to someone else leaves the ranking and says so on its page"
+  branch: null
+  track: recommender
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: feature
 landed_item_count: 4
 
 focus: [tooling]

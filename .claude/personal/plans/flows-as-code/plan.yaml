@@ -211,7 +211,7 @@ items:
     G-STD-01..09), scoped to code a pull request adds, modifies or newly reaches, in place of
     UNDECIDED_CALL and UNDESCRIBED_DECISION. Needs base and head on flows check.
 - id: authoring-guide
-  title: "Port the_reviewer's authoring guide to flows written as code"
+  title: "Write the authoring guide for flows written as code"
   track: rules
   difficulty: routine
   depends_on:

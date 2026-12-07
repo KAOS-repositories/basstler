@@ -512,8 +512,11 @@ PLAN_UNMODELLED_ITEMS_COMMAND="unmodelled-items"
 # basstler.plan.size_limits: prunes landed items and refuses a plan or progress
 # notes over their limits - the gate save-plan.sh and save-pr-progress.sh run.
 PLAN_SIZE_LIMITS_MODULE="basstler.plan.size_limits"
+# basstler.plan.save_staging: merges a session's edit of a plan into a checkout of the
+# notes branch, records its merged items, checks it and rewrites the branch index.
+PLAN_SAVE_STAGING_MODULE="basstler.plan.save_staging"
 # basstler.plan.merged_items: records a plan's items done whose pull requests GitHub
-# reports merged, so a save drops them - run by save-plan.sh and session-start.sh.
+# reports merged, so a save drops them.
 PLAN_MERGED_ITEMS_MODULE="basstler.plan.merged_items"
 # Its subcommand recording every plan on the notes branch and pushing the result.
 PLAN_MERGED_ITEMS_EVERY_PLAN_COMMAND="every-plan"

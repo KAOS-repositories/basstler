@@ -37,6 +37,11 @@ items:
   pull_request_number: 417
   session: https://claude.ai/code/session_018wfiv8NXZDzyckPrXy7pfy
   difficulty: routine
+  blockers:
+    - >-
+      CI (at d8122e78): the docs job makes tests.yml run 9 jobs per push, over the budget's 8, so
+      the actions-budget test fails. Next: build the site in a workflow of its own, for pull
+      requests changing the docs or their tooling.
   depends_on: []
   status: in progress
   recommended_model: sonnet

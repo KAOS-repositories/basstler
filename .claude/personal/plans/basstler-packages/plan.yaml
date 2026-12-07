@@ -50,7 +50,6 @@ items:
   track: playbook
   difficulty: routine
   depends_on:
-  - basstler-docs/site-scaffold
   - basstler-docs/documentation-rules
   - krrood-sync
   - playbook-setup-wizard
@@ -58,10 +57,10 @@ items:
   status: not started
   recommended_model: haiku
   kind: maintenance
-  notes: A page of the basstler-docs site, following its documentation rules. The guide's worked example is the owner's own playbook
-    adding basstler-recommender (work-recommender) to DefaultPlaybook, with its SitePanel
-    and ItemAttribute components, then dropping a contribution and adding a ruleset of code
-    or plan rules. The guide and NOTICE credit the use case LucaKro/basstler_domain_model
+  notes: A page of the basstler-docs site, following its documentation rules. The guide's
+    worked example is the owner's own playbook adding basstler-recommender (work-recommender)
+    to DefaultPlaybook, with its SitePanel and ItemAttribute components, then dropping a contribution
+    and adding a ruleset of code or plan rules. The guide and NOTICE credit the use case LucaKro/basstler_domain_model
     and LucaKro/GitHubWorkflow, which had to copy parts of basstler to add features of its
     own and inspired making basstler customizable without copying.
 - id: extension-points
@@ -225,21 +224,20 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-
 - id: site-contributions
   title: A distribution contributes its pages and page parts to the plan site
   branch: null
   pull_request_number: null
   track: playbook
   difficulty: design
-  depends_on:
-  - work-recommender/ranked-work-list
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: feature
-  notes: 'From the owner''s review of #419. The site core must not import the recommender. A distribution''s
-    PackageContribution names the pages it writes, the links it adds to the hub and its build step; the
-    site runs what is registered. A page has named places a contribution adds to, a card''s chip row among
-    them. A contribution only adds: it never changes or removes what another added. The recommender registers
-    its page; a site without it builds unchanged.'
+  notes: 'From the owner''s review of #419. The site core must not import the recommender.
+    A distribution''s PackageContribution names the pages it writes, the links it adds to
+    the hub and its build step; the site runs what is registered. A page has named places
+    a contribution adds to, a card''s chip row among them. A contribution only adds: it never
+    changes or removes what another added. The recommender registers its page; a site without
+    it builds unchanged.'
 landed_item_count: 10

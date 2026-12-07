@@ -1,12 +1,12 @@
 schema_version: 1
 id: basstler-docs
 title: 'basstler docs: a visual, interactive site on GitHub Pages'
-description: 'The basstler docs site on GitHub Pages: a short, visual, interactive overview of
-  the whole picture, the story of how basstler came out of coding agents making pull requests
-  too big to review, its vision - developers keep understanding and control of their code through
-  small, reviewable, testable changes, with review a step no agent replaces - and an invitation
-  to contribute. Built with Sphinx and held to one style by documentation rules, checkers and
-  a /docs-review skill every user gets. Each distribution''s page is in basstler-docs-distributions.'
+description: 'The basstler docs site on GitHub Pages: a short, visual, interactive overview
+  of the whole picture, the story of how basstler came out of coding agents making pull requests
+  too big to review, its vision - developers keep understanding and control of their code
+  through small, reviewable, testable changes, with review a step no agent replaces - and
+  an invitation to contribute. Built with Sphinx and held to one style by documentation rules,
+  checkers and a /docs-review skill every user gets. Each distribution''s page is in basstler-docs-distributions.'
 default_repository: KAOS-repositories/basstler
 waves:
 - id: site
@@ -15,7 +15,8 @@ waves:
     onto them.
 - id: content
   name: Content and checks
-  description: The overview, story, vision and invitation, the reference, and what keeps the style.
+  description: The overview, story, vision and invitation, the reference, and what keeps the
+    style.
 tracks:
 - id: site-foundation
   name: Site foundation
@@ -30,74 +31,20 @@ tracks:
   name: Reference
   wave: content
 items:
-- id: site-scaffold
-  title: A Sphinx site in docs/ that builds, with the existing pages in it
-  track: site-foundation
-  branch: claude/blissful-shannon-iizucd
-  pull_request_number: 417
-  session: https://claude.ai/code/session_018wfiv8NXZDzyckPrXy7pfy
-  difficulty: routine
-  blockers:
-    - >-
-      Review: the owner's question on docs/conf.py (other fence languages) is answered on the
-      thread, which awaits their close. CI at cd06323e: the docs site builds; the pytest jobs had
-      not reported yet.
-  depends_on: []
-  status: in progress
-  recommended_model: sonnet
-  kind: maintenance
-  notes: 'docs/ becomes a Sphinx project: conf.py, MyST Markdown, the Shibuya theme, sphinx-design,
-    sphinxcontrib-mermaid, and sphinxcontrib-bibtex over docs/references.bib, in a `docs` dependency
-    group of the root pyproject (ask the owner before adding each). One index holds the navigation;
-    the existing pages (SETUP, plan-handover, review-triage, stack, recommender) become pages
-    of it unchanged. `sphinx-build -W` passes. Name docs/ and the build directory in basstler.locations.
-    Docs only: patch.'
-  sources:
-  - id: jupyter-book-2-release
-    type: webpage
-    title: Why we made a major release for Jupyter Book 2 instead of creating a new package
-    URL: https://jupyterbook.org/blog/posts/2025-11-04-why-make-a-major-release
-    note: 'Why the site is not Jupyter Book 1, which CRAM uses: its team no longer maintains the
-      Sphinx-based engine.'
-  - &id001
-    id: shibuya-theme
-    type: webpage
-    title: Shibuya, a responsive theme for Sphinx
-    URL: https://shibuya.lepture.com/
-    note: 'The theme: light and dark modes, and landing, one-page and three-column layouts.'
-  - &id002
-    id: sphinx-design
-    type: webpage
-    title: sphinx-design
-    URL: https://sphinx-design.readthedocs.io/en/latest/
-    note: Grids, cards, dropdowns, tabs, steps, badges and buttons for the visual pages.
-  - id: myst-parser
-    type: webpage
-    title: MyST-Parser overview
-    URL: https://myst-parser.readthedocs.io/en/latest/
-    note: The Sphinx extension that lets pages be Markdown with Sphinx roles and directives.
-  - &id003
-    id: krrood-docs-configuration
-    type: webpage
-    title: krrood's docs configuration
-    URL: https://github.com/cram2/cognitive_robot_abstract_machine/blob/main/krrood/doc/_config.yml
-    note: AutoAPI over a namespace package shipped by several distributions, with bibtex and mermaid;
-      the same Sphinx settings go in conf.py.
 - id: pages-deployment
   title: Build the site on every pull request and deploy it to GitHub Pages from main
   track: site-foundation
   difficulty: routine
-  depends_on:
-  - site-scaffold
+  depends_on: []
   status: not started
   recommended_model: sonnet
   kind: maintenance
   notes: 'A docs workflow: a pull request touching docs/ or packages/*/src builds with warnings
     as errors and uploads the HTML as an artifact; main deploys with configure-pages, upload-pages-artifact
-    and deploy-pages. Only the owner can set Pages'' source to GitHub Actions: give them the settings
-    link. Set the repository''s homepage and link the site from README. No preview per pull request:
-    pr-preview-action needs the branch source. Check the cost against the actions-budget plan.
-    Patch.'
+    and deploy-pages. Only the owner can set Pages'' source to GitHub Actions: give them the
+    settings link. Set the repository''s homepage and link the site from README. No preview
+    per pull request: pr-preview-action needs the branch source. Check the cost against the
+    actions-budget plan. Patch.'
   sources:
   - id: github-pages-custom-workflows
     type: webpage
@@ -109,50 +56,47 @@ items:
     type: webpage
     title: rossjrw/pr-preview-action
     URL: https://github.com/rossjrw/pr-preview-action
-    note: Previews per pull request need Pages' source set to a branch and do not work with the
-      GitHub Actions source.
+    note: Previews per pull request need Pages' source set to a branch and do not work with
+      the GitHub Actions source.
   - id: cram-docs-workflow
     type: webpage
     title: CRAM's Build Documentation workflow
     URL: https://github.com/cram2/cognitive_robot_abstract_machine/blob/main/.github/workflows/build_all_docs.yml
-    note: Builds on pull requests and deploys only from main, with a concurrency group that never
-      cancels a deploy; compare the triggers and the deploy job.
+    note: Builds on pull requests and deploys only from main, with a concurrency group that
+      never cancels a deploy; compare the triggers and the deploy job.
 - id: documentation-rules
   title: 'Documentation rules: page kinds, their templates, voice and chunk size'
   track: site-foundation
   difficulty: design
-  depends_on:
-  - site-scaffold
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: feature
   notes: 'The style every docs page is held to, declared as rule sections like the code rules
-    and generated into AGENTS.md: the page kinds (overview, concept, how-to, distribution, reference),
-    each kind''s headings in order, voice, chunk size in words per page and section, one visual
-    per concept, the words the code already uses. Split what a script can check from what a reader
-    judges. A ''Writing docs'' page renders them with an example page per kind. Decide with the
-    owner: in the default ruleset or one a playbook adds. release:minor.'
+    and generated into AGENTS.md: the page kinds (overview, concept, how-to, distribution,
+    reference), each kind''s headings in order, voice, chunk size in words per page and section,
+    one visual per concept, the words the code already uses. Split what a script can check
+    from what a reader judges. A ''Writing docs'' page renders them with an example page per
+    kind. Decide with the owner: in the default ruleset or one a playbook adds. release:minor.'
 - id: distribution-facts
   title: Generate what the code declares about a distribution onto its page
   track: site-foundation
   difficulty: design
-  depends_on:
-  - site-scaffold
+  depends_on: []
   status: not started
   recommended_model: sonnet
   kind: feature
   notes: 'Never retyped on a page: a distribution''s name, layer and description from package_map
-    and pyproject, the basstler distributions it requires, the command groups, skills and hooks
-    of its PackageContribution, and its install line; plus the layered map of all distributions
-    for the overview. A Sphinx directive or a GeneratedFile a build command writes: decide in
-    the item. The build fails on a page naming a distribution that does not exist. release:minor
+    and pyproject, the basstler distributions it requires, the command groups, skills and
+    hooks of its PackageContribution, and its install line; plus the layered map of all distributions
+    for the overview. A Sphinx directive or a GeneratedFile a build command writes: decide
+    in the item. The build fails on a page naming a distribution that does not exist. release:minor
     if it adds a command.'
 - id: interactive-overview
   title: 'The front page: all of basstler in one short, visual, interactive tour'
   track: overview
   difficulty: design
   depends_on:
-  - site-scaffold
   - distribution-facts
   status: not started
   recommended_model: opus
@@ -160,34 +104,40 @@ items:
   notes: Hero with the one-sentence promise; one big agent pull request against the same work
     as small stacked ones, switchable; the loop plan, item, small pull request, triage, review,
     stack, land as a diagram whose stages open what basstler does there and link that distribution's
-    page; the map of distributions from distribution-facts; where the developer decides; a call
-    to contribute. Hand-written HTML, CSS and JavaScript in the theme's landing layout, tested
-    in Playwright. Show the owner a mock before building. Patch.
+    page; the map of distributions from distribution-facts; where the developer decides; a
+    call to contribute. Hand-written HTML, CSS and JavaScript in the theme's landing layout,
+    tested in Playwright. Show the owner a mock before building. Patch.
   sources:
-  - *id001
-  - *id002
+  - id: shibuya-theme
+    type: webpage
+    title: Shibuya, a responsive theme for Sphinx
+    URL: https://shibuya.lepture.com/
+    note: 'The theme: light and dark modes, and landing, one-page and three-column layouts.'
+  - id: sphinx-design
+    type: webpage
+    title: sphinx-design
+    URL: https://sphinx-design.readthedocs.io/en/latest/
+    note: Grids, cards, dropdowns, tabs, steps, badges and buttons for the visual pages.
 - id: origin-story
   title: 'Why basstler: the story from big agent pull requests to reviewable work'
   track: overview
   difficulty: routine
   depends_on:
-  - site-scaffold
   - documentation-rules
   status: not started
   recommended_model: sonnet
   kind: maintenance
-  notes: 'A short illustrated page: coding agents made writing code cheap and pull requests huge;
-    review became the bottleneck and the place understanding was lost; development itself changed;
-    basstler is the owner''s answer, built while living it. A timeline in small steps, each with
-    one picture or number. It is the owner''s story: draft from this plan''s description and README''s
-    note on the name, mark every claim you could not verify, and land only wording the owner approved.
-    Patch.'
+  notes: 'A short illustrated page: coding agents made writing code cheap and pull requests
+    huge; review became the bottleneck and the place understanding was lost; development itself
+    changed; basstler is the owner''s answer, built while living it. A timeline in small steps,
+    each with one picture or number. It is the owner''s story: draft from this plan''s description
+    and README''s note on the name, mark every claim you could not verify, and land only wording
+    the owner approved. Patch.'
 - id: vision
   title: 'The vision: understanding and control stay with the developer'
   track: overview
   difficulty: routine
   depends_on:
-  - site-scaffold
   - documentation-rules
   status: not started
   recommended_model: sonnet
@@ -195,39 +145,37 @@ items:
   notes: 'The page declaring what basstler is for: developers keep understanding of and control
     over their code; work is split into small, reviewable, testable parts; review is a crucial
     step, made easier, never skipped; agents are used for all they are good at; the developer
-    is never removed - control, comprehension, quality and the decisions stay theirs. One card
-    per principle: the principle, what it rules out, where basstler enforces it. Link STEWARDSHIP.md
-    for the BasstlerHub line. The owner approves the wording. Patch.'
+    is never removed - control, comprehension, quality and the decisions stay theirs. One
+    card per principle: the principle, what it rules out, where basstler enforces it. Link
+    STEWARDSHIP.md for the BasstlerHub line. The owner approves the wording. Patch.'
 - id: contributing-invitation
   title: A Contribute page that invites people in, smallest step first
   track: overview
   difficulty: routine
   depends_on:
-  - site-scaffold
   - documentation-rules
   status: not started
   recommended_model: sonnet
   kind: maintenance
-  notes: 'The ways in, smallest first: try it and report, improve a page, add a checker or a triage
-    proof, build on a distribution. Set-up in three commands, how a change travels here (small
-    pull request, sign-off, release label, review), and where to ask. CONTRIBUTING.md stays the
-    source of the licence terms and is included, never copied. Propose `good first issue` labels
-    and a few starter issues to the owner; open none without their word. Patch.'
+  notes: 'The ways in, smallest first: try it and report, improve a page, add a checker or
+    a triage proof, build on a distribution. Set-up in three commands, how a change travels
+    here (small pull request, sign-off, release label, review), and where to ask. CONTRIBUTING.md
+    stays the source of the licence terms and is included, never copied. Propose `good first
+    issue` labels and a few starter issues to the owner; open none without their word. Patch.'
 - id: getting-started
   title: 'Get started: from install to a first reviewed plan item'
   track: overview
   difficulty: routine
   depends_on:
-  - site-scaffold
   - documentation-rules
   status: not started
   recommended_model: sonnet
   kind: maintenance
-  notes: 'From nothing to a first plan item''s pull request in steps a newcomer can follow: install
-    the plugin, /setup-personal-notes, create a plan, kick off an item, review it. Each step is
-    one screen with what you type and what you see. docs/SETUP.md stays the reference it links
-    until basstler-docs-distributions/notes-page restructures it. Run every step in a fresh clone
-    before writing it down. Patch.'
+  notes: 'From nothing to a first plan item''s pull request in steps a newcomer can follow:
+    install the plugin, /setup-personal-notes, create a plan, kick off an item, review it.
+    Each step is one screen with what you type and what you see. docs/SETUP.md stays the reference
+    it links until basstler-docs-distributions/notes-page restructures it. Run every step
+    in a fresh clone before writing it down. Patch.'
 - id: readme-entry
   title: README becomes the pitch, and its reference sections move to the site
   track: overview
@@ -252,10 +200,11 @@ items:
   recommended_model: sonnet
   kind: feature
   notes: 'Run by `basstler code-rules check`, pre-commit and CI: a CheckedFile for docs pages;
-    a page names its kind and holds that kind''s headings in order; page and section length; every
-    page is in the navigation; every code block names its language; every image has alternative
-    text; no all-caps emphasis. A project rule: every Distribution in package_map has a page.
-    A FixableChecker where one fix is correct, with before and after examples. release:minor.'
+    a page names its kind and holds that kind''s headings in order; page and section length;
+    every page is in the navigation; every code block names its language; every image has
+    alternative text; no all-caps emphasis. A project rule: every Distribution in package_map
+    has a page. A FixableChecker where one fix is correct, with before and after examples.
+    release:minor.'
 - id: docs-review-skill
   title: '/docs-review: review pages for comprehension and style'
   track: style-enforcement
@@ -265,26 +214,26 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-  notes: '/docs-review [page...]: a Skill class in its distribution''s contribution, for the documentation
-    rules no checker can decide - can someone new follow it, does the page say one thing, does the visual
-    do work. Each page is read by a fresh subagent that has not seen the code, and reported per rule with
-    the passage quoted and a proposed rewrite. It changes nothing unless asked. Decide with the owner
-    whether a docs pull request''s kickoff review runs it. release:minor. It applies sentence-flow-rule
-    (the docs skill asked for in #419''s review).'
+  notes: '/docs-review [page...]: a Skill class in its distribution''s contribution, for the
+    documentation rules no checker can decide - can someone new follow it, does the page say
+    one thing, does the visual do work. Each page is read by a fresh subagent that has not
+    seen the code, and reported per rule with the passage quoted and a proposed rewrite. It
+    changes nothing unless asked. Decide with the owner whether a docs pull request''s kickoff
+    review runs it. release:minor. It applies sentence-flow-rule (the docs skill asked for
+    in #419''s review).'
 - id: api-reference
   title: An API reference generated from every distribution's docstrings
   track: reference
   difficulty: routine
-  depends_on:
-  - site-scaffold
+  depends_on: []
   status: not started
   recommended_model: sonnet
   kind: maintenance
-  notes: 'sphinx-autoapi over every distribution''s src: basstler is a namespace package, so set
-    autoapi_python_use_implicit_namespaces and point autoapi_dirs at each packages/<part>/src/basstler,
-    as krrood''s configuration does. Docstring roles and :cite: resolve, with a bibliography page.
-    Warnings stay errors: fix a docstring that breaks the build or report it, never silence it.
-    Ask before adding sphinx-autoapi, and watch the build time. Patch.'
+  notes: 'sphinx-autoapi over every distribution''s src: basstler is a namespace package,
+    so set autoapi_python_use_implicit_namespaces and point autoapi_dirs at each packages/<part>/src/basstler,
+    as krrood''s configuration does. Docstring roles and :cite: resolve, with a bibliography
+    page. Warnings stay errors: fix a docstring that breaks the build or report it, never
+    silence it. Ask before adding sphinx-autoapi, and watch the build time. Patch.'
   sources:
   - id: sphinx-autoapi-configuration
     type: webpage
@@ -292,8 +241,12 @@ items:
     URL: https://sphinx-autoapi.readthedocs.io/en/latest/reference/config.html
     note: With autoapi_python_use_implicit_namespaces, autoapi_dirs is not searched recursively
       and must name the namespace package directories.
-  - *id003
-
+  - id: krrood-docs-configuration
+    type: webpage
+    title: krrood's docs configuration
+    URL: https://github.com/cram2/cognitive_robot_abstract_machine/blob/main/krrood/doc/_config.yml
+    note: AutoAPI over a namespace package shipped by several distributions, with bibtex and
+      mermaid; the same Sphinx settings go in conf.py.
 - id: sentence-flow-rule
   title: 'A writing rule with examples: nothing stands between a verb and its object'
   branch: null
@@ -304,9 +257,11 @@ items:
   status: not started
   recommended_model: sonnet
   kind: maintenance
-  notes: 'From the owner''s review of #419. The owner calls this rule very important. A sentence keeps
-    its verb and its object together: no inserted clause between them. It is a rule of basstler.code_rules.rules
-    for docstrings, comments, docs and posts, with a wrong and a right sentence for each case, and no
-    checker (the owner''s decision). Example from the review, right form: "Each entry takes the highest
-    ranked tasks of its task source, as many as slot_count." /docs-review applies it.'
+  notes: 'From the owner''s review of #419. The owner calls this rule very important. A sentence
+    keeps its verb and its object together: no inserted clause between them. It is a rule
+    of basstler.code_rules.rules for docstrings, comments, docs and posts, with a wrong and
+    a right sentence for each case, and no checker (the owner''s decision). Example from the
+    review, right form: "Each entry takes the highest ranked tasks of its task source, as
+    many as slot_count." /docs-review applies it.'
 tracking_issue: 415
+landed_item_count: 1

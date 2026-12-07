@@ -16,38 +16,13 @@ tracks:
   name: Classify, rank and show
   wave: recommender
 items:
-- id: ranked-work-list
-  title: Rank every actionable item across all hub repositories
-  branch: ccr-ab57dc8b-ix2zzg
-  pull_request_number: 419
-  track: recommender
-  difficulty: design
-  session: https://claude.ai/code/session_018wfiv7N5kFzqdjBxCq4Bxt
-  blockers:
-    - >-
-      Waits on the owner: 26 review threads of #419 stay open with an answer to confirm
-      (HasRepository on LinkedWork, command as text, assignees as Account). The review's follow-ups
-      are recorded as plan items. Merged main at bdca608b; CI passed on 2671cdd6, Windows included.
-  depends_on: []
-  status: in progress
-  recommended_model: opus
-  kind: feature
-  notes: >
-    The ranker lives in basstler-recommender; the site build runs it. Ranks by the policy what is
-    actionable now across hub repositories: startable items, each open PR's next stage needing the
-    owner (conflicts, CI, threads, self-review, merge) and each open issue nobody else is assigned
-    to, as a bug. A PR that only needs merging ranks first. Waiting is shown, never queued. Each
-    entry gives its reason, size, a kickoff or resolve link and findings saying how to fix them. A
-    plan save warns of an undeclared focus, never refuses. Leverage (#353) counts committed items
-    waiting.
 - id: hub-recommendation-panel
   title: Show the ranked list on the hub page as a sidebar and a full tab
   branch: null
   pull_request_number: null
   track: recommender
   difficulty: routine
-  depends_on:
-  - ranked-work-list
+  depends_on: []
   status: not started
   recommended_model: sonnet
   kind: feature
@@ -64,8 +39,7 @@ items:
   pull_request_number: null
   track: recommender
   difficulty: routine
-  depends_on:
-  - ranked-work-list
+  depends_on: []
   status: not started
   recommended_model: sonnet
   kind: feature
@@ -132,7 +106,6 @@ items:
   track: recommender
   difficulty: intricate
   depends_on:
-  - ranked-work-list
   - item-end-states
   status: not started
   recommended_model: opus
@@ -198,8 +171,7 @@ items:
   branch: null
   track: recommender
   difficulty: routine
-  depends_on:
-  - ranked-work-list
+  depends_on: []
   notes: 'Splits the ranked list by each item''s recommended_model: opus items stay in the
     owner''s queue; sonnet and haiku items go to a hand-out list teammates take into their
     own sessions on their own accounts. basstler decides the split; BasstlerHub''s teams/task-handout
@@ -240,38 +212,35 @@ items:
   status: deferred
   recommended_model: opus
   kind: feature
-
 - id: ranking-finding-fixes
   title: A session fixes the ranking's findings, asking only where a decision is needed
   branch: null
   pull_request_number: null
   track: recommender
   difficulty: intricate
-  depends_on:
-  - ranked-work-list
+  depends_on: []
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: 'From the owner''s review of #419. The ranked page lists findings with their fix: an item without
-    a kind or a size, a focus or size the policy does not declare. A session that sees one fixes it without
-    asking where no decision is needed, and otherwise asks with AskUserQuestion, fixing recommended. Decide
-    at kickoff where the session reads the findings (session start or the plan skills). plan-graph/resolve-finding-skill
-    does the same for collision findings: share what can be shared.'
-
+  notes: 'From the owner''s review of #419. The ranked page lists findings with their fix:
+    an item without a kind or a size, a focus or size the policy does not declare. A session
+    that sees one fixes it without asking where no decision is needed, and otherwise asks
+    with AskUserQuestion, fixing recommended. Decide at kickoff where the session reads the
+    findings (session start or the plan skills). plan-graph/resolve-finding-skill does the
+    same for collision findings: share what can be shared.'
 - id: provided-leverage
   title: Leverage counts work in other repositories and what an item provides to later work
   branch: null
   pull_request_number: null
   track: recommender
   difficulty: design
-  depends_on:
-  - ranked-work-list
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: feature
-  notes: 'From the owner''s review of #419. Two additions to leverage, which today counts committed items
-    waiting through depends_on. A policy weight for an item that work in another repository waits on.
-    And an item names what it provides (a pattern, a tool) so later items name what they use; the count
-    is marked an estimate until something uses it. Nobody types a leverage number. Cross-repository edges
-    come from plan-graph/cross-repository-dependencies.'
-landed_item_count: 3
+  notes: 'From the owner''s review of #419. Two additions to leverage, which today counts
+    committed items waiting through depends_on. A policy weight for an item that work in another
+    repository waits on. And an item names what it provides (a pattern, a tool) so later items
+    name what they use; the count is marked an estimate until something uses it. Nobody types
+    a leverage number. Cross-repository edges come from plan-graph/cross-repository-dependencies.'
+landed_item_count: 4

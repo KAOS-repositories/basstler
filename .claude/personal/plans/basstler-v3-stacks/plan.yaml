@@ -31,10 +31,10 @@ items:
   status: in progress
   recommended_model: opus
   kind: feature
-  notes: 'No local stack metadata. Every command takes one stack (a pull request or a
-    branch; an item reaches it through the branch its brief names, as the owner decided
-    on 2026-12-05); pushes use --force-with-lease; conflicts are reported per branch,
-    never resolved by the tool.
+  notes: 'No local stack metadata. Every command takes one stack (a pull request or a branch;
+    an item reaches it through the branch its brief names, as the owner decided on 2026-12-05);
+    pushes use --force-with-lease; conflicts are reported per branch, never resolved by the
+    tool.
 
     '
 - id: upstream-promotion
@@ -65,10 +65,10 @@ items:
   recommended_model: sonnet
   kind: feature
   notes: 'Restacks stacks whose base moved and retargets pull requests whose base landed.
-    A session never runs a whole-fork pass. Deferred by the owner on 2026-12-05: GitHub
-    retargets a pull request when its base branch is deleted on merge, and a stack is
-    restacked when a session works on it, so the Action only adds earlier restacks and
-    conflict warnings for stacks nobody is working on.
+    A session never runs a whole-fork pass. Deferred by the owner on 2026-12-05: GitHub retargets
+    a pull request when its base branch is deleted on merge, and a stack is restacked when
+    a session works on it, so the Action only adds earlier restacks and conflict warnings
+    for stacks nobody is working on.
 
     '
 - id: upstream-review-mirror
@@ -101,7 +101,6 @@ items:
     label - setup creates the new one and a pass relabels pull requests carrying the old one.
     Open at kickoff - how long the old label is read, and whether the old commands stay as
     aliases for a release. Follows promote-button, which adds files it renames.
-
 - id: engine-restack-swap
   title: Session restacks use basstler stack restack, and v2's merge-based restack is deleted
   branch: null
@@ -120,20 +119,20 @@ items:
     was deferred.
 
     '
-
 - id: conflicts-without-label
-  title: Read conflicts from GitHub and the merge probe only, and drop the needs-resolution label
+  title: Read conflicts from GitHub and the merge probe only, and drop the needs-resolution
+    label
   branch: null
   pull_request_number: null
   track: stacks
   difficulty: intricate
-  depends_on:
-  - work-recommender/ranked-work-list
+  depends_on: []
   status: not started
   recommended_model: sonnet
   kind: maintenance
-  notes: 'From the owner''s review of #419. Conflicts are decided by GitHub''s verdict and stack merge-probe;
-    the needs-resolution label is a second source that can disagree. Remove StackSetting.NEEDS_RESOLUTION_LABEL
-    and its readers (github/stack_configuration.py, stack/settings.py, plan_site/item_classifier.py, the
-    recommender''s ConflictsWithBase stage) and stop setup creating the label. Breaking for anyone who
-    set it (release:major): decide at kickoff how long it is still read.'
+  notes: 'From the owner''s review of #419. Conflicts are decided by GitHub''s verdict and
+    stack merge-probe; the needs-resolution label is a second source that can disagree. Remove
+    StackSetting.NEEDS_RESOLUTION_LABEL and its readers (github/stack_configuration.py, stack/settings.py,
+    plan_site/item_classifier.py, the recommender''s ConflictsWithBase stage) and stop setup
+    creating the label. Breaking for anyone who set it (release:major): decide at kickoff
+    how long it is still read.'

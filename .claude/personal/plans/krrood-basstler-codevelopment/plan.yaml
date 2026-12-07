@@ -101,8 +101,7 @@ items:
   repository: cram2/cognitive_robot_abstract_machine
   track: krrood-fixes
   difficulty: design
-  depends_on:
-  - work-recommender/ranked-work-list
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: feature
@@ -118,8 +117,7 @@ items:
   repository: cram2/cognitive_robot_abstract_machine
   track: krrood-fixes
   difficulty: routine
-  depends_on:
-  - work-recommender/ranked-work-list
+  depends_on: []
   status: not started
   recommended_model: sonnet
   kind: feature

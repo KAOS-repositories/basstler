@@ -220,9 +220,9 @@ items:
   recommended_model: haiku
   kind: maintenance
   notes: >
-    the_reviewer's docs/AUTHORING.md becomes basstler's guide: what each docstring of a use
-    case, flow, step, condition and function holds, how short it is, and when to update it.
-    The YAML-specific parts are dropped once generated-reviewer-files lands.
+    basstler's guide, starting from the_reviewer's docs/AUTHORING.md before that viewer is dropped:
+    what each docstring of a use case, flow, step, condition and function holds, how short it is,
+    and when to update it. The YAML-specific parts are dropped once generated-reviewer-files lands.
 
 - id: golden-flows-experiment
   title: "Trace the verbalization refactor's golden queries at every phase commit, taking existing tests as flows"

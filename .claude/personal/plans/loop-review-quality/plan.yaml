@@ -22,6 +22,7 @@ tracks:
   wave: options
 items:
 - id: review-workflow
+  size: L
   title: Make the review check its own findings before posting them
   track: review-quality
   difficulty: intricate
@@ -37,6 +38,7 @@ items:
     the plugin needs an AGENTS.md rule change first, so ask the user. Test the skill's handling
     of the result with sample JSON.
 - id: delta-review
+  size: M
   title: From round 2, review only what changed since the last review
   track: review-quality
   difficulty: routine
@@ -49,6 +51,7 @@ items:
     plus whether each earlier finding was addressed, judged with the resolve's reply on its
     thread. Test that code accepted in round 1 gets no new finding in round 2.
 - id: review-model
+  size: M
   title: Let the review run on a different model
   track: review-quality
   difficulty: routine
@@ -61,6 +64,7 @@ items:
     cloud and as --model locally. If it is not set, nothing changes. Tests on the cloud request
     and the local command line.
 - id: workflow-loop-trial
+  size: L
   title: Try running a whole item loop as one workflow, and compare it with the session chain
   track: loop-alternatives
   difficulty: open-ended
@@ -75,6 +79,7 @@ items:
     its agents follow the resolve skill, then keep or drop it. This is a new kind of loop,
     so propose it on agentic-loops' tracking issue first.
 - id: event-driven-runner
+  size: XL
   title: Run the loop stages in GitHub Actions, started by pull request events
   track: loop-alternatives
   difficulty: design
@@ -89,3 +94,5 @@ items:
     only if the session chain is not enough.
 tracking_issue: 390
 landed_item_count: 1
+
+focus: [tooling]

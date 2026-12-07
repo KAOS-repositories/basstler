@@ -23,6 +23,7 @@ tracks:
   wave: feedback
 items:
 - id: issue-forms
+  size: L
   title: basstler ships issue forms, generated from its post classes and installed on every
     repository
   branch: null
@@ -53,6 +54,7 @@ items:
     as structured lines a session can apply and the plan page can show. Parses back from a
     comment.'
 - id: feedback-intake
+  size: M
   title: Every plan skill starts by taking in the plan's unhandled feedback
   branch: null
   pull_request_number: null
@@ -70,6 +72,7 @@ items:
     recorded on the plan; session start counts the unhandled ones. The only reader of tracking-issue
     comments.'
 - id: plan-propose-skill
+  size: L
   title: /plan-propose turns prose into a templated proposal, posts it and applies it once
     approved
   branch: null
@@ -86,6 +89,7 @@ items:
     and saves the plan and records the comment handled. A comment written on the issue goes
     through the same steps.'
 - id: propose-box
+  size: M
   title: The plan and item pages carry a Propose a change box that copies the /plan-propose
     command
   branch: null
@@ -100,6 +104,7 @@ items:
   notes: 'The Pages site is static, so the box only builds the command: the prose the user
     types, the plan id and the item id on an item card, copied like the existing command buttons.'
 - id: thread-templates
+  size: L
   title: Replies to pull request review threads are rendered from templates
   branch: null
   pull_request_number: null
@@ -113,6 +118,7 @@ items:
     a fix reply (what changed, the commit), a disagreement (why, what is asked) and a question.
     Resolve and kickoff reply only through them.'
 - id: review-comment-sorting
+  size: L
   title: Review and resolve sort every comment and finding, registering out-of-scope problems
   branch: null
   pull_request_number: null
@@ -131,6 +137,7 @@ items:
     /code-review findings take the same path. The item mode decides whether filing waits for
     one batched confirmation.'
 - id: unsorted-threads-at-merge
+  size: M
   title: Threads left unresolved when a pull request merges are offered for sorting
   branch: null
   pull_request_number: null
@@ -145,6 +152,7 @@ items:
     review threads and offers to sort them as review-comment-sorting does. No Actions workflow:
     a session does the sorting.'
 - id: tracking-issue-checklist
+  size: M
   title: A plan's tracking issue lists its items, links their pull requests and closes when
     the plan is done
   branch: null
@@ -161,3 +169,5 @@ items:
     every item is done. Not GitHub closing keywords: which item merges last is not known in
     advance. Tests on mocked GitHub.'
 landed_item_count: 2
+
+focus: [tooling]

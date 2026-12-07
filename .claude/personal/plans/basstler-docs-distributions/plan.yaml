@@ -76,9 +76,10 @@ items:
   status: not started
   recommended_model: haiku
   kind: maintenance
-  notes: 'User-facing and opt-in: ranking what to work on next by the owner''s priority policy.
-    Restructure docs/recommender.md into it. Pull request 412 redesigns the recommender: describe
-    only what is on main, and write the page after 412 if it has landed by then.'
+  notes: 'User-facing and opt-in: ranking what to work on next by the owner''s priority policy. Restructure
+    docs/recommender.md into it. Pull request 412 redesigns the recommender: describe only what is on
+    main, and write the page after 412 if it has landed by then. Its picture is the class diagram #419''s
+    review asked for.'
 - id: basstler-page
   title: 'basstler: the command tree and what installing it brings'
   track: planning

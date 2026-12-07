@@ -28,6 +28,7 @@ tracks:
   wave: integrity
 items:
 - id: evidence-cost
+  size: M
   title: "Measure what running tests at base and head costs per pull request on business_consulting"
   track: runs
   difficulty: open-ended
@@ -41,6 +42,7 @@ items:
     changed lines. Its numbers set the repeat count, mutation scope and budget the items
     below use; nothing here guesses them.
 - id: test-markers
+  size: M
   title: "Markers that say why a test exists: regression, benchmark and partition"
   track: runs
   difficulty: routine
@@ -54,6 +56,7 @@ items:
     sources. Hypothesis tests tag generated cases with event() per partition. Markers
     survive the merge, so the reason a test exists stays in the code.
 - id: base-head-runner
+  size: L
   title: "Run the tests a change affects at base and head in one pinned job"
   track: runs
   difficulty: intricate
@@ -69,6 +72,7 @@ items:
     safe (per-test contexts, as pytest-testmon does): every test that runs a changed line,
     every marked test the PR adds or changes. Writes one Run per test and commit.
 - id: failure-classifier
+  size: L
   title: "Tell an assertion failure from a missing name when a head test fails on the base"
   track: runs
   difficulty: routine
@@ -82,6 +86,7 @@ items:
     ImportError, AttributeError or collection error on a name the base lacks is new behaviour,
     not a fixed bug. Each base Run records which, so a claim never rests on the wrong kind.
 - id: evidence-record
+  size: L
   title: "One evidence record per head commit, signed by the CI run as an in-toto attestation"
   track: runs
   difficulty: design
@@ -96,6 +101,7 @@ items:
     attested with actions/attest and checked by basstler evidence verify. The record is keyed
     by base and head; a reader shows nothing as verified for a head it does not match.
 - id: evidence-workflow
+  size: L
   title: "A workflow the reviewed repository installs once runs the evidence on every push"
   track: runs
   difficulty: routine
@@ -110,6 +116,7 @@ items:
     BasstlerHub reads and verifies the record and never runs it. contents: read and
     id-token and attestations write are all it needs.
 - id: claim-derivation
+  size: L
   title: "Derive each change's claims from its markers and base and head outcomes"
   track: claims
   difficulty: intricate
@@ -127,6 +134,7 @@ items:
     head. A marker whose outcome disagrees is contradicted. Claims attach to flow steps
     through coverage, never through prose.
 - id: benchmark-claims
+  size: L
   title: "Faster or slower, with a confidence interval, on the function or flow the benchmark names"
   track: claims
   difficulty: intricate
@@ -141,6 +149,7 @@ items:
     "-8.1% +/- 1.9% (simulated cycles)", naming the model. An interval that includes zero
     makes no claim; past the threshold it is a regression whatever was claimed.
 - id: mutation-strength
+  size: L
   title: "Mutate only the changed lines and report which mutants the cited tests kill"
   track: claims
   difficulty: intricate
@@ -155,6 +164,7 @@ items:
     tests that kill nothing shows as weak, and a flow example counts as verifying a change
     only when it kills that change's mutants.
 - id: flakiness-scores
+  size: L
   title: "Keep a flakiness score per test from its history and show it beside every claim"
   track: claims
   difficulty: intricate
@@ -168,6 +178,7 @@ items:
     not flaky; order-dependent failures (most of Python's) are told apart by the two orders.
     A claim whose deciding test is flakier than a threshold is shown as unsettled.
 - id: problem-links
+  size: M
   title: "A fixed claim addresses its problem, and its regression test becomes the problem's evidence"
   track: claims
   difficulty: routine
@@ -182,6 +193,7 @@ items:
     failing base run is the click-through evidence the problems plan requires for proven, and
     the passing head run for solved. The review graph's addresses link carries it.
 - id: test-weakening
+  size: L
   title: "Flag tests a pull request weakens, and judge the head with the base's copies of changed tests"
   track: integrity
   difficulty: design
@@ -197,6 +209,7 @@ items:
     changed test also runs on the head; a difference is a finding. One detector, shared with
     checker-tamper-guard, not a second one.
 - id: agent-final-report
+  size: L
   title: "The coding agent ends with a structured report of special cases, tests changed and anything not run"
   track: integrity
   difficulty: routine
@@ -211,3 +224,4 @@ items:
     shows it as declared testimony, and test-weakening checks it against the diff.
 
 tracking_issue: 361
+focus: [tooling]

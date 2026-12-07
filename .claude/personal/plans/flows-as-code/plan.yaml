@@ -170,10 +170,12 @@ items:
   recommended_model: opus
   kind: feature
   notes: >
-    Per-example coverage intersected with the diff: added and changed lines run on the head,
-    deleted lines run on the base. Unit tests do not count, flow examples do. The message
-    names the entity and says to extend a flow's examples or add a flow. Exemptions
-    (non-Python files, migrations, configuration) are a repository policy, not a default.
+    Per-example coverage intersected with the diff: added and changed lines run on the head, deleted
+    lines run on the base. Unit tests do not count, flow examples do. The message names the entity
+    and says to extend a flow's examples or add a flow. Exemptions (non-Python files, migrations,
+    configuration) are a repository policy, not a default. Second design (G-COV-01, G-COV-02): a
+    static form first reports definitions a pull request adds or changes that no flow reaches,
+    posted as a declared GitHubPost.
 - id: scenario-coverage-rule
   title: "Every scenario of a flow has an example, and every targets marker names code its test runs"
   track: rules

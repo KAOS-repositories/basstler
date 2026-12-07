@@ -38,6 +38,7 @@ items:
 
     '
 - id: upstream-promotion
+  size: L
   title: Contribute a branch from the fork to the upstream with a written summary
   branch: null
   pull_request_number: null
@@ -54,6 +55,7 @@ items:
     label (from stack-maintenance/withhold-on-github-state). The upstream pull request body
     closes the item's issue.
 - id: maintenance-action
+  size: L
   title: Whole-fork maintenance runs in an Action on every push to the default branch
   branch: null
   pull_request_number: null
@@ -92,6 +94,7 @@ items:
 
     '
 - id: contribute-rename
+  size: L
   title: Rename promote to contribute everywhere, with the label migrated
   branch: null
   track: stacks
@@ -106,6 +109,7 @@ items:
     Open at kickoff - how long the old label is read, and whether the old commands stay as
     aliases for a release. Follows promote-button, which adds files it renames.
 - id: engine-restack-swap
+  size: L
   title: Session restacks use basstler stack restack, and v2's merge-based restack is deleted
   branch: null
   pull_request_number: null
@@ -124,6 +128,7 @@ items:
 
     '
 - id: conflicts-without-label
+  size: M
   title: Read conflicts from GitHub and the merge probe only, and drop the needs-resolution
     label
   branch: null
@@ -140,3 +145,5 @@ items:
     plan_site/item_classifier.py, the recommender''s ConflictsWithBase stage) and stop setup
     creating the label. Breaking for anyone who set it (release:major): decide at kickoff
     how long it is still read.'
+
+focus: [tooling]

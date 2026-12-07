@@ -25,10 +25,10 @@ items:
   session: https://claude.ai/code/session_018wfiv7N5kFzqdjBxCq4Bxt
   blockers:
     - >-
-      Waits on the owner: 32 review threads of #419 hold a question or an answer to confirm (Role
-      for the tasks and for AuthoredIssue, cross-repository leverage, a finding for a stale status).
-      The review's proposals beyond this item go through /add-plan-item. CI on 05155dba was not
-      read.
+      Waits on the owner: 42 review threads of #419 stay open with an answer to confirm or a
+      proposal for later (HasRepository on LinkedWork, command as text, a Role that is also a
+      pydantic model). The review's proposals beyond this item go through /add-plan-item. CI on
+      bdf799b3 was not read.
   depends_on: []
   status: in progress
   recommended_model: opus

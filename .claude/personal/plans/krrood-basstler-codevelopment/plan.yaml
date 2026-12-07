@@ -30,6 +30,7 @@ tracks:
   wave: co-development
 items:
 - id: classproperty-from-krrood
+  size: M
   title: Import classproperty from krrood-core and drop basstler's copy
   track: basstler-imports-krrood
   difficulty: mechanical
@@ -45,6 +46,7 @@ items:
   blockers:
   - A krrood-core release carrying krrood-classproperty-fix, from krrood's maintainers.
 - id: development-tools-import-basstler
+  size: M
   title: Import the agent-rule modules from basstler in krrood-development-tools
   repository: cram2/cognitive_robot_abstract_machine
   track: krrood-workflow
@@ -62,6 +64,7 @@ items:
   blockers:
   - A basstler release carrying basstler-owns-rule-modules.
 - id: krrood-warning-base
+  size: M
   title: krrood-core gains a base for problems that are reported, not raised
   repository: cram2/cognitive_robot_abstract_machine
   track: krrood-fixes
@@ -78,6 +81,7 @@ items:
 
     '
 - id: adopt-krrood-warning-base
+  size: M
   title: Report unreadable repositories and plan size warnings through krrood's warning base
   track: basstler-imports-krrood
   difficulty: routine
@@ -95,6 +99,7 @@ items:
   blockers:
   - A krrood-core release carrying krrood-warning-base, from krrood's maintainers.
 - id: pydantic-role
+  size: M
   title: A class can be both a krrood Role and a pydantic model
   branch: null
   pull_request_number: null
@@ -111,6 +116,7 @@ items:
     Make the two combine in krrood-core, test first, then move those two classes to it in
     basstler.'
 - id: source-of-pattern
+  size: S
   title: Propose to krrood a pattern for a source bound to the type it draws
   branch: null
   pull_request_number: null
@@ -128,3 +134,5 @@ items:
     it, decided on an issue there before any code.'
 tracking_issue: 398
 landed_item_count: 4
+
+focus: [tooling]

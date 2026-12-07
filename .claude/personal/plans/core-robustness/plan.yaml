@@ -15,6 +15,7 @@ tracks:
   wave: foundations
 items:
 - id: file-key-models
+  size: L
   title: Workflow, pyproject, hub, board and exchange-file keys spelled only inside their
     models
   track: core
@@ -28,6 +29,7 @@ items:
     become the dataclasses that read and write those files, on the pydantic base payload-key-models
     adds.'
 - id: report-key-models
+  size: L
   title: Command reports are dataclasses, and tests read them through those
   track: core
   difficulty: intricate
@@ -39,6 +41,7 @@ items:
     ItemBriefKey, ReadinessField, UsageOutputKey, ...) become report dataclasses with to_json,
     and tests read reports through them, reversing report-keys-in-tests (#145).'
 - id: pull-request-record-model
+  size: M
   title: Fork pull requests are a pydantic model, not a dict read through PullRequestField
   track: core
   difficulty: intricate
@@ -52,6 +55,7 @@ items:
     state and pull_request_state among them. Runs after or before basstler-packages/git-and-github-domain,
     never alongside (it moves the board record). assignees become list[Account] (#419's review).
 - id: workflow-template-values
+  size: L
   title: Each plan-site workflow's template values are a dataclass, not a dict of placeholder
     names
   track: core
@@ -68,6 +72,7 @@ items:
     the values are produced here, not parsed from outside. Changes main''s workflows only;
     rendered files stay byte-identical.'
 - id: hub-registry-rename
+  size: M
   title: Rename the hub's registry to hub_registry throughout
   branch: null
   track: core
@@ -83,6 +88,7 @@ items:
   recommended_model: sonnet
   kind: maintenance
 - id: has-repository-meaning
+  size: M
   title: HasRepository means belonging to one repository; a repository in a role is a named
     field
   branch: null
@@ -99,6 +105,7 @@ items:
   recommended_model: opus
   kind: maintenance
 - id: has-remote-root
+  size: M
   title: Declare remote_root once, in a HasRemoteRoot mixin
   branch: null
   track: core
@@ -112,6 +119,7 @@ items:
   recommended_model: haiku
   kind: maintenance
 - id: shared-field-mixins
+  size: L
   title: Declare title, the site pages' URLs and a written repository once, in Has<Field>
     mixins
   branch: null
@@ -129,6 +137,7 @@ items:
     since HasRepository leaves it out of payloads (see has-repository-meaning). Reword the
     rule in basstler.code_rules.rules so Has<Field> reads as general.'
 - id: item-holds-plan
+  size: L
   title: An item holds its plan as a required field
   branch: null
   pull_request_number: null
@@ -143,3 +152,5 @@ items:
     a thing that always belongs to another holds its owner as a required field. Decide at
     kickoff how the item is built while its plan is being parsed, and what a written item
     leaves out. Then remove the pairs of plan and item that travel together.'
+
+focus: [tooling]

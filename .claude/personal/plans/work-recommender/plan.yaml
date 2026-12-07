@@ -18,12 +18,13 @@ tracks:
 items:
 - id: hub-recommendation-panel
   title: Show the ranked list on the hub page as a sidebar and a full tab
-  branch: null
-  pull_request_number: null
+  branch: feature/hub-recommendation-panel
+  pull_request_number: 422
   track: recommender
   difficulty: routine
+  session: local Claude Code session 6796128b-f040-4df3-85b9-5a9039be44e4
   depends_on: []
-  status: not started
+  status: in progress
   recommended_model: sonnet
   kind: feature
   notes: 'A plain part of the hub page, rendered when the registry''s notes hold a policy;

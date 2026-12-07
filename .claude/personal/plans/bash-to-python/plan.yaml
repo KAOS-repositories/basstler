@@ -15,6 +15,7 @@ tracks:
   wave: conversion
 items:
 - id: basstler-test-constants
+  size: L
   title: Move the test modules' module-level constants into tests/constants.py
   branch: null
   status: deferred
@@ -29,3 +30,5 @@ items:
     every value from tests/constants.py and the dataset; the other test modules still define module-level
     constants. Move them into named enums or dataclasses in tests/constants.py, as test_stack.py does,
     so no test spells a value of its own. Recorded from PR 1''s follow-up list.'
+
+focus: [tooling]

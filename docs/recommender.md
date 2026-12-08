@@ -26,11 +26,13 @@ thing to do is a task, and a task source draws it:
 | `startable-item` | A plan item that is not started, has no open pull request, and whose dependencies are all ready to build on. |
 | `issue` | An open issue that nobody else is assigned to: yours or someone else's, unassigned or assigned to you. An issue a plan is tracked in is left out. It ranks as a `bug`. |
 
-A pull request only needs merging when it is out of draft, its checks passed, every review
-thread is resolved and no reviewer is asked for.
+A pull request only needs merging when it merges into its repository's default branch, is
+out of draft, its checks passed, every review thread is resolved and no reviewer is asked
+for.
 
 Work that waits on someone else is listed and never ranked. A pull request waits when its
-checks still run or when it waits for someone else's review. An issue waits when it is
+checks still run, when it waits for someone else's review, or when it is stacked on
+another pull request, which has to merge first. An issue waits when it is
 assigned only to other accounts. A deferred item is neither a task nor waiting.
 
 Six rules order the tasks, and each rule decides only what the rules before it leave equal:

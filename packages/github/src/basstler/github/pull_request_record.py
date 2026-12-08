@@ -29,17 +29,17 @@ One pull request as the REST API answers it, before any field is read.
 
 class PullRequestHeadKey(StrEnum):
     """
-    The keys of the object a pull request's head arrives as.
+    The keys of the object a pull request's head or base arrives as.
     """
 
     REFERENCE = "ref"
     """
-    The head branch's name.
+    The branch's name.
     """
 
     HEAD_REPOSITORY = "repo"
     """
-    The repository the head branch lives in, ``null`` once that repository is deleted.
+    The repository the branch lives in, ``null`` once that repository is deleted.
     """
 
     FULL_NAME = "full_name"
@@ -50,6 +50,11 @@ class PullRequestHeadKey(StrEnum):
     COMMIT = "sha"
     """
     The commit the head branch points at.
+    """
+
+    DEFAULT_BRANCH = "default_branch"
+    """
+    A repository's default branch, under :attr:`HEAD_REPOSITORY`.
     """
 
 

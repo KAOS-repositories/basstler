@@ -47,6 +47,7 @@ ONLY_MERGING_LEFT = {
     "check_state": CombinedCheckState.SUCCESS,
     "unresolved_review_thread_count": 0,
     "requested_reviewers": [],
+    "merges_into_default_branch": True,
 }
 """
 The record fields of a pull request out of draft that only needs merging.
@@ -83,6 +84,8 @@ def plan_with_an_open_pull_request(
         ({**ONLY_MERGING_LEFT, "requested_reviewers": None}, None),
         ({**ONLY_MERGING_LEFT, "unresolved_review_thread_count": None}, None),
         ({**ONLY_MERGING_LEFT, "check_state": CombinedCheckState.PENDING}, None),
+        ({**ONLY_MERGING_LEFT, "merges_into_default_branch": False}, None),
+        ({**ONLY_MERGING_LEFT, "merges_into_default_branch": None}, None),
         ({}, None),
     ],
 )
@@ -93,7 +96,8 @@ def test_an_open_pull_request_is_at_the_first_stage_it_needs_its_owner_at(
     A draft with failed checks is at the checks first.
 
     A ready pull request is merged only once its checks passed, its threads were read as
-    resolved and no reviewer is asked for; otherwise it is at no stage.
+    resolved, no reviewer is asked for and it merges into the default branch; otherwise
+    it is at no stage.
     """
     plan = plan_with_an_open_pull_request(**record_fields)
     stage = PullRequestStageSource().stage_due_on(plan.plan.items[0])
@@ -208,6 +212,42 @@ def test_a_ready_pull_request_with_nothing_to_fix_waits(check_state, reason):
     assert stage_source().waiting_work_in(work) == [
         WaitingWork(REPOSITORY, item.title, item.pull_request_reference.url, reason)
     ]
+
+
+def test_a_stacked_pull_request_with_only_merging_left_waits_for_its_base():
+    """
+    Merging it would land it on the pull request it is stacked on, not on the default
+    branch, so it waits for that one to merge.
+    """
+    plan = plan_with_an_open_pull_request(
+        **{**ONLY_MERGING_LEFT, "merges_into_default_branch": False}
+    )
+    item = plan.plan.items[0]
+    work = repository_work(plan)
+    assert stage_source().tasks_in(work) == []
+    assert stage_source().waiting_work_in(work) == [
+        WaitingWork(
+            REPOSITORY,
+            item.title,
+            item.pull_request_reference.url,
+            WaitingReason.STACKED,
+        )
+    ]
+
+
+def test_a_stacked_pull_request_asking_for_review_waits_for_the_review():
+    """
+    A review someone else is asked for is what it waits on first.
+    """
+    plan = plan_with_an_open_pull_request(
+        **{
+            **ONLY_MERGING_LEFT,
+            "merges_into_default_branch": False,
+            "requested_reviewers": [Account("a-reviewer")],
+        }
+    )
+    [waiting] = stage_source().waiting_work_in(repository_work(plan))
+    assert waiting.reason is WaitingReason.REVIEW
 
 
 def test_a_deferred_items_open_pull_request_is_neither_a_task_nor_waiting():

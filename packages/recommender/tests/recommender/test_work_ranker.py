@@ -327,6 +327,7 @@ def plan_with_a_pull_request_to_merge():
         check_state=CombinedCheckState.SUCCESS,
         unresolved_review_thread_count=0,
         requested_reviewers=[],
+        merges_into_default_branch=True,
     )
     return plan
 

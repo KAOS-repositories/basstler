@@ -91,8 +91,9 @@ class PullRequestStage(SpecificityRankedAlternative, ABC):
 
 class ReadyToMerge(PullRequestStage):
     """
-    The pull request is out of draft with passed checks, every review thread resolved
-    and no reviewer asked for: only merging it is left.
+    The pull request merges into the default branch and is out of draft with passed
+    checks, every review thread resolved and no reviewer asked for: only merging it is
+    left.
     """
 
     @classproperty
@@ -114,6 +115,7 @@ class ReadyToMerge(PullRequestStage):
             and record.check_state is CombinedCheckState.SUCCESS
             and record.unresolved_review_thread_count == 0
             and record.requested_reviewers == []
+            and record.merges_into_default_branch is True
         )
 
 
@@ -471,6 +473,12 @@ class WaitingReason(StrEnum):
     A pull request out of draft with nothing for its owner to fix or merge.
     """
 
+    STACKED = "waits for the pull request it is stacked on to merge"
+    """
+    A pull request merging into another pull request's branch, with nothing for its
+    owner to fix and no reviewer asked for.
+    """
+
     ASSIGNEE = "someone else is assigned to it"
     """
     An issue assigned to accounts other than the owner's.
@@ -487,6 +495,11 @@ class WaitingReason(StrEnum):
             CombinedCheckState.EXPECTED,
         ):
             return cls.CHECKS_RUNNING
+        if (
+            record.merges_into_default_branch is False
+            and not record.requested_reviewers
+        ):
+            return cls.STACKED
         return cls.REVIEW
 
 

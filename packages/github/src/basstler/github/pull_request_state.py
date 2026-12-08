@@ -12,6 +12,7 @@ fetching.md for how a session should gather it.
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
@@ -24,6 +25,7 @@ from basstler.github.pull_request_description import PullRequestDescription
 from basstler.github.pull_request_record import (
     PullRequestField,
     PullRequestHead,
+    PullRequestHeadKey,
 )
 from basstler.github.pull_request_record import (
     PullRequestRecord as PullRequestAPIRecord,
@@ -198,6 +200,12 @@ class PullRequestRecord:
     The pull request's title, ``None`` when the source it was read from does not say.
     """
 
+    merges_into_default_branch: bool | None = None
+    """
+    Whether :attr:`base` is its repository's default branch rather than another pull
+    request's branch, ``None`` when the source it was read from does not say.
+    """
+
     check_state: CombinedCheckState | None = None
     """
     The verdict over the checks reported on :attr:`head_commit`, ``None`` while they
@@ -326,6 +334,24 @@ class PullRequestRecord:
             ),
             base=PullRequestField.BASE.read(api_record, number),
             title=PullRequestField.TITLE.read(api_record, number),
+            merges_into_default_branch=cls.merges_into_default_branch_of(api_record),
+        )
+
+    @staticmethod
+    def merges_into_default_branch_of(api_record: PullRequestAPIRecord) -> bool | None:
+        """
+        :param api_record: The pull request, as the API describes it.
+        :return: Whether its base is its repository's default branch, ``None`` when the
+            record does not describe the base's repository.
+        """
+        base = api_record.get(PullRequestField.BASE.key)
+        if not isinstance(base, Mapping):
+            return None
+        repository = base.get(PullRequestHeadKey.HEAD_REPOSITORY)
+        if not isinstance(repository, Mapping):
+            return None
+        return base.get(PullRequestHeadKey.REFERENCE) == repository.get(
+            PullRequestHeadKey.DEFAULT_BRANCH
         )
 
     @property

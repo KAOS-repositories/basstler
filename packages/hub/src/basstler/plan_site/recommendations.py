@@ -159,6 +159,11 @@ class RecommendedTask(LinkedWork):
     What the task counts towards the day's point budget.
     """
 
+    pull_request_url: str | None
+    """
+    The page of the open pull request holding the task's work, ``None`` without one.
+    """
+
     action_label: str | None
     """
     What the command does, as the item's card labels it; ``None`` without a command.
@@ -199,6 +204,7 @@ class RecommendedTask(LinkedWork):
             leverage=ranked.leverage,
             size_bucket=ranked.size_bucket,
             points=ranked.points,
+            pull_request_url=ranked.pull_request_url,
             action_label=None if action is None else action.label,
             command=None if action is None else action.command,
             findings=tuple(map(RankingFinding.from_exception, ranked.findings)),

@@ -237,6 +237,13 @@ class WorkTask(HasRepository, HyphenatedClassName, ABC):
         return False
 
     @property
+    def pull_request_url(self) -> str | None:
+        """
+        The page of the open pull request holding the task's work, ``None`` without one.
+        """
+        return None
+
+    @property
     @abstractmethod
     def title(self) -> str:
         """
@@ -408,6 +415,10 @@ class PullRequestStageTask(PlanItemTask):
         read count as none.
         """
         return bool(self.item.pull_request_record.review_count)
+
+    @property
+    def pull_request_url(self) -> str | None:
+        return self.item.pull_request_reference.url
 
     @property
     def actionable_because(self) -> str:

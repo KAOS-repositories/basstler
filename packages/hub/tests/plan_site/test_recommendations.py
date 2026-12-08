@@ -367,6 +367,28 @@ def test_an_issues_task_links_the_issue_and_gives_no_command(
     )
 
 
+def test_a_pull_requests_task_links_its_pull_request(
+    hub_site: HubSite, recommendations: Recommendations
+):
+    """
+    The item's card is the task's page; its open pull request is linked beside it.
+    """
+    plan = hub_site.built_repositories[NOTES_REPOSITORY].published_plans[SitePlan.FIRST]
+    [item] = [
+        item
+        for item in plan.dependencies.plan.items
+        if item.identifier == OPEN_ITEM.identifier
+    ]
+    assert recommendations.tasks[1].pull_request_url == item.pull_request_reference.url
+
+
+def test_a_task_without_a_pull_request_links_none(recommendations: Recommendations):
+    """
+    An issue's task has no pull request.
+    """
+    assert recommendations.tasks[0].pull_request_url is None
+
+
 def test_a_task_is_published_with_the_source_that_drew_it(
     recommendations: Recommendations,
 ):
@@ -924,6 +946,19 @@ def test_choosing_another_day_shows_its_queue_at_once(
     served.open()
     choose_day(served, day)
     expect(served.page.locator(".do-now h3:visible")).to_have_text(day.tasks[0].title)
+
+
+def test_why_a_pull_requests_task_is_actionable_links_its_pull_request(
+    served: ServedSite, recommendations: Recommendations
+):
+    """
+    The reason naming the pull request opens it.
+    """
+    [task] = [task for task in recommendations.tasks if task.pull_request_url]
+    served.open()
+    expect(
+        served.page.locator(f'a[href="{task.pull_request_url}"]:visible').first
+    ).to_have_text(task.actionable_because)
 
 
 def test_the_chosen_day_is_kept_when_the_hub_is_opened_again(

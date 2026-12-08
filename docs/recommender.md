@@ -87,7 +87,8 @@ shows it:
 | Today | A menu of the days above, the diverse day first. Choosing one shows its queue at once: "Do this now", the day's first task, then the rest of its queue and its points against the budget. The browser keeps the choice for the next visit. Today sits beside the repositories, and above them at phone width. |
 | The Recommended tab | What to fix, folded into one line naming how many tasks need it, every ranked task grouped by kind in rank order, and the work waiting on someone else. `#recommended` at the end of the hub's address opens it. |
 
-Each task shows its reasons as chips and two actions. Do copies the command its item's
+Each task shows its reasons as chips, the one naming its pull request linking it, and two
+actions. Do copies the command its item's
 card offers, or opens its issue. Why says where the task ranks and what to fix about it.
 Once more pull requests wait for review than the limit allows, a task that starts new
 work reads "Finish or park one first" instead of Do.

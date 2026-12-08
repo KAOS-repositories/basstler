@@ -23,7 +23,7 @@
         <p class="item-identifier">{{ task.repository }}</p>
         <div class="chips">
           <span class="chip chip-idle">{{ task.kind or "no kind" }}</span>
-          <span class="chip chip-info">{{ task.actionable_because }}</span>
+          {% if task.pull_request_url %}<a class="chip chip-info" href="{{ task.pull_request_url }}" target="_blank" rel="noopener">{{ task.actionable_because }}</a>{% else %}<span class="chip chip-info">{{ task.actionable_because }}</span>{% endif %}
           {% if task.was_reviewed %}<span class="chip chip-idle">reviewed before</span>{% endif %}
           {% if task.leverage %}<span class="chip chip-accent">committed items waiting on it: {{ task.leverage }}</span>{% endif %}
           <span class="chip chip-idle">{% if task.size_bucket %}size {{ task.size_bucket.name }}, {{ task.points }} points{% else %}not sized{% endif %}</span>

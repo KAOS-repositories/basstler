@@ -167,9 +167,10 @@ class LogonTaskService(UserService):
 
     def render(self) -> str:
         """
-        :return: The task's definition, in the Task Scheduler's schema.
+        :return: The task's definition, in the Task Scheduler's schema and in ASCII
+            alone, which reads the same in whichever encoding the file is taken to be.
         """
-        return TemplatePage.render_named_template(
+        definition = TemplatePage.render_named_template(
             SiteTemplate.LOGON_TASK.name,
             account=self.account,
             program=ConsoleHostWord.PROGRAM,
@@ -177,6 +178,7 @@ class LogonTaskService(UserService):
                 [ConsoleHostWord.HEADLESS, *self.command]
             ),
         ).strip()
+        return definition.encode("ascii", "xmlcharrefreplace").decode("ascii")
 
     def read_record(self) -> InstalledLogonTask | None:
         """

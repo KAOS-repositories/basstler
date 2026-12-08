@@ -5,6 +5,7 @@ Tests for installing the local plan site as a Task Scheduler task on Windows.
 from __future__ import annotations
 
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -74,6 +75,26 @@ def test_the_task_starts_when_its_own_account_logs_on(service: LogonTaskService)
             f"Principals/{TASK_SCHEMA}Principal",
         )
     ] == [service.account, service.account]
+
+
+def test_an_account_named_beyond_ascii_is_written_in_ascii_and_reads_back(
+    service: LogonTaskService,
+):
+    """
+    The definition holds no character whose bytes depend on the file's encoding, and
+    still names the account as it is spelled.
+    """
+    named = replace(service, account="WORKSTATION\\Zo\u00eb")
+
+    definition = named.render()
+
+    assert definition.isascii()
+    assert (
+        ElementTree.fromstring(definition).findtext(
+            f"{TASK_SCHEMA}Principals/{TASK_SCHEMA}Principal/{TASK_SCHEMA}UserId"
+        )
+        == named.account
+    )
 
 
 @NEEDS_SCRIPT_AS_EXECUTABLE

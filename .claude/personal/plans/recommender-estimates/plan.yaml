@@ -100,6 +100,35 @@ items:
     the ranked tasks laid out over the coming weeks by the day''s point budget, with each
     deadline marked and every task that would miss its deadline named. It reads the ranking
     and plans nothing itself. Weekly, never a daily streak. A hosted or team version is BasstlerHub''s.'
+
+- id: plan-deadlines
+  size: M
+  title: "A plan takes a deadline its items inherit, and its page shows the work left against the time left"
+  branch: null
+  pull_request_number: null
+  track: estimates
+  difficulty: routine
+  depends_on:
+  - item-deadlines
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: "From the owner's question in #422's session. An optional plan key, deadline, which every item without its own deadline inherits, so item-deadlines' slack rule ranks it. The plan page shows the deadline, the points its open items still count and the days left at the daily budget, and flags a plan that cannot finish in time. An item deadline later than its plan's is a finding. Decide at kickoff whether a plan deadline also covers its items' dependencies in other plans."
+
+- id: gantt-chart
+  size: L
+  title: "A Gantt chart of every open item over time, with its dependencies drawn between the bars"
+  branch: null
+  pull_request_number: null
+  track: estimates
+  difficulty: intricate
+  depends_on:
+  - plan-deadlines
+  - work-timeline
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: "From the owner's question in #422's session. Unlike work-timeline, which lays out the ranked queue, it draws every open item of the hub's plans: one bar each, starting once its dependencies end, as long as its expected duration or its size at the daily point budget, with dependency arrows across plans and every deadline marked; a bar that ends past its deadline is flagged. SVG rendered at build time, per plan and across the hub; ask before adding a charting dependency. It schedules nothing the ranking does not."
 tracking_issue: 421
 
 focus: [tooling, startup]

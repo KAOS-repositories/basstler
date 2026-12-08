@@ -177,4 +177,4 @@ items:
     output or results and that no write item addresses; each is registered as a 'result not
     written up' problem, so writing follows what is finished.
 
-focus: [tooling]
+focus: [tooling, startup]

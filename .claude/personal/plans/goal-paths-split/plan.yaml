@@ -78,9 +78,13 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-  notes: 'Carved from the ported experiment: the next-action extraction (9291590e), the path
-    and goal commands (29bd414a), numbering and whose move each step is (bce15b82), and turn
-    by status and checks (3a961264). Base: main.'
+  notes: >
+    Carved from the ported experiment: the next-action extraction (9291590e), the path and goal
+    commands (29bd414a), numbering and whose move each step is (bce15b82), and turn by status and
+    checks (3a961264). Base: main.
+
+    #423 makes DependencyReference abstract and renames ResolvedDependency to ItemDependency;
+    goal.py and goal_path.py use both, so adopt its names when it has landed.
 - id: goal-page
   size: L
   title: Publish each goal's path as a page of the plan site

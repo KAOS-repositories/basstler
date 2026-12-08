@@ -73,26 +73,6 @@ items:
     for stacks nobody is working on.
 
     '
-- id: upstream-review-mirror
-  title: A fork Action mirrors upstream checks and unresolved threads onto the fork pull request
-  branch: claude/elegant-thompson-406zdn
-  pull_request_number: 407
-  track: reviews
-  session: https://claude.ai/code/session_018wfiv8efRDHECCZaGBU5zX
-  difficulty: intricate
-  blockers:
-    - >-
-      Owner to answer three open question threads on #407: notes vs mirror duplication, fork review
-      comments vs one comment. Merge probe clean at 2b4e4229; CI there not yet read.
-  depends_on: []
-  status: in progress
-  recommended_model: sonnet
-  kind: feature
-  notes: 'One sticky comment per promoted pull request, refreshed when a branch is promoted
-    or pushed and on demand. Sessions read only the fork; the helper session, the attach route
-    and the request branch are retired. An on-demand run fails fast when it does not start.
-
-    '
 - id: contribute-rename
   size: L
   title: Rename promote to contribute everywhere, with the label migrated
@@ -145,5 +125,7 @@ items:
     plan_site/item_classifier.py, the recommender''s ConflictsWithBase stage) and stop setup
     creating the label. Breaking for anyone who set it (release:major): decide at kickoff
     how long it is still read.'
-
-focus: [tooling, startup]
+focus:
+- tooling
+- startup
+landed_item_count: 1

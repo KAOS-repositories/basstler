@@ -34,7 +34,6 @@ items:
   difficulty: intricate
   depends_on:
   - basstler-v3-stacks/upstream-promotion
-  - basstler-v3-stacks/upstream-review-mirror
   - mcp-server
   status: not started
   recommended_model: sonnet
@@ -99,5 +98,6 @@ items:
     and settings. Release notes list each removed command with its replacement.
 
     '
-
-focus: [tooling, startup]
+focus:
+- tooling
+- startup

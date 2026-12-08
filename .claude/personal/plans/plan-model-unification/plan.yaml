@@ -1,0 +1,116 @@
+schema_version: 1
+id: plan-model-unification
+title: 'Plan model unification: one dependency target, its fields declared once'
+description: Focus, deadlines, experiments, demonstrations and deliverables are each modelled
+  several times across the plans and the open branches. This plan makes a plan, an item and
+  a goal one kind of dependency target whose shared fields are declared once, keeps one verdict
+  and one measure for an experiment, and lets every dependency name an item, a whole plan
+  or a goal, so a paper feeding a thesis or an experiment supporting a paper is an ordinary
+  dependency.
+default_repository: KAOS-repositories/basstler
+focus: [tooling, startup]
+waves:
+- id: unification
+  name: Unification
+  description: The shared base first, then the fields declared on it, then the one verdict
+    and its measure.
+tracks:
+- id: targets
+  name: Dependency targets and their fields
+  wave: unification
+- id: experiments
+  name: One verdict and one measure
+  wave: unification
+items:
+- id: goal-is-a-dependency-target
+  size: L
+  title: A goal is a dependency target, and every dependency can name an item, a plan or a goal
+  branch: null
+  pull_request_number: null
+  track: targets
+  difficulty: intricate
+  depends_on:
+  - experiments/experiment-verdict-marks
+  - goal-paths-split/goal-path
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'Goal joins the DependencyTarget base that #423 gives Plan and Item. A goal''s targets,
+    a milestone''s after and an item''s depends_on parse to the one DependencyReference family,
+    which gains a reference to a goal beside ItemReference and PlanReference. A paper feeding
+    a thesis, or an experiment supporting a paper, is then a dependency and needs no relation
+    of its own. Decide whether goal-waits (#377) is a further form of dependency and fold
+    it in if so.'
+- id: focus-on-every-target
+  size: M
+  title: Focus is declared once, a list on plan, item and goal, inherited from what holds or targets it
+  branch: null
+  pull_request_number: null
+  track: targets
+  difficulty: design
+  depends_on:
+  - goal-is-a-dependency-target
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'One focus field on the dependency target, a list everywhere; ItemServesSeveralAreas
+    and the one-area item check go away, with plan-schema.md''s rule to split such items.
+    A target that states none takes the focus of the plan holding it and of each goal whose
+    path reaches it. Agreed with the owner: an item counts fully toward every area it serves.
+    Overlaps feature/hub-recommendation-panel (#422) in item_checks.py and structure.py: start
+    after it merges. State the order against work-recommender/focus-inference when both exist.'
+- id: demonstration-and-deliverable
+  size: L
+  title: A target can be a demonstration or a deliverable, beside being an experiment
+  branch: null
+  pull_request_number: null
+  track: targets
+  difficulty: design
+  depends_on:
+  - experiments/experiment-verdict-marks
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: 'Two fields beside experiment on the dependency target, separate so they can hold
+    together: demonstration, something shown working, and deliverable, a paper, thesis or
+    presentation handed to an audience. A deliverable holds what the priority policy''s WritingProject
+    holds (repository, target page count, bibliography files); writing_projects leaves the
+    policy, which no code on main reads yet. Subclass per deliverable kind only where the
+    fields differ.'
+- id: one-verdict
+  size: M
+  title: An experiment's verdict is the one decision an item carries
+  branch: null
+  pull_request_number: null
+  track: experiments
+  difficulty: intricate
+  depends_on:
+  - experiments/experiment-verdict-marks
+  - experiments/verdict-actions
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'verdict: true (#423) and decision: experiment-verdict (decision.py on #382 and #235)
+    say the same thing. Keep the decision, which already offers Accept & split, Keep iterating
+    and Drop; remove the verdict key; move its rule, that a verdict names its experiment in
+    depends_on, to the decision. Assumed, not checked: experiments/verdict-actions is the
+    item that lands decision.py on main.'
+- id: measure-is-a-done-check
+  size: M
+  title: An experiment's measure is its verdict's done check, the owner's word or a measurement
+  branch: null
+  pull_request_number: null
+  track: experiments
+  difficulty: design
+  depends_on:
+  - one-verdict
+  - goal-paths-split/done-checks
+  - experiments/receiver-inference-experiment
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: 'Agreed with the owner: a measure is the owner''s judgment or a quantity read from
+    a run, and both are valid. The verdict item''s done check is that measure: the owner''s
+    word, or a command whose result is a Measurement of basstler.experiments (#238). No second
+    measure model. Not read: what the invariants plan means by measurements; it should use
+    the same Measurement.'

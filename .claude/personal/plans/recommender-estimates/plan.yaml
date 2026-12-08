@@ -79,11 +79,14 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-  notes: 'From the owner''s review of #419. Two optional item keys in plan.yaml: a deadline
-    and the time the work is expected to take. The slack is the time to the deadline less
-    that duration; an item whose slack is nearly used ranks above the rest, and one past it
-    carries a finding. Decide at kickoff where the rule sits among the ranking rules, the
-    unit of the duration (days or size-bucket points) and whether the policy sets the threshold.'
+  notes: >
+    From the owner's review of #419. Two optional keys: a deadline and the time the work is expected
+    to take. Per plan-model-unification the deadline is declared once on the dependency target: an
+    item, a plan and a goal take it, and a target without one inherits it from its plan and from
+    each goal whose path reaches it. Slack is the time to the deadline less the duration; an item
+    with little slack left ranks above the rest, and one past it carries a finding. Decide at
+    kickoff where the rule sits among the ranking rules, the duration's unit and whether the policy
+    sets the threshold.
 - id: work-timeline
   size: L
   title: A page of the coming weeks, from the queue and the deadlines

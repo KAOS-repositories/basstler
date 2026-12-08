@@ -203,10 +203,10 @@ items:
     Draft #423 at 40aaceec: experiment: true on plans and items, verdict: true on items, and
     <plan-id>/* in depends_on for every item of another plan. A save refuses a verdict naming no
     experiment. To reconcile once verdict-actions lands: its decision: experiment-verdict on an
-    owner's step should imply verdict: true, or one key replaces the other. Next: review.
-
-    Owner's decision 2026-12-08 (plan-model-unification): before this lands, experiment holds the
-    experiment's hypothesis instead of true, so no boolean key is released and then changed.
+    owner's step should imply verdict: true, or one key replaces the other. Next: review. Owner's
+    decision 2026-12-08 (plan-model-unification): before this lands, experiment holds the
+    experiment's questions, one or several, instead of true, so no boolean key is released and then
+    changed.
   depends_on: []
   status: in progress
   recommended_model: opus

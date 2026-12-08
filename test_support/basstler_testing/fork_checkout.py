@@ -178,6 +178,17 @@ class ForkCheckout:
         self.run_git("fetch", "--quiet", RemoteName.ORIGIN)
         return commit
 
+    def lock_reference(self, reference: str) -> None:
+        """
+        Hold the lock git takes on a reference while it updates it, as another git
+        process doing so at the same moment does, so updating it fails.
+
+        :param reference: The full reference, such as ``refs/heads/main``.
+        """
+        lock = self.project_root / ".git" / f"{reference}.lock"
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        TextFile(lock).write("")
+
     def published_commit(self, remote: str, branch: str) -> str:
         """
         :param remote: The remote to read from.

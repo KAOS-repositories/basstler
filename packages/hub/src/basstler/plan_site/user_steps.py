@@ -147,7 +147,7 @@ class PendingStep:
             )
         if self.latest_run is not None:
             lines.append(
-                f"  Latest run, {self.latest_run.outcome}: {self.latest_run.page_url}"
+                f"  Latest run, {self.latest_run.outcome}: {self.latest_run.web_url}"
             )
         if self.line is None:
             lines.append("  GitHub offers no command for this; in the browser:")
@@ -510,6 +510,6 @@ class MergeWorkflowProposal(PullRequestOpening):
         """
         return PendingStep(
             UserStep.ADD_MERGE_WORKFLOW,
-            f"gh pr merge {pull_request.page_url} --merge",
-            (f"Open {pull_request.page_url}.", "Click Merge pull request."),
+            f"gh pr merge {pull_request.web_url} --merge",
+            (f"Open {pull_request.web_url}.", "Click Merge pull request."),
         )

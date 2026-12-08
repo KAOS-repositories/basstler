@@ -5,11 +5,14 @@ Tests for reading and writing any named branch of a remote without a checkout.
 from __future__ import annotations
 
 import json
+import logging
 import subprocess
 from dataclasses import dataclass
 from typing import Any
 
-from basstler.git.commands import GitCommandRunner
+import pytest
+
+from basstler.git.commands import GitCommandFailed, GitCommandRunner
 from basstler.git.remote import Remote
 from basstler.git.remote_branch import RemoteBranch
 from basstler.json_model import JSONSerializable, ValidatedJSONModel
@@ -76,6 +79,41 @@ def test_a_missing_branch_does_not_exist_and_has_no_tip(fork_checkout):
 
     assert not branch.exists()
     assert branch.fetch() is None
+
+
+def test_a_reachable_branch_is_fetched_to_its_tip(fork_checkout):
+    branch = branch_on_fork(fork_checkout, "notes/someone")
+    branch.write({"a/file.txt": "content"}, "Write a file")
+
+    assert branch.fetch_if_reachable() == branch.fetch()
+
+
+def test_a_missing_branch_is_not_fetched_without_a_warning(fork_checkout, caplog):
+    branch = branch_on_fork(fork_checkout, "notes/someone")
+
+    assert branch.fetch_if_reachable() is None
+    assert caplog.records == []
+
+
+def test_a_fetch_that_fails_is_raised(fork_checkout):
+    branch = branch_on_fork(fork_checkout, "notes/someone")
+    branch.write({"a/file.txt": "content"}, "Write a file")
+    fork_checkout.lock_reference(branch.local_reference)
+
+    with pytest.raises(GitCommandFailed):
+        branch.fetch()
+
+
+def test_a_fetch_that_fails_is_warned_about_where_the_branch_is_only_wanted_if_reachable(
+    fork_checkout, caplog
+):
+    branch = branch_on_fork(fork_checkout, "notes/someone")
+    branch.write({"a/file.txt": "content"}, "Write a file")
+    fork_checkout.lock_reference(branch.local_reference)
+
+    assert branch.fetch_if_reachable() is None
+    assert [record.levelno for record in caplog.records] == [logging.WARNING]
+    assert branch.name in caplog.records[0].getMessage()
 
 
 def test_writing_creates_the_named_branch_with_the_given_file(fork_checkout):

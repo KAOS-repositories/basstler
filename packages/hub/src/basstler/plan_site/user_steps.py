@@ -33,7 +33,7 @@ from basstler.github.token_form import (
     TokenUse,
 )
 from basstler.plan_site import local_commands, token_storage
-from basstler.plan_site.desktop_launcher import DesktopLauncher
+from basstler.plan_site.desktop_launcher import SiteLauncher
 from basstler.plan_site.site_repository import SiteRepository
 from basstler.plan_site.workflows import (
     GitHubCommandLineOption,
@@ -327,7 +327,7 @@ class LocalSiteRecommendation:
         return (
             f"{left_out}to see them, serve the site on your own computer and keep it "
             f"running with `{cls.install_command}`, then open it from your apps as "
-            f"'{DesktopLauncher.listed_name}'."
+            f"'{SiteLauncher.listed_name}'."
         )
 
     @classproperty

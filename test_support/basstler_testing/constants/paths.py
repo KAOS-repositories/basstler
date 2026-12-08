@@ -173,6 +173,17 @@ class DatasetLocation(PathEnumeration):
     GitHub's answer listing an organization that restricts the viewer's credential.
     """
 
+    SCHEDULED_TASK_RUNNING = DIRECTORY / "local-site" / "scheduled-task-running.csv"
+    """
+    The Task Scheduler's answer to a query of every property of a task that runs now.
+    """
+
+    SCHEDULED_TASK_READY = DIRECTORY / "local-site" / "scheduled-task-ready.csv"
+    """
+    The Task Scheduler's answer to a query of every property of a task whose last run
+    ended.
+    """
+
     BOOTSTRAP_PLAN = DIRECTORY / "bootstrap-plan.yaml"
     """
     The item-bootstrap fixture plan: two items, a folded note, blank lines between

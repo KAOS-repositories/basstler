@@ -150,14 +150,15 @@ to be waited for. After that a page is answered from the last build at once. A v
 default), or the page's Refresh button, starts a new build in the background; reload
 once it is done.
 
-To keep it running from now on and at every login, as a systemd user service:
+To keep it running from now on and at every login, as a systemd user service, or on
+Windows as a Task Scheduler task that shows no window:
 
 ```bash
 "$BASSTLER_PYTHON" -m basstler plan-site install-service
 ```
 
-It also adds **Basstler plans** to your desktop's apps, which opens the site in your
-browser, so there is no address to remember. From a terminal,
+It also adds **Basstler plans** to your desktop's apps, on Windows to the Start Menu,
+which opens the site in your browser, so there is no address to remember. From a terminal,
 `"$BASSTLER_PYTHON" -m basstler plan-site open` does the same. `/setup-personal-notes`
 offers all of this when it sets up a private repository.
 

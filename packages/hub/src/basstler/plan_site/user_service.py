@@ -1,5 +1,6 @@
 """
-The systemd user unit that keeps the locally served plan site running.
+The service that keeps the locally served plan site running from every login, and the
+systemd user unit that is one.
 """
 
 from __future__ import annotations
@@ -8,11 +9,14 @@ import os
 import shlex
 import shutil
 import subprocess
+from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
+from typing import Self
 
+from basstler.class_property import classproperty
 from basstler.environment import OperatingSystemVariable
 from basstler.github.release_version import ReleaseVersion
 from basstler.environment import UserDirectoryVariable
@@ -21,17 +25,132 @@ from basstler.plan_site.locations import SiteTemplate, UserServiceLocation
 from basstler.render_common import TemplatePage
 from basstler.text_file import TextFile
 
-SYSTEMCTL = "systemctl"
-"""
-The command that controls systemd's units.
-"""
+# %% the service
+
+
+@dataclass(frozen=True)
+class UserService(ABC):
+    """
+    One command the user's own login keeps running, installed through the program
+    that controls such services on this computer.
+    """
+
+    command: tuple[str, ...]
+    """
+    The words of the command the service runs.
+    """
+
+    release: ReleaseVersion | None = field(default=None, kw_only=True)
+    """
+    The basstler release the command serves, ``None`` when not known.
+    """
+
+    @classproperty
+    @abstractmethod
+    def controller(cls) -> str:
+        """
+        The program that installs, starts and reports on services of this kind.
+        """
+
+    @classmethod
+    @abstractmethod
+    def for_current_user(
+        cls,
+        command: tuple[str, ...],
+        release: ReleaseVersion | None = None,
+        environment: Mapping[str, str] = os.environ,
+    ) -> Self:
+        """
+        :param command: The words of the command the service runs.
+        :param release: The basstler release the command serves.
+        :param environment: The environment naming the user and their directories.
+        :return: The service as it is installed for the user running this.
+        """
+
+    @classmethod
+    @abstractmethod
+    def installed_for_current_user(
+        cls, environment: Mapping[str, str] = os.environ
+    ) -> Self | None:
+        """
+        :param environment: The environment naming the user and their directories.
+        :return: The service installed for the user running this, ``None`` when none
+            is.
+        """
+
+    @abstractmethod
+    def installed_command(self) -> tuple[str, ...] | None:
+        """
+        :return: The words of the command the installed service runs, ``None`` when
+            none is installed.
+        """
+
+    @abstractmethod
+    def is_active(self) -> bool:
+        """
+        :return: Whether the service runs now; ``False`` without :attr:`controller`.
+        """
+
+    @abstractmethod
+    def write_definition(self) -> None:
+        """
+        Write the files :attr:`controller` and a later read of the installed service
+        take the service from.
+        """
+
+    @abstractmethod
+    def starting_steps(self) -> tuple[tuple[str, ...], ...]:
+        """
+        :return: The words of each call of :attr:`controller` that, in order, start the
+            written definition anew and at every login.
+        """
+
+    def should_move_to(self, release: ReleaseVersion) -> bool:
+        """
+        :return: Whether the service serves a release older than *release*, or one not
+            recorded, or runs an interpreter that is gone.
+        """
+        return (
+            self.release is None
+            or self.release < release
+            or not Path(self.command[0]).is_file()
+        )
+
+    def ask_controller(self, *words: str) -> subprocess.CompletedProcess[str] | None:
+        """
+        :param words: What :attr:`controller` is called with.
+        :return: How it answered, ``None`` when it is not on ``PATH``.
+        """
+        program = shutil.which(self.controller)
+        if program is None:
+            return None
+        return subprocess.run([program, *words], capture_output=True, encoding="utf-8")
+
+    def install(self) -> None:
+        """
+        Write the service's definition, then start it anew and at every login.
+
+        :raises UserServiceInstallError: If there is no :attr:`controller` or it
+            refuses.
+        """
+        missing = UserServiceInstallError(f"{self.controller} is not on PATH")
+        if shutil.which(self.controller) is None:
+            raise missing
+        self.write_definition()
+        for words in self.starting_steps():
+            answer = self.ask_controller(*words)
+            if answer is None:
+                raise missing
+            if answer.returncode != 0:
+                raise UserServiceInstallError((answer.stderr or answer.stdout).strip())
+
 
 # %% the unit
 
 
 class SystemctlWord(StrEnum):
     """
-    The words :data:`SYSTEMCTL` is called with.
+    The words :attr:`SystemdUserService.controller` is called with.
     """
 
     USER = "--user"
@@ -63,14 +182,9 @@ class UnitSetting(StrEnum):
 
 
 @dataclass(frozen=True)
-class SystemdUserService:
+class SystemdUserService(UserService):
     """
-    A user unit running one command from the time the user logs in.
-    """
-
-    command: tuple[str, ...]
-    """
-    The words of the command the unit runs.
+    A systemd user unit running the command from the time the user logs in.
     """
 
     unit_directory: Path
@@ -88,10 +202,9 @@ class SystemdUserService:
     The unit's file name.
     """
 
-    release: ReleaseVersion | None = None
-    """
-    The basstler release the command serves, ``None`` when not known.
-    """
+    @classproperty
+    def controller(cls) -> str:
+        return "systemctl"
 
     @classmethod
     def for_current_user(
@@ -99,11 +212,8 @@ class SystemdUserService:
         command: tuple[str, ...],
         release: ReleaseVersion | None = None,
         environment: Mapping[str, str] = os.environ,
-    ) -> SystemdUserService:
+    ) -> Self:
         """
-        :param command: The words of the command the unit runs.
-        :param release: The basstler release the command serves.
-        :param environment: The environment naming the user's directories.
         :return: The unit in the user's own configuration directory, running with this
             process's ``PATH``.
         """
@@ -118,12 +228,7 @@ class SystemdUserService:
     @classmethod
     def installed_for_current_user(
         cls, environment: Mapping[str, str] = os.environ
-    ) -> SystemdUserService | None:
-        """
-        :param environment: The environment naming the user's directories.
-        :return: The unit installed in the user's configuration directory, ``None``
-            when none is.
-        """
+    ) -> Self | None:
         service = cls.for_current_user((), environment=environment)
         command = service.installed_command()
         if command is None:
@@ -193,10 +298,6 @@ class SystemdUserService:
         )
 
     def installed_command(self) -> tuple[str, ...] | None:
-        """
-        :return: The words of the command the installed unit runs, ``None`` when no unit
-            is installed.
-        """
         if not self.unit_path.is_file():
             return None
         return tuple(
@@ -204,51 +305,19 @@ class SystemdUserService:
             for word in self.installed_words(UnitSetting.START_COMMAND)
         )
 
-    def should_move_to(self, release: ReleaseVersion) -> bool:
-        """
-        :return: Whether the unit serves a release older than *release*, or one not
-            recorded, or runs an interpreter that is gone.
-        """
-        return (
-            self.release is None
-            or self.release < release
-            or not Path(self.command[0]).is_file()
-        )
-
     def is_active(self) -> bool:
-        """
-        :return: Whether systemd runs the unit now; ``False`` without systemd.
-        """
-        systemctl = shutil.which(SYSTEMCTL)
-        if systemctl is None:
-            return False
-        completed = subprocess.run(
-            [systemctl, SystemctlWord.USER, SystemctlWord.IS_ACTIVE, self.unit_name],
-            capture_output=True,
-            encoding="utf-8",
+        answer = self.ask_controller(
+            SystemctlWord.USER, SystemctlWord.IS_ACTIVE, self.unit_name
         )
-        return completed.returncode == 0
+        return answer is not None and answer.returncode == 0
 
-    def install(self) -> None:
-        """
-        Write the unit, enable it and start it anew.
-
-        :raises UserServiceInstallError: If there is no systemd or it refuses.
-        """
-        systemctl = shutil.which(SYSTEMCTL)
-        if systemctl is None:
-            raise UserServiceInstallError(f"{SYSTEMCTL} is not on PATH")
+    def write_definition(self) -> None:
         self.unit_directory.mkdir(parents=True, exist_ok=True)
         TextFile(self.unit_path).write(f"{self.render()}\n")
-        for words in (
-            (SystemctlWord.DAEMON_RELOAD,),
-            (SystemctlWord.ENABLE, self.unit_name),
-            (SystemctlWord.RESTART, self.unit_name),
-        ):
-            completed = subprocess.run(
-                [systemctl, SystemctlWord.USER, *words],
-                capture_output=True,
-                encoding="utf-8",
-            )
-            if completed.returncode != 0:
-                raise UserServiceInstallError(completed.stderr.strip())
+
+    def starting_steps(self) -> tuple[tuple[str, ...], ...]:
+        return (
+            (SystemctlWord.USER, SystemctlWord.DAEMON_RELOAD),
+            (SystemctlWord.USER, SystemctlWord.ENABLE, self.unit_name),
+            (SystemctlWord.USER, SystemctlWord.RESTART, self.unit_name),
+        )

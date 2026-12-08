@@ -92,7 +92,7 @@ items:                         # the actual trackable units of work - flat,
     kind: bug | maintenance | feature  # required on new items by default: what the item does to the code
     focus: <area>  # optional: the one area the item serves, replacing the plan's focus
     size: <bucket>  # optional: a policy size bucket
-    experiment: true  # optional: the item is an experiment, whose pull request is never merged
+    experiment: true  # optional: its pull request is never merged
     session: <url or omitted>
     notes: "short, freeform"
     blockers: ["freeform reasons", ...]   # optional, defaults to []
@@ -141,9 +141,8 @@ work the item still does. The areas are declared under `focus_areas` in the prio
 (`_priorities.yaml` on the registry's notes, see `docs/recommender.md`). A save checks only the
 shape of `focus` and warns of an undeclared one; `basstler recommender check-focus` lists them.
 
-`experiment: true` marks an item that builds an idea to judge, not to land: its pull request
-stays open until a verdict item decides what becomes of it, and is never merged. The
-recommender never asks to merge it or move it on.
+`experiment: true` marks an idea built to judge: its pull request stays open until a verdict
+item decides, is never merged, and is never ranked.
 
 `kind`, `focus`, `size` and `experiment` are validated on save. A save refuses a new item without a `kind` while the
 playbook holds a `NewItemRequirement` for it, which the default playbook does; a project
@@ -182,13 +181,10 @@ and drops them.
 ### Depending on an item in another plan
 
 A `depends_on` entry is a bare `<item-id>` when it names an item of the same
-plan, and `<plan-id>/<item-id>` when it names one in another plan. Neither
-kebab-case id can contain a `/`, so the two forms never collide, and a plan
-that depends on nothing outside itself never has to know the form exists.
+plan, and `<plan-id>/<item-id>` when it names one in another plan. A kebab-case
+id holds no `/`, so the two forms never collide.
 
-A precondition that lives in another plan used to have nowhere to go but a
-freeform `blockers` sentence, which nothing resolves, re-checks or renders. A
-reference is checked and shown like any other dependency: the plan site
+A reference is checked and shown like any other dependency: the plan site
 resolves it against the referenced plan's own manifest, renders it as a chip
 that opens that item's card on its plan's page of the plan site in a new tab,
 and reads the foreign item's live pull request state from its own plan's

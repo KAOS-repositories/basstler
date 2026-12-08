@@ -200,8 +200,15 @@ items:
 
 - id: experiment-verdict-marks
   title: "Plans and items marked as experiments, and a verdict item that depends on them"
-  branch: null
+  branch: claude/practical-noether-0y1p78
   track: record
+  pull_request_number: 423
+  session: https://claude.ai/code/session_018wfiv7auAj9xvnJnM2PPbz
+  notes: >
+    Draft #423 at 40aaceec: experiment: true on plans and items, verdict: true on items, and
+    <plan-id>/* in depends_on for every item of another plan. A save refuses a verdict naming no
+    experiment. To reconcile once verdict-actions lands: its decision: experiment-verdict on an
+    owner's step should imply verdict: true, or one key replaces the other. Next: review.
   depends_on: []
   status: in progress
   recommended_model: opus

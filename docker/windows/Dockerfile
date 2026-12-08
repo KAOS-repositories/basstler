@@ -39,10 +39,14 @@ COPY . .
 
 # The copy belongs to another account than the one git runs as. Every distribution and
 # the test runner go into the image's own interpreter, at the versions uv.lock names.
+# uv links each file from its cache in the administrator's profile, which keeps that
+# profile's permissions, so the interpreter's files take its directory's own again.
 RUN git config --system --add safe.directory '*'; `
     python -m pip install --no-cache-dir uv; `
     $env:UV_PROJECT_ENVIRONMENT = python -c 'import sys; print(sys.prefix)'; `
-    uv sync --frozen --all-packages
+    $env:UV_LINK_MODE = 'copy'; `
+    uv sync --frozen --all-packages; `
+    icacls $env:UV_PROJECT_ENVIRONMENT /reset /T /C /Q
 
 # The Task Scheduler starts a task at the logon of a real account only, which the
 # container's own administrator is not, and a user without administrator rights is who

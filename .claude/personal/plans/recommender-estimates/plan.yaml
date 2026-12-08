@@ -113,7 +113,13 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: "From the owner's question in #422's session. An optional plan key, deadline, which every item without its own deadline inherits, so item-deadlines' slack rule ranks it. The plan page shows the deadline, the points its open items still count and the days left at the daily budget, and flags a plan that cannot finish in time. An item deadline later than its plan's is a finding. Decide at kickoff whether a plan deadline also covers its items' dependencies in other plans."
+  notes: >
+    From the owner's question in #422's session. The deadline key and its inheritance are
+    item-deadlines' (declared once on the dependency target, per plan-model-unification); this item
+    adds only the plan page: the deadline, the points its open items still count and the days left
+    at the daily budget, and a flag on a plan that cannot finish in time. An item deadline later
+    than its plan's is a finding. Decide at kickoff whether a plan deadline also covers its items'
+    dependencies in other plans.
 
 - id: gantt-chart
   size: L

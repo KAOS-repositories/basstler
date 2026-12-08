@@ -206,22 +206,24 @@ items:
     the review graph with closed resolutions.
 - id: flow-shape-rules
   size: L
-  title: "Code rules for flows: shape, ports, entry points and description lengths"
+  title: 'Code rules for flows: shape, ports, entry points and description lengths'
   track: rules
   difficulty: routine
   depends_on:
   - static-flow-reader
   - operator-workspaces/every-hook-event
+  - function-standard-ruleset/opt-in-ruleset
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: >
-    AgentRules with checkers in AGENTS.md: run calls only steps and conditions; I/O only through
-    ports; every user-facing entry point is a flow; word limits for titles and summaries. Fast
-    advice from a PostToolUse hook and the stop hook; the same rules re-run in CI are the verdict.
-    flow_review's second design, decided at verdict: the function-shape standard (goals
-    G-STD-01..09), scoped to code a pull request adds, modifies or newly reaches, in place of
-    UNDECIDED_CALL and UNDESCRIBED_DECISION. Needs base and head on flows check.
+  notes: 'AgentRules with checkers in AGENTS.md: run calls only steps and conditions; I/O only through
+    ports; every user-facing entry point is a flow; word limits for titles and summaries. Fast advice
+    from a PostToolUse hook and the stop hook; the same rules re-run in CI are the verdict. flow_review''s
+    second design, decided at verdict: the function-shape standard (goals G-STD-01..09), scoped to code
+    a pull request adds, modifies or newly reaches, in place of UNDECIDED_CALL and UNDESCRIBED_DECISION.
+    Needs base and head on flows check.
+
+    '
 - id: authoring-guide
   size: M
   title: "Write the authoring guide for flows written as code"
@@ -272,22 +274,22 @@ items:
 
 - id: function-shape-refactor
   size: XL
-  title: 'Refactor reached code to the function-shape standard: an extract-function action,
-    a gate and trace equivalence'
+  title: 'Refactor reached code to the function-shape standard: an extract-function action, a gate and
+    trace equivalence'
   track: rules
   difficulty: design
   depends_on:
   - flow-shape-rules
   - flow-tracer
+  - function-standard-ruleset/statement-run-fix
   status: not started
   recommended_model: opus
   kind: feature
-  notes: 'From flow_review''s second design (its goals G-PIPE-01..05), decided at verdict.
-    An extract-function Action in basstler-rules'' code_modification, where libcst already
-    is, its cuts recorded as an ActionPlan so the triage can prove them mechanical. The
-    checker alone decides whether a function is created; where several behaviour-preserving
-    edits exist the recommended one is taken and recorded with the options not taken. Gate:
-    checker clean, tests pass, traces equal before and after each cut, bounded rounds. First
-    run: the code business_consulting#238 reaches, on branches beside the experiment''s.'
+  notes: 'From flow_review''s second design (its goals G-PIPE-01..05), decided at verdict. An extract-function
+    Action in basstler-rules'' code_modification, where libcst already is, its cuts recorded as an ActionPlan
+    so the triage can prove them mechanical. The checker alone decides whether a function is created;
+    where several behaviour-preserving edits exist the recommended one is taken and recorded with the
+    options not taken. Gate: checker clean, tests pass, traces equal before and after each cut, bounded
+    rounds. First run: the code business_consulting#238 reaches, on branches beside the experiment''s.'
 tracking_issue: 360
 focus: [tooling, startup]

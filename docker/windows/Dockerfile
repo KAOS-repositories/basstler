@@ -44,5 +44,11 @@ RUN git config --system --add safe.directory '*'; `
     $env:UV_PROJECT_ENVIRONMENT = python -c 'import sys; print(sys.prefix)'; `
     uv sync --frozen --all-packages
 
+# The Task Scheduler starts a task at the logon of a real account only, which the
+# container's own administrator is not, and a user without administrator rights is who
+# installs the service on a desktop.
+RUN net user basstler /add
+USER basstler
+
 # No user is logged on in a container, so the task is registered but never runs.
 CMD ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "docker\\windows\\check-local-site.ps1", "-WithoutLogon"]

@@ -256,4 +256,4 @@ items:
     it personally, reading a decision and its log line, and a /add-rule walk-through that resolves
     a conflict.'
 
-focus: [tooling]
+focus: [tooling, startup]

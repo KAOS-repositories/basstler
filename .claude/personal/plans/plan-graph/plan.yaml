@@ -201,17 +201,12 @@ items:
 
 - id: cross-repository-dependencies
   size: M
-  title: An item depends on an item in another repository's plans, read live
+  title: "An item depends on an item or a whole plan in another repository's plans, read live"
   track: cross-repository
   difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: opus
   kind: feature
-  notes: depends_on accepts <owner>/<repo>:<plan-id>/<item-id>, the spelling goals already use, resolved
-    against that repository's notes branch as listed in the hub and read live like a same-repository reference;
-    one the token cannot read is unverified, never ready. The cycle check spans repositories. external_dependencies
-    stays a handover snapshot. Needed first by basstlerhub-review, whose items depend on review-model,
-    flows-as-code and change-evidence. Share the parser with goal-paths/cross-repository-goal-targets.
-
+  notes: "depends_on accepts <owner>/<repo>:<plan-id>/<item-id>, the spelling goals already use, and <owner>/<repo>:<plan-id> for a whole plan, ready once every item of it is done. Both resolve against that repository's notes branch as the hub lists it, read live; one the token cannot read is unverified, never ready. The cycle check spans repositories. external_dependencies stays a handover snapshot. Needed by basstlerhub-review and flows-as-code/verdict, whose hand-written flow_review blocker it replaces. Share the parser with goal-paths/cross-repository-goal-targets."
 focus: [tooling, startup]

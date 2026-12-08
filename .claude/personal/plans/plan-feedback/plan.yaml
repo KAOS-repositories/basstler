@@ -170,4 +170,4 @@ items:
     advance. Tests on mocked GitHub.'
 landed_item_count: 2
 
-focus: [tooling]
+focus: [tooling, startup]

@@ -90,11 +90,14 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: 'verdict: true (#423) and decision: experiment-verdict (decision.py on #382 and #235)
-    say the same thing. Keep the decision, which already offers Accept & split, Keep iterating
-    and Drop; remove the verdict key; move its rule, that a verdict names its experiment in
-    depends_on, to the decision. Assumed, not checked: experiments/verdict-actions is the
-    item that lands decision.py on main.'
+  notes: >
+    verdict: true (#423) and decision: experiment-verdict (decision.py on #382 and #235) say the
+    same thing. Keep the decision; remove the verdict key; move its rule, that a verdict names its
+    experiment in depends_on, to the decision. A decision's options are the alternatives the
+    experiment compares (flow_review's G-STD-10: moderate or strict rule; receiver-inference: which
+    checker); Accept & split, Keep iterating and Drop are the options of a sandbox experiment, one
+    case of that. Assumed, not checked: experiments/verdict-actions is the item that lands
+    decision.py on main.
 - id: measure-is-a-done-check
   size: M
   title: An experiment's measure is its verdict's done check, the owner's word or a measurement

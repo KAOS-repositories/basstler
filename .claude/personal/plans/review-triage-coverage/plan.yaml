@@ -133,4 +133,4 @@ items:
     synchronized_attribute_modification mechanical: 51 files needing review down to 34.
 
 tracking_issue: 392
-focus: [tooling]
+focus: [tooling, startup]

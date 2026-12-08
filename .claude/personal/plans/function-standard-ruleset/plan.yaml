@@ -1,0 +1,134 @@
+schema_version: 1
+id: function-standard-ruleset
+title: 'The function standard as an opt-in ruleset with fixes for its mechanical shapes'
+description: >
+  flow_review's function standard (its goals G-STD-01 to 11) becomes a code ruleset a project
+  adds to its playbook: code-rules check reports where a function breaks it, and code-rules fix
+  makes every rewrite that needs no choice. It replaces the prototype checker in flow_review
+  (scripts/trial/extract.py, standard_findings), whose findings on
+  tomsch420/cognitive_robot_abstract_machine#76 are the regression data.
+default_repository: KAOS-repositories/basstler
+focus: [tooling]
+waves:
+- id: ruleset
+  name: 'Wave 1: the ruleset and the fix it needs'
+- id: rules
+  name: 'Wave 2: the rules'
+- id: adoption
+  name: 'Wave 3: flow_review reads basstler'
+tracks:
+- id: foundation
+  name: Ruleset and statement fixes
+  wave: ruleset
+- id: mechanical
+  name: Shapes with one correct rewrite
+  wave: rules
+- id: check-only
+  name: Rules whose fix needs a person
+  wave: rules
+- id: adoption
+  name: Adoption in flow_review
+  wave: adoption
+items:
+- id: opt-in-ruleset
+  title: A function-standard rule module contributed as a ruleset the default playbook does not hold
+  track: foundation
+  depends_on: []
+  status: not started
+  kind: feature
+  size: M
+  recommended_model: sonnet
+  notes: >
+    A rule module with the sections and texts of G-STD-01 to 11 as worded in flow_review's
+    docs/second-design/goals.json, offered as a CodeRuleset a project's playbook adds. basstler's
+    own playbook does not add it: its AGENTS.md and its own code-rules check stay as they are.
+    Check: a test project's playbook adds it and its rules appear; basstler's AGENTS.md is
+    unchanged. No checker yet.
+- id: statement-run-fix
+  title: A fix that replaces a run of statements in one block by other statements
+  track: foundation
+  depends_on: []
+  status: not started
+  kind: feature
+  size: M
+  recommended_model: opus
+  notes: >
+    CodeFix replaces one node by one node (NodeReplacement). Six of the ten mechanical shapes
+    turn one statement into several, or several into one. Add a specification whose place is a
+    run of statements of one block and a fix returning the statements that replace them, applied
+    and reversed like every other action, overlapping places resolved as SourceFixer does now.
+    Existing fixes and their examples stay untouched.
+- id: guard-shape-fixes
+  title: 'Fixable checkers for the guard shapes: split or, conditional return, repeated guard, cache guard, trailing if'
+  track: mechanical
+  depends_on: [opt-in-ruleset, statement-run-fix]
+  status: not started
+  kind: feature
+  size: L
+  recommended_model: sonnet
+  notes: >
+    One FixableChecker each, examples from the trial pull request: (1) a guard on `a or b`
+    becomes one guard per alternative with the same exit; (2) `return X if c else Y` becomes a
+    guard and a return; (3) `if not self.done: self.do()` where do opens with the same guard
+    loses the if; (4) `if key not in cache: compute, store` then `return cache[key]` becomes a
+    guard returning the cached value; (5) a trailing `if x > 0.0: statement` becomes
+    `if not x > 0.0: return`, never `x <= 0.0` (differs for NaN). Every fix declares its
+    behaviour.
+- id: loop-shape-fixes
+  title: 'Fixable checkers for the loop shapes: nested for to chain, filter loop to comprehension, yield branches to yield from'
+  track: mechanical
+  depends_on: [opt-in-ruleset, statement-run-fix]
+  status: not started
+  kind: feature
+  size: L
+  recommended_model: opus
+  notes: >
+    (6) two fors whose inner iterable comes from the outer variable become one flat generator
+    over chain.from_iterable, `for _ in range(n)` a repeat; (7) an empty dict, a loop with a
+    continue filter and one store, and a return become one comprehension; (8) a generator with
+    `yield x; return` branches becomes yield from a helper returning iterables. The behaviour
+    declaration states what is kept: order and laziness.
+- id: choice-bound-shapes
+  title: 'The two shapes that wait for a decision: hoisting a loop-invariant call, a guarded reassignment as a helper'
+  track: mechanical
+  depends_on: [opt-in-ruleset]
+  status: not started
+  kind: feature
+  size: M
+  recommended_model: opus
+  blockers:
+  - 'The user decides the list of calls known to be pure, and how an extracted helper gets its name.'
+  notes: >
+    (9) a loop-invariant call inside a comprehension element is hoisted into a local: needs a
+    declared list of calls known to be pure. (10) `if c: v = f(v)` beside other statements
+    becomes a helper with a guard: needs a name. Both are check-only until decided; the finding
+    names the rewrite its shape selects.
+- id: check-only-rules
+  title: 'Checkers for the rules whose fix needs a name or a sentence: G-STD-01 to 07 and 11'
+  track: check-only
+  depends_on: [opt-in-ruleset]
+  status: not started
+  kind: feature
+  size: L
+  recommended_model: opus
+  blockers:
+  - 'The user decides R1 to R6 of flow_review docs/learnings.md section 6c, which fix the wording of G-STD-01 to 04.'
+  notes: >
+    Port standard_findings from flow_review (reads ast) to checkers on libcst: blocks, nesting,
+    outcomes, conditions, comprehensions and conditional expressions that need a function with a
+    name; the missing summary line (an implementation of an abstract method is exempt); inputs
+    that travel together. One finding per cause: a rewrite that clears several findings on one
+    `if` is reported once. A finding says which mechanical rewrite applies, when one does.
+- id: flow-review-reads-basstler
+  title: flow_review takes its findings from the ruleset and drops its own checker
+  repository: KAOS-repositories/flow_review
+  track: adoption
+  depends_on: [guard-shape-fixes, loop-shape-fixes, check-only-rules]
+  status: not started
+  kind: maintenance
+  size: M
+  recommended_model: sonnet
+  notes: >
+    scripts/trial/extract.py calls the ruleset's checkers for a function's findings and drops
+    standard_findings and FIXES. Regression check: the counts of the trial pull request (96 of
+    141 functions break a rule as written, 7 of 242 after), every difference explained.

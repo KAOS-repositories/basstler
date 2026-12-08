@@ -28,7 +28,7 @@ tracks:
 items:
 - id: experiment-record
   size: L
-  title: An experiment is a recorded entry with its stage and the moves open from it
+  title: An experiment's stage and the moves open from it are derived, with no stored record
   branch: null
   pull_request_number: null
   track: record
@@ -37,12 +37,7 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-  notes: 'A validated model on the notes branch beside the hub: goal, sandbox (fork, scratch repository
-    or branch), stage, verdict and session. Stages: described, running, accepted, dropped, split, upstream.
-    Each stage declares its allowed moves once (described: plan first, experiment first, one PR, fold into an existing plan; running:
-    keep iterating, accept, drop, switch to plan first; accepted: split into a plan and implement it,
-    open upstream as one PR, keep as a fork-only PR), so the session''s prompt and the hub''s links read
-    one source.'
+  notes: "Owner's decision 2026-12-08 (plan-model-unification): no separate record. An experiment is a plan or item carrying experiment (its hypothesis); its sandbox is that item's branch, its verdict the item that decides on it, its session the item's. This item derives the stage (described, running, accepted, dropped, split, upstream) from the item's status and the verdict's decision, and declares each stage's allowed moves once, so the session's prompt and the hub's links read one source."
 - id: experiment-skill
   size: L
   title: The session offers the moves at each stage, and /experiment runs one

@@ -89,4 +89,4 @@ items:
   recommended_model: opus
   kind: feature
 
-focus: [tooling]
+focus: [tooling, startup]

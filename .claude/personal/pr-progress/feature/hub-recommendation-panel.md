@@ -6,8 +6,10 @@
 ## Done
 - Implemented at 4b9d83c3; review fixes at 2f7c2d37; tasks to fix folded at 13754c65
 - Choice of day at bcba877b; private notes on the local site at 9d5e1fd3
+- Merge only into the default branch at 48725991; experiments never ranked at 3a72c216
 - Notes data: focus on every plan, kind and size on every open item, policy slots for startable-item and issue, startup repositories on the hub
 
 ## Next
 - handed-over-plans recorded in work-recommender (now 15/15); backfill the four plans once it lands
+- flows-as-code/verdict blocked by hand on flow_review's plan until plan-graph/cross-repository-dependencies lands
 - Owner's review of #422; open points: author of counted PRs, broken policy, failed local rebuild

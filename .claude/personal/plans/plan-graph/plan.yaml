@@ -214,4 +214,4 @@ items:
     stays a handover snapshot. Needed first by basstlerhub-review, whose items depend on review-model,
     flows-as-code and change-evidence. Share the parser with goal-paths/cross-repository-goal-targets.
 
-focus: [tooling]
+focus: [tooling, startup]

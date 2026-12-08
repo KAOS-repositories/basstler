@@ -16,10 +16,11 @@ FROM python:${PYTHON_VERSION}-windowsservercore-ltsc2022
 
 SHELL ["powershell", "-NoProfile", "-Command", "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue';"]
 
+# Docker drops double quotes from a command, so every string here is single-quoted.
 ARG GIT_VERSION=2.47.1
 RUN [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; `
     Invoke-WebRequest -OutFile git-installer.exe `
-      -Uri "https://github.com/git-for-windows/git/releases/download/v$($env:GIT_VERSION).windows.1/Git-$($env:GIT_VERSION)-64-bit.exe"; `
+      -Uri ('https://github.com/git-for-windows/git/releases/download/v' + $env:GIT_VERSION + '.windows.1/Git-' + $env:GIT_VERSION + '-64-bit.exe'); `
     Start-Process git-installer.exe -Wait `
       -ArgumentList '/VERYSILENT', '/NORESTART', '/NOCANCEL', '/SP-', '/SUPPRESSMSGBOXES'; `
     Remove-Item git-installer.exe
@@ -27,11 +28,11 @@ RUN [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tl
 ARG GITHUB_CLI_VERSION=2.63.2
 RUN [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; `
     Invoke-WebRequest -OutFile gh.zip `
-      -Uri "https://github.com/cli/cli/releases/download/v$($env:GITHUB_CLI_VERSION)/gh_$($env:GITHUB_CLI_VERSION)_windows_amd64.zip"; `
+      -Uri ('https://github.com/cli/cli/releases/download/v' + $env:GITHUB_CLI_VERSION + '/gh_' + $env:GITHUB_CLI_VERSION + '_windows_amd64.zip'); `
     Expand-Archive gh.zip -DestinationPath 'C:\gh'; `
     Remove-Item gh.zip; `
-    [Environment]::SetEnvironmentVariable( `
-      'PATH', "$([Environment]::GetEnvironmentVariable('PATH', 'Machine'));C:\gh\bin", 'Machine')
+    $machinePath = [Environment]::GetEnvironmentVariable('PATH', 'Machine'); `
+    [Environment]::SetEnvironmentVariable('PATH', ($machinePath + ';C:\gh\bin'), 'Machine')
 
 WORKDIR C:\basstler
 COPY . .

@@ -198,4 +198,12 @@ items:
     no checker disputes basstler. Chose Pyrefly for #240. CI on the head not read. Next: review,
     after #214.'
 
+- id: experiment-verdict-marks
+  title: "Plans and items marked as experiments, and a verdict item that depends on them"
+  branch: null
+  track: record
+  depends_on: []
+  status: in progress
+  recommended_model: opus
+  kind: feature
 focus: [tooling, startup]

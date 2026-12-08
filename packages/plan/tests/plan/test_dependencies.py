@@ -7,13 +7,17 @@ from __future__ import annotations
 
 import pytest
 
+from basstler.github.repository import PullRequestReference, Repository
 from basstler.plan.dependencies import (
     DependencyReference,
     DependencyResolver,
+    ItemReference,
+    PlanDependency,
     PlanDirectory,
+    PlanReference,
     UnresolvedDependency,
 )
-from basstler.plan.model import ManifestKey
+from basstler.plan.model import ManifestKey, PlanManifest
 
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.fixture_plans import (
@@ -22,6 +26,7 @@ from basstler_testing.fixture_plans import (
     fixture_manifest,
     fixture_repository,
     foreign_reference,
+    whole_plan_reference,
 )
 from basstler_testing.plan.first_plan import (
     ELSEWHERE_PULL_REQUEST,
@@ -35,25 +40,30 @@ from basstler_testing.plan.first_plan import (
 
 def test_dependency_reference_reads_a_bare_item_id():
     reference = DependencyReference.from_text("a")
-    assert reference == DependencyReference(item_identifier="a")
+    assert reference == ItemReference(item_identifier="a")
     assert reference.names_another_plan is False
 
 
 def test_dependency_reference_reads_a_plan_qualified_id():
     reference = DependencyReference.from_text(foreign_reference(ForeignItemId.READY))
-    assert reference == DependencyReference(
+    assert reference == ItemReference(
         item_identifier=ForeignItemId.READY, plan_id=FixturePlanId.OTHER
     )
+    assert reference.names_another_plan is True
+
+
+def test_dependency_reference_reads_every_item_of_another_plan():
+    reference = DependencyReference.from_text(whole_plan_reference())
+    assert reference == PlanReference(plan_id=FixturePlanId.EXPERIMENT)
     assert reference.names_another_plan is True
 
 
 @pytest.mark.parametrize(
     "reference",
     [
-        DependencyReference(item_identifier="a"),
-        DependencyReference(
-            item_identifier=ForeignItemId.READY, plan_id=FixturePlanId.OTHER
-        ),
+        ItemReference(item_identifier="a"),
+        ItemReference(item_identifier=ForeignItemId.READY, plan_id=FixturePlanId.OTHER),
+        PlanReference(plan_id=FixturePlanId.EXPERIMENT),
     ],
 )
 def test_dependency_reference_text_round_trips(reference: DependencyReference):
@@ -74,6 +84,7 @@ def test_dependency_reference_is_malformed_with_a_second_separator():
 @pytest.mark.parametrize(
     "text",
     [
+        f"{DependencyReference.separator}{PlanReference.every_item}",
         f"{DependencyReference.separator}{ForeignItemId.READY}",
         f"{FixturePlanId.OTHER}{DependencyReference.separator}",
     ],
@@ -127,6 +138,58 @@ def test_plan_directory_does_not_resolve_an_unknown_reference(text: str):
     )
 
 
+def test_plan_directory_resolves_every_item_of_a_plan_by_reference():
+    directory = PlanDirectory(DatasetLocation.PLANS)
+    resolved = directory.resolve(PlanReference(plan_id=FixturePlanId.EXPERIMENT))
+    assert resolved == PlanDependency(
+        reference=PlanReference(plan_id=FixturePlanId.EXPERIMENT),
+        plan=directory.plan(FixturePlanId.EXPERIMENT),
+    )
+
+
+def test_plan_directory_does_not_resolve_every_item_of_an_unknown_plan():
+    directory = PlanDirectory(DatasetLocation.PLANS)
+    reference = PlanReference(plan_id=FixturePlanId.ABSENT)
+    assert directory.resolve(reference) == UnresolvedDependency(reference=reference)
+
+
+def test_a_plan_dependency_leads_on_to_every_item_of_its_plan():
+    """
+    Each item of the plan depended on is named with that plan, in manifest order.
+    """
+    directory = PlanDirectory(DatasetLocation.PLANS)
+    resolved = directory.resolve(PlanReference(plan_id=FixturePlanId.EXPERIMENT))
+    assert resolved.onward_references == [
+        ItemReference(item_identifier=item.identifier, plan_id=FixturePlanId.EXPERIMENT)
+        for item in PlanManifest(fixture_manifest(FixturePlanId.EXPERIMENT)).items
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "names_experiment"),
+    [
+        (whole_plan_reference(), True),
+        (foreign_reference(ForeignItemId.TRIAL_DONE, FixturePlanId.EXPERIMENT), True),
+        (
+            foreign_reference(
+                ForeignItemId.TRIAL_NOT_STARTED, FixturePlanId.EXPERIMENT
+            ),
+            False,
+        ),
+        (foreign_reference(ForeignItemId.READY), False),
+        (whole_plan_reference(FixturePlanId.OTHER), False),
+        (foreign_reference(ForeignItemId.ABSENT), False),
+    ],
+)
+def test_a_dependency_names_an_experiment_only_when_its_target_is_marked_one(
+    text: str, names_experiment: bool
+):
+    resolved = PlanDirectory(DatasetLocation.PLANS).resolve(
+        DependencyReference.from_text(text)
+    )
+    assert resolved.names_experiment is names_experiment
+
+
 # %% the pull requests a plan's items name
 
 
@@ -138,4 +201,25 @@ def test_the_resolver_names_the_pull_request_of_every_item_that_has_one():
         MERGED_PULL_REQUEST,
         OPEN_PULL_REQUEST,
         ELSEWHERE_PULL_REQUEST,
+    ]
+
+
+def test_the_resolver_names_the_pull_request_of_every_item_of_a_plan_depended_on():
+    """
+    A whole-plan entry names each of that plan's items' pull requests, on its plan's
+    repository.
+    """
+    other_manifest = PlanManifest(fixture_manifest(FixturePlanId.OTHER))
+    resolver = DependencyResolver(
+        PlanDirectory(DatasetLocation.PLANS).plan(FixturePlanId.EXPERIMENT),
+        PlanDirectory(DatasetLocation.PLANS),
+    )
+    resolver.resolve(whole_plan_reference(FixturePlanId.OTHER))
+    assert resolver.pull_request_references == [
+        PullRequestReference(
+            Repository.parse(fixture_repository(FixturePlanId.OTHER)),
+            item.pull_request_number,
+        )
+        for item in other_manifest.items
+        if item.pull_request_number is not None
     ]

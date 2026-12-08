@@ -8,6 +8,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from basstler.class_property import classproperty
 from basstler.plan.exceptions import (
     InvalidBlockers,
     InvalidDependsOn,
@@ -22,6 +23,7 @@ from basstler.plan.exceptions import (
     UnknownStatus,
     UnknownTrack,
     ValidationProblem,
+    VerdictWithoutExperiment,
 )
 from basstler.plan.model import (
     ExternalDependency,
@@ -249,3 +251,70 @@ class SourcesCheck(ItemCheck):
             for entry in sources or []
             if not ReferenceSource.is_readable(entry)
         ]
+
+
+@dataclass(frozen=True)
+class MarkCheck(ItemCheck, ABC):
+    """
+    An item's mark, when it has one, is a boolean.
+    """
+
+    @classproperty
+    @abstractmethod
+    def key(cls) -> ManifestKey:
+        """
+        The key holding the mark.
+        """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        mark = item.get(self.key.key)
+        if mark is None or isinstance(mark, bool):
+            return []
+        return [UnknownManifestValue(self.key, mark, item_identifier)]
+
+
+@dataclass(frozen=True)
+class ExperimentMarkCheck(MarkCheck):
+    """
+    An item's ``experiment``, when it has one, is a boolean.
+    """
+
+    @classproperty
+    def key(cls) -> ManifestKey:
+        return ManifestKey.EXPERIMENT
+
+
+@dataclass(frozen=True)
+class VerdictMarkCheck(MarkCheck):
+    """
+    An item's ``verdict``, when it has one, is a boolean.
+    """
+
+    @classproperty
+    def key(cls) -> ManifestKey:
+        return ManifestKey.VERDICT
+
+
+@dataclass(frozen=True)
+class VerdictCheck(ItemCheck):
+    """
+    A verdict item depends on at least one experiment.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        depends_on = item.get(ManifestKey.DEPENDS_ON.key) or []
+        if item.get(ManifestKey.VERDICT.key) is not True or not isinstance(
+            depends_on, list
+        ):
+            return []
+        if any(
+            self.validator.names_experiment(entry)
+            for entry in depends_on
+            if isinstance(entry, str)
+        ):
+            return []
+        return [VerdictWithoutExperiment(item_identifier)]

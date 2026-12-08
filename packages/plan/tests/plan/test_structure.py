@@ -286,3 +286,115 @@ def test_an_item_whose_pull_request_never_left_draft_is_not_reviewed(
     item = Item(title="A", branch="a", track="track-1", status=ItemStatus.IN_PROGRESS)
     item.live_state = live_state
     assert not item.is_reviewed
+
+
+# %% experiments and verdicts
+
+
+def test_plan_from_mapping_reads_whether_the_plan_is_an_experiment():
+    assert Plan.from_mapping(
+        minimal_plan(**{ManifestKey.EXPERIMENT.key: True})
+    ).is_experiment
+
+
+def test_plan_from_mapping_is_no_experiment_unless_the_manifest_marks_it():
+    assert not Plan.from_mapping(minimal_plan()).is_experiment
+
+
+def test_item_from_mapping_reads_whether_the_item_is_an_experiment():
+    assert Item.from_mapping(manifest_item("a", experiment=True)).is_experiment
+
+
+def test_item_from_mapping_reads_whether_the_item_is_a_verdict():
+    assert Item.from_mapping(manifest_item("a", verdict=True)).is_verdict
+
+
+def test_item_from_mapping_is_neither_experiment_nor_verdict_unless_marked():
+    plain_item = Item.from_mapping(manifest_item("a"))
+    assert (plain_item.is_experiment, plain_item.is_verdict) == (False, False)
+
+
+# %% a whole plan as a dependency
+
+
+def plan_holding(items: list[Item], landed_item_count: int = 0) -> Plan:
+    """
+    :param items: The plan's items.
+    :param landed_item_count: How many items landed and were dropped.
+    :return: A plan holding exactly those items.
+    """
+    return Plan(
+        id="p",
+        title="P",
+        description="d",
+        default_repository="owner/repo",
+        waves=[],
+        tracks=[],
+        items=items,
+        landed_item_count=landed_item_count,
+    )
+
+
+def item_in_live_state(identifier: str, live_state: LiveState) -> Item:
+    """
+    :param identifier: The item's id.
+    :param live_state: Its pull request's live state.
+    :return: An in-progress item whose pull request is in *live_state*.
+    """
+    in_progress_item = Item(
+        title=identifier,
+        branch=identifier,
+        track="track-1",
+        status=ItemStatus.IN_PROGRESS,
+        id=identifier,
+    )
+    in_progress_item.live_state = live_state
+    return in_progress_item
+
+
+def test_a_plan_unblocks_its_dependents_once_every_item_does():
+    plan = plan_holding(
+        [
+            item_in_live_state("a", LiveState.MERGED),
+            item_in_live_state("b", LiveState.OPEN_READY),
+        ]
+    )
+    assert plan.is_ready_to_unblock_dependents()
+
+
+def test_a_plan_does_not_unblock_its_dependents_while_one_item_does_not():
+    plan = plan_holding(
+        [
+            item_in_live_state("a", LiveState.OPEN_READY),
+            item_in_live_state("b", LiveState.OPEN_DRAFT),
+        ]
+    )
+    assert not plan.is_ready_to_unblock_dependents()
+
+
+def test_a_plan_whose_every_item_landed_unblocks_its_dependents():
+    assert plan_holding([], landed_item_count=2).is_ready_to_unblock_dependents()
+
+
+def test_a_plan_that_never_held_an_item_does_not_unblock_its_dependents():
+    assert not plan_holding([]).is_ready_to_unblock_dependents()
+
+
+def test_a_plan_is_ready_for_dependent_review_once_every_item_is():
+    plan = plan_holding(
+        [
+            item_in_live_state("a", LiveState.OPEN_DRAFT),
+            item_in_live_state("b", LiveState.MERGED),
+        ]
+    )
+    assert plan.is_ready_for_dependent_review()
+
+
+def test_a_plan_is_not_ready_for_dependent_review_while_one_item_has_no_pull_request():
+    plan = plan_holding(
+        [
+            item_in_live_state("a", LiveState.OPEN_DRAFT),
+            item_in_live_state("b", LiveState.NO_PULL_REQUEST),
+        ]
+    )
+    assert not plan.is_ready_for_dependent_review()

@@ -12,7 +12,7 @@ import pytest
 from basstler.locations import ProjectLocation
 from basstler.plan.locations import PlanProjectLocation, PlanHandoverLocation
 from basstler.plan import handover_command
-from basstler.plan.dependencies import DependencyReference
+from basstler.plan.dependencies import DependencyReference, ItemReference
 from basstler.plan.exceptions import (
     PlanAlreadyTrackedError,
     PlanStillNamedError,
@@ -198,7 +198,7 @@ def test_a_plan_another_plan_still_depends_on_is_not_removed(
         )
 
     assert refusal.value.named_by == tuple(
-        DependencyReference(item.identifier, plan.identifier).text
+        ItemReference(item_identifier=item.identifier, plan_id=plan.identifier).text
         for plan in [downstream]
         for item in plan.manifest.items
         if any(

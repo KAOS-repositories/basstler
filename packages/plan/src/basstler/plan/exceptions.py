@@ -14,6 +14,7 @@ from basstler.class_property import classproperty
 from basstler.exit_codes import CommandFailure, ManifestToolsExitCode
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.plan.handover_options import PlanHandoverOption
+from basstler.plan.dependencies import PlanReference
 from basstler.plan.model import ManifestKey
 
 if TYPE_CHECKING:
@@ -395,7 +396,8 @@ class UnknownRecommendedModel(ValidationProblem):
 @dataclass
 class UnknownManifestValue(ValidationProblem):
     """
-    A ``kind``, ``focus`` or ``size`` holds a value outside those it accepts.
+    A ``kind``, ``focus``, ``size``, ``experiment`` or ``verdict`` holds a value outside
+    those it accepts.
     """
 
     key: ManifestKey
@@ -685,9 +687,45 @@ class SelfPlanReference(ValidationProblem):
 
 
 @dataclass
+class ItemDependsOnOwnPlan(ValidationProblem):
+    """
+    An item's ``depends_on`` names every item of the plan holding it.
+    """
+
+    item_identifier: str
+    """
+    The offending item's effective id.
+    """
+
+    dependency_identifier: str
+    """
+    The whole reference, as the manifest wrote it.
+    """
+
+    def error_message(self) -> str:
+        return f"item {self.item_identifier!r} depends_on {self.dependency_identifier!r}, which is the plan holding it - an item can depend on every item of another plan only"
+
+
+@dataclass
+class VerdictWithoutExperiment(ValidationProblem):
+    """
+    An item marked as a verdict depends on no item or plan marked as an experiment.
+    """
+
+    item_identifier: str
+    """
+    The offending item's effective id.
+    """
+
+    def error_message(self) -> str:
+        return f"verdict item {self.item_identifier!r} depends_on no experiment - add the experiment item, or {PlanReference(plan_id='<plan-id>').text} for an experiment plan, to its depends_on"
+
+
+@dataclass
 class MalformedDependencyReference(ValidationProblem):
     """
-    An item's ``depends_on`` entry is neither a bare id nor ``<plan-id>/<item-id>``.
+    An item's ``depends_on`` entry is neither a bare id, ``<plan-id>/<item-id>`` nor
+    ``<plan-id>/*``.
     """
 
     item_identifier: str

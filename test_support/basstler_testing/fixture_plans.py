@@ -16,7 +16,7 @@ from typing import Any
 import yaml
 
 from basstler.github.repository import Repository
-from basstler.plan.dependencies import DependencyReference
+from basstler.plan.dependencies import ItemReference, PlanReference
 from basstler.plan.model import ManifestKey, PlanDocument, PlanManifest
 
 from .constants.paths import DatasetLocation
@@ -36,6 +36,11 @@ class FixturePlanId(StrEnum):
     OTHER = "other-plan"
     """
     The plan every reference into another plan points at.
+    """
+
+    EXPERIMENT = "experiment-plan"
+    """
+    A plan marked as an experiment, for a verdict to depend on as a whole.
     """
 
     ABSENT = "ghost-plan"
@@ -75,6 +80,16 @@ class ForeignItemId(StrEnum):
     In :attr:`FixturePlanId.OTHER`, depending on :data:`PLAN_UNDER_TEST_ID`.
     """
 
+    TRIAL_DONE = "trial-done"
+    """
+    In :attr:`FixturePlanId.EXPERIMENT`, landed and itself marked as an experiment.
+    """
+
+    TRIAL_NOT_STARTED = "trial-not-started"
+    """
+    In :attr:`FixturePlanId.EXPERIMENT`, with no pull request at all.
+    """
+
     ABSENT = "ghost-item"
     """
     No such item, for the reference that must be rejected.
@@ -88,7 +103,16 @@ def foreign_reference(item_identifier: str, plan_id: str = FixturePlanId.OTHER) 
     :param item_identifier: The foreign item's own id.
     :param plan_id: The plan holding it.
     """
-    return DependencyReference(item_identifier=item_identifier, plan_id=plan_id).text
+    return ItemReference(item_identifier=item_identifier, plan_id=plan_id).text
+
+
+def whole_plan_reference(plan_id: str = FixturePlanId.EXPERIMENT) -> str:
+    """
+    The ``depends_on`` text naming every item of another plan.
+
+    :param plan_id: The plan depended on.
+    """
+    return PlanReference(plan_id=plan_id).text
 
 
 def fixture_manifest(plan_id: str) -> dict[str, Any]:

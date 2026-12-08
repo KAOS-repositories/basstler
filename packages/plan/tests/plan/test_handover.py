@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from basstler.plan.dependencies import DependencyReference
+from basstler.plan.dependencies import DependencyReference, ItemReference, PlanReference
 from basstler.plan.exceptions import (
     HandoverPlanCycleError,
     PlanOutsideHandoverError,
@@ -98,6 +98,66 @@ def test_a_plan_detached_from_the_plans_it_depends_on_records_them_as_external(
     assert any(item.external_dependencies for item in detached.manifest.items)
 
 
+def downstream_depending_on_all_of_upstream(handover: PlanHandover) -> HandoverPlan:
+    """
+    :param handover: The dataset's handover.
+    :return: The downstream plan, its first item depending on every upstream item.
+    """
+    downstream = plan_named(handover, HandedOverPlan.DOWNSTREAM)
+    first, *rest = downstream.manifest.items
+    whole_upstream = PlanReference(plan_id=HandedOverPlan.UPSTREAM).text
+    return HandoverPlan(
+        manifest=PlanManifest(
+            {
+                **downstream.manifest.content,
+                ManifestKey.ITEMS.key: [
+                    {**first.content, ManifestKey.DEPENDS_ON.key: [whole_upstream]},
+                    *(item.content for item in rest),
+                ],
+            }
+        ),
+        roadmap_text=downstream.roadmap_text,
+    )
+
+
+def test_a_plan_detached_from_a_plan_it_depends_on_as_a_whole_records_every_item(
+    dataset_handover: PlanHandover,
+):
+    """
+    A dependency on every item of a left-out plan becomes one external dependency per
+    item that plan holds.
+    """
+    left_out = left_out_upstream(dataset_handover)
+    upstream = left_out[HandedOverPlan.UPSTREAM]
+
+    detached = downstream_depending_on_all_of_upstream(
+        dataset_handover
+    ).detached_from_plans(left_out)
+
+    first = detached.manifest.items[0]
+    assert (first.dependencies, first.external_dependencies) == (
+        [],
+        [
+            ExternalDependency.from_item(plan=upstream, item=item)
+            for item in upstream.items
+        ],
+    )
+
+
+def test_a_dependency_on_every_item_of_another_plan_links_that_plans_section(
+    dataset_handover: PlanHandover,
+):
+    upstream = plan_named(dataset_handover, HandedOverPlan.UPSTREAM)
+    downstream = plan_named(dataset_handover, HandedOverPlan.DOWNSTREAM)
+
+    assert (
+        downstream.dependency_anchor(
+            reference_text=PlanReference(plan_id=upstream.identifier).text
+        )
+        == upstream.anchor
+    )
+
+
 def test_a_detached_plan_is_handed_over_without_the_plans_it_depended_on(
     dataset_handover: PlanHandover,
 ):
@@ -164,7 +224,7 @@ def test_plans_depending_on_each_other_in_a_cycle_are_refused(
     depending_back = {
         **first.content,
         ManifestKey.DEPENDS_ON.key: [
-            DependencyReference(
+            ItemReference(
                 item_identifier=downstream.manifest.items[0].identifier,
                 plan_id=downstream.identifier,
             ).text

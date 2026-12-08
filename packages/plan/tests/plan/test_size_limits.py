@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from basstler.exit_codes import SizeLimitExitCode
-from basstler.plan.dependencies import DependencyReference
+from basstler.plan.dependencies import ItemReference
 from basstler.plan.model import ItemStatus, ManifestKey, PlanDocument, PlanManifest
 from basstler.plan.size_limits import (
     DocumentLocation,
@@ -238,9 +238,7 @@ def reference_to(plan: PlanManifest, item_identifier: str) -> str:
     """
     :return: The ``depends_on`` entry naming one item of *plan* from another plan.
     """
-    return DependencyReference(
-        item_identifier=item_identifier, plan_id=plan.identifier
-    ).text
+    return ItemReference(item_identifier=item_identifier, plan_id=plan.identifier).text
 
 
 def test_staging_drops_other_plans_dependencies_on_the_landed_items(tmp_path):

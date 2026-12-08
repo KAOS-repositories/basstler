@@ -5,6 +5,7 @@ pull request is classified into.
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from enum import StrEnum
 from functools import cached_property
@@ -93,6 +94,38 @@ class Track:
         )
 
 
+# %% what an item can depend on
+
+
+@dataclass
+class DependencyTarget(ABC):
+    """
+    What a ``depends_on`` entry names: one item, or every item of a plan.
+    """
+
+    title: str
+    """
+    The display title.
+    """
+
+    is_experiment: bool = field(default=False, kw_only=True)
+    """
+    Whether the work tests an idea that a verdict item decides on.
+    """
+
+    @abstractmethod
+    def is_ready_to_unblock_dependents(self) -> bool:
+        """
+        Whether a dependent item can safely start stacking its own branch on this.
+        """
+
+    @abstractmethod
+    def is_ready_for_dependent_review(self) -> bool:
+        """
+        Whether a dependent item's own pull request is worth reviewing behind this.
+        """
+
+
 # %% items
 
 
@@ -119,14 +152,9 @@ class ProgressStage(StrEnum):
 
 
 @dataclass
-class Item:
+class Item(DependencyTarget):
     """
     One tracked unit of work (typically one branch/pull request) within a plan.
-    """
-
-    title: str
-    """
-    The item's display title.
     """
 
     branch: str | None
@@ -210,6 +238,11 @@ class Item:
     sources: list[ReferenceSource] = field(default_factory=list)
     """
     The pages to read while implementing this item.
+    """
+
+    is_verdict: bool = False
+    """
+    Whether this item decides on the experiments it depends on.
     """
 
     live_state: LiveState = field(default=LiveState.NO_PULL_REQUEST, init=False)
@@ -370,6 +403,8 @@ class Item:
                 ReferenceSource.from_json(entry)
                 for entry in data.get(ManifestKey.SOURCES.key) or []
             ],
+            is_experiment=bool(data.get(ManifestKey.EXPERIMENT.key)),
+            is_verdict=bool(data.get(ManifestKey.VERDICT.key)),
         )
 
     def is_effectively_done(self) -> bool:
@@ -406,7 +441,7 @@ class Item:
 
 
 @dataclass
-class Plan:
+class Plan(DependencyTarget):
     """
     A full initiative spanning multiple pull requests and sessions, as read from
     plan.yaml.
@@ -414,11 +449,6 @@ class Plan:
 
     id: str
     """The plan's stable identifier - the directory name under ``plans/``."""
-
-    title: str
-    """
-    The plan's display title.
-    """
 
     description: str
     """
@@ -469,6 +499,37 @@ class Plan:
         return {item.identifier: item for item in self.items}
 
     @property
+    def has_held_items(self) -> bool:
+        """
+        Whether the plan holds an item, or held one that landed.
+        """
+        return bool(self.items) or self.landed_item_count > 0
+
+    def is_ready_to_unblock_dependents(self) -> bool:
+        """
+        Every item the plan holds is ready; a plan that never held one is not.
+        """
+        return self.has_held_items and all(
+            item.is_ready_to_unblock_dependents() for item in self.items
+        )
+
+    def is_ready_for_dependent_review(self) -> bool:
+        """
+        Every item the plan holds is ready; a plan that never held one is not.
+        """
+        return self.has_held_items and all(
+            item.is_ready_for_dependent_review() for item in self.items
+        )
+
+    def repository_of(self, item: Item) -> str:
+        """
+        :param item: An item of this plan.
+        :return: The ``"owner/repo"`` the item's pull request lives in: its own
+            override, else the plan's default.
+        """
+        return item.repository or self.default_repository
+
+    @property
     def drifted_items(self) -> list[Item]:
         """
         The items whose :attr:`Item.drift_description` is set.
@@ -506,4 +567,5 @@ class Plan:
             tracking_issue=data.get(ManifestKey.TRACKING_ISSUE.key),
             landed_item_count=data.get(ManifestKey.LANDED_ITEM_COUNT.key, 0),
             focus=focus,
+            is_experiment=bool(data.get(ManifestKey.EXPERIMENT.key)),
         )

@@ -1,0 +1,27 @@
+schema_version: 1
+id: experiment-plan
+title: The Experiment Plan
+description: A plan marked as an experiment, so a verdict has a whole plan to depend on.
+default_repository: other/owner-repo
+experiment: true
+waves:
+- id: wave-1
+  name: Wave One
+tracks:
+- id: track-1
+  name: Track One
+  wave: wave-1
+items:
+- id: trial-done
+  title: A trial that has landed, itself marked as an experiment
+  branch: trial-done
+  track: track-1
+  status: done
+  recommended_model: sonnet
+  experiment: true
+- id: trial-not-started
+  title: A trial nobody has begun
+  branch: trial-not-started
+  track: track-1
+  status: not_started
+  recommended_model: sonnet

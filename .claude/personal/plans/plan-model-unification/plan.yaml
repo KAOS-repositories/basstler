@@ -109,10 +109,12 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: 'Agreed with the owner: a measure is the owner''s judgment or a quantity read from
-    a run, and both are valid. The verdict item''s done check is that measure: the owner''s
-    word, or a command whose result is a Measurement of basstler.experiments (#238). No second
-    measure model. Not read: what the invariants plan means by measurements; it should use
-    the same Measurement.'
+  notes: >
+    Agreed with the owner: the verdict is always the owner's decision, and an experiment's measures
+    are the evidence it reads: none, where the owner judges by use, or several, as flow_review's
+    experiments record defects found, false findings, tokens and time. The verdict item's done check
+    holds them: the owner's word, with the commands whose results are Measurements of
+    basstler.experiments (#238). No second measure model: invariants/invariant-model plans a
+    Measurement (unit, method, interval, keyed by commit) that must be the same class.
 
 tracking_issue: 424

@@ -238,4 +238,4 @@ items:
     must hold at base and head. Recorded as an action, so the review shows the move and the
     residue each branch body left.
 
-focus: [tooling]
+focus: [tooling, startup]

@@ -132,3 +132,5 @@ items:
     scripts/trial/extract.py calls the ruleset's checkers for a function's findings and drops
     standard_findings and FIXES. Regression check: the counts of the trial pull request (96 of
     141 functions break a rule as written, 7 of 242 after), every difference explained.
+
+tracking_issue: 427

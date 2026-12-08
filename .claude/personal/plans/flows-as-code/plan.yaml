@@ -35,6 +35,7 @@ items:
   track: experiment
   branch: experiment/flows-as-code
   pull_request_number: 396
+  experiment: true
   session: local session b7173524-6499-4d3f-8502-c2a760b60749
   difficulty: open-ended
   depends_on: []
@@ -56,7 +57,7 @@ items:
   difficulty: design
   depends_on:
   - experiment
-  status: not started
+  status: blocked
   recommended_model: opus
   kind: feature
   notes: >
@@ -69,6 +70,7 @@ items:
     its goal ids.
   blockers:
   - "Awaits the owner's judgement of business_consulting#238 (base 5a2a98a, head 23f8b9d) from #396's generated flow: does the rollover show in every step it changed?"
+  - "Waits until KAOS-repositories/flow_review's plan flow-review-second-design is fully implemented; the verdict is decided on that work. Unblock it by hand then: depends_on cannot name another repository's plan yet."
 - id: flow-construct
   size: XL
   title: "The basstler-flows distribution: UseCase, Flow, step, condition, FlowExample and targets"

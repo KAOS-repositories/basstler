@@ -92,6 +92,7 @@ items:                         # the actual trackable units of work - flat,
     kind: bug | maintenance | feature  # required on new items by default: what the item does to the code
     focus: <area>  # optional: the one area the item serves, replacing the plan's focus
     size: <bucket>  # optional: a policy size bucket
+    experiment: true  # optional: the item is an experiment, whose pull request is never merged
     session: <url or omitted>
     notes: "short, freeform"
     blockers: ["freeform reasons", ...]   # optional, defaults to []
@@ -140,7 +141,11 @@ work the item still does. The areas are declared under `focus_areas` in the prio
 (`_priorities.yaml` on the registry's notes, see `docs/recommender.md`). A save checks only the
 shape of `focus` and warns of an undeclared one; `basstler recommender check-focus` lists them.
 
-`kind`, `focus` and `size` are validated on save. A save refuses a new item without a `kind` while the
+`experiment: true` marks an item that builds an idea to judge, not to land: its pull request
+stays open until a verdict item decides what becomes of it, and is never merged. The
+recommender never asks to merge it or move it on.
+
+`kind`, `focus`, `size` and `experiment` are validated on save. A save refuses a new item without a `kind` while the
 playbook holds a `NewItemRequirement` for it, which the default playbook does; a project
 that leaves the component out of its own playbook makes `kind` optional. Items saved
 before the requirement may keep none.

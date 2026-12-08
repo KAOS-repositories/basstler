@@ -159,6 +159,23 @@ class SizeCheck(ItemCheck):
 
 
 @dataclass(frozen=True)
+class ExperimentCheck(ItemCheck):
+    """
+    An item's ``experiment``, when it has one, is ``true`` or ``false``.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        experiment = item.get(ManifestKey.EXPERIMENT.key)
+        if experiment is None or isinstance(experiment, bool):
+            return []
+        return [
+            UnknownManifestValue(ManifestKey.EXPERIMENT, experiment, item_identifier)
+        ]
+
+
+@dataclass(frozen=True)
 class NewItemRequirementCheck(ItemCheck):
     """
     A new item sets every key the configuration's :class:`NewItemRequirement` names.

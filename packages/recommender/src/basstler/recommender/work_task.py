@@ -479,10 +479,26 @@ class WaitingReason(StrEnum):
     owner to fix and no reviewer asked for.
     """
 
+    EXPERIMENT = "an experiment, kept open until its verdict"
+    """
+    An experiment's pull request, which is never merged.
+    """
+
     ASSIGNEE = "someone else is assigned to it"
     """
     An issue assigned to accounts other than the owner's.
     """
+
+    @classmethod
+    def of_item(cls, item: Item) -> WaitingReason:
+        """
+        :param item: A plan item whose open pull request is at no
+            :class:`PullRequestStage`.
+        :return: What its pull request waits on.
+        """
+        if item.is_experiment:
+            return cls.EXPERIMENT
+        return cls.of_pull_request(item.pull_request_record)
 
     @classmethod
     def of_pull_request(cls, record: PullRequestRecord) -> WaitingReason:

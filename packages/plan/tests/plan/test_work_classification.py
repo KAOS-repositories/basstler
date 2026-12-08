@@ -66,7 +66,22 @@ def test_validation_accepts_a_size_bucket_name_on_an_item():
     PlanValidator(minimal_plan(items=items)).validate()
 
 
+def test_validation_accepts_an_item_marked_as_an_experiment():
+    items = [manifest_item("a", experiment=True)]
+    PlanValidator(minimal_plan(items=items)).validate()
+
+
 # %% refused values
+
+
+def test_validation_rejects_an_experiment_mark_that_is_no_boolean():
+    items = [manifest_item("a", experiment="yes")]
+    problems = PlanValidator(minimal_plan(items=items)).problems
+    assert problems == [
+        UnknownManifestValue(
+            key=ManifestKey.EXPERIMENT, value="yes", item_identifier="a"
+        )
+    ]
 
 
 def test_validation_rejects_an_unknown_item_kind():
@@ -184,6 +199,16 @@ def test_an_item_reads_its_kind():
 def test_an_item_without_a_kind_has_none():
     items = [manifest_item("a", kind=None)]
     assert Plan.from_mapping(minimal_plan(items=items)).items[0].kind is None
+
+
+@pytest.mark.parametrize(("experiment", "is_experiment"), [(True, True), (None, False)])
+def test_an_item_reads_whether_it_is_an_experiment(experiment, is_experiment):
+    """
+    An item that does not say is no experiment.
+    """
+    items = [manifest_item("a", experiment=experiment)]
+    plan = Plan.from_mapping(minimal_plan(items=items))
+    assert plan.items[0].is_experiment is is_experiment
 
 
 def test_an_item_reads_its_size_estimate():

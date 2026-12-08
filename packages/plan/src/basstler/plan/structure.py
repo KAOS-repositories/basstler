@@ -186,6 +186,12 @@ class Item:
     when the manifest gives no estimate.
     """
 
+    is_experiment: bool = False
+    """
+    Whether the item is an experiment, whose pull request stays open until its verdict
+    and is never merged.
+    """
+
     notes: str | None = None
     """
     Free-text notes shown on the item's card.
@@ -359,6 +365,7 @@ class Item:
             kind=WorkKind(kind) if kind else None,
             focus=[own_focus] if own_focus else list(plan_focus or []),
             size_estimate=data.get(ManifestKey.SIZE.key),
+            is_experiment=data.get(ManifestKey.EXPERIMENT.key, False),
             notes=notes.strip() if notes else None,
             depends_on=list(data.get(ManifestKey.DEPENDS_ON.key) or []),
             external_dependencies=[

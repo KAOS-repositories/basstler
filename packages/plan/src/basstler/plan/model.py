@@ -410,6 +410,11 @@ class ManifestKey(KeySpecification, Enum):
     The name of the size bucket an item's change is expected to fall in.
     """
 
+    EXPERIMENT = ("experiment",)
+    """
+    Whether the item is an experiment, whose pull request is never merged.
+    """
+
     SESSION = ("session",)
     """
     The session doing the work.

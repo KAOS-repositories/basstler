@@ -250,6 +250,33 @@ def test_a_stacked_pull_request_asking_for_review_waits_for_the_review():
     assert waiting.reason is WaitingReason.REVIEW
 
 
+def test_an_experiments_pull_request_is_no_task_and_waits_for_its_verdict():
+    """
+    An experiment is never merged, so it needs nothing of its owner however far its pull
+    request is.
+    """
+    plan = resolved_plan(
+        manifest_item(
+            "a",
+            status=ItemStatus.IN_PROGRESS.value,
+            pull_request_number=PULL_REQUEST_NUMBER,
+            experiment=True,
+        )
+    )
+    item = plan.plan.items[0]
+    open_pull_request_on(item, **ONLY_MERGING_LEFT)
+    work = repository_work(plan)
+    assert stage_source().tasks_in(work) == []
+    assert stage_source().waiting_work_in(work) == [
+        WaitingWork(
+            REPOSITORY,
+            item.title,
+            item.pull_request_reference.url,
+            WaitingReason.EXPERIMENT,
+        )
+    ]
+
+
 def test_a_deferred_items_open_pull_request_is_neither_a_task_nor_waiting():
     """
     An item set aside is not pursued, whatever its pull request needs.

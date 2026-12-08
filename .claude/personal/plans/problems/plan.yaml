@@ -104,4 +104,4 @@ items:
     by leverage, each linking its issue and the items addressing it; a suspected problem with
     no item shows ''plan it''. Read from the issues at build time, like the plan pages.'
 
-focus: [tooling]
+focus: [tooling, startup]

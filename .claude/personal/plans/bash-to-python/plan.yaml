@@ -31,4 +31,12 @@ items:
     constants. Move them into named enums or dataclasses in tests/constants.py, as test_stack.py does,
     so no test spells a value of its own. Recorded from PR 1''s follow-up list.'
 
+- id: program-calls
+  title: "Every program basstler starts is a ProgramCall"
+  branch: null
+  track: conversion
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: maintenance
 focus: [tooling, startup]

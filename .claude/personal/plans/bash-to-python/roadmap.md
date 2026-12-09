@@ -4,3 +4,4 @@
 - Typed invocations land before the conversion items: every conversion rewrites the same subprocess and API calls, so they are written once, in the typed form.
 - The conversion items follow the carried bash-touching branches, not lead them: a wholesale body rewrite conflicts with every carried branch.
 - basstler-package's standing rules apply here too: https://github.com/KAOS-repositories/basstler/blob/claude/personal-notes/.claude/personal/plans/basstler-package/roadmap.md
+- From #426's first review: the 13 modules under packages/*/src that call subprocess directly (git commands, the GitHub client, the local site build, token storage, setup, plan, reviews, stack checkout, shell configuration) move onto basstler.program_call.ProgramCall, behaviour kept. Starts after #426 merges.

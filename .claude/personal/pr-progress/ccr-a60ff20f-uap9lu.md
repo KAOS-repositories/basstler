@@ -12,7 +12,7 @@ Done
 - ace2b9c2: the image job starts Docker's service first; at 4d70f2aa it failed with no Docker daemon, a runner fault (same files passed at 02eea732).
 - All 9 review threads read resolved at ace2b9c2; 4854291791 answered with the item prefixed-name-base.
 - Follow-up items recorded (not started): code-rule-fixes/interpreter-utf8-fix, bash-to-python/program-calls, krrood-basstler-codevelopment/prefixed-name-base. The first two start after #426 merges.
-- Checks at ace2b9c2: ruff, docs, Actions usage and the Windows desktop job green; the image job, the four Windows shards and both Linux pytest jobs still running.
+- Every check read green at ace2b9c2 (four Windows shards, both Windows local-site jobs, both Linux pytest jobs, ruff, docs); merge-probe CLEAN at ace2b9c2 against main 67348525.
 
 Next
-- Read the remaining checks of ace2b9c2 and fix what fails.
+- Waits for the owner's review and merge.

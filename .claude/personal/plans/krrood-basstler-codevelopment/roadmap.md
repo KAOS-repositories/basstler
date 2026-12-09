@@ -6,3 +6,4 @@
 - A change spanning both repositories is developed through [tool.uv.sources] overrides to the other's checkout and lands only once the other side's release carries what it needs.
 - A fix basstler needs in krrood goes to krrood with a test that fails first, and basstler keeps its copy until a krrood release carries the fix.
 - The [tool.uv.sources] override to the other's checkout is never committed: CI has no checkout, and uv.lock is built with plain uv lock.
+- From #426 review thread 4854291791: first list every such name (WindowsAccount, Repository, release tag and label prefixes) and read which krrood pattern fits, a str subclass or a role for a name; then give them one base. Risk to check first: a frozen ValidatedJSONModel cannot inherit krrood's SubClassSafeGeneric.

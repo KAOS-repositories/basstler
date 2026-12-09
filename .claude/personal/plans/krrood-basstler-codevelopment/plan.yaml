@@ -132,6 +132,15 @@ items:
     the general form to krrood as a pattern beside Role and SpecificityRankedAlternative,
     with the recommender''s sources as its first use. Open at kickoff: whether krrood wants
     it, decided on an issue there before any code.'
+
+- id: prefixed-name-base
+  title: "One base for a name written as prefix, separator and name"
+  branch: null
+  track: basstler-imports-krrood
+  depends_on: []
+  status: not started
+  recommended_model: opus
+  kind: maintenance
 tracking_issue: 398
 landed_item_count: 4
 

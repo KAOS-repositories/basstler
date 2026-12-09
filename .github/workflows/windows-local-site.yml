@@ -64,6 +64,10 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The runner does not always have Docker's service up when the job starts.
+      - name: Start Docker
+        run: Start-Service docker
+
       - name: Build the image
         run: docker build --file docker/windows/Dockerfile --tag basstler-windows .
 

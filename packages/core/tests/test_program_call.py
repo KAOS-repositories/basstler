@@ -33,10 +33,13 @@ def test_a_program_alone_is_a_call_without_arguments():
 
 def test_running_a_call_answers_with_the_programs_status_and_output():
     """
-    The program runs with its arguments, and its output is read as text.
+    The program runs with its arguments, and its output is read as UTF-8, which the
+    interpreter started here is told to write on every platform.
     """
     script = "import sys; print(sys.argv[1]); sys.exit(3)"
 
-    answer = ProgramCall(sys.executable, ("-c", script, "caf\u00e9")).run()
+    answer = ProgramCall(
+        sys.executable, ("-X", "utf8", "-c", script, "caf\u00e9")
+    ).run()
 
     assert (answer.returncode, answer.stdout.strip()) == (3, "caf\u00e9")

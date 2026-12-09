@@ -230,6 +230,15 @@ items:
     TextFile(path).write(json.dumps(self.to_json()))) and moves it onto the base. About
     eight sites today, across core, github, hub, plan, reviews and stack; ResponseStore
     (#402) is one. Source: review on #402.'
+
+- id: interpreter-utf8-fix
+  title: "A started Python interpreter writes UTF-8: a rule with its checker and fix"
+  branch: null
+  track: pattern-fixes
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: feature
 landed_item_count: 2
 
 tracking_issue: 389

@@ -39,11 +39,14 @@ items:
   recommended_model: opus
   kind: feature
   notes: >
-    An Invariant is what must hold between base and head: equal (golden outputs), passing
-    (tests), within a bound (a benchmark), not worse (a ratchet). A Measurement is a value
-    with unit, method and interval, keyed by commit. Both are declared in the repository's
-    playbook contribution, read statically, and their results join change-evidence's
-    evidence record as claims.
+    An Invariant is what must hold between base and head: equal (golden outputs), passing (tests),
+    within a bound (a benchmark), not worse (a ratchet). A Measurement is a value with unit, method
+    and interval, keyed by commit. Both are declared in the repository's playbook contribution, read
+    statically, and their results join change-evidence's evidence record as claims.
+
+    From flow_review's goal register: an invariant can be pending, declared but not yet met, and is
+    delivered on the owner's word; a delivered one pins its test file's hash. Measurement is
+    basstler.experiments' class (#238).
 - id: golden-outputs
   size: L
   title: "Golden outputs of queries and rules: pinned results a change keeps or declares changed"

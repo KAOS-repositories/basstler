@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from basstler.github.exceptions import GitHubCallFailed, GitHubUnreachableError
-from basstler.github.account import Account
+from basstler.github.account import GitHubAccount
 from basstler.github.issue import AuthoredIssue
 from basstler.github.pull_request_source import PullRequestSource
 from basstler.github.pull_request_state import (
@@ -68,7 +68,7 @@ class RecordedPullRequestSource(PullRequestSource):
     The open issues of each repository that has any.
     """
 
-    reading_account: Account | None = None
+    reading_account: GitHubAccount | None = None
     """
     The account GitHub is read with, ``None`` when it is unknown.
     """
@@ -97,7 +97,7 @@ class RecordedPullRequestSource(PullRequestSource):
         """
         return self.issues.get(repository, [])
 
-    def account(self) -> Account | None:
+    def account(self) -> GitHubAccount | None:
         """
         :meth:`PullRequestSource.account`, answered from :attr:`reading_account`.
         """

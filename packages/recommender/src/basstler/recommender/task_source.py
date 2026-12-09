@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from basstler.class_property import classproperty
-from basstler.github.account import Account
+from basstler.github.account import GitHubAccount
 from basstler.github.issue import AuthoredIssue
 from basstler.github.repository import HasRepository
 from basstler.github.repository_resources import TypeBinding
@@ -48,7 +48,7 @@ class RepositoryWork(HasRepository):
     The repository's open issues, pull requests left out.
     """
 
-    owner: Account | None = None
+    owner: GitHubAccount | None = None
     """
     The account the work is ranked for, ``None`` when it is unknown.
     """

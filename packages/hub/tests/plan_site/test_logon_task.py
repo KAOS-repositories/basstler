@@ -31,6 +31,24 @@ TASK_SCHEMA = "{http://schemas.microsoft.com/windows/2004/02/mit/task}"
 The namespace every element of a task's definition is in.
 """
 
+# %% the account
+
+
+def test_the_logged_on_account_is_named_with_its_domain_first():
+    """
+    The account the environment names is written as Windows names it.
+    """
+    account = WindowsAccount.from_environment(
+        {
+            OperatingSystemVariable.WINDOWS_USER_DOMAIN: "WORKSTATION",
+            OperatingSystemVariable.WINDOWS_USER_NAME: "ada",
+        }
+    )
+
+    assert account == WindowsAccount("ada", "WORKSTATION")
+    assert str(account) == "WORKSTATION\\ada"
+
+
 # %% the task
 
 
@@ -42,7 +60,7 @@ def service(tmp_path: Path) -> LogonTaskService:
     return LogonTaskService(
         command=ProgramCall("C:\\an env\\python.exe", ("-m", "module", "a&b", "<tag>")),
         directory=tmp_path / "task",
-        account=WindowsAccount("WORKSTATION", "ada"),
+        account=WindowsAccount("ada", "WORKSTATION"),
         release=ReleaseVersion(4, 8, 0),
     )
 
@@ -86,7 +104,7 @@ def test_an_account_named_beyond_ascii_is_written_in_ascii_and_reads_back(
     The definition holds no character whose bytes depend on the file's encoding, and
     still names the account as it is spelled.
     """
-    named = replace(service, account=WindowsAccount("WORKSTATION", "Zo\u00eb"))
+    named = replace(service, account=WindowsAccount("Zo\u00eb", "WORKSTATION"))
 
     definition = named.render()
 

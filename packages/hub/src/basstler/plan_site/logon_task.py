@@ -14,6 +14,7 @@ from enum import IntEnum, StrEnum
 from pathlib import Path
 from typing import Self
 
+from basstler.account import Account
 from basstler.class_property import classproperty
 from basstler.environment import OperatingSystemVariable, UserDirectoryVariable
 from basstler.github.release_version import ReleaseVersion
@@ -87,7 +88,7 @@ class InstalledLogonTask(ServedCommand, ValidatedJSONModel):
 
 
 @dataclass(frozen=True)
-class WindowsAccount:
+class WindowsAccount(Account):
     """
     A user's account on a Windows computer or in its domain.
     """
@@ -97,11 +98,6 @@ class WindowsAccount:
     The domain the account belongs to, the computer's name for a local one.
     """
 
-    user_name: str
-    """
-    The name the user logs on with.
-    """
-
     @classmethod
     def from_environment(cls, environment: Mapping[str, str]) -> WindowsAccount:
         """
@@ -109,15 +105,15 @@ class WindowsAccount:
         :return: The account that environment names as logged on.
         """
         return cls(
-            environment[OperatingSystemVariable.WINDOWS_USER_DOMAIN],
             environment[OperatingSystemVariable.WINDOWS_USER_NAME],
+            environment[OperatingSystemVariable.WINDOWS_USER_DOMAIN],
         )
 
     def __str__(self) -> str:
         """
-        :return: The account as Windows names it, ``<domain>\\<user>``.
+        :return: The account as Windows names it, ``<domain>\\<login>``.
         """
-        return f"{self.domain}\\{self.user_name}"
+        return f"{self.domain}\\{self.login}"
 
 
 # %% the task

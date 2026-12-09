@@ -8,7 +8,7 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-from basstler.github.account import Account
+from basstler.github.account import GitHubAccount
 from basstler.github.issue import AuthoredIssue
 from basstler.github.pull_request_state import (
     LiveState,
@@ -33,7 +33,7 @@ REPOSITORY = Repository("owner", "repo")
 The repository whose notes hold the plans under test, which their pull requests are on.
 """
 
-OWNER = Account.from_json(
+OWNER = GitHubAccount.from_json(
     json.loads(TextFile(RecordedRankedWorkAnswer.AUTHENTICATED_ACCOUNT.value).read())
 )
 """

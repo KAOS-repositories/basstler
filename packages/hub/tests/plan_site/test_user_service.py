@@ -15,6 +15,7 @@ from basstler.plan_site.exceptions import UserServiceInstallError
 from basstler.plan_site.user_service import SystemdUserService
 
 from basstler_testing.executable_stubs import NEEDS_SCRIPT_AS_EXECUTABLE
+from basstler.program_call import ProgramCall
 from basstler.text_file import TextFile
 
 # %% the unit
@@ -26,7 +27,7 @@ def service(tmp_path: Path) -> SystemdUserService:
     A service whose command needs quoting, writing its unit under *tmp_path*.
     """
     return SystemdUserService(
-        command=("/an env/python", "-m", "module", "100%", "$HOME"),
+        command=ProgramCall("/an env/python", ("-m", "module", "100%", "$HOME")),
         unit_directory=tmp_path / "units",
         search_path="/usr/bin",
     )
@@ -124,7 +125,7 @@ def test_the_installed_unit_reads_back_as_the_service_that_installed_it(
         OperatingSystemVariable.EXECUTABLE_SEARCH_PATH: "/an env/bin:/usr/bin",
     }
     service = SystemdUserService.for_current_user(
-        ("/an env/python", "-m", "module", "100%", "$HOME"),
+        ProgramCall("/an env/python", ("-m", "module", "100%", "$HOME")),
         ReleaseVersion(4, 8, 0),
         environment,
     )
@@ -164,14 +165,14 @@ def test_a_service_moves_to_a_newer_release_or_off_a_removed_interpreter(
     moves: bool,
 ):
     """
-    A service serving an older or unrecorded release moves to release 4.8.0, and so
-    does one whose interpreter is gone; an equal or newer one stays.
+    A service serving an older or unrecorded release moves to release 4.8.0, and so does
+    one whose interpreter is gone; an equal or newer one stays.
     """
     interpreter = tmp_path / "python"
     if interpreter_exists:
         TextFile(interpreter).write("")
     service = SystemdUserService(
-        command=(str(interpreter), "-m", "module"),
+        command=ProgramCall(str(interpreter), ("-m", "module")),
         unit_directory=tmp_path / "units",
         search_path="/usr/bin",
         release=installed_release,

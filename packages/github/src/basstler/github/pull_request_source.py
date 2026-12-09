@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from http import HTTPStatus
 from typing import Any
 
-from basstler.github.account import Account
+from basstler.github.account import GitHubAccount
 from basstler.github.client import (
     GitHubFullClient,
     GitHubResponse,
@@ -112,7 +112,7 @@ class PullRequestSource(ABC):
         """
         return []
 
-    def account(self) -> Account | None:
+    def account(self) -> GitHubAccount | None:
         """
         :return: The account the source reads GitHub with, ``None`` when the source
             cannot tell.
@@ -527,7 +527,7 @@ class GitHubPullRequestSource(PullRequestSource):
         listed = map(AuthoredIssue.from_json, self.client.get_entries(listing_path))
         return [issue for issue in listed if issue.pull_request_links is None]
 
-    def account(self) -> Account | None:
+    def account(self) -> GitHubAccount | None:
         """
         See :meth:`PullRequestSource.account`.
 
@@ -540,7 +540,7 @@ class GitHubPullRequestSource(PullRequestSource):
                 f"assigned to you: {answer.failure.error_message()}"
             )
             return None
-        return Account.from_json(answer.body)
+        return GitHubAccount.from_json(answer.body)
 
     def list_pull_requests_of(self, repository: Repository) -> None:
         """

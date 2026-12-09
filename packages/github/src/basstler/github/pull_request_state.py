@@ -17,7 +17,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from basstler.github.account import Account
+from basstler.github.account import GitHubAccount
 from basstler.github.constants import MergeableState
 from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.pull_request_description import PullRequestDescription
@@ -229,7 +229,7 @@ class PullRequestRecord:
     were not read.
     """
 
-    requested_reviewers: list[Account] | None = None
+    requested_reviewers: list[GitHubAccount] | None = None
     """
     The accounts asked to review the pull request, ``None`` when the source it was read
     from does not say.
@@ -322,7 +322,7 @@ class PullRequestRecord:
             requested_reviewers=(
                 None
                 if reviewer_logins is None
-                else [Account(login) for login in reviewer_logins]
+                else [GitHubAccount(login) for login in reviewer_logins]
             ),
             base=PullRequestField.BASE.read(api_record, number),
             title=PullRequestField.TITLE.read(api_record, number),

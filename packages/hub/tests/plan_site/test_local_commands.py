@@ -5,6 +5,7 @@ Tests for the ``basstler plan-site`` commands' settings.
 from __future__ import annotations
 
 import socket
+from dataclasses import replace
 import subprocess
 import sys
 import webbrowser
@@ -14,10 +15,11 @@ import pytest
 
 from basstler.github.repository import Repository
 from basstler.plan_site import local_commands
-from basstler.plan_site.desktop_launcher import DesktopLauncher
-from basstler.environment import UserDirectoryVariable
+from basstler.plan_site.desktop_launcher import DesktopLauncher, StartMenuShortcut
+from basstler.environment import OperatingSystemVariable, UserDirectoryVariable
 from basstler.plan_site.exceptions import LocalSitePortTaken
 from basstler.plan_site.local_commands import (
+    Desktop,
     LocalSiteCommand,
     ServeOption,
     ServeSettings,
@@ -28,6 +30,7 @@ from basstler.plan_site.local_commands import (
     update_service,
 )
 from basstler.github.release_version import ReleaseVersion
+from basstler.plan_site.logon_task import LogonTaskService, ScheduledTaskWord
 from basstler.plan_site.user_service import SystemctlWord, SystemdUserService
 from basstler.plan_site.local_server import LocalSiteServer
 from basstler.plan_site.locations import LocalBuildLocation, UserServiceLocation
@@ -49,8 +52,8 @@ def test_the_service_runs_serve_with_the_settings_it_was_installed_with():
 
     command = settings.service_command()
 
-    assert command[:3] == (sys.executable, "-m", local_commands.__name__)
-    _, bound, _ = plan_site_app.parse_args(list(command[3:]))
+    assert command.words[:3] == (sys.executable, "-m", local_commands.__name__)
+    _, bound, _ = plan_site_app.parse_args(list(command.arguments[2:]))
     assert bound.kwargs["settings"] == settings
 
 
@@ -211,7 +214,7 @@ def test_a_service_of_an_older_release_moves_to_this_one_keeping_its_settings(
     """
     settings = ServeSettings(port=9000, registry=Repository.parse("owner/registry"))
     older = SystemdUserService(
-        ("/gone/python", *settings.service_command()[1:]),
+        replace(settings.service_command(), program="/gone/python"),
         user_configuration / UserServiceLocation.UNIT_DIRECTORY,
         "/the users/bin",
         release=ReleaseVersion(4, 7, 0),
@@ -257,6 +260,79 @@ def test_without_an_installed_service_none_is_installed(
     assert SystemdUserService.installed_for_current_user() is None
 
 
+# %% on Windows
+
+
+@pytest.fixture
+def windows_desktop(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Desktop:
+    """
+    :return: The Windows desktop, as the one of this computer, with an account logged
+        on and its directories under *tmp_path*.
+    """
+    monkeypatch.setattr(
+        Desktop, "of_this_computer", classmethod(lambda cls: cls.WINDOWS)
+    )
+    monkeypatch.setenv(OperatingSystemVariable.WINDOWS_USER_DOMAIN, "WORKSTATION")
+    monkeypatch.setenv(OperatingSystemVariable.WINDOWS_USER_NAME, "ada")
+    monkeypatch.setenv(
+        UserDirectoryVariable.CONFIGURATION_HOME.variable, str(tmp_path / "config")
+    )
+    monkeypatch.setenv(
+        UserDirectoryVariable.ROAMING_APPLICATION_DATA.variable,
+        str(tmp_path / "application-data"),
+    )
+    monkeypatch.chdir(tmp_path)
+    return Desktop.WINDOWS
+
+
+@NEEDS_SCRIPT_AS_EXECUTABLE
+def test_installing_on_windows_starts_a_logon_task_and_adds_a_start_menu_shortcut(
+    schtasks_log: Path, windows_desktop: Desktop
+):
+    """
+    On Windows the service is a Task Scheduler task serving with the settings given, and
+    the launcher a shortcut in the Start Menu.
+    """
+    settings = ServeSettings(port=free_port())
+
+    install_service(settings=settings)
+
+    installed = LogonTaskService.installed_for_current_user()
+    assert installed.command == settings.service_command()
+    assert TextFile(schtasks_log).read().splitlines()[-1] == (
+        f"{ScheduledTaskWord.RUN} {ScheduledTaskWord.TASK_NAME} {installed.task_name}"
+    )
+    shortcut = StartMenuShortcut.for_current_user(
+        LocalSiteServer.url_on_port(settings.port)
+    )
+    assert TextFile(shortcut.entry_path).read() == f"{shortcut.render()}\n"
+
+
+@NEEDS_SCRIPT_AS_EXECUTABLE
+def test_a_logon_task_of_an_older_release_moves_to_this_one_keeping_its_settings(
+    schtasks_log: Path, windows_desktop: Desktop, session_release: ReleaseVersion
+):
+    """
+    On Windows too, the service is installed anew with this interpreter and release,
+    serving as before.
+    """
+    settings = ServeSettings(port=9000, registry=Repository.parse("owner/registry"))
+    older = LogonTaskService.for_current_user(
+        replace(settings.service_command(), program="C:\\gone\\python.exe"),
+        ReleaseVersion(4, 7, 0),
+    )
+    older.install()
+
+    update_service()
+
+    assert LogonTaskService.installed_for_current_user() == LogonTaskService(
+        settings.service_command(),
+        older.directory,
+        older.account,
+        release=session_release,
+    )
+
+
 # %% the module run as a program
 
 
@@ -274,8 +350,8 @@ def test_installing_by_running_the_module_installs_a_service_running_the_module(
     systemctl_log: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
     """
-    Run as ``python -m``, as basstler tells the user to, the installed service names
-    the module itself, not ``__main__``.
+    Run as ``python -m``, as basstler tells the user to, the installed service names the
+    module itself, not ``__main__``.
     """
     configuration = tmp_path / "config"
     monkeypatch.setenv(
@@ -299,8 +375,8 @@ def test_installing_by_running_the_module_installs_a_service_running_the_module(
         encoding="utf-8",
     )
 
-    service = SystemdUserService.for_current_user(())
-    assert service.installed_command() == ServeSettings(port=port).service_command()
+    installed = SystemdUserService.installed_for_current_user()
+    assert installed.command == ServeSettings(port=port).service_command()
 
 
 # %% ports another server holds

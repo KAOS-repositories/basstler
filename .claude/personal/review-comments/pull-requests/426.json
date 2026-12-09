@@ -1,6 +1,6 @@
 {
   "number": 426,
-  "read_at": "2026-12-09T09:29:10.959992Z",
+  "read_at": "2026-12-09T09:29:46.796115Z",
   "threads": {
     "4853641371": {
       "id": "4853641371",
@@ -120,7 +120,7 @@
     },
     "4853952129": {
       "id": "4853952129",
-      "isResolved": false,
+      "isResolved": true,
       "isOutdated": true,
       "path": "packages/hub/src/basstler/plan_site/user_service.py",
       "line": null,

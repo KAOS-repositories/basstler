@@ -42,6 +42,7 @@ from basstler.plan_site.locations import LocalBuildLocation, SiteProjectLocation
 from basstler.plan_site.release_notice import ReleaseNotice
 from basstler.plan_site.logon_task import LogonTaskService
 from basstler.plan_site.user_service import SystemdUserService, UserService
+from basstler.program_call import ProgramCall
 from basstler.shell_configuration import PersonalNotesSetting
 from basstler.standard_streams import StandardStreamHandler
 
@@ -210,29 +211,38 @@ class ServeSettings:
         )
         return (*registry, *narrowed)
 
-    def service_command(self) -> tuple[str, ...]:
+    def service_command(self) -> ProgramCall:
         """
         :return: The command that serves with these settings from any directory.
         """
-        return (
+        return ProgramCall(
             sys.executable,
-            "-m",
-            __spec__.name,
-            LocalSiteCommand.SERVE,
-            ServeOption.PORT,
-            str(self.port),
-            ServeOption.STALE_AFTER_MINUTES,
-            f"{self.stale_after_minutes:g}",
-            *self.selection_options(),
+            (
+                *self.module_options(),
+                LocalSiteCommand.SERVE,
+                ServeOption.PORT,
+                str(self.port),
+                ServeOption.STALE_AFTER_MINUTES,
+                f"{self.stale_after_minutes:g}",
+                *self.selection_options(),
+            ),
         )
 
+    @staticmethod
+    def module_options() -> tuple[str, ...]:
+        """
+        :return: What the interpreter is started with to run this module's commands.
+        """
+        return ("-m", __spec__.name)
+
     @classmethod
-    def from_service_command(cls, command: tuple[str, ...]) -> ServeSettings:
+    def from_service_command(cls, command: ProgramCall) -> ServeSettings:
         """
         :param command: A command :meth:`service_command` made.
         :return: The settings it serves with.
         """
-        _, bound, _ = plan_site_app.parse_args(list(command[3:]))
+        served = command.arguments[len(cls.module_options()) :]
+        _, bound, _ = plan_site_app.parse_args(list(served))
         return bound.kwargs.get("settings", cls())
 
     def served_by(self, service: UserService) -> bool:

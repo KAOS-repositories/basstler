@@ -12,7 +12,7 @@ import argparse
 import importlib.metadata
 import json
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 
@@ -286,6 +286,18 @@ class ReleaseVersion:
 
     def __str__(self) -> str:
         return f"{self.major}.{self.minor}.{self.patch}"
+
+
+@dataclass(frozen=True)
+class HasRelease:
+    """
+    Something installed by one basstler release.
+    """
+
+    release: ReleaseVersion | None = field(default=None, kw_only=True)
+    """
+    The basstler release it was installed by, ``None`` when not known.
+    """
 
 
 @dataclass(frozen=True)

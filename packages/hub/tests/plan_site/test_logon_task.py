@@ -18,7 +18,9 @@ from basstler.plan_site.logon_task import (
     ConsoleHostWord,
     LogonTaskService,
     ScheduledTaskWord,
+    WindowsAccount,
 )
+from basstler.program_call import ProgramCall
 from basstler.text_file import TextFile
 
 from basstler_testing.constants.paths import DatasetLocation
@@ -38,9 +40,9 @@ def service(tmp_path: Path) -> LogonTaskService:
     A task whose command needs quoting, keeping its files under *tmp_path*.
     """
     return LogonTaskService(
-        command=("C:\\an env\\python.exe", "-m", "module", "a&b", "<tag>"),
+        command=ProgramCall("C:\\an env\\python.exe", ("-m", "module", "a&b", "<tag>")),
         directory=tmp_path / "task",
-        account="WORKSTATION\\ada",
+        account=WindowsAccount("WORKSTATION", "ada"),
         release=ReleaseVersion(4, 8, 0),
     )
 
@@ -58,7 +60,7 @@ def test_the_task_runs_the_command_in_a_console_without_a_window(
 
     assert action.findtext(f"{TASK_SCHEMA}Command") == ConsoleHostWord.PROGRAM
     assert action.findtext(f"{TASK_SCHEMA}Arguments") == subprocess.list2cmdline(
-        [ConsoleHostWord.HEADLESS, *service.command]
+        [ConsoleHostWord.HEADLESS, *service.command.words]
     )
 
 
@@ -74,7 +76,7 @@ def test_the_task_starts_when_its_own_account_logs_on(service: LogonTaskService)
             f"Triggers/{TASK_SCHEMA}LogonTrigger",
             f"Principals/{TASK_SCHEMA}Principal",
         )
-    ] == [service.account, service.account]
+    ] == [str(service.account), str(service.account)]
 
 
 def test_an_account_named_beyond_ascii_is_written_in_ascii_and_reads_back(
@@ -84,17 +86,14 @@ def test_an_account_named_beyond_ascii_is_written_in_ascii_and_reads_back(
     The definition holds no character whose bytes depend on the file's encoding, and
     still names the account as it is spelled.
     """
-    named = replace(service, account="WORKSTATION\\Zo\u00eb")
+    named = replace(service, account=WindowsAccount("WORKSTATION", "Zo\u00eb"))
 
     definition = named.render()
 
     assert definition.isascii()
-    assert (
-        ElementTree.fromstring(definition).findtext(
-            f"{TASK_SCHEMA}Principals/{TASK_SCHEMA}Principal/{TASK_SCHEMA}UserId"
-        )
-        == named.account
-    )
+    assert ElementTree.fromstring(definition).findtext(
+        f"{TASK_SCHEMA}Principals/{TASK_SCHEMA}Principal/{TASK_SCHEMA}UserId"
+    ) == str(named.account)
 
 
 @NEEDS_SCRIPT_AS_EXECUTABLE
@@ -160,7 +159,7 @@ def test_the_installed_task_reads_back_as_the_service_that_installed_it(
         OperatingSystemVariable.WINDOWS_USER_NAME: "ada",
     }
     service = LogonTaskService.for_current_user(
-        ("C:\\an env\\python.exe", "-m", "module", "a&b", "<tag>"),
+        ProgramCall("C:\\an env\\python.exe", ("-m", "module", "a&b", "<tag>")),
         ReleaseVersion(4, 8, 0),
         environment,
     )

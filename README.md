@@ -154,6 +154,9 @@ sits in this clone, and syncs the clone editable.
 
 ### Trying it on Windows
 
+On a Windows computer basstler needs no Docker: it installs and runs there as on Linux,
+the local plan site included. The image is only a clean Windows to try a change on.
+
 `docker/windows/Dockerfile` builds a Windows computer with Python, Git for Windows, the
 GitHub CLI and this checkout installed with what its tests need. Windows containers run
 only on a Windows host, with Docker switched to Windows containers:

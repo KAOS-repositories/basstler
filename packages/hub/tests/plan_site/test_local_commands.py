@@ -5,6 +5,7 @@ Tests for the ``basstler plan-site`` commands' settings.
 from __future__ import annotations
 
 import socket
+from dataclasses import replace
 import subprocess
 import sys
 import webbrowser
@@ -51,8 +52,8 @@ def test_the_service_runs_serve_with_the_settings_it_was_installed_with():
 
     command = settings.service_command()
 
-    assert command[:3] == (sys.executable, "-m", local_commands.__name__)
-    _, bound, _ = plan_site_app.parse_args(list(command[3:]))
+    assert command.words[:3] == (sys.executable, "-m", local_commands.__name__)
+    _, bound, _ = plan_site_app.parse_args(list(command.arguments[2:]))
     assert bound.kwargs["settings"] == settings
 
 
@@ -213,7 +214,7 @@ def test_a_service_of_an_older_release_moves_to_this_one_keeping_its_settings(
     """
     settings = ServeSettings(port=9000, registry=Repository.parse("owner/registry"))
     older = SystemdUserService(
-        ("/gone/python", *settings.service_command()[1:]),
+        replace(settings.service_command(), program="/gone/python"),
         user_configuration / UserServiceLocation.UNIT_DIRECTORY,
         "/the users/bin",
         release=ReleaseVersion(4, 7, 0),
@@ -317,7 +318,7 @@ def test_a_logon_task_of_an_older_release_moves_to_this_one_keeping_its_settings
     """
     settings = ServeSettings(port=9000, registry=Repository.parse("owner/registry"))
     older = LogonTaskService.for_current_user(
-        ("C:\\gone\\python.exe", *settings.service_command()[1:]),
+        replace(settings.service_command(), program="C:\\gone\\python.exe"),
         ReleaseVersion(4, 7, 0),
     )
     older.install()
@@ -374,8 +375,8 @@ def test_installing_by_running_the_module_installs_a_service_running_the_module(
         encoding="utf-8",
     )
 
-    service = SystemdUserService.for_current_user(())
-    assert service.installed_command() == ServeSettings(port=port).service_command()
+    installed = SystemdUserService.installed_for_current_user()
+    assert installed.command == ServeSettings(port=port).service_command()
 
 
 # %% ports another server holds

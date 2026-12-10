@@ -1,5 +1,605 @@
 {
   "number": 408,
-  "read_at": "2026-12-05T10:49:24.352001Z",
-  "threads": {}
+  "read_at": "2026-12-10T21:49:03.342445Z",
+  "threads": {
+    "4877788415": {
+      "id": "PRRT_kwDOVMbtZs7Cgqfc",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/git/src/basstler/git/worktree.py",
+      "line": 27,
+      "comments": [
+        {
+          "databaseId": 4877788415,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Should we have a mixin class for classes that have this field of type `GitCommandRunner`, like `HasGitCommandRunner`? ",
+          "diffHunk": "@@ -0,0 +1,110 @@\n+\"\"\"\n+Switching branches away from the checkout a command was invoked in.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import tempfile\n+from dataclasses import dataclass\n+from pathlib import Path\n+from typing import TYPE_CHECKING\n+\n+from basstler.git.commands import GitCommandRunner\n+\n+if TYPE_CHECKING:\n+    from types import TracebackType\n+\n+# %% the invoking checkout\n+\n+\n+@dataclass(frozen=True)\n+class DetachedCheckout:\n+    \"\"\"\n+    The invoking checkout, detached at the same commit with the same files, so another\n+    worktree can check its branch out; it is put back on the branch afterwards.\n+    \"\"\"\n+\n+    git: GitCommandRunner",
+          "createdAt": "2026-12-10T19:15:35Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4877788415"
+        }
+      ]
+    },
+    "4877791372": {
+      "id": "PRRT_kwDOVMbtZs7Cgq67",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/git/src/basstler/git/worktree.py",
+      "line": 32,
+      "comments": [
+        {
+          "databaseId": 4877791372,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Use the Branch class. ",
+          "diffHunk": "@@ -0,0 +1,110 @@\n+\"\"\"\n+Switching branches away from the checkout a command was invoked in.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import tempfile\n+from dataclasses import dataclass\n+from pathlib import Path\n+from typing import TYPE_CHECKING\n+\n+from basstler.git.commands import GitCommandRunner\n+\n+if TYPE_CHECKING:\n+    from types import TracebackType\n+\n+# %% the invoking checkout\n+\n+\n+@dataclass(frozen=True)\n+class DetachedCheckout:\n+    \"\"\"\n+    The invoking checkout, detached at the same commit with the same files, so another\n+    worktree can check its branch out; it is put back on the branch afterwards.\n+    \"\"\"\n+\n+    git: GitCommandRunner\n+    \"\"\"\n+    The invoking checkout.\n+    \"\"\"\n+\n+    branch: str",
+          "createdAt": "2026-12-10T19:15:49Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4877791372"
+        }
+      ]
+    },
+    "4877806066": {
+      "id": "PRRT_kwDOVMbtZs7CgtE-",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/git/src/basstler/git/worktree.py",
+      "line": 56,
+      "comments": [
+        {
+          "databaseId": 4877806066,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Is that fine? Will that cause any problems? ",
+          "diffHunk": "@@ -0,0 +1,110 @@\n+\"\"\"\n+Switching branches away from the checkout a command was invoked in.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import tempfile\n+from dataclasses import dataclass\n+from pathlib import Path\n+from typing import TYPE_CHECKING\n+\n+from basstler.git.commands import GitCommandRunner\n+\n+if TYPE_CHECKING:\n+    from types import TracebackType\n+\n+# %% the invoking checkout\n+\n+\n+@dataclass(frozen=True)\n+class DetachedCheckout:\n+    \"\"\"\n+    The invoking checkout, detached at the same commit with the same files, so another\n+    worktree can check its branch out; it is put back on the branch afterwards.\n+    \"\"\"\n+\n+    git: GitCommandRunner\n+    \"\"\"\n+    The invoking checkout.\n+    \"\"\"\n+\n+    branch: str\n+    \"\"\"\n+    The branch it was on, empty when it was already detached.\n+    \"\"\"\n+\n+    @classmethod\n+    def of(cls, git: GitCommandRunner) -> DetachedCheckout:\n+        \"\"\":param git: The checkout to detach.\n+        :return: The detachment, to be used as a context manager so it is undone.\"\"\"\n+        return cls(git, git.checked_out_branch())\n+\n+    def __enter__(self) -> DetachedCheckout:\n+        \"\"\":return: This detachment, once the checkout is off its branch.\"\"\"\n+        if self.branch:\n+            self.git.run(\"checkout\", \"--quiet\", \"--detach\")\n+        return self\n+\n+    def __exit__(\n+        self,\n+        exception_type: type[BaseException] | None,\n+        exception: BaseException | None,\n+        traceback: TracebackType | None,\n+    ) -> None:\n+        \"\"\"\n+        Put the checkout back on its branch, attempted so a failure never replaces an",
+          "createdAt": "2026-12-10T19:17:00Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4877806066"
+        }
+      ]
+    },
+    "4877812347": {
+      "id": "PRRT_kwDOVMbtZs7Cgt-o",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/git/src/basstler/git/worktree.py",
+      "line": 73,
+      "comments": [
+        {
+          "databaseId": 4877812347,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Ha! You see, it appears again. ",
+          "diffHunk": "@@ -0,0 +1,110 @@\n+\"\"\"\n+Switching branches away from the checkout a command was invoked in.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import tempfile\n+from dataclasses import dataclass\n+from pathlib import Path\n+from typing import TYPE_CHECKING\n+\n+from basstler.git.commands import GitCommandRunner\n+\n+if TYPE_CHECKING:\n+    from types import TracebackType\n+\n+# %% the invoking checkout\n+\n+\n+@dataclass(frozen=True)\n+class DetachedCheckout:\n+    \"\"\"\n+    The invoking checkout, detached at the same commit with the same files, so another\n+    worktree can check its branch out; it is put back on the branch afterwards.\n+    \"\"\"\n+\n+    git: GitCommandRunner\n+    \"\"\"\n+    The invoking checkout.\n+    \"\"\"\n+\n+    branch: str\n+    \"\"\"\n+    The branch it was on, empty when it was already detached.\n+    \"\"\"\n+\n+    @classmethod\n+    def of(cls, git: GitCommandRunner) -> DetachedCheckout:\n+        \"\"\":param git: The checkout to detach.\n+        :return: The detachment, to be used as a context manager so it is undone.\"\"\"\n+        return cls(git, git.checked_out_branch())\n+\n+    def __enter__(self) -> DetachedCheckout:\n+        \"\"\":return: This detachment, once the checkout is off its branch.\"\"\"\n+        if self.branch:\n+            self.git.run(\"checkout\", \"--quiet\", \"--detach\")\n+        return self\n+\n+    def __exit__(\n+        self,\n+        exception_type: type[BaseException] | None,\n+        exception: BaseException | None,\n+        traceback: TracebackType | None,\n+    ) -> None:\n+        \"\"\"\n+        Put the checkout back on its branch, attempted so a failure never replaces an\n+        exception on its way out; the checkout then stays detached where it started.\n+        \"\"\"\n+        if self.branch:\n+            self.git.attempt(\"checkout\", \"--quiet\", self.branch)\n+\n+\n+# %% the worktree branches are switched in\n+\n+\n+@dataclass(frozen=True)\n+class ScratchWorktree:\n+    \"\"\"\n+    A worktree outside the project, where branches are checked out without changing the\n+    invoking checkout's files; the branches it moves are the repository's own.\n+    \"\"\"\n+\n+    git: GitCommandRunner",
+          "createdAt": "2026-12-10T19:17:31Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4877812347"
+        }
+      ]
+    },
+    "4877822321": {
+      "id": "PRRT_kwDOVMbtZs7CgvcS",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/git/src/basstler/git/worktree.py",
+      "line": 78,
+      "comments": [
+        {
+          "databaseId": 4877822321,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Ooh, now we have two Git command runners. What's the difference, and why do we have two of them? Does that conflict with the `has Git` command runner class that we suggested above? ",
+          "diffHunk": "@@ -0,0 +1,110 @@\n+\"\"\"\n+Switching branches away from the checkout a command was invoked in.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import tempfile\n+from dataclasses import dataclass\n+from pathlib import Path\n+from typing import TYPE_CHECKING\n+\n+from basstler.git.commands import GitCommandRunner\n+\n+if TYPE_CHECKING:\n+    from types import TracebackType\n+\n+# %% the invoking checkout\n+\n+\n+@dataclass(frozen=True)\n+class DetachedCheckout:\n+    \"\"\"\n+    The invoking checkout, detached at the same commit with the same files, so another\n+    worktree can check its branch out; it is put back on the branch afterwards.\n+    \"\"\"\n+\n+    git: GitCommandRunner\n+    \"\"\"\n+    The invoking checkout.\n+    \"\"\"\n+\n+    branch: str\n+    \"\"\"\n+    The branch it was on, empty when it was already detached.\n+    \"\"\"\n+\n+    @classmethod\n+    def of(cls, git: GitCommandRunner) -> DetachedCheckout:\n+        \"\"\":param git: The checkout to detach.\n+        :return: The detachment, to be used as a context manager so it is undone.\"\"\"\n+        return cls(git, git.checked_out_branch())\n+\n+    def __enter__(self) -> DetachedCheckout:\n+        \"\"\":return: This detachment, once the checkout is off its branch.\"\"\"\n+        if self.branch:\n+            self.git.run(\"checkout\", \"--quiet\", \"--detach\")\n+        return self\n+\n+    def __exit__(\n+        self,\n+        exception_type: type[BaseException] | None,\n+        exception: BaseException | None,\n+        traceback: TracebackType | None,\n+    ) -> None:\n+        \"\"\"\n+        Put the checkout back on its branch, attempted so a failure never replaces an\n+        exception on its way out; the checkout then stays detached where it started.\n+        \"\"\"\n+        if self.branch:\n+            self.git.attempt(\"checkout\", \"--quiet\", self.branch)\n+\n+\n+# %% the worktree branches are switched in\n+\n+\n+@dataclass(frozen=True)\n+class ScratchWorktree:\n+    \"\"\"\n+    A worktree outside the project, where branches are checked out without changing the\n+    invoking checkout's files; the branches it moves are the repository's own.\n+    \"\"\"\n+\n+    git: GitCommandRunner\n+    \"\"\"\n+    The runner every branch switch goes through.\n+    \"\"\"\n+\n+    origin: GitCommandRunner",
+          "createdAt": "2026-12-10T19:18:18Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4877822321"
+        }
+      ]
+    },
+    "4878156788": {
+      "id": "PRRT_kwDOVMbtZs7Chgtl",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/git/src/basstler/git/worktree.py",
+      "line": 67,
+      "comments": [
+        {
+          "databaseId": 4878156788,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "I think this class has a lot in common with the `detach checkout` class above it. Maybe they should share a common base class or something, or be related somehow. ",
+          "diffHunk": "@@ -0,0 +1,110 @@\n+\"\"\"\n+Switching branches away from the checkout a command was invoked in.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import tempfile\n+from dataclasses import dataclass\n+from pathlib import Path\n+from typing import TYPE_CHECKING\n+\n+from basstler.git.commands import GitCommandRunner\n+\n+if TYPE_CHECKING:\n+    from types import TracebackType\n+\n+# %% the invoking checkout\n+\n+\n+@dataclass(frozen=True)\n+class DetachedCheckout:\n+    \"\"\"\n+    The invoking checkout, detached at the same commit with the same files, so another\n+    worktree can check its branch out; it is put back on the branch afterwards.\n+    \"\"\"\n+\n+    git: GitCommandRunner\n+    \"\"\"\n+    The invoking checkout.\n+    \"\"\"\n+\n+    branch: str\n+    \"\"\"\n+    The branch it was on, empty when it was already detached.\n+    \"\"\"\n+\n+    @classmethod\n+    def of(cls, git: GitCommandRunner) -> DetachedCheckout:\n+        \"\"\":param git: The checkout to detach.\n+        :return: The detachment, to be used as a context manager so it is undone.\"\"\"\n+        return cls(git, git.checked_out_branch())\n+\n+    def __enter__(self) -> DetachedCheckout:\n+        \"\"\":return: This detachment, once the checkout is off its branch.\"\"\"\n+        if self.branch:\n+            self.git.run(\"checkout\", \"--quiet\", \"--detach\")\n+        return self\n+\n+    def __exit__(\n+        self,\n+        exception_type: type[BaseException] | None,\n+        exception: BaseException | None,\n+        traceback: TracebackType | None,\n+    ) -> None:\n+        \"\"\"\n+        Put the checkout back on its branch, attempted so a failure never replaces an\n+        exception on its way out; the checkout then stays detached where it started.\n+        \"\"\"\n+        if self.branch:\n+            self.git.attempt(\"checkout\", \"--quiet\", self.branch)\n+\n+\n+# %% the worktree branches are switched in\n+\n+\n+@dataclass(frozen=True)\n+class ScratchWorktree:",
+          "createdAt": "2026-12-10T19:43:12Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4878156788"
+        }
+      ]
+    },
+    "4878307529": {
+      "id": "PRRT_kwDOVMbtZs7Ch2sn",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/github/src/basstler/github/pull_request.py",
+      "line": 83,
+      "comments": [
+        {
+          "databaseId": 4878307529,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Just curious: why did we make `Branch` generic over something? Isn't it always a repository? Can a `Branch` be? Can we put any other type than a repository here? ",
+          "diffHunk": "@@ -72,3 +72,31 @@ def method(cls) -> HttpMethod:\n     @property\n     def path(self) -> str:\n         return self.repository.pull_request_path(self.number)\n+\n+\n+class PullRequestBase(IssueWrite):\n+    \"\"\"\n+    The branch a pull request merges into, changed, leaving everything else about it\n+    unchanged.\n+    \"\"\"\n+\n+    base: Branch[Repository]",
+          "createdAt": "2026-12-10T19:54:11Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4878307529"
+        }
+      ]
+    },
+    "4878402548": {
+      "id": "PRRT_kwDOVMbtZs7CiEi7",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/github/src/basstler/github/repository.py",
+      "line": 402,
+      "comments": [
+        {
+          "databaseId": 4878402548,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Why is head and base or target not of type branch? ",
+          "diffHunk": "@@ -392,8 +393,28 @@ def open_pull_requests_from_branch_path(self, branch: str) -> str:\n         :param branch: A branch of this repository itself.\n         :return: The REST path listing the open pull requests opened from that branch.\n         \"\"\"\n-        query = urlencode({\"head\": f\"{self.owner}:{branch}\", \"state\": \"open\"}, safe=\":\")\n-        return f\"{self.pull_requests_path}?{query}\"\n+        return self.pull_request_listing_path(RestPullRequestState.OPEN, head=branch)\n+\n+    def pull_request_listing_path(\n+        self,\n+        state: RestPullRequestState,\n+        *,\n+        head: str | None = None,",
+          "createdAt": "2026-12-10T20:01:03Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4878402548"
+        }
+      ]
+    },
+    "4878425607": {
+      "id": "PRRT_kwDOVMbtZs7CiH5P",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/github/src/basstler/github/repository.py",
+      "line": 492,
+      "comments": [
+        {
+          "databaseId": 4878425607,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Again why not branch? ",
+          "diffHunk": "@@ -468,6 +489,14 @@ def branch_reference_path(self, branch: Branch) -> str:\n         \"\"\"\n         return f\"{self.api_path}/git/ref/{branch.reference.removeprefix('refs/')}\"\n \n+    def matching_branch_references_path(self, branch: str) -> str:",
+          "createdAt": "2026-12-10T20:02:50Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4878425607"
+        }
+      ]
+    },
+    "4878436618": {
+      "id": "PRRT_kwDOVMbtZs7CiJdO",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/github/src/basstler/github/states.py",
+      "line": 18,
+      "comments": [
+        {
+          "databaseId": 4878436618,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "We already have pull request states somewhere. Please don't duplicate. Unify the concepts and reuse them. ",
+          "diffHunk": "@@ -12,6 +12,25 @@\n \n from basstler.json_model import RawValueReader\n \n+# %% a pull request's state as REST reports it\n+\n+\n+class RestPullRequestState(StrEnum):",
+          "createdAt": "2026-12-10T20:03:45Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4878436618"
+        }
+      ]
+    },
+    "4878484022": {
+      "id": "PRRT_kwDOVMbtZs7CiQYW",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/command_line.py",
+      "line": 50,
+      "comments": [
+        {
+          "databaseId": 4878484022,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Branch type ",
+          "diffHunk": "@@ -0,0 +1,153 @@\n+\"\"\"\n+The ``basstler stack`` commands: printing a stack read from its pull requests' bases,\n+and restacking it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import json\n+from dataclasses import asdict, dataclass\n+from pathlib import Path\n+from typing import Annotated\n+\n+from cyclopts import App, Group, Parameter\n+from cyclopts.validators import LimitedChoice\n+\n+from basstler.exit_codes import StackExitCode\n+from basstler.git.commands import GitCommandRunner\n+from basstler.github.client import GitHubRestClient\n+from basstler.github.repository import Repository\n+from basstler.pull_request_stack.command_names import StackCommand\n+from basstler.pull_request_stack.model import PullRequestStack\n+from basstler.pull_request_stack.reader import PullRequestStackReader\n+from basstler.pull_request_stack.restack import StackRestack\n+from basstler.standard_streams import StandardStreamHandler\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which is also what its commands print through.\n+\"\"\"\n+\n+# %% naming the stack\n+\n+\n+stack_name = Group(\n+    \"Stack\",\n+    validator=LimitedChoice(min=1, max=1),\n+    help=\"Name the stack by one of its branches or by one of its pull requests.\",\n+)\n+\"\"\"\n+The parameters a stack is named by, exactly one of which is given.\n+\"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class StackRequest:\n+    \"\"\"\n+    The stack a command is asked about, and the checkout it is asked from.\n+    \"\"\"\n+\n+    branch: str | None",
+          "createdAt": "2026-12-10T20:07:38Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4878484022"
+        }
+      ]
+    },
+    "4878490569": {
+      "id": "PRRT_kwDOVMbtZs7CiRWR",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/command_line.py",
+      "line": 55,
+      "comments": [
+        {
+          "databaseId": 4878490569,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Pull request type ",
+          "diffHunk": "@@ -0,0 +1,153 @@\n+\"\"\"\n+The ``basstler stack`` commands: printing a stack read from its pull requests' bases,\n+and restacking it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import json\n+from dataclasses import asdict, dataclass\n+from pathlib import Path\n+from typing import Annotated\n+\n+from cyclopts import App, Group, Parameter\n+from cyclopts.validators import LimitedChoice\n+\n+from basstler.exit_codes import StackExitCode\n+from basstler.git.commands import GitCommandRunner\n+from basstler.github.client import GitHubRestClient\n+from basstler.github.repository import Repository\n+from basstler.pull_request_stack.command_names import StackCommand\n+from basstler.pull_request_stack.model import PullRequestStack\n+from basstler.pull_request_stack.reader import PullRequestStackReader\n+from basstler.pull_request_stack.restack import StackRestack\n+from basstler.standard_streams import StandardStreamHandler\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which is also what its commands print through.\n+\"\"\"\n+\n+# %% naming the stack\n+\n+\n+stack_name = Group(\n+    \"Stack\",\n+    validator=LimitedChoice(min=1, max=1),\n+    help=\"Name the stack by one of its branches or by one of its pull requests.\",\n+)\n+\"\"\"\n+The parameters a stack is named by, exactly one of which is given.\n+\"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class StackRequest:\n+    \"\"\"\n+    The stack a command is asked about, and the checkout it is asked from.\n+    \"\"\"\n+\n+    branch: str | None\n+    \"\"\"\n+    A branch of the stack, ``None`` when :attr:`pull_request` names it.\n+    \"\"\"\n+\n+    pull_request: int | None",
+          "createdAt": "2026-12-10T20:08:08Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4878490569"
+        }
+      ]
+    },
+    "4878493185": {
+      "id": "PRRT_kwDOVMbtZs7CiRvv",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/command_line.py",
+      "line": 60,
+      "comments": [
+        {
+          "databaseId": 4878493185,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Repository type ",
+          "diffHunk": "@@ -0,0 +1,153 @@\n+\"\"\"\n+The ``basstler stack`` commands: printing a stack read from its pull requests' bases,\n+and restacking it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import json\n+from dataclasses import asdict, dataclass\n+from pathlib import Path\n+from typing import Annotated\n+\n+from cyclopts import App, Group, Parameter\n+from cyclopts.validators import LimitedChoice\n+\n+from basstler.exit_codes import StackExitCode\n+from basstler.git.commands import GitCommandRunner\n+from basstler.github.client import GitHubRestClient\n+from basstler.github.repository import Repository\n+from basstler.pull_request_stack.command_names import StackCommand\n+from basstler.pull_request_stack.model import PullRequestStack\n+from basstler.pull_request_stack.reader import PullRequestStackReader\n+from basstler.pull_request_stack.restack import StackRestack\n+from basstler.standard_streams import StandardStreamHandler\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which is also what its commands print through.\n+\"\"\"\n+\n+# %% naming the stack\n+\n+\n+stack_name = Group(\n+    \"Stack\",\n+    validator=LimitedChoice(min=1, max=1),\n+    help=\"Name the stack by one of its branches or by one of its pull requests.\",\n+)\n+\"\"\"\n+The parameters a stack is named by, exactly one of which is given.\n+\"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class StackRequest:\n+    \"\"\"\n+    The stack a command is asked about, and the checkout it is asked from.\n+    \"\"\"\n+\n+    branch: str | None\n+    \"\"\"\n+    A branch of the stack, ``None`` when :attr:`pull_request` names it.\n+    \"\"\"\n+\n+    pull_request: int | None\n+    \"\"\"\n+    A pull request of the stack, ``None`` when :attr:`branch` names it.\n+    \"\"\"\n+\n+    repository: str | None",
+          "createdAt": "2026-12-10T20:08:20Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4878493185"
+        }
+      ]
+    },
+    "4878498807": {
+      "id": "PRRT_kwDOVMbtZs7CiSlB",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/command_line.py",
+      "line": 66,
+      "comments": [
+        {
+          "databaseId": 4878498807,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Should this be repository, repository reference, origin name, or remote name? ",
+          "diffHunk": "@@ -0,0 +1,153 @@\n+\"\"\"\n+The ``basstler stack`` commands: printing a stack read from its pull requests' bases,\n+and restacking it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import json\n+from dataclasses import asdict, dataclass\n+from pathlib import Path\n+from typing import Annotated\n+\n+from cyclopts import App, Group, Parameter\n+from cyclopts.validators import LimitedChoice\n+\n+from basstler.exit_codes import StackExitCode\n+from basstler.git.commands import GitCommandRunner\n+from basstler.github.client import GitHubRestClient\n+from basstler.github.repository import Repository\n+from basstler.pull_request_stack.command_names import StackCommand\n+from basstler.pull_request_stack.model import PullRequestStack\n+from basstler.pull_request_stack.reader import PullRequestStackReader\n+from basstler.pull_request_stack.restack import StackRestack\n+from basstler.standard_streams import StandardStreamHandler\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which is also what its commands print through.\n+\"\"\"\n+\n+# %% naming the stack\n+\n+\n+stack_name = Group(\n+    \"Stack\",\n+    validator=LimitedChoice(min=1, max=1),\n+    help=\"Name the stack by one of its branches or by one of its pull requests.\",\n+)\n+\"\"\"\n+The parameters a stack is named by, exactly one of which is given.\n+\"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class StackRequest:\n+    \"\"\"\n+    The stack a command is asked about, and the checkout it is asked from.\n+    \"\"\"\n+\n+    branch: str | None\n+    \"\"\"\n+    A branch of the stack, ``None`` when :attr:`pull_request` names it.\n+    \"\"\"\n+\n+    pull_request: int | None\n+    \"\"\"\n+    A pull request of the stack, ``None`` when :attr:`branch` names it.\n+    \"\"\"\n+\n+    repository: str | None\n+    \"\"\"\n+    The stack's repository as ``owner/name``, the repository of :attr:`remote` when\n+    ``None``.\n+    \"\"\"\n+\n+    remote: str",
+          "createdAt": "2026-12-10T20:08:48Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4878498807"
+        }
+      ]
+    },
+    "4878506826": {
+      "id": "PRRT_kwDOVMbtZs7CiTyG",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/command_line.py",
+      "line": 73,
+      "comments": [
+        {
+          "databaseId": 4878506826,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Inherits from Has Git Command Runner. Which can be a mixin interface, which allows subclasses to make it a property or a field. ",
+          "diffHunk": "@@ -0,0 +1,153 @@\n+\"\"\"\n+The ``basstler stack`` commands: printing a stack read from its pull requests' bases,\n+and restacking it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import json\n+from dataclasses import asdict, dataclass\n+from pathlib import Path\n+from typing import Annotated\n+\n+from cyclopts import App, Group, Parameter\n+from cyclopts.validators import LimitedChoice\n+\n+from basstler.exit_codes import StackExitCode\n+from basstler.git.commands import GitCommandRunner\n+from basstler.github.client import GitHubRestClient\n+from basstler.github.repository import Repository\n+from basstler.pull_request_stack.command_names import StackCommand\n+from basstler.pull_request_stack.model import PullRequestStack\n+from basstler.pull_request_stack.reader import PullRequestStackReader\n+from basstler.pull_request_stack.restack import StackRestack\n+from basstler.standard_streams import StandardStreamHandler\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which is also what its commands print through.\n+\"\"\"\n+\n+# %% naming the stack\n+\n+\n+stack_name = Group(\n+    \"Stack\",\n+    validator=LimitedChoice(min=1, max=1),\n+    help=\"Name the stack by one of its branches or by one of its pull requests.\",\n+)\n+\"\"\"\n+The parameters a stack is named by, exactly one of which is given.\n+\"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class StackRequest:\n+    \"\"\"\n+    The stack a command is asked about, and the checkout it is asked from.\n+    \"\"\"\n+\n+    branch: str | None\n+    \"\"\"\n+    A branch of the stack, ``None`` when :attr:`pull_request` names it.\n+    \"\"\"\n+\n+    pull_request: int | None\n+    \"\"\"\n+    A pull request of the stack, ``None`` when :attr:`branch` names it.\n+    \"\"\"\n+\n+    repository: str | None\n+    \"\"\"\n+    The stack's repository as ``owner/name``, the repository of :attr:`remote` when\n+    ``None``.\n+    \"\"\"\n+\n+    remote: str\n+    \"\"\"\n+    The remote of the current checkout holding the stack's branches.\n+    \"\"\"\n+\n+    @property\n+    def git(self) -> GitCommandRunner:\n+        \"\"\"",
+          "createdAt": "2026-12-10T20:09:27Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4878506826"
+        }
+      ]
+    },
+    "4878610075": {
+      "id": "PRRT_kwDOVMbtZs7Cii8J",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/command_line.py",
+      "line": 1,
+      "comments": [
+        {
+          "databaseId": 4878610075,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Okay, here is a new, very general rule. If we cannot use the most specific type for a field (for example, here: branch, repository, or pull request), generally speaking, these are just examples, then we have to name the field more appropriately.\n\nWhen we say \"pull request\" as the name of the field, I expect the type to be a pull request, but when I see an integer as the type, it is weird. The name must be \"pull request number.\"\n\nSame for branch: if you say \"branch,\" \"head,\" or \"base,\" I expect branch type, but if you say \"head branch name,\" \"branch name,\" or \"base branch name,\" then it makes more sense that it is a string.\n\nThis is a very general rule that must be applied across the board of all our types or our fields, generally. \n\nThen there is a bigger, more philosophical modeling, ontological question and issue to discuss: mix-ins, which are classes that we use to represent associations. They are like `has`, and then after the `has`, we put the attribute name or the attribute type we mean: `has pull request`, `has web URL`, `has repository`. They are there to prevent duplicating meaning and field names and types across our ontology, across our classes and concepts.\n\nThen there is also, in CRUD (spelled K-R-R-O-O-D), the property descriptor, which is used in Ontomatic, which is part of CRUD. Their relationships are also classes that have inheritance, that have setters and getters, and they control the setting and the getting, so they manage the field. They are a more powerful relationship, an association relationship. They give the edge itself a class.\n\nIf you think about the owner class as the source node and the type of the field as the target node, then the edge itself will be this class representing the property descriptor. I see mixins, maybe mix-in classes, as both adding an edge and a target together, because they add a field, which is a field name that names the edge and the type of the target node. A property descriptor doesn't necessarily say the type of the target node, or maybe it does using the range, but it leaves it maybe a bit open, unlike a mixin. If the mixin is generic over the type, then you see what I mean. There is conceptual similarity between them.\n\nThe core issue that we want to handle here is how to model this in the cleanest way, how to prevent duplication of edges, of target and source nodes, and the types of them and the names of the edges across our repository, across our concepts. ",
+          "diffHunk": "",
+          "createdAt": "2026-12-10T20:17:23Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4878610075"
+        }
+      ]
+    },
+    "4879368238": {
+      "id": "PRRT_kwDOVMbtZs7CkSij",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/model.py",
+      "line": 16,
+      "comments": [
+        {
+          "databaseId": 4879368238,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Role[RestPullRequestSummary]? Also why not Role[PullRequest]? Is RestPullRequestSummary a Role[PullRequest]? Or a subclass of it? ",
+          "diffHunk": "@@ -0,0 +1,193 @@\n+\"\"\"\n+A stack of pull requests, as their bases on GitHub describe it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass\n+\n+from basstler.github.repository import Repository\n+from basstler.github.rest_models import RestPullRequestSummary\n+\n+# %% one pull request of the stack\n+\n+\n+@dataclass(frozen=True)\n+class StackedPullRequest:",
+          "createdAt": "2026-12-10T21:18:04Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4879368238"
+        }
+      ]
+    },
+    "4879381459": {
+      "id": "PRRT_kwDOVMbtZs7CkUcX",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/model.py",
+      "line": 71,
+      "comments": [
+        {
+          "databaseId": 4879381459,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Is this repeated or duplicated, or should it be related to a pull request or branch, or are the fields duplicated or repeated from somewhere else? ",
+          "diffHunk": "@@ -0,0 +1,193 @@\n+\"\"\"\n+A stack of pull requests, as their bases on GitHub describe it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass\n+\n+from basstler.github.repository import Repository\n+from basstler.github.rest_models import RestPullRequestSummary\n+\n+# %% one pull request of the stack\n+\n+\n+@dataclass(frozen=True)\n+class StackedPullRequest:\n+    \"\"\"\n+    An open pull request of the stack, and the merged pull requests between it and the\n+    branch it builds on.\n+    \"\"\"\n+\n+    pull_request: RestPullRequestSummary\n+    \"\"\"\n+    The open pull request, whose head is a branch of the stack's repository.\n+    \"\"\"\n+\n+    landed_bases: tuple[RestPullRequestSummary, ...] = ()\n+    \"\"\"\n+    The merged pull requests opened from its base and from what that base merged into,\n+    nearest first; empty when its base is still open or is the stack's root.\n+    \"\"\"\n+\n+    @property\n+    def branch(self) -> str:\n+        \"\"\"\n+        :return: The branch the pull request is opened from.\n+        \"\"\"\n+        return self.pull_request.head.name\n+\n+    @property\n+    def number(self) -> int:\n+        \"\"\"\n+        :return: The pull request's number.\n+        \"\"\"\n+        return self.pull_request.number\n+\n+    @property\n+    def parent(self) -> str:\n+        \"\"\"\n+        :return: The branch its work builds on: its base, or where that base landed.\n+        \"\"\"\n+        if not self.landed_bases:\n+            return self.pull_request.base.name\n+        return self.landed_bases[-1].base.name\n+\n+    @property\n+    def work_start(self) -> str | None:\n+        \"\"\"\n+        :return: The commit its own work follows when its base landed, the head its\n+            base's pull request merged at; ``None`` while its base has not landed.\n+        \"\"\"\n+        if not self.landed_bases:\n+            return None\n+        return self.landed_bases[0].head.commit\n+\n+\n+# %% the stack as printed\n+\n+\n+@dataclass(frozen=True)\n+class StackedBranch:",
+          "createdAt": "2026-12-10T21:19:10Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4879381459"
+        }
+      ]
+    },
+    "4879400383": {
+      "id": "PRRT_kwDOVMbtZs7CkXRi",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/model.py",
+      "line": 149,
+      "comments": [
+        {
+          "databaseId": 4879400383,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Repeated? ",
+          "diffHunk": "@@ -0,0 +1,193 @@\n+\"\"\"\n+A stack of pull requests, as their bases on GitHub describe it.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass\n+\n+from basstler.github.repository import Repository\n+from basstler.github.rest_models import RestPullRequestSummary\n+\n+# %% one pull request of the stack\n+\n+\n+@dataclass(frozen=True)\n+class StackedPullRequest:\n+    \"\"\"\n+    An open pull request of the stack, and the merged pull requests between it and the\n+    branch it builds on.\n+    \"\"\"\n+\n+    pull_request: RestPullRequestSummary\n+    \"\"\"\n+    The open pull request, whose head is a branch of the stack's repository.\n+    \"\"\"\n+\n+    landed_bases: tuple[RestPullRequestSummary, ...] = ()\n+    \"\"\"\n+    The merged pull requests opened from its base and from what that base merged into,\n+    nearest first; empty when its base is still open or is the stack's root.\n+    \"\"\"\n+\n+    @property\n+    def branch(self) -> str:\n+        \"\"\"\n+        :return: The branch the pull request is opened from.\n+        \"\"\"\n+        return self.pull_request.head.name\n+\n+    @property\n+    def number(self) -> int:\n+        \"\"\"\n+        :return: The pull request's number.\n+        \"\"\"\n+        return self.pull_request.number\n+\n+    @property\n+    def parent(self) -> str:\n+        \"\"\"\n+        :return: The branch its work builds on: its base, or where that base landed.\n+        \"\"\"\n+        if not self.landed_bases:\n+            return self.pull_request.base.name\n+        return self.landed_bases[-1].base.name\n+\n+    @property\n+    def work_start(self) -> str | None:\n+        \"\"\"\n+        :return: The commit its own work follows when its base landed, the head its\n+            base's pull request merged at; ``None`` while its base has not landed.\n+        \"\"\"\n+        if not self.landed_bases:\n+            return None\n+        return self.landed_bases[0].head.commit\n+\n+\n+# %% the stack as printed\n+\n+\n+@dataclass(frozen=True)\n+class StackedBranch:\n+    \"\"\"\n+    One pull request of a stack as a command prints it.\n+    \"\"\"\n+\n+    branch: str\n+    \"\"\"\n+    The branch it is opened from.\n+    \"\"\"\n+\n+    pull_request_number: int\n+    \"\"\"\n+    Its number.\n+    \"\"\"\n+\n+    base: str\n+    \"\"\"\n+    The branch it merges into on GitHub.\n+    \"\"\"\n+\n+    parent: str\n+    \"\"\"\n+    The branch its work builds on, which differs from :attr:`base` once that landed.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class StackOverview:\n+    \"\"\"\n+    A stack as a command prints it.\n+    \"\"\"\n+\n+    repository: str\n+    \"\"\"\n+    The repository's ``owner/name``.\n+    \"\"\"\n+\n+    root: str\n+    \"\"\"\n+    The branch the stack builds on.\n+    \"\"\"\n+\n+    branches: tuple[StackedBranch, ...]\n+    \"\"\"\n+    Its pull requests, each after the one it builds on.\n+    \"\"\"\n+\n+    other_repository_pull_requests: tuple[int, ...]\n+    \"\"\"\n+    The numbers of the pull requests onto it from another repository's branches.\n+    \"\"\"\n+\n+\n+# %% the stack\n+\n+\n+@dataclass(frozen=True)\n+class PullRequestStack:\n+    \"\"\"\n+    The open pull requests stacked on one pull request opened onto the stack's root.\n+    \"\"\"\n+\n+    repository: Repository\n+    \"\"\"\n+    The repository the pull requests are opened on and their branches live in.\n+    \"\"\"\n+\n+    root: str\n+    \"\"\"\n+    The branch the stack's bottom pull request builds on, which no open or merged pull\n+    request is opened from.\n+    \"\"\"\n+\n+    pull_requests: tuple[StackedPullRequest, ...]\n+    \"\"\"\n+    The stack's pull requests, each after the one it builds on.\n+    \"\"\"\n+\n+    other_repository_pull_requests: tuple[RestPullRequestSummary, ...] = ()",
+          "createdAt": "2026-12-10T21:20:45Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4879400383"
+        }
+      ]
+    },
+    "4879418755": {
+      "id": "PRRT_kwDOVMbtZs7CkZ-R",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/reader.py",
+      "line": 25,
+      "comments": [
+        {
+          "databaseId": 4879418755,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Is a subclass or a role for a GitHub reader? ",
+          "diffHunk": "@@ -0,0 +1,192 @@\n+\"\"\"\n+Reading a stack from the bases of one repository's pull requests through the REST API.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass, field\n+\n+from basstler.git.branch import Branch\n+from basstler.github.client import GitHubReader\n+from basstler.github.git_objects import GitReference\n+from basstler.github.repository import Repository\n+from basstler.github.rest_models import RestPullRequestSummary\n+from basstler.github.states import RestPullRequestState\n+from basstler.pull_request_stack.exceptions import (\n+    BranchWithoutOpenPullRequestError,\n+    CyclicBasesError,\n+)\n+from basstler.pull_request_stack.model import PullRequestStack, StackedPullRequest\n+\n+# %% the reader\n+\n+\n+@dataclass\n+class PullRequestStackReader:",
+          "createdAt": "2026-12-10T21:22:22Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4879418755"
+        }
+      ]
+    },
+    "4879448931": {
+      "id": "PRRT_kwDOVMbtZs7CkedH",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/reader.py",
+      "line": 62,
+      "comments": [
+        {
+          "databaseId": 4879448931,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "You mean lead back to the same branch? ",
+          "diffHunk": "@@ -0,0 +1,192 @@\n+\"\"\"\n+Reading a stack from the bases of one repository's pull requests through the REST API.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass, field\n+\n+from basstler.git.branch import Branch\n+from basstler.github.client import GitHubReader\n+from basstler.github.git_objects import GitReference\n+from basstler.github.repository import Repository\n+from basstler.github.rest_models import RestPullRequestSummary\n+from basstler.github.states import RestPullRequestState\n+from basstler.pull_request_stack.exceptions import (\n+    BranchWithoutOpenPullRequestError,\n+    CyclicBasesError,\n+)\n+from basstler.pull_request_stack.model import PullRequestStack, StackedPullRequest\n+\n+# %% the reader\n+\n+\n+@dataclass\n+class PullRequestStackReader:\n+    \"\"\"\n+    Reads the stack a branch or pull request belongs to: the open pull request onto its\n+    root that it builds on, and every open pull request stacked on that one.\n+    \"\"\"\n+\n+    client: GitHubReader\n+    \"\"\"\n+    The client every listing is read through.\n+    \"\"\"\n+\n+    repository: Repository\n+    \"\"\"\n+    The repository the stack's pull requests are opened on.\n+    \"\"\"\n+\n+    listings: dict[str, list[RestPullRequestSummary]] = field(default_factory=dict)\n+    \"\"\"\n+    Each listing read so far, by its path, so one read asks GitHub for it once.\n+    \"\"\"\n+\n+    def read_from_pull_request(self, number: int) -> PullRequestStack:\n+        \"\"\"\n+        :param number: An open pull request of :attr:`repository`.\n+        :return: The stack it belongs to.\n+        \"\"\"\n+        pull_request = RestPullRequestSummary.from_json(\n+            self.client.get(self.repository.pull_request_path(number))\n+        )\n+        return self.read_from_branch(pull_request.head.name)\n+\n+    def read_from_branch(self, branch: str) -> PullRequestStack:\n+        \"\"\"\n+        :param branch: A branch an open pull request of :attr:`repository` is opened\n+            from.\n+        :return: The stack it belongs to.\n+        :raises BranchWithoutOpenPullRequestError: If no open pull request is.\n+        :raises CyclicBasesError: If the bases below it lead back to a branch.",
+          "createdAt": "2026-12-10T21:24:48Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4879448931"
+        }
+      ]
+    },
+    "4879454687": {
+      "id": "PRRT_kwDOVMbtZs7CkfVE",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/reader.py",
+      "line": 86,
+      "comments": [
+        {
+          "databaseId": 4879454687,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Same here? ",
+          "diffHunk": "@@ -0,0 +1,192 @@\n+\"\"\"\n+Reading a stack from the bases of one repository's pull requests through the REST API.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass, field\n+\n+from basstler.git.branch import Branch\n+from basstler.github.client import GitHubReader\n+from basstler.github.git_objects import GitReference\n+from basstler.github.repository import Repository\n+from basstler.github.rest_models import RestPullRequestSummary\n+from basstler.github.states import RestPullRequestState\n+from basstler.pull_request_stack.exceptions import (\n+    BranchWithoutOpenPullRequestError,\n+    CyclicBasesError,\n+)\n+from basstler.pull_request_stack.model import PullRequestStack, StackedPullRequest\n+\n+# %% the reader\n+\n+\n+@dataclass\n+class PullRequestStackReader:\n+    \"\"\"\n+    Reads the stack a branch or pull request belongs to: the open pull request onto its\n+    root that it builds on, and every open pull request stacked on that one.\n+    \"\"\"\n+\n+    client: GitHubReader\n+    \"\"\"\n+    The client every listing is read through.\n+    \"\"\"\n+\n+    repository: Repository\n+    \"\"\"\n+    The repository the stack's pull requests are opened on.\n+    \"\"\"\n+\n+    listings: dict[str, list[RestPullRequestSummary]] = field(default_factory=dict)\n+    \"\"\"\n+    Each listing read so far, by its path, so one read asks GitHub for it once.\n+    \"\"\"\n+\n+    def read_from_pull_request(self, number: int) -> PullRequestStack:\n+        \"\"\"\n+        :param number: An open pull request of :attr:`repository`.\n+        :return: The stack it belongs to.\n+        \"\"\"\n+        pull_request = RestPullRequestSummary.from_json(\n+            self.client.get(self.repository.pull_request_path(number))\n+        )\n+        return self.read_from_branch(pull_request.head.name)\n+\n+    def read_from_branch(self, branch: str) -> PullRequestStack:\n+        \"\"\"\n+        :param branch: A branch an open pull request of :attr:`repository` is opened\n+            from.\n+        :return: The stack it belongs to.\n+        :raises BranchWithoutOpenPullRequestError: If no open pull request is.\n+        :raises CyclicBasesError: If the bases below it lead back to a branch.\n+        \"\"\"\n+        opened = self._open_from(branch)\n+        if opened is None:\n+            raise BranchWithoutOpenPullRequestError(self.repository, branch)\n+        bottom = self._stacked(self._bottom_below(opened))\n+        stacked = [bottom]\n+        others = []\n+        for pull_request in stacked:\n+            for child in self._building_on(pull_request.branch):\n+                if child.head.repository != self.repository:\n+                    others.append(child)\n+                else:\n+                    stacked.append(self._stacked(child))\n+        return PullRequestStack(\n+            self.repository, bottom.parent, tuple(stacked), tuple(others)\n+        )\n+\n+    def _bottom_below(\n+        self, pull_request: RestPullRequestSummary\n+    ) -> RestPullRequestSummary:\n+        \"\"\"\n+        :param pull_request: An open pull request.\n+        :return: The lowest open pull request it builds on, itself when it builds on none.\n+        :raises CyclicBasesError: If its bases lead back to a branch.",
+          "createdAt": "2026-12-10T21:25:14Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4879454687"
+        }
+      ]
+    },
+    "4879475225": {
+      "id": "PRRT_kwDOVMbtZs7CkiZf",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/reader.py",
+      "line": 104,
+      "comments": [
+        {
+          "databaseId": 4879475225,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Is this the most descriptive name for this? Why does it only care about landed PRs? ",
+          "diffHunk": "@@ -0,0 +1,192 @@\n+\"\"\"\n+Reading a stack from the bases of one repository's pull requests through the REST API.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass, field\n+\n+from basstler.git.branch import Branch\n+from basstler.github.client import GitHubReader\n+from basstler.github.git_objects import GitReference\n+from basstler.github.repository import Repository\n+from basstler.github.rest_models import RestPullRequestSummary\n+from basstler.github.states import RestPullRequestState\n+from basstler.pull_request_stack.exceptions import (\n+    BranchWithoutOpenPullRequestError,\n+    CyclicBasesError,\n+)\n+from basstler.pull_request_stack.model import PullRequestStack, StackedPullRequest\n+\n+# %% the reader\n+\n+\n+@dataclass\n+class PullRequestStackReader:\n+    \"\"\"\n+    Reads the stack a branch or pull request belongs to: the open pull request onto its\n+    root that it builds on, and every open pull request stacked on that one.\n+    \"\"\"\n+\n+    client: GitHubReader\n+    \"\"\"\n+    The client every listing is read through.\n+    \"\"\"\n+\n+    repository: Repository\n+    \"\"\"\n+    The repository the stack's pull requests are opened on.\n+    \"\"\"\n+\n+    listings: dict[str, list[RestPullRequestSummary]] = field(default_factory=dict)\n+    \"\"\"\n+    Each listing read so far, by its path, so one read asks GitHub for it once.\n+    \"\"\"\n+\n+    def read_from_pull_request(self, number: int) -> PullRequestStack:\n+        \"\"\"\n+        :param number: An open pull request of :attr:`repository`.\n+        :return: The stack it belongs to.\n+        \"\"\"\n+        pull_request = RestPullRequestSummary.from_json(\n+            self.client.get(self.repository.pull_request_path(number))\n+        )\n+        return self.read_from_branch(pull_request.head.name)\n+\n+    def read_from_branch(self, branch: str) -> PullRequestStack:\n+        \"\"\"\n+        :param branch: A branch an open pull request of :attr:`repository` is opened\n+            from.\n+        :return: The stack it belongs to.\n+        :raises BranchWithoutOpenPullRequestError: If no open pull request is.\n+        :raises CyclicBasesError: If the bases below it lead back to a branch.\n+        \"\"\"\n+        opened = self._open_from(branch)\n+        if opened is None:\n+            raise BranchWithoutOpenPullRequestError(self.repository, branch)\n+        bottom = self._stacked(self._bottom_below(opened))\n+        stacked = [bottom]\n+        others = []\n+        for pull_request in stacked:\n+            for child in self._building_on(pull_request.branch):\n+                if child.head.repository != self.repository:\n+                    others.append(child)\n+                else:\n+                    stacked.append(self._stacked(child))\n+        return PullRequestStack(\n+            self.repository, bottom.parent, tuple(stacked), tuple(others)\n+        )\n+\n+    def _bottom_below(\n+        self, pull_request: RestPullRequestSummary\n+    ) -> RestPullRequestSummary:\n+        \"\"\"\n+        :param pull_request: An open pull request.\n+        :return: The lowest open pull request it builds on, itself when it builds on none.\n+        :raises CyclicBasesError: If its bases lead back to a branch.\n+        \"\"\"\n+        bottom = pull_request\n+        visited = {pull_request.head.name}\n+        branch = pull_request.base.name\n+        while branch not in visited:\n+            visited.add(branch)\n+            opened = self._open_from(branch)\n+            if opened is not None:\n+                bottom = opened\n+                branch = opened.base.name\n+                continue\n+            landed = self._landed_from(branch)\n+            if landed is None:\n+                return bottom\n+            branch = landed.base.name\n+        raise CyclicBasesError(self.repository, branch)\n+\n+    def _stacked(self, pull_request: RestPullRequestSummary) -> StackedPullRequest:",
+          "createdAt": "2026-12-10T21:26:45Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4879475225"
+        }
+      ]
+    },
+    "4879500256": {
+      "id": "PRRT_kwDOVMbtZs7CkmJs",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/reader.py",
+      "line": 176,
+      "comments": [
+        {
+          "databaseId": 4879500256,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "I think I saw this same method signature somewhere. ",
+          "diffHunk": "@@ -0,0 +1,192 @@\n+\"\"\"\n+Reading a stack from the bases of one repository's pull requests through the REST API.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass, field\n+\n+from basstler.git.branch import Branch\n+from basstler.github.client import GitHubReader\n+from basstler.github.git_objects import GitReference\n+from basstler.github.repository import Repository\n+from basstler.github.rest_models import RestPullRequestSummary\n+from basstler.github.states import RestPullRequestState\n+from basstler.pull_request_stack.exceptions import (\n+    BranchWithoutOpenPullRequestError,\n+    CyclicBasesError,\n+)\n+from basstler.pull_request_stack.model import PullRequestStack, StackedPullRequest\n+\n+# %% the reader\n+\n+\n+@dataclass\n+class PullRequestStackReader:\n+    \"\"\"\n+    Reads the stack a branch or pull request belongs to: the open pull request onto its\n+    root that it builds on, and every open pull request stacked on that one.\n+    \"\"\"\n+\n+    client: GitHubReader\n+    \"\"\"\n+    The client every listing is read through.\n+    \"\"\"\n+\n+    repository: Repository\n+    \"\"\"\n+    The repository the stack's pull requests are opened on.\n+    \"\"\"\n+\n+    listings: dict[str, list[RestPullRequestSummary]] = field(default_factory=dict)\n+    \"\"\"\n+    Each listing read so far, by its path, so one read asks GitHub for it once.\n+    \"\"\"\n+\n+    def read_from_pull_request(self, number: int) -> PullRequestStack:\n+        \"\"\"\n+        :param number: An open pull request of :attr:`repository`.\n+        :return: The stack it belongs to.\n+        \"\"\"\n+        pull_request = RestPullRequestSummary.from_json(\n+            self.client.get(self.repository.pull_request_path(number))\n+        )\n+        return self.read_from_branch(pull_request.head.name)\n+\n+    def read_from_branch(self, branch: str) -> PullRequestStack:\n+        \"\"\"\n+        :param branch: A branch an open pull request of :attr:`repository` is opened\n+            from.\n+        :return: The stack it belongs to.\n+        :raises BranchWithoutOpenPullRequestError: If no open pull request is.\n+        :raises CyclicBasesError: If the bases below it lead back to a branch.\n+        \"\"\"\n+        opened = self._open_from(branch)\n+        if opened is None:\n+            raise BranchWithoutOpenPullRequestError(self.repository, branch)\n+        bottom = self._stacked(self._bottom_below(opened))\n+        stacked = [bottom]\n+        others = []\n+        for pull_request in stacked:\n+            for child in self._building_on(pull_request.branch):\n+                if child.head.repository != self.repository:\n+                    others.append(child)\n+                else:\n+                    stacked.append(self._stacked(child))\n+        return PullRequestStack(\n+            self.repository, bottom.parent, tuple(stacked), tuple(others)\n+        )\n+\n+    def _bottom_below(\n+        self, pull_request: RestPullRequestSummary\n+    ) -> RestPullRequestSummary:\n+        \"\"\"\n+        :param pull_request: An open pull request.\n+        :return: The lowest open pull request it builds on, itself when it builds on none.\n+        :raises CyclicBasesError: If its bases lead back to a branch.\n+        \"\"\"\n+        bottom = pull_request\n+        visited = {pull_request.head.name}\n+        branch = pull_request.base.name\n+        while branch not in visited:\n+            visited.add(branch)\n+            opened = self._open_from(branch)\n+            if opened is not None:\n+                bottom = opened\n+                branch = opened.base.name\n+                continue\n+            landed = self._landed_from(branch)\n+            if landed is None:\n+                return bottom\n+            branch = landed.base.name\n+        raise CyclicBasesError(self.repository, branch)\n+\n+    def _stacked(self, pull_request: RestPullRequestSummary) -> StackedPullRequest:\n+        \"\"\"\n+        :param pull_request: An open pull request.\n+        :return: It, with the merged pull requests between it and what it builds on.\n+        \"\"\"\n+        landed_bases: list[RestPullRequestSummary] = []\n+        branch = pull_request.base.name\n+        while self._open_from(branch) is None:\n+            landed = self._landed_from(branch)\n+            if landed is None:\n+                break\n+            landed_bases.append(landed)\n+            branch = landed.base.name\n+        return StackedPullRequest(pull_request, tuple(landed_bases))\n+\n+    def _building_on(\n+        self, branch: str, visited: frozenset[str] = frozenset()\n+    ) -> list[RestPullRequestSummary]:\n+        \"\"\"\n+        :param branch: A branch.\n+        :param visited: The branches whose landed heads led here, never read again.\n+        :return: The open pull requests onto it, and onto every branch that landed in\n+            it without an open pull request of its own.\n+        \"\"\"\n+        building_on = list(self._listing(RestPullRequestState.OPEN, base=branch))\n+        for merged in self._listing(RestPullRequestState.CLOSED, base=branch):\n+            head = merged.head.name\n+            if head in visited or self._open_from(head) is not None:\n+                continue\n+            landed = self._landed_from(head)\n+            if landed is not None and landed.number == merged.number:\n+                building_on += self._building_on(head, visited | {branch})\n+        return building_on\n+\n+    def _open_from(self, branch: str) -> RestPullRequestSummary | None:\n+        \"\"\"\n+        :param branch: A branch of :attr:`repository`.\n+        :return: The open pull request opened from it, ``None`` when there is none.\n+        \"\"\"\n+        return next(iter(self._listing(RestPullRequestState.OPEN, head=branch)), None)\n+\n+    def _landed_from(self, branch: str) -> RestPullRequestSummary | None:\n+        \"\"\"\n+        :param branch: A branch of :attr:`repository`.\n+        :return: The pull request from it that merged last, while the branch is deleted\n+            or still at the head it merged at; ``None`` otherwise.\n+        \"\"\"\n+        merged = [\n+            pull_request\n+            for pull_request in self._listing(RestPullRequestState.CLOSED, head=branch)\n+            if pull_request.merged\n+        ]\n+        landed = max(\n+            merged, key=lambda pull_request: pull_request.merged_at or \"\", default=None\n+        )\n+        if landed is None:\n+            return None\n+        references = [\n+            GitReference.from_json(entry)\n+            for entry in self.client.get_entries(\n+                self.repository.matching_branch_references_path(branch)\n+            )\n+        ]\n+        tips = [\n+            reference.target.object_hash\n+            for reference in references\n+            if reference.name == Branch(self.repository, branch).reference\n+        ]\n+        if tips and tips[0] != landed.head.commit:\n+            return None\n+        return landed\n+\n+    def _listing(",
+          "createdAt": "2026-12-10T21:28:40Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4879500256"
+        }
+      ]
+    },
+    "4879520634": {
+      "id": "PRRT_kwDOVMbtZs7CkpXq",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/restack.py",
+      "line": 71,
+      "comments": [
+        {
+          "databaseId": 4879520634,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "I see these two fields, always together, are repeated: branch and work request number. They are repeated together many times in different classes. ",
+          "diffHunk": "@@ -0,0 +1,532 @@\n+\"\"\"\n+Restacking a stack: rebasing each branch onto what it builds on with\n+``git rebase --update-refs``, publishing every moved branch under a lease, and\n+retargeting each pull request whose base landed.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass, field, replace\n+from enum import StrEnum\n+\n+from basstler.git.branch import Branch\n+from basstler.git.commands import GitCommandFailed, GitCommandRunner\n+from basstler.git.worktree import DetachedCheckout, ScratchWorktree\n+from basstler.github.client import GitHubWriter\n+from basstler.github.pull_request import PullRequestBase\n+from basstler.pull_request_stack.model import PullRequestStack, StackedPullRequest\n+\n+# %% what became of each branch\n+\n+\n+class BranchRestackOutcome(StrEnum):\n+    \"\"\"\n+    What a restack did with one branch of the stack.\n+    \"\"\"\n+\n+    RESTACKED = \"restacked\"\n+    \"\"\"\n+    Rebased onto what it builds on and published.\n+    \"\"\"\n+\n+    ALREADY_CURRENT = \"already-current\"\n+    \"\"\"\n+    Already held what it builds on, so nothing changed.\n+    \"\"\"\n+\n+    CONFLICTS = \"conflicts\"\n+    \"\"\"\n+    A commit of its own conflicts with what it builds on; it is left as published.\n+    \"\"\"\n+\n+    BLOCKED_BY_BRANCH_BELOW = \"blocked-by-branch-below\"\n+    \"\"\"\n+    A branch it builds on was not restacked, so it is left as published.\n+    \"\"\"\n+\n+    LOCAL_COMMITS_UNPUBLISHED = \"local-commits-unpublished\"\n+    \"\"\"\n+    The checkout's copy holds commits the published branch lacks, so it is left alone.\n+    \"\"\"\n+\n+    PUSH_REFUSED = \"push-refused\"\n+    \"\"\"\n+    Rebased, but the remote refused the push publishing the stack, so nothing is.\n+    \"\"\"\n+\n+    @property\n+    def needs_attention(self) -> bool:\n+        \"\"\"\n+        :return: Whether the branch was left behind what it builds on.\n+        \"\"\"\n+        return self not in (self.RESTACKED, self.ALREADY_CURRENT)\n+\n+\n+@dataclass(frozen=True)\n+class BranchRestack:\n+    \"\"\"\n+    What a restack did with one branch, and why.\n+    \"\"\"\n+\n+    branch: str",
+          "createdAt": "2026-12-10T21:30:05Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4879520634"
+        }
+      ]
+    },
+    "4879533558": {
+      "id": "PRRT_kwDOVMbtZs7CkrZW",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/restack.py",
+      "line": 125,
+      "comments": [
+        {
+          "databaseId": 4879533558,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "This method occurred multiple times now. This is duplication. At least the signature occurred multiple times. There should be a common base where it defines it. ",
+          "diffHunk": "@@ -0,0 +1,532 @@\n+\"\"\"\n+Restacking a stack: rebasing each branch onto what it builds on with\n+``git rebase --update-refs``, publishing every moved branch under a lease, and\n+retargeting each pull request whose base landed.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass, field, replace\n+from enum import StrEnum\n+\n+from basstler.git.branch import Branch\n+from basstler.git.commands import GitCommandFailed, GitCommandRunner\n+from basstler.git.worktree import DetachedCheckout, ScratchWorktree\n+from basstler.github.client import GitHubWriter\n+from basstler.github.pull_request import PullRequestBase\n+from basstler.pull_request_stack.model import PullRequestStack, StackedPullRequest\n+\n+# %% what became of each branch\n+\n+\n+class BranchRestackOutcome(StrEnum):\n+    \"\"\"\n+    What a restack did with one branch of the stack.\n+    \"\"\"\n+\n+    RESTACKED = \"restacked\"\n+    \"\"\"\n+    Rebased onto what it builds on and published.\n+    \"\"\"\n+\n+    ALREADY_CURRENT = \"already-current\"\n+    \"\"\"\n+    Already held what it builds on, so nothing changed.\n+    \"\"\"\n+\n+    CONFLICTS = \"conflicts\"\n+    \"\"\"\n+    A commit of its own conflicts with what it builds on; it is left as published.\n+    \"\"\"\n+\n+    BLOCKED_BY_BRANCH_BELOW = \"blocked-by-branch-below\"\n+    \"\"\"\n+    A branch it builds on was not restacked, so it is left as published.\n+    \"\"\"\n+\n+    LOCAL_COMMITS_UNPUBLISHED = \"local-commits-unpublished\"\n+    \"\"\"\n+    The checkout's copy holds commits the published branch lacks, so it is left alone.\n+    \"\"\"\n+\n+    PUSH_REFUSED = \"push-refused\"\n+    \"\"\"\n+    Rebased, but the remote refused the push publishing the stack, so nothing is.\n+    \"\"\"\n+\n+    @property\n+    def needs_attention(self) -> bool:\n+        \"\"\"\n+        :return: Whether the branch was left behind what it builds on.\n+        \"\"\"\n+        return self not in (self.RESTACKED, self.ALREADY_CURRENT)\n+\n+\n+@dataclass(frozen=True)\n+class BranchRestack:\n+    \"\"\"\n+    What a restack did with one branch, and why.\n+    \"\"\"\n+\n+    branch: str\n+    \"\"\"\n+    The branch.\n+    \"\"\"\n+\n+    pull_request_number: int\n+    \"\"\"\n+    The number of the pull request opened from it.\n+    \"\"\"\n+\n+    outcome: BranchRestackOutcome\n+    \"\"\"\n+    What became of it.\n+    \"\"\"\n+\n+    conflicting_paths: tuple[str, ...] = ()\n+    \"\"\"\n+    The files its conflicting commit left unmerged, for :attr:`BranchRestackOutcome.CONFLICTS`.\n+    \"\"\"\n+\n+    blocking_branch: str | None = None\n+    \"\"\"\n+    The branch below it that was not restacked, for\n+    :attr:`BranchRestackOutcome.BLOCKED_BY_BRANCH_BELOW`.\n+    \"\"\"\n+\n+    retargeted_base: str | None = None\n+    \"\"\"\n+    The branch its pull request was retargeted onto because its base landed.\n+    \"\"\"\n+\n+    refusal: str = \"\"\n+    \"\"\"\n+    What the remote said refusing the push, for :attr:`BranchRestackOutcome.PUSH_REFUSED`.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class RestackReport:\n+    \"\"\"\n+    What a restack did with every branch of one stack.\n+    \"\"\"\n+\n+    root: str\n+    \"\"\"\n+    The branch the stack builds on.\n+    \"\"\"\n+\n+    branches: tuple[BranchRestack, ...]\n+    \"\"\"\n+    Each branch's outcome, each after the branch it builds on.\n+    \"\"\"\n+\n+    @property\n+    def needs_attention(self) -> bool:",
+          "createdAt": "2026-12-10T21:30:57Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4879533558"
+        }
+      ]
+    },
+    "4879544539": {
+      "id": "PRRT_kwDOVMbtZs7Cks_p",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/restack.py",
+      "line": 151,
+      "comments": [
+        {
+          "databaseId": 4879544539,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "I think we should have a commit type or class because we need to know that this concept exists: a commit. Don't be obsessed with primitives, please, and add a rule for that about not being obsessed with primitives and always using primitives, which is bad. You should always use the semantic meaning, the type that represents the meaning. If it doesn't exist, we need to create it. This is a very general rule. ",
+          "diffHunk": "@@ -0,0 +1,532 @@\n+\"\"\"\n+Restacking a stack: rebasing each branch onto what it builds on with\n+``git rebase --update-refs``, publishing every moved branch under a lease, and\n+retargeting each pull request whose base landed.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass, field, replace\n+from enum import StrEnum\n+\n+from basstler.git.branch import Branch\n+from basstler.git.commands import GitCommandFailed, GitCommandRunner\n+from basstler.git.worktree import DetachedCheckout, ScratchWorktree\n+from basstler.github.client import GitHubWriter\n+from basstler.github.pull_request import PullRequestBase\n+from basstler.pull_request_stack.model import PullRequestStack, StackedPullRequest\n+\n+# %% what became of each branch\n+\n+\n+class BranchRestackOutcome(StrEnum):\n+    \"\"\"\n+    What a restack did with one branch of the stack.\n+    \"\"\"\n+\n+    RESTACKED = \"restacked\"\n+    \"\"\"\n+    Rebased onto what it builds on and published.\n+    \"\"\"\n+\n+    ALREADY_CURRENT = \"already-current\"\n+    \"\"\"\n+    Already held what it builds on, so nothing changed.\n+    \"\"\"\n+\n+    CONFLICTS = \"conflicts\"\n+    \"\"\"\n+    A commit of its own conflicts with what it builds on; it is left as published.\n+    \"\"\"\n+\n+    BLOCKED_BY_BRANCH_BELOW = \"blocked-by-branch-below\"\n+    \"\"\"\n+    A branch it builds on was not restacked, so it is left as published.\n+    \"\"\"\n+\n+    LOCAL_COMMITS_UNPUBLISHED = \"local-commits-unpublished\"\n+    \"\"\"\n+    The checkout's copy holds commits the published branch lacks, so it is left alone.\n+    \"\"\"\n+\n+    PUSH_REFUSED = \"push-refused\"\n+    \"\"\"\n+    Rebased, but the remote refused the push publishing the stack, so nothing is.\n+    \"\"\"\n+\n+    @property\n+    def needs_attention(self) -> bool:\n+        \"\"\"\n+        :return: Whether the branch was left behind what it builds on.\n+        \"\"\"\n+        return self not in (self.RESTACKED, self.ALREADY_CURRENT)\n+\n+\n+@dataclass(frozen=True)\n+class BranchRestack:\n+    \"\"\"\n+    What a restack did with one branch, and why.\n+    \"\"\"\n+\n+    branch: str\n+    \"\"\"\n+    The branch.\n+    \"\"\"\n+\n+    pull_request_number: int\n+    \"\"\"\n+    The number of the pull request opened from it.\n+    \"\"\"\n+\n+    outcome: BranchRestackOutcome\n+    \"\"\"\n+    What became of it.\n+    \"\"\"\n+\n+    conflicting_paths: tuple[str, ...] = ()\n+    \"\"\"\n+    The files its conflicting commit left unmerged, for :attr:`BranchRestackOutcome.CONFLICTS`.\n+    \"\"\"\n+\n+    blocking_branch: str | None = None\n+    \"\"\"\n+    The branch below it that was not restacked, for\n+    :attr:`BranchRestackOutcome.BLOCKED_BY_BRANCH_BELOW`.\n+    \"\"\"\n+\n+    retargeted_base: str | None = None\n+    \"\"\"\n+    The branch its pull request was retargeted onto because its base landed.\n+    \"\"\"\n+\n+    refusal: str = \"\"\n+    \"\"\"\n+    What the remote said refusing the push, for :attr:`BranchRestackOutcome.PUSH_REFUSED`.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class RestackReport:\n+    \"\"\"\n+    What a restack did with every branch of one stack.\n+    \"\"\"\n+\n+    root: str\n+    \"\"\"\n+    The branch the stack builds on.\n+    \"\"\"\n+\n+    branches: tuple[BranchRestack, ...]\n+    \"\"\"\n+    Each branch's outcome, each after the branch it builds on.\n+    \"\"\"\n+\n+    @property\n+    def needs_attention(self) -> bool:\n+        \"\"\"\n+        :return: Whether any branch was left behind what it builds on.\n+        \"\"\"\n+        return any(branch.outcome.needs_attention for branch in self.branches)\n+\n+\n+# %% a chain of branches rebased at once\n+\n+\n+@dataclass(frozen=True)\n+class RebasedChain:\n+    \"\"\"\n+    Branches rebased by one ``git rebase --update-refs``: each the parent of the next.\n+    \"\"\"\n+\n+    pull_requests: tuple[StackedPullRequest, ...]\n+    \"\"\"\n+    The chain's pull requests, bottom first.\n+    \"\"\"\n+\n+    onto: str\n+    \"\"\"\n+    The commit the bottom branch is rebased onto.\n+    \"\"\"\n+\n+    work_start: str",
+          "createdAt": "2026-12-10T21:31:49Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4879544539"
+        }
+      ]
+    },
+    "4879552394": {
+      "id": "PRRT_kwDOVMbtZs7CkuIv",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/restack.py",
+      "line": 168,
+      "comments": [
+        {
+          "databaseId": 4879552394,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Not just here, but it also occurred before. Why are these strings not path types? ",
+          "diffHunk": "@@ -0,0 +1,532 @@\n+\"\"\"\n+Restacking a stack: rebasing each branch onto what it builds on with\n+``git rebase --update-refs``, publishing every moved branch under a lease, and\n+retargeting each pull request whose base landed.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass, field, replace\n+from enum import StrEnum\n+\n+from basstler.git.branch import Branch\n+from basstler.git.commands import GitCommandFailed, GitCommandRunner\n+from basstler.git.worktree import DetachedCheckout, ScratchWorktree\n+from basstler.github.client import GitHubWriter\n+from basstler.github.pull_request import PullRequestBase\n+from basstler.pull_request_stack.model import PullRequestStack, StackedPullRequest\n+\n+# %% what became of each branch\n+\n+\n+class BranchRestackOutcome(StrEnum):\n+    \"\"\"\n+    What a restack did with one branch of the stack.\n+    \"\"\"\n+\n+    RESTACKED = \"restacked\"\n+    \"\"\"\n+    Rebased onto what it builds on and published.\n+    \"\"\"\n+\n+    ALREADY_CURRENT = \"already-current\"\n+    \"\"\"\n+    Already held what it builds on, so nothing changed.\n+    \"\"\"\n+\n+    CONFLICTS = \"conflicts\"\n+    \"\"\"\n+    A commit of its own conflicts with what it builds on; it is left as published.\n+    \"\"\"\n+\n+    BLOCKED_BY_BRANCH_BELOW = \"blocked-by-branch-below\"\n+    \"\"\"\n+    A branch it builds on was not restacked, so it is left as published.\n+    \"\"\"\n+\n+    LOCAL_COMMITS_UNPUBLISHED = \"local-commits-unpublished\"\n+    \"\"\"\n+    The checkout's copy holds commits the published branch lacks, so it is left alone.\n+    \"\"\"\n+\n+    PUSH_REFUSED = \"push-refused\"\n+    \"\"\"\n+    Rebased, but the remote refused the push publishing the stack, so nothing is.\n+    \"\"\"\n+\n+    @property\n+    def needs_attention(self) -> bool:\n+        \"\"\"\n+        :return: Whether the branch was left behind what it builds on.\n+        \"\"\"\n+        return self not in (self.RESTACKED, self.ALREADY_CURRENT)\n+\n+\n+@dataclass(frozen=True)\n+class BranchRestack:\n+    \"\"\"\n+    What a restack did with one branch, and why.\n+    \"\"\"\n+\n+    branch: str\n+    \"\"\"\n+    The branch.\n+    \"\"\"\n+\n+    pull_request_number: int\n+    \"\"\"\n+    The number of the pull request opened from it.\n+    \"\"\"\n+\n+    outcome: BranchRestackOutcome\n+    \"\"\"\n+    What became of it.\n+    \"\"\"\n+\n+    conflicting_paths: tuple[str, ...] = ()\n+    \"\"\"\n+    The files its conflicting commit left unmerged, for :attr:`BranchRestackOutcome.CONFLICTS`.\n+    \"\"\"\n+\n+    blocking_branch: str | None = None\n+    \"\"\"\n+    The branch below it that was not restacked, for\n+    :attr:`BranchRestackOutcome.BLOCKED_BY_BRANCH_BELOW`.\n+    \"\"\"\n+\n+    retargeted_base: str | None = None\n+    \"\"\"\n+    The branch its pull request was retargeted onto because its base landed.\n+    \"\"\"\n+\n+    refusal: str = \"\"\n+    \"\"\"\n+    What the remote said refusing the push, for :attr:`BranchRestackOutcome.PUSH_REFUSED`.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class RestackReport:\n+    \"\"\"\n+    What a restack did with every branch of one stack.\n+    \"\"\"\n+\n+    root: str\n+    \"\"\"\n+    The branch the stack builds on.\n+    \"\"\"\n+\n+    branches: tuple[BranchRestack, ...]\n+    \"\"\"\n+    Each branch's outcome, each after the branch it builds on.\n+    \"\"\"\n+\n+    @property\n+    def needs_attention(self) -> bool:\n+        \"\"\"\n+        :return: Whether any branch was left behind what it builds on.\n+        \"\"\"\n+        return any(branch.outcome.needs_attention for branch in self.branches)\n+\n+\n+# %% a chain of branches rebased at once\n+\n+\n+@dataclass(frozen=True)\n+class RebasedChain:\n+    \"\"\"\n+    Branches rebased by one ``git rebase --update-refs``: each the parent of the next.\n+    \"\"\"\n+\n+    pull_requests: tuple[StackedPullRequest, ...]\n+    \"\"\"\n+    The chain's pull requests, bottom first.\n+    \"\"\"\n+\n+    onto: str\n+    \"\"\"\n+    The commit the bottom branch is rebased onto.\n+    \"\"\"\n+\n+    work_start: str\n+    \"\"\"\n+    The commit the bottom branch's own work follows.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class RebaseConflict:\n+    \"\"\"\n+    Where a rebase stopped on a conflict.\n+    \"\"\"\n+\n+    commit: str\n+    \"\"\"\n+    The commit whose replay conflicted.\n+    \"\"\"\n+\n+    paths: tuple[str, ...]",
+          "createdAt": "2026-12-10T21:32:27Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4879552394"
+        }
+      ]
+    },
+    "4879562104": {
+      "id": "PRRT_kwDOVMbtZs7Ckvmq",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/restack.py",
+      "line": 200,
+      "comments": [
+        {
+          "databaseId": 4879562104,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Has Git command runner. ",
+          "diffHunk": "@@ -0,0 +1,532 @@\n+\"\"\"\n+Restacking a stack: rebasing each branch onto what it builds on with\n+``git rebase --update-refs``, publishing every moved branch under a lease, and\n+retargeting each pull request whose base landed.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass, field, replace\n+from enum import StrEnum\n+\n+from basstler.git.branch import Branch\n+from basstler.git.commands import GitCommandFailed, GitCommandRunner\n+from basstler.git.worktree import DetachedCheckout, ScratchWorktree\n+from basstler.github.client import GitHubWriter\n+from basstler.github.pull_request import PullRequestBase\n+from basstler.pull_request_stack.model import PullRequestStack, StackedPullRequest\n+\n+# %% what became of each branch\n+\n+\n+class BranchRestackOutcome(StrEnum):\n+    \"\"\"\n+    What a restack did with one branch of the stack.\n+    \"\"\"\n+\n+    RESTACKED = \"restacked\"\n+    \"\"\"\n+    Rebased onto what it builds on and published.\n+    \"\"\"\n+\n+    ALREADY_CURRENT = \"already-current\"\n+    \"\"\"\n+    Already held what it builds on, so nothing changed.\n+    \"\"\"\n+\n+    CONFLICTS = \"conflicts\"\n+    \"\"\"\n+    A commit of its own conflicts with what it builds on; it is left as published.\n+    \"\"\"\n+\n+    BLOCKED_BY_BRANCH_BELOW = \"blocked-by-branch-below\"\n+    \"\"\"\n+    A branch it builds on was not restacked, so it is left as published.\n+    \"\"\"\n+\n+    LOCAL_COMMITS_UNPUBLISHED = \"local-commits-unpublished\"\n+    \"\"\"\n+    The checkout's copy holds commits the published branch lacks, so it is left alone.\n+    \"\"\"\n+\n+    PUSH_REFUSED = \"push-refused\"\n+    \"\"\"\n+    Rebased, but the remote refused the push publishing the stack, so nothing is.\n+    \"\"\"\n+\n+    @property\n+    def needs_attention(self) -> bool:\n+        \"\"\"\n+        :return: Whether the branch was left behind what it builds on.\n+        \"\"\"\n+        return self not in (self.RESTACKED, self.ALREADY_CURRENT)\n+\n+\n+@dataclass(frozen=True)\n+class BranchRestack:\n+    \"\"\"\n+    What a restack did with one branch, and why.\n+    \"\"\"\n+\n+    branch: str\n+    \"\"\"\n+    The branch.\n+    \"\"\"\n+\n+    pull_request_number: int\n+    \"\"\"\n+    The number of the pull request opened from it.\n+    \"\"\"\n+\n+    outcome: BranchRestackOutcome\n+    \"\"\"\n+    What became of it.\n+    \"\"\"\n+\n+    conflicting_paths: tuple[str, ...] = ()\n+    \"\"\"\n+    The files its conflicting commit left unmerged, for :attr:`BranchRestackOutcome.CONFLICTS`.\n+    \"\"\"\n+\n+    blocking_branch: str | None = None\n+    \"\"\"\n+    The branch below it that was not restacked, for\n+    :attr:`BranchRestackOutcome.BLOCKED_BY_BRANCH_BELOW`.\n+    \"\"\"\n+\n+    retargeted_base: str | None = None\n+    \"\"\"\n+    The branch its pull request was retargeted onto because its base landed.\n+    \"\"\"\n+\n+    refusal: str = \"\"\n+    \"\"\"\n+    What the remote said refusing the push, for :attr:`BranchRestackOutcome.PUSH_REFUSED`.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class RestackReport:\n+    \"\"\"\n+    What a restack did with every branch of one stack.\n+    \"\"\"\n+\n+    root: str\n+    \"\"\"\n+    The branch the stack builds on.\n+    \"\"\"\n+\n+    branches: tuple[BranchRestack, ...]\n+    \"\"\"\n+    Each branch's outcome, each after the branch it builds on.\n+    \"\"\"\n+\n+    @property\n+    def needs_attention(self) -> bool:\n+        \"\"\"\n+        :return: Whether any branch was left behind what it builds on.\n+        \"\"\"\n+        return any(branch.outcome.needs_attention for branch in self.branches)\n+\n+\n+# %% a chain of branches rebased at once\n+\n+\n+@dataclass(frozen=True)\n+class RebasedChain:\n+    \"\"\"\n+    Branches rebased by one ``git rebase --update-refs``: each the parent of the next.\n+    \"\"\"\n+\n+    pull_requests: tuple[StackedPullRequest, ...]\n+    \"\"\"\n+    The chain's pull requests, bottom first.\n+    \"\"\"\n+\n+    onto: str\n+    \"\"\"\n+    The commit the bottom branch is rebased onto.\n+    \"\"\"\n+\n+    work_start: str\n+    \"\"\"\n+    The commit the bottom branch's own work follows.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class RebaseConflict:\n+    \"\"\"\n+    Where a rebase stopped on a conflict.\n+    \"\"\"\n+\n+    commit: str\n+    \"\"\"\n+    The commit whose replay conflicted.\n+    \"\"\"\n+\n+    paths: tuple[str, ...]\n+    \"\"\"\n+    The files it left unmerged.\n+    \"\"\"\n+\n+\n+class RebaseState(StrEnum):\n+    \"\"\"\n+    The references git keeps while a rebase is stopped.\n+    \"\"\"\n+\n+    STOPPED_AT = \"REBASE_HEAD\"\n+    \"\"\"\n+    The commit the rebase stopped replaying.\n+    \"\"\"\n+\n+\n+# %% the restack\n+\n+\n+@dataclass\n+class StackRestack:\n+    \"\"\"\n+    Restacks one stack from a checkout: every branch is rebased onto what it builds on\n+    in a worktree of its own, and only what moved is published.\n+    \"\"\"\n+\n+    stack: PullRequestStack\n+    \"\"\"\n+    The stack to restack.\n+    \"\"\"\n+\n+    git: GitCommandRunner",
+          "createdAt": "2026-12-10T21:33:09Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4879562104"
+        }
+      ]
+    },
+    "4879564960": {
+      "id": "PRRT_kwDOVMbtZs7CkwDJ",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/restack.py",
+      "line": 205,
+      "comments": [
+        {
+          "databaseId": 4879564960,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Repeated and obsessed of perimeters",
+          "diffHunk": "@@ -0,0 +1,532 @@\n+\"\"\"\n+Restacking a stack: rebasing each branch onto what it builds on with\n+``git rebase --update-refs``, publishing every moved branch under a lease, and\n+retargeting each pull request whose base landed.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass, field, replace\n+from enum import StrEnum\n+\n+from basstler.git.branch import Branch\n+from basstler.git.commands import GitCommandFailed, GitCommandRunner\n+from basstler.git.worktree import DetachedCheckout, ScratchWorktree\n+from basstler.github.client import GitHubWriter\n+from basstler.github.pull_request import PullRequestBase\n+from basstler.pull_request_stack.model import PullRequestStack, StackedPullRequest\n+\n+# %% what became of each branch\n+\n+\n+class BranchRestackOutcome(StrEnum):\n+    \"\"\"\n+    What a restack did with one branch of the stack.\n+    \"\"\"\n+\n+    RESTACKED = \"restacked\"\n+    \"\"\"\n+    Rebased onto what it builds on and published.\n+    \"\"\"\n+\n+    ALREADY_CURRENT = \"already-current\"\n+    \"\"\"\n+    Already held what it builds on, so nothing changed.\n+    \"\"\"\n+\n+    CONFLICTS = \"conflicts\"\n+    \"\"\"\n+    A commit of its own conflicts with what it builds on; it is left as published.\n+    \"\"\"\n+\n+    BLOCKED_BY_BRANCH_BELOW = \"blocked-by-branch-below\"\n+    \"\"\"\n+    A branch it builds on was not restacked, so it is left as published.\n+    \"\"\"\n+\n+    LOCAL_COMMITS_UNPUBLISHED = \"local-commits-unpublished\"\n+    \"\"\"\n+    The checkout's copy holds commits the published branch lacks, so it is left alone.\n+    \"\"\"\n+\n+    PUSH_REFUSED = \"push-refused\"\n+    \"\"\"\n+    Rebased, but the remote refused the push publishing the stack, so nothing is.\n+    \"\"\"\n+\n+    @property\n+    def needs_attention(self) -> bool:\n+        \"\"\"\n+        :return: Whether the branch was left behind what it builds on.\n+        \"\"\"\n+        return self not in (self.RESTACKED, self.ALREADY_CURRENT)\n+\n+\n+@dataclass(frozen=True)\n+class BranchRestack:\n+    \"\"\"\n+    What a restack did with one branch, and why.\n+    \"\"\"\n+\n+    branch: str\n+    \"\"\"\n+    The branch.\n+    \"\"\"\n+\n+    pull_request_number: int\n+    \"\"\"\n+    The number of the pull request opened from it.\n+    \"\"\"\n+\n+    outcome: BranchRestackOutcome\n+    \"\"\"\n+    What became of it.\n+    \"\"\"\n+\n+    conflicting_paths: tuple[str, ...] = ()\n+    \"\"\"\n+    The files its conflicting commit left unmerged, for :attr:`BranchRestackOutcome.CONFLICTS`.\n+    \"\"\"\n+\n+    blocking_branch: str | None = None\n+    \"\"\"\n+    The branch below it that was not restacked, for\n+    :attr:`BranchRestackOutcome.BLOCKED_BY_BRANCH_BELOW`.\n+    \"\"\"\n+\n+    retargeted_base: str | None = None\n+    \"\"\"\n+    The branch its pull request was retargeted onto because its base landed.\n+    \"\"\"\n+\n+    refusal: str = \"\"\n+    \"\"\"\n+    What the remote said refusing the push, for :attr:`BranchRestackOutcome.PUSH_REFUSED`.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class RestackReport:\n+    \"\"\"\n+    What a restack did with every branch of one stack.\n+    \"\"\"\n+\n+    root: str\n+    \"\"\"\n+    The branch the stack builds on.\n+    \"\"\"\n+\n+    branches: tuple[BranchRestack, ...]\n+    \"\"\"\n+    Each branch's outcome, each after the branch it builds on.\n+    \"\"\"\n+\n+    @property\n+    def needs_attention(self) -> bool:\n+        \"\"\"\n+        :return: Whether any branch was left behind what it builds on.\n+        \"\"\"\n+        return any(branch.outcome.needs_attention for branch in self.branches)\n+\n+\n+# %% a chain of branches rebased at once\n+\n+\n+@dataclass(frozen=True)\n+class RebasedChain:\n+    \"\"\"\n+    Branches rebased by one ``git rebase --update-refs``: each the parent of the next.\n+    \"\"\"\n+\n+    pull_requests: tuple[StackedPullRequest, ...]\n+    \"\"\"\n+    The chain's pull requests, bottom first.\n+    \"\"\"\n+\n+    onto: str\n+    \"\"\"\n+    The commit the bottom branch is rebased onto.\n+    \"\"\"\n+\n+    work_start: str\n+    \"\"\"\n+    The commit the bottom branch's own work follows.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class RebaseConflict:\n+    \"\"\"\n+    Where a rebase stopped on a conflict.\n+    \"\"\"\n+\n+    commit: str\n+    \"\"\"\n+    The commit whose replay conflicted.\n+    \"\"\"\n+\n+    paths: tuple[str, ...]\n+    \"\"\"\n+    The files it left unmerged.\n+    \"\"\"\n+\n+\n+class RebaseState(StrEnum):\n+    \"\"\"\n+    The references git keeps while a rebase is stopped.\n+    \"\"\"\n+\n+    STOPPED_AT = \"REBASE_HEAD\"\n+    \"\"\"\n+    The commit the rebase stopped replaying.\n+    \"\"\"\n+\n+\n+# %% the restack\n+\n+\n+@dataclass\n+class StackRestack:\n+    \"\"\"\n+    Restacks one stack from a checkout: every branch is rebased onto what it builds on\n+    in a worktree of its own, and only what moved is published.\n+    \"\"\"\n+\n+    stack: PullRequestStack\n+    \"\"\"\n+    The stack to restack.\n+    \"\"\"\n+\n+    git: GitCommandRunner\n+    \"\"\"\n+    The invoking checkout, left on its branch and with its files.\n+    \"\"\"\n+\n+    remote: str",
+          "createdAt": "2026-12-10T21:33:20Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4879564960"
+        }
+      ]
+    },
+    "4879577255": {
+      "id": "PRRT_kwDOVMbtZs7CkxxX",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/stack/src/basstler/pull_request_stack/restack.py",
+      "line": 261,
+      "comments": [
+        {
+          "databaseId": 4879577255,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Why don't we have a Git path type or a GitHub path type? ",
+          "diffHunk": "@@ -0,0 +1,532 @@\n+\"\"\"\n+Restacking a stack: rebasing each branch onto what it builds on with\n+``git rebase --update-refs``, publishing every moved branch under a lease, and\n+retargeting each pull request whose base landed.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass, field, replace\n+from enum import StrEnum\n+\n+from basstler.git.branch import Branch\n+from basstler.git.commands import GitCommandFailed, GitCommandRunner\n+from basstler.git.worktree import DetachedCheckout, ScratchWorktree\n+from basstler.github.client import GitHubWriter\n+from basstler.github.pull_request import PullRequestBase\n+from basstler.pull_request_stack.model import PullRequestStack, StackedPullRequest\n+\n+# %% what became of each branch\n+\n+\n+class BranchRestackOutcome(StrEnum):\n+    \"\"\"\n+    What a restack did with one branch of the stack.\n+    \"\"\"\n+\n+    RESTACKED = \"restacked\"\n+    \"\"\"\n+    Rebased onto what it builds on and published.\n+    \"\"\"\n+\n+    ALREADY_CURRENT = \"already-current\"\n+    \"\"\"\n+    Already held what it builds on, so nothing changed.\n+    \"\"\"\n+\n+    CONFLICTS = \"conflicts\"\n+    \"\"\"\n+    A commit of its own conflicts with what it builds on; it is left as published.\n+    \"\"\"\n+\n+    BLOCKED_BY_BRANCH_BELOW = \"blocked-by-branch-below\"\n+    \"\"\"\n+    A branch it builds on was not restacked, so it is left as published.\n+    \"\"\"\n+\n+    LOCAL_COMMITS_UNPUBLISHED = \"local-commits-unpublished\"\n+    \"\"\"\n+    The checkout's copy holds commits the published branch lacks, so it is left alone.\n+    \"\"\"\n+\n+    PUSH_REFUSED = \"push-refused\"\n+    \"\"\"\n+    Rebased, but the remote refused the push publishing the stack, so nothing is.\n+    \"\"\"\n+\n+    @property\n+    def needs_attention(self) -> bool:\n+        \"\"\"\n+        :return: Whether the branch was left behind what it builds on.\n+        \"\"\"\n+        return self not in (self.RESTACKED, self.ALREADY_CURRENT)\n+\n+\n+@dataclass(frozen=True)\n+class BranchRestack:\n+    \"\"\"\n+    What a restack did with one branch, and why.\n+    \"\"\"\n+\n+    branch: str\n+    \"\"\"\n+    The branch.\n+    \"\"\"\n+\n+    pull_request_number: int\n+    \"\"\"\n+    The number of the pull request opened from it.\n+    \"\"\"\n+\n+    outcome: BranchRestackOutcome\n+    \"\"\"\n+    What became of it.\n+    \"\"\"\n+\n+    conflicting_paths: tuple[str, ...] = ()\n+    \"\"\"\n+    The files its conflicting commit left unmerged, for :attr:`BranchRestackOutcome.CONFLICTS`.\n+    \"\"\"\n+\n+    blocking_branch: str | None = None\n+    \"\"\"\n+    The branch below it that was not restacked, for\n+    :attr:`BranchRestackOutcome.BLOCKED_BY_BRANCH_BELOW`.\n+    \"\"\"\n+\n+    retargeted_base: str | None = None\n+    \"\"\"\n+    The branch its pull request was retargeted onto because its base landed.\n+    \"\"\"\n+\n+    refusal: str = \"\"\n+    \"\"\"\n+    What the remote said refusing the push, for :attr:`BranchRestackOutcome.PUSH_REFUSED`.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class RestackReport:\n+    \"\"\"\n+    What a restack did with every branch of one stack.\n+    \"\"\"\n+\n+    root: str\n+    \"\"\"\n+    The branch the stack builds on.\n+    \"\"\"\n+\n+    branches: tuple[BranchRestack, ...]\n+    \"\"\"\n+    Each branch's outcome, each after the branch it builds on.\n+    \"\"\"\n+\n+    @property\n+    def needs_attention(self) -> bool:\n+        \"\"\"\n+        :return: Whether any branch was left behind what it builds on.\n+        \"\"\"\n+        return any(branch.outcome.needs_attention for branch in self.branches)\n+\n+\n+# %% a chain of branches rebased at once\n+\n+\n+@dataclass(frozen=True)\n+class RebasedChain:\n+    \"\"\"\n+    Branches rebased by one ``git rebase --update-refs``: each the parent of the next.\n+    \"\"\"\n+\n+    pull_requests: tuple[StackedPullRequest, ...]\n+    \"\"\"\n+    The chain's pull requests, bottom first.\n+    \"\"\"\n+\n+    onto: str\n+    \"\"\"\n+    The commit the bottom branch is rebased onto.\n+    \"\"\"\n+\n+    work_start: str\n+    \"\"\"\n+    The commit the bottom branch's own work follows.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class RebaseConflict:\n+    \"\"\"\n+    Where a rebase stopped on a conflict.\n+    \"\"\"\n+\n+    commit: str\n+    \"\"\"\n+    The commit whose replay conflicted.\n+    \"\"\"\n+\n+    paths: tuple[str, ...]\n+    \"\"\"\n+    The files it left unmerged.\n+    \"\"\"\n+\n+\n+class RebaseState(StrEnum):\n+    \"\"\"\n+    The references git keeps while a rebase is stopped.\n+    \"\"\"\n+\n+    STOPPED_AT = \"REBASE_HEAD\"\n+    \"\"\"\n+    The commit the rebase stopped replaying.\n+    \"\"\"\n+\n+\n+# %% the restack\n+\n+\n+@dataclass\n+class StackRestack:\n+    \"\"\"\n+    Restacks one stack from a checkout: every branch is rebased onto what it builds on\n+    in a worktree of its own, and only what moved is published.\n+    \"\"\"\n+\n+    stack: PullRequestStack\n+    \"\"\"\n+    The stack to restack.\n+    \"\"\"\n+\n+    git: GitCommandRunner\n+    \"\"\"\n+    The invoking checkout, left on its branch and with its files.\n+    \"\"\"\n+\n+    remote: str\n+    \"\"\"\n+    The remote holding the stack's branches, which they are fetched from and pushed to.\n+    \"\"\"\n+\n+    client: GitHubWriter\n+    \"\"\"\n+    The client retargeting pull requests whose base landed.\n+    \"\"\"\n+\n+    published: dict[str, str] = field(default_factory=dict)\n+    \"\"\"\n+    The commit each branch of the stack is published at, as fetched.\n+    \"\"\"\n+\n+    local_before: dict[str, str | None] = field(default_factory=dict)\n+    \"\"\"\n+    The commit the checkout's copy of each branch was at, ``None`` where it had none.\n+    \"\"\"\n+\n+    outcomes: dict[str, BranchRestack] = field(default_factory=dict)\n+    \"\"\"\n+    The outcome of each branch concluded so far.\n+    \"\"\"\n+\n+    rebased_tips: dict[str, str] = field(default_factory=dict)\n+    \"\"\"\n+    The commit each branch rebased without conflict is at now.\n+    \"\"\"\n+\n+    def run(self) -> RestackReport:\n+        \"\"\"\n+        :return: What became of every branch of the stack.\n+        \"\"\"\n+        self._fetch()\n+        with (\n+            DetachedCheckout.of(self.git),\n+            ScratchWorktree.added_to(self.git) as worktree,\n+        ):\n+            self._set_local_branches_to_published()\n+            for pull_request in self.stack.pull_requests:\n+                if pull_request.branch not in self.outcomes:\n+                    self._restack_chain(worktree, self._chain_from(pull_request))\n+            self._publish()\n+            self._restore_local_branches_not_published()\n+        self._retarget_landed_bases()\n+        return RestackReport(\n+            self.stack.root,\n+            tuple(\n+                self.outcomes[pull_request.branch]\n+                for pull_request in self.stack.pull_requests\n+            ),\n+        )\n+\n+    # %% reading what is published\n+\n+    def _tracking_reference(self, branch: str) -> str:",
+          "createdAt": "2026-12-10T21:34:17Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4879577255"
+        },
+        {
+          "databaseId": 4879580512,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "which probably can be related to path, right? ",
+          "diffHunk": "@@ -0,0 +1,532 @@\n+\"\"\"\n+Restacking a stack: rebasing each branch onto what it builds on with\n+``git rebase --update-refs``, publishing every moved branch under a lease, and\n+retargeting each pull request whose base landed.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from dataclasses import dataclass, field, replace\n+from enum import StrEnum\n+\n+from basstler.git.branch import Branch\n+from basstler.git.commands import GitCommandFailed, GitCommandRunner\n+from basstler.git.worktree import DetachedCheckout, ScratchWorktree\n+from basstler.github.client import GitHubWriter\n+from basstler.github.pull_request import PullRequestBase\n+from basstler.pull_request_stack.model import PullRequestStack, StackedPullRequest\n+\n+# %% what became of each branch\n+\n+\n+class BranchRestackOutcome(StrEnum):\n+    \"\"\"\n+    What a restack did with one branch of the stack.\n+    \"\"\"\n+\n+    RESTACKED = \"restacked\"\n+    \"\"\"\n+    Rebased onto what it builds on and published.\n+    \"\"\"\n+\n+    ALREADY_CURRENT = \"already-current\"\n+    \"\"\"\n+    Already held what it builds on, so nothing changed.\n+    \"\"\"\n+\n+    CONFLICTS = \"conflicts\"\n+    \"\"\"\n+    A commit of its own conflicts with what it builds on; it is left as published.\n+    \"\"\"\n+\n+    BLOCKED_BY_BRANCH_BELOW = \"blocked-by-branch-below\"\n+    \"\"\"\n+    A branch it builds on was not restacked, so it is left as published.\n+    \"\"\"\n+\n+    LOCAL_COMMITS_UNPUBLISHED = \"local-commits-unpublished\"\n+    \"\"\"\n+    The checkout's copy holds commits the published branch lacks, so it is left alone.\n+    \"\"\"\n+\n+    PUSH_REFUSED = \"push-refused\"\n+    \"\"\"\n+    Rebased, but the remote refused the push publishing the stack, so nothing is.\n+    \"\"\"\n+\n+    @property\n+    def needs_attention(self) -> bool:\n+        \"\"\"\n+        :return: Whether the branch was left behind what it builds on.\n+        \"\"\"\n+        return self not in (self.RESTACKED, self.ALREADY_CURRENT)\n+\n+\n+@dataclass(frozen=True)\n+class BranchRestack:\n+    \"\"\"\n+    What a restack did with one branch, and why.\n+    \"\"\"\n+\n+    branch: str\n+    \"\"\"\n+    The branch.\n+    \"\"\"\n+\n+    pull_request_number: int\n+    \"\"\"\n+    The number of the pull request opened from it.\n+    \"\"\"\n+\n+    outcome: BranchRestackOutcome\n+    \"\"\"\n+    What became of it.\n+    \"\"\"\n+\n+    conflicting_paths: tuple[str, ...] = ()\n+    \"\"\"\n+    The files its conflicting commit left unmerged, for :attr:`BranchRestackOutcome.CONFLICTS`.\n+    \"\"\"\n+\n+    blocking_branch: str | None = None\n+    \"\"\"\n+    The branch below it that was not restacked, for\n+    :attr:`BranchRestackOutcome.BLOCKED_BY_BRANCH_BELOW`.\n+    \"\"\"\n+\n+    retargeted_base: str | None = None\n+    \"\"\"\n+    The branch its pull request was retargeted onto because its base landed.\n+    \"\"\"\n+\n+    refusal: str = \"\"\n+    \"\"\"\n+    What the remote said refusing the push, for :attr:`BranchRestackOutcome.PUSH_REFUSED`.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class RestackReport:\n+    \"\"\"\n+    What a restack did with every branch of one stack.\n+    \"\"\"\n+\n+    root: str\n+    \"\"\"\n+    The branch the stack builds on.\n+    \"\"\"\n+\n+    branches: tuple[BranchRestack, ...]\n+    \"\"\"\n+    Each branch's outcome, each after the branch it builds on.\n+    \"\"\"\n+\n+    @property\n+    def needs_attention(self) -> bool:\n+        \"\"\"\n+        :return: Whether any branch was left behind what it builds on.\n+        \"\"\"\n+        return any(branch.outcome.needs_attention for branch in self.branches)\n+\n+\n+# %% a chain of branches rebased at once\n+\n+\n+@dataclass(frozen=True)\n+class RebasedChain:\n+    \"\"\"\n+    Branches rebased by one ``git rebase --update-refs``: each the parent of the next.\n+    \"\"\"\n+\n+    pull_requests: tuple[StackedPullRequest, ...]\n+    \"\"\"\n+    The chain's pull requests, bottom first.\n+    \"\"\"\n+\n+    onto: str\n+    \"\"\"\n+    The commit the bottom branch is rebased onto.\n+    \"\"\"\n+\n+    work_start: str\n+    \"\"\"\n+    The commit the bottom branch's own work follows.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class RebaseConflict:\n+    \"\"\"\n+    Where a rebase stopped on a conflict.\n+    \"\"\"\n+\n+    commit: str\n+    \"\"\"\n+    The commit whose replay conflicted.\n+    \"\"\"\n+\n+    paths: tuple[str, ...]\n+    \"\"\"\n+    The files it left unmerged.\n+    \"\"\"\n+\n+\n+class RebaseState(StrEnum):\n+    \"\"\"\n+    The references git keeps while a rebase is stopped.\n+    \"\"\"\n+\n+    STOPPED_AT = \"REBASE_HEAD\"\n+    \"\"\"\n+    The commit the rebase stopped replaying.\n+    \"\"\"\n+\n+\n+# %% the restack\n+\n+\n+@dataclass\n+class StackRestack:\n+    \"\"\"\n+    Restacks one stack from a checkout: every branch is rebased onto what it builds on\n+    in a worktree of its own, and only what moved is published.\n+    \"\"\"\n+\n+    stack: PullRequestStack\n+    \"\"\"\n+    The stack to restack.\n+    \"\"\"\n+\n+    git: GitCommandRunner\n+    \"\"\"\n+    The invoking checkout, left on its branch and with its files.\n+    \"\"\"\n+\n+    remote: str\n+    \"\"\"\n+    The remote holding the stack's branches, which they are fetched from and pushed to.\n+    \"\"\"\n+\n+    client: GitHubWriter\n+    \"\"\"\n+    The client retargeting pull requests whose base landed.\n+    \"\"\"\n+\n+    published: dict[str, str] = field(default_factory=dict)\n+    \"\"\"\n+    The commit each branch of the stack is published at, as fetched.\n+    \"\"\"\n+\n+    local_before: dict[str, str | None] = field(default_factory=dict)\n+    \"\"\"\n+    The commit the checkout's copy of each branch was at, ``None`` where it had none.\n+    \"\"\"\n+\n+    outcomes: dict[str, BranchRestack] = field(default_factory=dict)\n+    \"\"\"\n+    The outcome of each branch concluded so far.\n+    \"\"\"\n+\n+    rebased_tips: dict[str, str] = field(default_factory=dict)\n+    \"\"\"\n+    The commit each branch rebased without conflict is at now.\n+    \"\"\"\n+\n+    def run(self) -> RestackReport:\n+        \"\"\"\n+        :return: What became of every branch of the stack.\n+        \"\"\"\n+        self._fetch()\n+        with (\n+            DetachedCheckout.of(self.git),\n+            ScratchWorktree.added_to(self.git) as worktree,\n+        ):\n+            self._set_local_branches_to_published()\n+            for pull_request in self.stack.pull_requests:\n+                if pull_request.branch not in self.outcomes:\n+                    self._restack_chain(worktree, self._chain_from(pull_request))\n+            self._publish()\n+            self._restore_local_branches_not_published()\n+        self._retarget_landed_bases()\n+        return RestackReport(\n+            self.stack.root,\n+            tuple(\n+                self.outcomes[pull_request.branch]\n+                for pull_request in self.stack.pull_requests\n+            ),\n+        )\n+\n+    # %% reading what is published\n+\n+    def _tracking_reference(self, branch: str) -> str:",
+          "createdAt": "2026-12-10T21:34:31Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/408#discussion_r4879580512"
+        }
+      ]
+    }
+  }
 }

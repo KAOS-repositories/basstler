@@ -1,5 +1,521 @@
 {
   "number": 422,
-  "read_at": "2026-12-08T15:48:03.077023Z",
-  "threads": {}
+  "read_at": "2026-12-10T21:41:58.871976Z",
+  "threads": {
+    "4872151987": {
+      "id": "PRRT_kwDOVMbtZs7CTr7K",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "docs/recommender.md",
+      "line": 67,
+      "comments": [
+        {
+          "databaseId": 4872151987,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "You say a task serving no area is an area of its own that doesn't make sense because if I have areas already have shares of the week then this new area that is serving this new task that serving your area has no share of the week this is about that must be fixed in my opinion where this must be reported to the user and it cannot be automatically fixed then we ask the user which area this belongs to right and if we have deterministic deciders of what is the area of a task like which repository it edits which package inside that repository which path is inside that repository then we can automatically figure out what it's area is then that's great I think that should be the best option if we can do that and if not then we ask we ask the user what should we put as area for this task or actually I don't like asking the user about these things I think we should automate it as much as possible and once we automated we write the rules for each area and then so there are definitions have to happen at the beginning and how to detect them so I think this needs to discussion right so you need to actually discuss this with me help how can we do this in the best possible way and in the most automated way and reliable way. ",
+          "diffHunk": "@@ -56,6 +60,14 @@ one that fits. A task that counts more points than the whole budget takes a day\n when it is the first task of that day. The page reports a slot that names a task source the\n ranking does not have, and that slot stays empty.\n \n+The ranking fills one queue for each way the owner may want to spend the day:\n+\n+| Day | Which tasks it takes |\n+|---|---|\n+| Diverse | Every task. Each next task comes from the focus area furthest below its share of the day: an area's `weekly_targets` share, while the areas without one split what the targets leave. A task serving no area counts as an area of its own. Within an area, the first ranked goes first. |",
+          "createdAt": "2026-12-10T12:18:35Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4872151987"
+        }
+      ]
+    },
+    "4872176594": {
+      "id": "PRRT_kwDOVMbtZs7CTvi6",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "docs/recommender.md",
+      "line": 86,
+      "comments": [
+        {
+          "databaseId": 4872176594,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "What do you mean and refresh what is refresh? ",
+          "diffHunk": "@@ -66,12 +78,27 @@ finding says how to fix it:\n | A `focus` or a `size` the policy does not declare | Declare it in the policy, or correct the item. |\n | The task counts more points than a day's budget | Split the item, or raise the budget. |\n \n-The build writes the result twice at the site's root, and the hub links the page:\n+The build writes the result to `recommendations.json` at the site's root, and the hub\n+shows it:\n \n-| File | What it holds |\n+| Part of the hub | What it shows |\n |---|---|\n-| `recommendations.html` | What to fix, the day's queue, every ranked task and the waiting work. Each task shows why it ranks where it does, a link to its item's card or its issue, and the command that card offers. |\n-| `recommendations.json` | The same, for the site's pages to read. |\n+| The strip | Plan items' pull requests waiting for someone else's review, whoever opened them, against the policy's `awaiting_review_limit`, when the ranking was built, and Refresh. |",
+          "createdAt": "2026-12-10T12:20:38Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4872176594"
+        }
+      ]
+    },
+    "4872181748": {
+      "id": "PRRT_kwDOVMbtZs7CTwTq",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "docs/recommender.md",
+      "line": 87,
+      "comments": [
+        {
+          "databaseId": 4872181748,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Just say a menu showing the possible day queues. ",
+          "diffHunk": "@@ -66,12 +78,27 @@ finding says how to fix it:\n | A `focus` or a `size` the policy does not declare | Declare it in the policy, or correct the item. |\n | The task counts more points than a day's budget | Split the item, or raise the budget. |\n \n-The build writes the result twice at the site's root, and the hub links the page:\n+The build writes the result to `recommendations.json` at the site's root, and the hub\n+shows it:\n \n-| File | What it holds |\n+| Part of the hub | What it shows |\n |---|---|\n-| `recommendations.html` | What to fix, the day's queue, every ranked task and the waiting work. Each task shows why it ranks where it does, a link to its item's card or its issue, and the command that card offers. |\n-| `recommendations.json` | The same, for the site's pages to read. |\n+| The strip | Plan items' pull requests waiting for someone else's review, whoever opened them, against the policy's `awaiting_review_limit`, when the ranking was built, and Refresh. |\n+| Today | A menu of the days above, the diverse day first. Choosing one shows its queue at once: \"Do this now\", the day's first task, then the rest of its queue and its points against the budget. The browser keeps the choice for the next visit. Today sits beside the repositories, and above them at phone width. |",
+          "createdAt": "2026-12-10T12:21:06Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4872181748"
+        }
+      ]
+    },
+    "4872311427": {
+      "id": "PRRT_kwDOVMbtZs7CUDnZ",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "docs/recommender.md",
+      "line": 94,
+      "comments": [
+        {
+          "databaseId": 4872311427,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "I was thinking that I can have a personal menu or criteria maybe can also be a possible menu that people can use doesn't have to be private which prefers finishing more of the started work than starting New York but also allows starting your work once you are finished let's say two tasks you can now start one task so if you have more than if you have tasks already open let's be ours and so you finished you have to finish more of the open ones then starting nuance so in the q schedule it will offer me two of the original started ones to finish and then also will offer me want to start so the idea here is that it in its queue and it's today's q it gives me a bunch of things that to finish from the startup ones and it also must give me a new thing so such that I don't get bored because they're probably a reason I want to start a new one because probably it's more exciting right and I want to okay I will allow to do that but I will put in the queue that you must also finish at least more than you will start and the queue doesn't have to have a specific order but of course it should be maybe let's start by having a specific order that he the person has to finish at least more than the ones you will start so if he won't start a new one and he has more than one task already opened in he needs to finish two right if it has only one task open then he needs to finish one open task before starting the new task and then we can have also a light version of that where I will put you the queue of the day and you can start a new one but I will not allow the data to finish the queue of the data finish without you having to anyway finish more of the start tasks then you started so you can start with the new task but in any way you have to also finish more of the started it doesn't have to have to finish the first but for the date of finish you have to so before you move to the next days q you would have to have finished more of the started tasks then you have started yeah what do you think about that? ",
+          "diffHunk": "@@ -66,12 +78,27 @@ finding says how to fix it:\n | A `focus` or a `size` the policy does not declare | Declare it in the policy, or correct the item. |\n | The task counts more points than a day's budget | Split the item, or raise the budget. |\n \n-The build writes the result twice at the site's root, and the hub links the page:\n+The build writes the result to `recommendations.json` at the site's root, and the hub\n+shows it:\n \n-| File | What it holds |\n+| Part of the hub | What it shows |\n |---|---|\n-| `recommendations.html` | What to fix, the day's queue, every ranked task and the waiting work. Each task shows why it ranks where it does, a link to its item's card or its issue, and the command that card offers. |\n-| `recommendations.json` | The same, for the site's pages to read. |\n+| The strip | Plan items' pull requests waiting for someone else's review, whoever opened them, against the policy's `awaiting_review_limit`, when the ranking was built, and Refresh. |\n+| Today | A menu of the days above, the diverse day first. Choosing one shows its queue at once: \"Do this now\", the day's first task, then the rest of its queue and its points against the budget. The browser keeps the choice for the next visit. Today sits beside the repositories, and above them at phone width. |\n+| The Recommended tab | What to fix, folded into one line naming how many tasks need it, every ranked task grouped by kind in rank order, and the work waiting on someone else. `#recommended` at the end of the hub's address opens it. |\n+\n+Each task shows its reasons as chips, the one naming its pull request linking it, and two\n+actions. Do copies the command its item's\n+card offers, or opens its issue. Why says where the task ranks and what to fix about it.\n+Once more pull requests wait for review than the limit allows, a task that starts new\n+work reads \"Finish or park one first\" instead of Do.",
+          "createdAt": "2026-12-10T12:31:10Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4872311427"
+        }
+      ]
+    },
+    "4872357537": {
+      "id": "PRRT_kwDOVMbtZs7CUKRV",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "docs/recommender.md",
+      "line": 100,
+      "comments": [
+        {
+          "databaseId": 4872357537,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Is it intended that refresh in the local site have to rebuild or like could there be a cheaper solution that it first does what it can do without rebuilding like refreshing the ranking for example or whatever and then what really cannot be done without rebuilding then it rebuilds anyway but then the user can see the updated site faster until it rebuilds for the things that need rebuilding but that can be separate plan item not in this PR, what do you think? ",
+          "diffHunk": "@@ -66,12 +78,27 @@ finding says how to fix it:\n | A `focus` or a `size` the policy does not declare | Declare it in the policy, or correct the item. |\n | The task counts more points than a day's budget | Split the item, or raise the budget. |\n \n-The build writes the result twice at the site's root, and the hub links the page:\n+The build writes the result to `recommendations.json` at the site's root, and the hub\n+shows it:\n \n-| File | What it holds |\n+| Part of the hub | What it shows |\n |---|---|\n-| `recommendations.html` | What to fix, the day's queue, every ranked task and the waiting work. Each task shows why it ranks where it does, a link to its item's card or its issue, and the command that card offers. |\n-| `recommendations.json` | The same, for the site's pages to read. |\n+| The strip | Plan items' pull requests waiting for someone else's review, whoever opened them, against the policy's `awaiting_review_limit`, when the ranking was built, and Refresh. |\n+| Today | A menu of the days above, the diverse day first. Choosing one shows its queue at once: \"Do this now\", the day's first task, then the rest of its queue and its points against the budget. The browser keeps the choice for the next visit. Today sits beside the repositories, and above them at phone width. |\n+| The Recommended tab | What to fix, folded into one line naming how many tasks need it, every ranked task grouped by kind in rank order, and the work waiting on someone else. `#recommended` at the end of the hub's address opens it. |\n+\n+Each task shows its reasons as chips, the one naming its pull request linking it, and two\n+actions. Do copies the command its item's\n+card offers, or opens its issue. Why says where the task ranks and what to fix about it.\n+Once more pull requests wait for review than the limit allows, a task that starts new\n+work reads \"Finish or park one first\" instead of Do.\n+\n+The hub reads `recommendations.json` past every cache when it opens, and offers the newer\n+ranking when the file is newer than the page. Refresh waits for a newer ranking and then\n+shows it; it starts no build on the published site. The site served on your own computer\n+(`basstler plan-site serve`) ranks too when its registry's notes hold a policy, private\n+repositories included, and its Refresh builds the site anew first. The published site",
+          "createdAt": "2026-12-10T12:34:35Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4872357537"
+        }
+      ]
+    },
+    "4872389094": {
+      "id": "PRRT_kwDOVMbtZs7CUO5z",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "docs/recommender.md",
+      "line": 1,
+      "comments": [
+        {
+          "databaseId": 4872389094,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "One other thing that I found that annoyed me was that there are some things that I prefer to start first like and they I think are tired in rank but because they are tied the the recommend there's just puts I don't know how he preached the ties there but he puts just some random thing of the ties or the first one he finds or something like that but how to include My preference in there I need to include My preference like something I want to work on now which can be worked on now because it has a ranking equal to for example the tasks that already in the day yeah so how do they recommend their can take my preference in an easy way very very easy way numptious way and a very very fast way to update that like I think it has to be something well there can be preferences per plans there can be preferences per topic topics can be packages and even packages can have subtopics in them which are like also some are like plans right so I'm I maybe prefer to work on a specific plan or set of plans how can we make that possible very easily because also aesthetic preference can get stailed because preferences change with time and also maybe the preferences about a plan that doesn't exist anymore right and with time people's preferences change what they want to focus on right now is different right so we need to make it very very flexible and very easy very easy to change that and update the schedule very easily instantly if possible yeah discuss that with me, what do you think? ",
+          "diffHunk": "",
+          "createdAt": "2026-12-10T12:37:04Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4872389094"
+        }
+      ]
+    },
+    "4873071923": {
+      "id": "PRRT_kwDOVMbtZs7CVzlz",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/__main__.py",
+      "line": 98,
+      "comments": [
+        {
+          "databaseId": 4873071923,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Why specifically this date? ",
+          "diffHunk": "@@ -94,6 +95,12 @@\n This module's logger, which is also what its command prints through.\n \"\"\"\n \n+DIGESTED_BUILD_TIME = datetime(1970, 1, 1, tzinfo=UTC)",
+          "createdAt": "2026-12-10T13:31:07Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4873071923"
+        }
+      ]
+    },
+    "4873085303": {
+      "id": "PRRT_kwDOVMbtZs7CV1nF",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/__main__.py",
+      "line": 105,
+      "comments": [
+        {
+          "databaseId": 4873085303,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Don't we actually have a super class for files so to know that these are files and we actually have also file suffixes as cre number somewhere do you think they can be unified they can be related somehow? ",
+          "diffHunk": "@@ -94,6 +95,12 @@\n This module's logger, which is also what its command prints through.\n \"\"\"\n \n+DIGESTED_BUILD_TIME = datetime(1970, 1, 1, tzinfo=UTC)\n+\"\"\"\n+The build time every ranking is digested with, so builds at different times compare\n+equal.\n+\"\"\"\n+\n \n class SiteFile(StrEnum):",
+          "createdAt": "2026-12-10T13:32:08Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4873085303"
+        }
+      ]
+    },
+    "4874710418": {
+      "id": "PRRT_kwDOVMbtZs7CZlki",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/recommendations.py",
+      "line": 139,
+      "comments": [
+        {
+          "databaseId": 4874710418,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Give an example ",
+          "diffHunk": "@@ -124,6 +134,11 @@ class RecommendedTask(LinkedWork):\n     Why the owner can act on the task now.\n     \"\"\"\n \n+    starts_new_work: bool\n+    \"\"\"\n+    Whether taking the task up starts work not yet underway.",
+          "createdAt": "2026-12-10T15:23:53Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4874710418"
+        }
+      ]
+    },
+    "4874716524": {
+      "id": "PRRT_kwDOVMbtZs7CZme7",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/recommendations.py",
+      "line": 162,
+      "comments": [
+        {
+          "databaseId": 4874716524,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Repeated? ",
+          "diffHunk": "@@ -144,6 +159,11 @@ class RecommendedTask(LinkedWork):\n     What the task counts towards the day's point budget.\n     \"\"\"\n \n+    pull_request_url: str | None",
+          "createdAt": "2026-12-10T15:24:18Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4874716524"
+        }
+      ]
+    },
+    "4874729197": {
+      "id": "PRRT_kwDOVMbtZs7CZoU2",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/recommendations.py",
+      "line": 185,
+      "comments": [
+        {
+          "databaseId": 4874729197,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Is it weird that we need both ranked task attribute parameter and a rank parameter why doesn't rank attribute have a rank field in it that stores it's rack",
+          "diffHunk": "@@ -162,10 +182,11 @@ class RecommendedTask(LinkedWork):\n \n     @classmethod\n     def from_ranked_task(\n-        cls, ranked: RankedTask, entry_point: TaskEntryPoint\n+        cls, ranked: RankedTask, rank: int, entry_point: TaskEntryPoint",
+          "createdAt": "2026-12-10T15:25:10Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4874729197"
+        }
+      ]
+    },
+    "4875429602": {
+      "id": "PRRT_kwDOVMbtZs7CbO8k",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/recommendations.py",
+      "line": 215,
+      "comments": [
+        {
+          "databaseId": 4875429602,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Why do we add such glasses why doesn't it I wasn't model like a task has a kind attribute or Field this seems to me like a query or a viewer again database views that was made a class to hold an answer to a query but now the problem is we cannot query what is the kind of specific task because at the doesn't have a crane and to ask it you have to go to this class I guess and see which if a task exists at least tasks and does it have the kind of the kind attribute but I think logical and modeling a perspective it is I think not good but you can discuss this with me discuss with me is it can it be measurable from a queryability perspective ? Can we somehow automate that such classes such modeling is worse if it is worse then a task having a kind and then having a another query in the code that collects all tasks that have a client I think we also need to have all our classes inherit from symbol of krrood that we can have already urges three of all the instances of all our classes among them the tasks and thus we can query for tasks that have a specific kind another way will be if we have already a collection of tasks in some class then in that class we filter them by the kind so we would have a property for example that does that. ",
+          "diffHunk": "@@ -174,33 +195,93 @@ def from_ranked_task(\n             repository=ranked.repository,\n             title=ranked.title,\n             page_url=entry_point.page_url,\n+            rank=rank,\n             task_source_name=ranked.source_name,\n             kind=ranked.kind,\n             actionable_because=ranked.actionable_because,\n+            starts_new_work=ranked.starts_new_work,\n             was_reviewed=ranked.was_reviewed,\n             leverage=ranked.leverage,\n             size_bucket=ranked.size_bucket,\n             points=ranked.points,\n+            pull_request_url=ranked.pull_request_url,\n             action_label=None if action is None else action.label,\n             command=None if action is None else action.command,\n             findings=tuple(map(RankingFinding.from_exception, ranked.findings)),\n         )\n \n \n+@dataclass(frozen=True)\n+class TasksOfOneKind:",
+          "createdAt": "2026-12-10T16:13:52Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4875429602"
+        }
+      ]
+    },
+    "4875450430": {
+      "id": "PRRT_kwDOVMbtZs7CbR9u",
+      "isResolved": false,
+      "isOutdated": true,
+      "path": "packages/hub/src/basstler/plan_site/recommendations.py",
+      "line": 112,
+      "comments": [
+        {
+          "databaseId": 4875450430,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Is there or should be there a relationship between recommended task and ranked task like maybe I'm association or inheritance or could it be a role for a ranked task? ",
+          "diffHunk": "",
+          "createdAt": "2026-12-10T16:15:20Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4875450430"
+        }
+      ]
+    },
+    "4875494501": {
+      "id": "PRRT_kwDOVMbtZs7CbYXT",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/recommendations.py",
+      "line": 252,
+      "comments": [
+        {
+          "databaseId": 4875494501,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "If this gives this class a unique identity can we use HasIdentity/HasID mixin interface from krrood here? If it is not Generic on the type of the ID we can make a generic over the type of the ID and krrood. ",
+          "diffHunk": "@@ -174,33 +195,93 @@ def from_ranked_task(\n             repository=ranked.repository,\n             title=ranked.title,\n             page_url=entry_point.page_url,\n+            rank=rank,\n             task_source_name=ranked.source_name,\n             kind=ranked.kind,\n             actionable_because=ranked.actionable_because,\n+            starts_new_work=ranked.starts_new_work,\n             was_reviewed=ranked.was_reviewed,\n             leverage=ranked.leverage,\n             size_bucket=ranked.size_bucket,\n             points=ranked.points,\n+            pull_request_url=ranked.pull_request_url,\n             action_label=None if action is None else action.label,\n             command=None if action is None else action.command,\n             findings=tuple(map(RankingFinding.from_exception, ranked.findings)),\n         )\n \n \n+@dataclass(frozen=True)\n+class TasksOfOneKind:\n+    \"\"\"\n+    The ranked tasks whose work is of one kind, first ranked first.\n+    \"\"\"\n+\n+    kind: WorkKind | None\n+    \"\"\"\n+    What the tasks' work does to the code, ``None`` for tasks that do not say.\n+    \"\"\"\n+\n+    tasks: tuple[RecommendedTask, ...]\n+    \"\"\"\n+    The tasks, first ranked first.\n+    \"\"\"\n+\n+\n+class DayQueue(ValidatedJSONModel):\n+    \"\"\"\n+    One choice of how to spend the day, and the tasks its queue holds.\n+    \"\"\"\n+\n+    basis: DayQueueBasis\n+    \"\"\"\n+    What the day picks its tasks by.\n+    \"\"\"\n+\n+    label: str\n+    \"\"\"\n+    The day's name among the days of its basis.\n+    \"\"\"\n+\n+    tasks: tuple[RecommendedTask, ...]\n+    \"\"\"\n+    The day's tasks, in the order of the policy's slots.\n+    \"\"\"\n+\n+    @property\n+    def identifier(self) -> str:",
+          "createdAt": "2026-12-10T16:18:20Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4875494501"
+        }
+      ]
+    },
+    "4875545916": {
+      "id": "PRRT_kwDOVMbtZs7Cbf_T",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/recommendations.py",
+      "line": 369,
+      "comments": [
+        {
+          "databaseId": 4875545916,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Why do we have it as an implicit that the first element is the diverse day I think it should be by type it should be like indexed by type so it is explicit that we want the diverse day and we are accessing it by that. ",
+          "diffHunk": "@@ -218,41 +299,85 @@ class Recommendations(ValidatedJSONModel):\n     The work waiting on someone else, which is never ranked.\n     \"\"\"\n \n+    awaiting_review_limit: int\n+    \"\"\"\n+    The most of the owner's pull requests that may wait for review while new work\n+    starts.\n+    \"\"\"\n+\n     @classmethod\n     def from_ranked_work(\n         cls,\n         ranked_work: RankedWork,\n         locate_entry_point: Callable[[WorkTask], TaskEntryPoint],\n+        awaiting_review_limit: int,\n+        built_at: datetime,\n     ) -> Recommendations:\n         \"\"\"\n         :param ranked_work: The ranking.\n         :param locate_entry_point: Where a ranked task is taken up, given the task.\n+        :param awaiting_review_limit: The policy's limit of pull requests awaiting\n+            review.\n+        :param built_at: When the site build ranked the work.\n         :return: The ranking as published.\n         \"\"\"\n         queue = ranked_work.queue_of_the_day\n-        published_tasks, published_queue = (\n-            tuple(\n-                RecommendedTask.from_ranked_task(\n-                    ranked, locate_entry_point(ranked.role_taker)\n-                )\n-                for ranked in ranked_tasks\n+        published = tuple(\n+            RecommendedTask.from_ranked_task(\n+                ranked, rank, locate_entry_point(ranked.role_taker)\n             )\n-            for ranked_tasks in (ranked_work.tasks, queue.tasks)\n+            for rank, ranked in enumerate(ranked_work.tasks, start=1)\n         )\n         return cls(\n-            tasks=published_tasks,\n-            queue_of_the_day=published_queue,\n+            built_at=built_at,\n+            tasks=published,\n+            day_queues=tuple(\n+                cls.published_day(day, ranked_work, published)\n+                for day in ranked_work.day_queues\n+            ),\n             maximum_point_budget_for_the_day=queue.maximum_point_budget_for_the_day,\n             slots_without_source=queue.slots_without_source,\n             waiting=ranked_work.waiting,\n+            awaiting_review_limit=awaiting_review_limit,\n+        )\n+\n+    @staticmethod\n+    def published_day(\n+        day: QueueOfTheDay,\n+        ranked_work: RankedWork,\n+        published: tuple[RecommendedTask, ...],\n+    ) -> DayQueue:\n+        \"\"\"\n+        :param day: One choice of day's queue.\n+        :param ranked_work: The ranking the queue was filled from.\n+        :param published: The ranking's tasks as published, in its order.\n+        :return: The day as published.\n+        \"\"\"\n+        return DayQueue(\n+            basis=day.choice.basis,\n+            label=day.choice.label,\n+            tasks=tuple(\n+                published[ranked_work.tasks.index(ranked)] for ranked in day.tasks\n+            ),\n         )\n \n     @property\n-    def day_points(self) -> int:\n+    def queue_of_the_day(self) -> tuple[RecommendedTask, ...]:\n         \"\"\"\n-        What the day's tasks add up to.\n+        The tasks of the day the owner is offered first: the diverse day.\n+        \"\"\"\n+        return self.day_queues[0].tasks",
+          "createdAt": "2026-12-10T16:21:53Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4875545916"
+        },
+        {
+          "databaseId": 4875560861,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Or do we want to always take the first one no matter what it is so if we decide later that the first one is not that diversity this can change right if so then the comment the docstring of this function is misleading or I mean it can become stale ",
+          "diffHunk": "@@ -218,41 +299,85 @@ class Recommendations(ValidatedJSONModel):\n     The work waiting on someone else, which is never ranked.\n     \"\"\"\n \n+    awaiting_review_limit: int\n+    \"\"\"\n+    The most of the owner's pull requests that may wait for review while new work\n+    starts.\n+    \"\"\"\n+\n     @classmethod\n     def from_ranked_work(\n         cls,\n         ranked_work: RankedWork,\n         locate_entry_point: Callable[[WorkTask], TaskEntryPoint],\n+        awaiting_review_limit: int,\n+        built_at: datetime,\n     ) -> Recommendations:\n         \"\"\"\n         :param ranked_work: The ranking.\n         :param locate_entry_point: Where a ranked task is taken up, given the task.\n+        :param awaiting_review_limit: The policy's limit of pull requests awaiting\n+            review.\n+        :param built_at: When the site build ranked the work.\n         :return: The ranking as published.\n         \"\"\"\n         queue = ranked_work.queue_of_the_day\n-        published_tasks, published_queue = (\n-            tuple(\n-                RecommendedTask.from_ranked_task(\n-                    ranked, locate_entry_point(ranked.role_taker)\n-                )\n-                for ranked in ranked_tasks\n+        published = tuple(\n+            RecommendedTask.from_ranked_task(\n+                ranked, rank, locate_entry_point(ranked.role_taker)\n             )\n-            for ranked_tasks in (ranked_work.tasks, queue.tasks)\n+            for rank, ranked in enumerate(ranked_work.tasks, start=1)\n         )\n         return cls(\n-            tasks=published_tasks,\n-            queue_of_the_day=published_queue,\n+            built_at=built_at,\n+            tasks=published,\n+            day_queues=tuple(\n+                cls.published_day(day, ranked_work, published)\n+                for day in ranked_work.day_queues\n+            ),\n             maximum_point_budget_for_the_day=queue.maximum_point_budget_for_the_day,\n             slots_without_source=queue.slots_without_source,\n             waiting=ranked_work.waiting,\n+            awaiting_review_limit=awaiting_review_limit,\n+        )\n+\n+    @staticmethod\n+    def published_day(\n+        day: QueueOfTheDay,\n+        ranked_work: RankedWork,\n+        published: tuple[RecommendedTask, ...],\n+    ) -> DayQueue:\n+        \"\"\"\n+        :param day: One choice of day's queue.\n+        :param ranked_work: The ranking the queue was filled from.\n+        :param published: The ranking's tasks as published, in its order.\n+        :return: The day as published.\n+        \"\"\"\n+        return DayQueue(\n+            basis=day.choice.basis,\n+            label=day.choice.label,\n+            tasks=tuple(\n+                published[ranked_work.tasks.index(ranked)] for ranked in day.tasks\n+            ),\n         )\n \n     @property\n-    def day_points(self) -> int:\n+    def queue_of_the_day(self) -> tuple[RecommendedTask, ...]:\n         \"\"\"\n-        What the day's tasks add up to.\n+        The tasks of the day the owner is offered first: the diverse day.\n+        \"\"\"\n+        return self.day_queues[0].tasks",
+          "createdAt": "2026-12-10T16:22:57Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4875560861"
+        }
+      ]
+    },
+    "4875601356": {
+      "id": "PRRT_kwDOVMbtZs7CboNi",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/recommendations.py",
+      "line": 409,
+      "comments": [
+        {
+          "databaseId": 4875601356,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "So tusks already have a kind attribute is kind and explicit type because if it is we can just return the dictionary that maps from kind to tasks no need for a new class called tasks perform kind right and if kind is not explicit we probably need to make it explicit discuss this with me",
+          "diffHunk": "@@ -261,42 +386,136 @@ def tasks_to_fix(self) -> tuple[RecommendedTask, ...]:\n         \"\"\"\n         return tuple(task for task in self.tasks if task.findings)\n \n+    @property\n+    def awaiting_review_count(self) -> int:\n+        \"\"\"\n+        How many plan items' pull requests of :attr:`waiting` wait for someone else's\n+        review, whoever opened them.\n+        \"\"\"\n+        return sum(work.reason is WaitingReason.REVIEW for work in self.waiting)\n \n-# %% the page\n+    @property\n+    def is_over_awaiting_review_limit(self) -> bool:\n+        \"\"\"\n+        Whether more pull requests wait for review than :attr:`awaiting_review_limit`\n+        allows, so new work waits until one is finished or parked.\n+        \"\"\"\n+        return self.awaiting_review_count > self.awaiting_review_limit\n+\n+    @property\n+    def tasks_by_kind(self) -> tuple[TasksOfOneKind, ...]:\n+        \"\"\"\n+        :attr:`tasks` grouped by kind, each kind where its first task ranks.\n+        \"\"\"",
+          "createdAt": "2026-12-10T16:25:46Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4875601356"
+        }
+      ]
+    },
+    "4875771104": {
+      "id": "PRRT_kwDOVMbtZs7CcBCY",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/recommendations.py",
+      "line": 497,
+      "comments": [
+        {
+          "databaseId": 4875771104,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Inherit from hasWebURL? ",
+          "diffHunk": "@@ -261,42 +386,136 @@ def tasks_to_fix(self) -> tuple[RecommendedTask, ...]:\n         \"\"\"\n         return tuple(task for task in self.tasks if task.findings)\n \n+    @property\n+    def awaiting_review_count(self) -> int:\n+        \"\"\"\n+        How many plan items' pull requests of :attr:`waiting` wait for someone else's\n+        review, whoever opened them.\n+        \"\"\"\n+        return sum(work.reason is WaitingReason.REVIEW for work in self.waiting)\n \n-# %% the page\n+    @property\n+    def is_over_awaiting_review_limit(self) -> bool:\n+        \"\"\"\n+        Whether more pull requests wait for review than :attr:`awaiting_review_limit`\n+        allows, so new work waits until one is finished or parked.\n+        \"\"\"\n+        return self.awaiting_review_count > self.awaiting_review_limit\n+\n+    @property\n+    def tasks_by_kind(self) -> tuple[TasksOfOneKind, ...]:\n+        \"\"\"\n+        :attr:`tasks` grouped by kind, each kind where its first task ranks.\n+        \"\"\"\n+        kinds = dict.fromkeys(task.kind for task in self.tasks)\n+        return tuple(\n+            TasksOfOneKind(\n+                kind, tuple(task for task in self.tasks if task.kind == kind)\n+            )\n+            for kind in kinds\n+        )\n+\n+\n+# %% the hub's panel\n \n \n-@dataclass\n-class RecommendationsPage(TemplatePage):\n+class RankingPanelAttribute(StrEnum):\n     \"\"\"\n-    The site's page listing the day's queue, every ranked task with its reasons, and the\n-    work waiting on someone else.\n+    The data attributes marking what the hub's ranking script reads and rewrites.\n     \"\"\"\n \n-    recommendations: Recommendations\n+    STATUS = \"data-ranking-status\"\n     \"\"\"\n-    The ranking the page lists.\n+    On the text saying whether a newer ranking is ready or awaited.\n     \"\"\"\n \n-    hub_url: str\n+    REFRESH = \"data-ranking-refresh\"\n     \"\"\"\n-    The hub's address, linked back up to.\n+    On the button that waits for a newer ranking.\n     \"\"\"\n \n-    stylesheet_url: str\n+    TAB = \"data-hub-tab\"\n     \"\"\"\n-    The address of the site's stylesheet.\n+    On a tab, naming the panel it shows.\n     \"\"\"\n \n-    @classproperty\n-    def template(cls) -> str:\n-        return SiteTemplate.RECOMMENDATIONS.name\n+    TAB_PANEL = \"data-hub-tab-panel\"\n+    \"\"\"\n+    On a tab's panel, naming it.\n+    \"\"\"\n \n-    def render(self) -> str:\n-        \"\"\"\n-        :return: The rendered HTML page.\n-        \"\"\"\n-        return self.render_template(\n-            recommendations=self.recommendations,\n-            hub_url=self.hub_url,\n-            stylesheet_url=self.stylesheet_url,\n-        )\n+    DAY_CHOICE = \"data-day-choice\"\n+    \"\"\"\n+    On the menu choosing which day's queue Today shows.\n+    \"\"\"\n+\n+    DAY_QUEUE = \"data-day-queue\"\n+    \"\"\"\n+    On one day's queue, naming the day as the menu does.\n+    \"\"\"\n+\n+\n+class RankingAddressParameter(StrEnum):\n+    \"\"\"\n+    The query parameters of the hub's address its ranking script sets.\n+    \"\"\"\n+\n+    BUILT_AT = \"ranking\"\n+    \"\"\"\n+    The build time of the ranking asked for, so no cache answers with an older one.\n+    \"\"\"\n+\n+\n+class RankingStorageKey(StrEnum):\n+    \"\"\"\n+    What the hub's ranking script keeps in the browser between visits.\n+    \"\"\"\n+\n+    DAY_CHOICE = \"basstler-hub-day-choice\"\n+    \"\"\"\n+    The day the owner last chose, by its :attr:`DayQueue.identifier`.\n+    \"\"\"\n+\n+\n+class HubTab(StrEnum):\n+    \"\"\"\n+    The hub's tabs, each named as its address's fragment selects it.\n+    \"\"\"\n+\n+    REPOSITORIES = \"repositories\"\n+    \"\"\"\n+    A card per repository.\n+    \"\"\"\n+\n+    RECOMMENDED = \"recommended\"\n+    \"\"\"\n+    Every ranked task by kind, the tasks to fix and the work waiting on someone else.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class RankingPanel:",
+          "createdAt": "2026-12-10T16:37:41Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4875771104"
+        }
+      ]
+    },
+    "4875775019": {
+      "id": "PRRT_kwDOVMbtZs7CcBmu",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/recommendations.py",
+      "line": 513,
+      "comments": [
+        {
+          "databaseId": 4875775019,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "timedelta",
+          "diffHunk": "@@ -261,42 +386,136 @@ def tasks_to_fix(self) -> tuple[RecommendedTask, ...]:\n         \"\"\"\n         return tuple(task for task in self.tasks if task.findings)\n \n+    @property\n+    def awaiting_review_count(self) -> int:\n+        \"\"\"\n+        How many plan items' pull requests of :attr:`waiting` wait for someone else's\n+        review, whoever opened them.\n+        \"\"\"\n+        return sum(work.reason is WaitingReason.REVIEW for work in self.waiting)\n \n-# %% the page\n+    @property\n+    def is_over_awaiting_review_limit(self) -> bool:\n+        \"\"\"\n+        Whether more pull requests wait for review than :attr:`awaiting_review_limit`\n+        allows, so new work waits until one is finished or parked.\n+        \"\"\"\n+        return self.awaiting_review_count > self.awaiting_review_limit\n+\n+    @property\n+    def tasks_by_kind(self) -> tuple[TasksOfOneKind, ...]:\n+        \"\"\"\n+        :attr:`tasks` grouped by kind, each kind where its first task ranks.\n+        \"\"\"\n+        kinds = dict.fromkeys(task.kind for task in self.tasks)\n+        return tuple(\n+            TasksOfOneKind(\n+                kind, tuple(task for task in self.tasks if task.kind == kind)\n+            )\n+            for kind in kinds\n+        )\n+\n+\n+# %% the hub's panel\n \n \n-@dataclass\n-class RecommendationsPage(TemplatePage):\n+class RankingPanelAttribute(StrEnum):\n     \"\"\"\n-    The site's page listing the day's queue, every ranked task with its reasons, and the\n-    work waiting on someone else.\n+    The data attributes marking what the hub's ranking script reads and rewrites.\n     \"\"\"\n \n-    recommendations: Recommendations\n+    STATUS = \"data-ranking-status\"\n     \"\"\"\n-    The ranking the page lists.\n+    On the text saying whether a newer ranking is ready or awaited.\n     \"\"\"\n \n-    hub_url: str\n+    REFRESH = \"data-ranking-refresh\"\n     \"\"\"\n-    The hub's address, linked back up to.\n+    On the button that waits for a newer ranking.\n     \"\"\"\n \n-    stylesheet_url: str\n+    TAB = \"data-hub-tab\"\n     \"\"\"\n-    The address of the site's stylesheet.\n+    On a tab, naming the panel it shows.\n     \"\"\"\n \n-    @classproperty\n-    def template(cls) -> str:\n-        return SiteTemplate.RECOMMENDATIONS.name\n+    TAB_PANEL = \"data-hub-tab-panel\"\n+    \"\"\"\n+    On a tab's panel, naming it.\n+    \"\"\"\n \n-    def render(self) -> str:\n-        \"\"\"\n-        :return: The rendered HTML page.\n-        \"\"\"\n-        return self.render_template(\n-            recommendations=self.recommendations,\n-            hub_url=self.hub_url,\n-            stylesheet_url=self.stylesheet_url,\n-        )\n+    DAY_CHOICE = \"data-day-choice\"\n+    \"\"\"\n+    On the menu choosing which day's queue Today shows.\n+    \"\"\"\n+\n+    DAY_QUEUE = \"data-day-queue\"\n+    \"\"\"\n+    On one day's queue, naming the day as the menu does.\n+    \"\"\"\n+\n+\n+class RankingAddressParameter(StrEnum):\n+    \"\"\"\n+    The query parameters of the hub's address its ranking script sets.\n+    \"\"\"\n+\n+    BUILT_AT = \"ranking\"\n+    \"\"\"\n+    The build time of the ranking asked for, so no cache answers with an older one.\n+    \"\"\"\n+\n+\n+class RankingStorageKey(StrEnum):\n+    \"\"\"\n+    What the hub's ranking script keeps in the browser between visits.\n+    \"\"\"\n+\n+    DAY_CHOICE = \"basstler-hub-day-choice\"\n+    \"\"\"\n+    The day the owner last chose, by its :attr:`DayQueue.identifier`.\n+    \"\"\"\n+\n+\n+class HubTab(StrEnum):\n+    \"\"\"\n+    The hub's tabs, each named as its address's fragment selects it.\n+    \"\"\"\n+\n+    REPOSITORIES = \"repositories\"\n+    \"\"\"\n+    A card per repository.\n+    \"\"\"\n+\n+    RECOMMENDED = \"recommended\"\n+    \"\"\"\n+    Every ranked task by kind, the tasks to fix and the work waiting on someone else.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class RankingPanel:\n+    \"\"\"\n+    The hub's view of the ranking: the day's tasks beside the repositories, the ranked\n+    list in a tab, and what keeps it current.\n+    \"\"\"\n+\n+    recommendations: Recommendations\n+    \"\"\"\n+    The ranking as the build published it.\n+    \"\"\"\n+\n+    file_url: str\n+    \"\"\"\n+    The address of the file the build wrote :attr:`recommendations` to.\n+    \"\"\"\n+\n+    recheck_seconds: float = 15",
+          "createdAt": "2026-12-10T16:37:58Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4875775019"
+        },
+        {
+          "databaseId": 4875788603,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "recheck_after_period",
+          "diffHunk": "@@ -261,42 +386,136 @@ def tasks_to_fix(self) -> tuple[RecommendedTask, ...]:\n         \"\"\"\n         return tuple(task for task in self.tasks if task.findings)\n \n+    @property\n+    def awaiting_review_count(self) -> int:\n+        \"\"\"\n+        How many plan items' pull requests of :attr:`waiting` wait for someone else's\n+        review, whoever opened them.\n+        \"\"\"\n+        return sum(work.reason is WaitingReason.REVIEW for work in self.waiting)\n \n-# %% the page\n+    @property\n+    def is_over_awaiting_review_limit(self) -> bool:\n+        \"\"\"\n+        Whether more pull requests wait for review than :attr:`awaiting_review_limit`\n+        allows, so new work waits until one is finished or parked.\n+        \"\"\"\n+        return self.awaiting_review_count > self.awaiting_review_limit\n+\n+    @property\n+    def tasks_by_kind(self) -> tuple[TasksOfOneKind, ...]:\n+        \"\"\"\n+        :attr:`tasks` grouped by kind, each kind where its first task ranks.\n+        \"\"\"\n+        kinds = dict.fromkeys(task.kind for task in self.tasks)\n+        return tuple(\n+            TasksOfOneKind(\n+                kind, tuple(task for task in self.tasks if task.kind == kind)\n+            )\n+            for kind in kinds\n+        )\n+\n+\n+# %% the hub's panel\n \n \n-@dataclass\n-class RecommendationsPage(TemplatePage):\n+class RankingPanelAttribute(StrEnum):\n     \"\"\"\n-    The site's page listing the day's queue, every ranked task with its reasons, and the\n-    work waiting on someone else.\n+    The data attributes marking what the hub's ranking script reads and rewrites.\n     \"\"\"\n \n-    recommendations: Recommendations\n+    STATUS = \"data-ranking-status\"\n     \"\"\"\n-    The ranking the page lists.\n+    On the text saying whether a newer ranking is ready or awaited.\n     \"\"\"\n \n-    hub_url: str\n+    REFRESH = \"data-ranking-refresh\"\n     \"\"\"\n-    The hub's address, linked back up to.\n+    On the button that waits for a newer ranking.\n     \"\"\"\n \n-    stylesheet_url: str\n+    TAB = \"data-hub-tab\"\n     \"\"\"\n-    The address of the site's stylesheet.\n+    On a tab, naming the panel it shows.\n     \"\"\"\n \n-    @classproperty\n-    def template(cls) -> str:\n-        return SiteTemplate.RECOMMENDATIONS.name\n+    TAB_PANEL = \"data-hub-tab-panel\"\n+    \"\"\"\n+    On a tab's panel, naming it.\n+    \"\"\"\n \n-    def render(self) -> str:\n-        \"\"\"\n-        :return: The rendered HTML page.\n-        \"\"\"\n-        return self.render_template(\n-            recommendations=self.recommendations,\n-            hub_url=self.hub_url,\n-            stylesheet_url=self.stylesheet_url,\n-        )\n+    DAY_CHOICE = \"data-day-choice\"\n+    \"\"\"\n+    On the menu choosing which day's queue Today shows.\n+    \"\"\"\n+\n+    DAY_QUEUE = \"data-day-queue\"\n+    \"\"\"\n+    On one day's queue, naming the day as the menu does.\n+    \"\"\"\n+\n+\n+class RankingAddressParameter(StrEnum):\n+    \"\"\"\n+    The query parameters of the hub's address its ranking script sets.\n+    \"\"\"\n+\n+    BUILT_AT = \"ranking\"\n+    \"\"\"\n+    The build time of the ranking asked for, so no cache answers with an older one.\n+    \"\"\"\n+\n+\n+class RankingStorageKey(StrEnum):\n+    \"\"\"\n+    What the hub's ranking script keeps in the browser between visits.\n+    \"\"\"\n+\n+    DAY_CHOICE = \"basstler-hub-day-choice\"\n+    \"\"\"\n+    The day the owner last chose, by its :attr:`DayQueue.identifier`.\n+    \"\"\"\n+\n+\n+class HubTab(StrEnum):\n+    \"\"\"\n+    The hub's tabs, each named as its address's fragment selects it.\n+    \"\"\"\n+\n+    REPOSITORIES = \"repositories\"\n+    \"\"\"\n+    A card per repository.\n+    \"\"\"\n+\n+    RECOMMENDED = \"recommended\"\n+    \"\"\"\n+    Every ranked task by kind, the tasks to fix and the work waiting on someone else.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class RankingPanel:\n+    \"\"\"\n+    The hub's view of the ranking: the day's tasks beside the repositories, the ranked\n+    list in a tab, and what keeps it current.\n+    \"\"\"\n+\n+    recommendations: Recommendations\n+    \"\"\"\n+    The ranking as the build published it.\n+    \"\"\"\n+\n+    file_url: str\n+    \"\"\"\n+    The address of the file the build wrote :attr:`recommendations` to.\n+    \"\"\"\n+\n+    recheck_seconds: float = 15",
+          "createdAt": "2026-12-10T16:38:57Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4875788603"
+        }
+      ]
+    },
+    "4875778651": {
+      "id": "PRRT_kwDOVMbtZs7CcCJK",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/src/basstler/plan_site/recommendations.py",
+      "line": 518,
+      "comments": [
+        {
+          "databaseId": 4875778651,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "timedelta",
+          "diffHunk": "@@ -261,42 +386,136 @@ def tasks_to_fix(self) -> tuple[RecommendedTask, ...]:\n         \"\"\"\n         return tuple(task for task in self.tasks if task.findings)\n \n+    @property\n+    def awaiting_review_count(self) -> int:\n+        \"\"\"\n+        How many plan items' pull requests of :attr:`waiting` wait for someone else's\n+        review, whoever opened them.\n+        \"\"\"\n+        return sum(work.reason is WaitingReason.REVIEW for work in self.waiting)\n \n-# %% the page\n+    @property\n+    def is_over_awaiting_review_limit(self) -> bool:\n+        \"\"\"\n+        Whether more pull requests wait for review than :attr:`awaiting_review_limit`\n+        allows, so new work waits until one is finished or parked.\n+        \"\"\"\n+        return self.awaiting_review_count > self.awaiting_review_limit\n+\n+    @property\n+    def tasks_by_kind(self) -> tuple[TasksOfOneKind, ...]:\n+        \"\"\"\n+        :attr:`tasks` grouped by kind, each kind where its first task ranks.\n+        \"\"\"\n+        kinds = dict.fromkeys(task.kind for task in self.tasks)\n+        return tuple(\n+            TasksOfOneKind(\n+                kind, tuple(task for task in self.tasks if task.kind == kind)\n+            )\n+            for kind in kinds\n+        )\n+\n+\n+# %% the hub's panel\n \n \n-@dataclass\n-class RecommendationsPage(TemplatePage):\n+class RankingPanelAttribute(StrEnum):\n     \"\"\"\n-    The site's page listing the day's queue, every ranked task with its reasons, and the\n-    work waiting on someone else.\n+    The data attributes marking what the hub's ranking script reads and rewrites.\n     \"\"\"\n \n-    recommendations: Recommendations\n+    STATUS = \"data-ranking-status\"\n     \"\"\"\n-    The ranking the page lists.\n+    On the text saying whether a newer ranking is ready or awaited.\n     \"\"\"\n \n-    hub_url: str\n+    REFRESH = \"data-ranking-refresh\"\n     \"\"\"\n-    The hub's address, linked back up to.\n+    On the button that waits for a newer ranking.\n     \"\"\"\n \n-    stylesheet_url: str\n+    TAB = \"data-hub-tab\"\n     \"\"\"\n-    The address of the site's stylesheet.\n+    On a tab, naming the panel it shows.\n     \"\"\"\n \n-    @classproperty\n-    def template(cls) -> str:\n-        return SiteTemplate.RECOMMENDATIONS.name\n+    TAB_PANEL = \"data-hub-tab-panel\"\n+    \"\"\"\n+    On a tab's panel, naming it.\n+    \"\"\"\n \n-    def render(self) -> str:\n-        \"\"\"\n-        :return: The rendered HTML page.\n-        \"\"\"\n-        return self.render_template(\n-            recommendations=self.recommendations,\n-            hub_url=self.hub_url,\n-            stylesheet_url=self.stylesheet_url,\n-        )\n+    DAY_CHOICE = \"data-day-choice\"\n+    \"\"\"\n+    On the menu choosing which day's queue Today shows.\n+    \"\"\"\n+\n+    DAY_QUEUE = \"data-day-queue\"\n+    \"\"\"\n+    On one day's queue, naming the day as the menu does.\n+    \"\"\"\n+\n+\n+class RankingAddressParameter(StrEnum):\n+    \"\"\"\n+    The query parameters of the hub's address its ranking script sets.\n+    \"\"\"\n+\n+    BUILT_AT = \"ranking\"\n+    \"\"\"\n+    The build time of the ranking asked for, so no cache answers with an older one.\n+    \"\"\"\n+\n+\n+class RankingStorageKey(StrEnum):\n+    \"\"\"\n+    What the hub's ranking script keeps in the browser between visits.\n+    \"\"\"\n+\n+    DAY_CHOICE = \"basstler-hub-day-choice\"\n+    \"\"\"\n+    The day the owner last chose, by its :attr:`DayQueue.identifier`.\n+    \"\"\"\n+\n+\n+class HubTab(StrEnum):\n+    \"\"\"\n+    The hub's tabs, each named as its address's fragment selects it.\n+    \"\"\"\n+\n+    REPOSITORIES = \"repositories\"\n+    \"\"\"\n+    A card per repository.\n+    \"\"\"\n+\n+    RECOMMENDED = \"recommended\"\n+    \"\"\"\n+    Every ranked task by kind, the tasks to fix and the work waiting on someone else.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class RankingPanel:\n+    \"\"\"\n+    The hub's view of the ranking: the day's tasks beside the repositories, the ranked\n+    list in a tab, and what keeps it current.\n+    \"\"\"\n+\n+    recommendations: Recommendations\n+    \"\"\"\n+    The ranking as the build published it.\n+    \"\"\"\n+\n+    file_url: str\n+    \"\"\"\n+    The address of the file the build wrote :attr:`recommendations` to.\n+    \"\"\"\n+\n+    recheck_seconds: float = 15\n+    \"\"\"\n+    How long the page waits between reads of the file while it waits for a newer one.\n+    \"\"\"\n+\n+    longest_wait_minutes: float = 10",
+          "createdAt": "2026-12-10T16:38:14Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4875778651"
+        },
+        {
+          "databaseId": 4875793730,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "longest_wait_time",
+          "diffHunk": "@@ -261,42 +386,136 @@ def tasks_to_fix(self) -> tuple[RecommendedTask, ...]:\n         \"\"\"\n         return tuple(task for task in self.tasks if task.findings)\n \n+    @property\n+    def awaiting_review_count(self) -> int:\n+        \"\"\"\n+        How many plan items' pull requests of :attr:`waiting` wait for someone else's\n+        review, whoever opened them.\n+        \"\"\"\n+        return sum(work.reason is WaitingReason.REVIEW for work in self.waiting)\n \n-# %% the page\n+    @property\n+    def is_over_awaiting_review_limit(self) -> bool:\n+        \"\"\"\n+        Whether more pull requests wait for review than :attr:`awaiting_review_limit`\n+        allows, so new work waits until one is finished or parked.\n+        \"\"\"\n+        return self.awaiting_review_count > self.awaiting_review_limit\n+\n+    @property\n+    def tasks_by_kind(self) -> tuple[TasksOfOneKind, ...]:\n+        \"\"\"\n+        :attr:`tasks` grouped by kind, each kind where its first task ranks.\n+        \"\"\"\n+        kinds = dict.fromkeys(task.kind for task in self.tasks)\n+        return tuple(\n+            TasksOfOneKind(\n+                kind, tuple(task for task in self.tasks if task.kind == kind)\n+            )\n+            for kind in kinds\n+        )\n+\n+\n+# %% the hub's panel\n \n \n-@dataclass\n-class RecommendationsPage(TemplatePage):\n+class RankingPanelAttribute(StrEnum):\n     \"\"\"\n-    The site's page listing the day's queue, every ranked task with its reasons, and the\n-    work waiting on someone else.\n+    The data attributes marking what the hub's ranking script reads and rewrites.\n     \"\"\"\n \n-    recommendations: Recommendations\n+    STATUS = \"data-ranking-status\"\n     \"\"\"\n-    The ranking the page lists.\n+    On the text saying whether a newer ranking is ready or awaited.\n     \"\"\"\n \n-    hub_url: str\n+    REFRESH = \"data-ranking-refresh\"\n     \"\"\"\n-    The hub's address, linked back up to.\n+    On the button that waits for a newer ranking.\n     \"\"\"\n \n-    stylesheet_url: str\n+    TAB = \"data-hub-tab\"\n     \"\"\"\n-    The address of the site's stylesheet.\n+    On a tab, naming the panel it shows.\n     \"\"\"\n \n-    @classproperty\n-    def template(cls) -> str:\n-        return SiteTemplate.RECOMMENDATIONS.name\n+    TAB_PANEL = \"data-hub-tab-panel\"\n+    \"\"\"\n+    On a tab's panel, naming it.\n+    \"\"\"\n \n-    def render(self) -> str:\n-        \"\"\"\n-        :return: The rendered HTML page.\n-        \"\"\"\n-        return self.render_template(\n-            recommendations=self.recommendations,\n-            hub_url=self.hub_url,\n-            stylesheet_url=self.stylesheet_url,\n-        )\n+    DAY_CHOICE = \"data-day-choice\"\n+    \"\"\"\n+    On the menu choosing which day's queue Today shows.\n+    \"\"\"\n+\n+    DAY_QUEUE = \"data-day-queue\"\n+    \"\"\"\n+    On one day's queue, naming the day as the menu does.\n+    \"\"\"\n+\n+\n+class RankingAddressParameter(StrEnum):\n+    \"\"\"\n+    The query parameters of the hub's address its ranking script sets.\n+    \"\"\"\n+\n+    BUILT_AT = \"ranking\"\n+    \"\"\"\n+    The build time of the ranking asked for, so no cache answers with an older one.\n+    \"\"\"\n+\n+\n+class RankingStorageKey(StrEnum):\n+    \"\"\"\n+    What the hub's ranking script keeps in the browser between visits.\n+    \"\"\"\n+\n+    DAY_CHOICE = \"basstler-hub-day-choice\"\n+    \"\"\"\n+    The day the owner last chose, by its :attr:`DayQueue.identifier`.\n+    \"\"\"\n+\n+\n+class HubTab(StrEnum):\n+    \"\"\"\n+    The hub's tabs, each named as its address's fragment selects it.\n+    \"\"\"\n+\n+    REPOSITORIES = \"repositories\"\n+    \"\"\"\n+    A card per repository.\n+    \"\"\"\n+\n+    RECOMMENDED = \"recommended\"\n+    \"\"\"\n+    Every ranked task by kind, the tasks to fix and the work waiting on someone else.\n+    \"\"\"\n+\n+\n+@dataclass(frozen=True)\n+class RankingPanel:\n+    \"\"\"\n+    The hub's view of the ranking: the day's tasks beside the repositories, the ranked\n+    list in a tab, and what keeps it current.\n+    \"\"\"\n+\n+    recommendations: Recommendations\n+    \"\"\"\n+    The ranking as the build published it.\n+    \"\"\"\n+\n+    file_url: str\n+    \"\"\"\n+    The address of the file the build wrote :attr:`recommendations` to.\n+    \"\"\"\n+\n+    recheck_seconds: float = 15\n+    \"\"\"\n+    How long the page waits between reads of the file while it waits for a newer one.\n+    \"\"\"\n+\n+    longest_wait_minutes: float = 10",
+          "createdAt": "2026-12-10T16:39:20Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4875793730"
+        }
+      ]
+    },
+    "4875909891": {
+      "id": "PRRT_kwDOVMbtZs7CcVXN",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/hub/tests/plan_site/test_recommendations.py",
+      "line": 977,
+      "comments": [
+        {
+          "databaseId": 4875909891,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Why do we name it do why is it not like the normal planets like resolve or start now or resolve",
+          "diffHunk": "@@ -449,6 +693,506 @@ def test_a_build_without_a_policy_publishes_no_ranking(\n         publication_scope=EveryRepository(),\n         remote_root=str(registry_remotes),\n     ).build(output)\n-    written = {path.name for path in output.iterdir()}\n-    assert {SiteFile.RECOMMENDATIONS, SiteFile.RECOMMENDATIONS_PAGE} & written == set()\n-    assert SiteFile.RECOMMENDATIONS_PAGE not in TextFile(output / SiteFile.PAGE).read()\n+    assert not (output / SiteFile.RECOMMENDATIONS).exists()\n+    assert hub_site.recommendations_url not in TextFile(output / SiteFile.PAGE).read()\n+\n+\n+# %% the local site and private repositories\n+\n+\n+def test_the_local_selection_reads_the_registrys_policy(registry_remotes: Path):\n+    \"\"\"\n+    The policy is the one the registry's notes hold.\n+    \"\"\"\n+    selection = RepositorySelection(\n+        registry=NOTES_REPOSITORY, remote_root=str(registry_remotes)\n+    )\n+    assert selection.priority_policy() == PriorityPolicy.from_yaml(POLICY_TEXT)\n+\n+\n+def test_a_local_selection_without_a_registry_has_no_policy():\n+    \"\"\"\n+    Without a registry there are no notes to read a policy from.\n+    \"\"\"\n+    assert RepositorySelection().priority_policy() is None\n+\n+\n+@pytest.fixture\n+def private_registry_remotes(tmp_path: Path) -> Path:\n+    \"\"\"\n+    A directory standing in for GitHub, where the registry's hub file lists the notes\n+    repository and a private one whose one plan has an item ready to start.\n+    \"\"\"\n+    remote_root = publish_registry(\n+        tmp_path / \"remotes\",\n+        dataset_plans(),\n+        listed=(NOTES_REPOSITORY, SiteRepository.PRIVATE.value),\n+    )\n+    private_plans = DatasetLocation.SITE_PRIVATE_PLANS.value\n+    publish_notes(\n+        remote_root,\n+        SiteRepository.PRIVATE.value,\n+        {\n+            path.relative_to(private_plans): TextFile(path).read()\n+            for path in private_plans.rglob(\"*\")\n+            if path.is_file()\n+        },\n+    )\n+    return remote_root\n+\n+\n+def test_the_local_site_ranks_the_work_of_private_repositories(\n+    private_registry_remotes: Path, tmp_path: Path\n+):\n+    \"\"\"\n+    The local build reads the registry's policy and ranks the private plan's item.\n+    \"\"\"\n+    output = tmp_path / \"site\"\n+    selection = RepositorySelection(\n+        registry=NOTES_REPOSITORY,\n+        narrowed_to=(NOTES_REPOSITORY, SiteRepository.PRIVATE.value),\n+        remote_root=str(private_registry_remotes),\n+    )\n+    build_local_site(\n+        selection,\n+        SiteAddress(SiteSampleText.SITE_URL.value),\n+        RecordedPullRequestSource(),\n+        output,\n+        priority_policy=selection.priority_policy(),\n+    )\n+    titles = [task.title for task in published_recommendations(output).tasks]\n+    assert PRIVATE_ITEM_TITLE in titles\n+\n+\n+def test_the_public_site_never_ranks_the_work_of_a_private_repository(\n+    private_registry_remotes: Path,\n+    pull_request_source: RecordedPullRequestSource,\n+    tmp_path: Path,\n+):\n+    \"\"\"\n+    The private repository is not published, so its item's title is nowhere in the\n+    ranking.\n+    \"\"\"\n+    site = dataclasses.replace(\n+        hub_site_over(private_registry_remotes, pull_request_source),\n+        publication_scope=PublicRepositoriesOnly(\n+            visibility_client(\n+                public=[NOTES_REPOSITORY], private=[SiteRepository.PRIVATE.value]\n+            )\n+        ),\n+    )\n+    site.build(tmp_path / \"site\")\n+    ranking = TextFile(tmp_path / \"site\" / SiteFile.RECOMMENDATIONS).read()\n+    assert PRIVATE_ITEM_TITLE not in ranking\n+\n+\n+CLIPBOARD_RECORDER = Path(__file__).with_name(\"clipboard_recorder.js\")\n+\"\"\"\n+The script standing in for the browser's clipboard, recording what is copied.\n+\"\"\"\n+\n+PAGE_FITS_ITS_WIDTH = Path(__file__).with_name(\"page_fits_its_width.js\")\n+\"\"\"\n+The script saying whether the page is no wider than the browser's window.\n+\"\"\"\n+\n+PHONE_VIEWPORT = {\"width\": 390, \"height\": 844}\n+\"\"\"\n+The size of a phone's screen held upright, in CSS pixels.\n+\"\"\"\n+\n+\n+# %% the hub in the browser\n+\n+\n+@dataclass\n+class ServedSite:\n+    \"\"\"\n+    The built site served at its address, its ranking's file answered as a test sets it,\n+    every other address refused.\n+    \"\"\"\n+\n+    page: Page\n+    \"\"\"\n+    The browser page the site is opened in.\n+    \"\"\"\n+\n+    site_directory: Path\n+    \"\"\"\n+    The directory the site was built into.\n+    \"\"\"\n+\n+    rankings: list[Recommendations] = field(default_factory=list)\n+    \"\"\"\n+    What the ranking's file answers, one read each, the last for every later read; the\n+    built file while empty.\n+    \"\"\"\n+\n+    posts: list[str] = field(default_factory=list)\n+    \"\"\"\n+    Every address the page posted to, in order.\n+    \"\"\"\n+\n+    def __post_init__(self) -> None:\n+        self.page.route(\"**/*\", self.answer)\n+\n+    def answer(self, route: Route) -> None:\n+        \"\"\"\n+        Answer one request the page makes.\n+        \"\"\"\n+        url = route.request.url.split(\"?\")[0].split(\"#\")[0]\n+        if not url.startswith(SiteSampleText.SITE_URL):\n+            route.abort()\n+            return\n+        if route.request.method == HTTPMethod.POST:\n+            self.posts.append(url)\n+            route.fulfill(status=HTTPStatus.OK, body=\"\")\n+            return\n+        relative = url.removeprefix(SiteSampleText.SITE_URL)\n+        if relative == SiteFile.RECOMMENDATIONS and self.rankings:\n+            ranking = (\n+                self.rankings.pop(0) if len(self.rankings) > 1 else self.rankings[0]\n+            )\n+            route.fulfill(\n+                content_type=\"application/json\", body=json.dumps(ranking.to_json())\n+            )\n+            return\n+        path = self.site_directory / (relative or SiteFile.PAGE)\n+        if path.is_dir():\n+            path = path / SiteFile.PAGE\n+        if not path.is_file():\n+            route.fulfill(status=HTTPStatus.NOT_FOUND, body=\"\")\n+            return\n+        content_type, _ = mimetypes.guess_type(path.name)\n+        route.fulfill(content_type=content_type, body=path.read_bytes())\n+\n+    def open(self, fragment: str = \"\") -> None:\n+        \"\"\"\n+        Open the hub, with *fragment* as its address's fragment.\n+        \"\"\"\n+        self.page.goto(f\"{SiteSampleText.SITE_URL}{fragment}\")\n+\n+\n+def write_hub(site_directory: Path, summary: SiteSummary, panel: RankingPanel) -> None:\n+    \"\"\"\n+    Write the hub page showing *panel* over the built site's own hub.\n+    \"\"\"\n+    TextFile(site_directory / SiteFile.PAGE).write(\n+        HubPage(summary, STYLESHEET_URL, ranking_panel=panel).render()\n+    )\n+\n+\n+def later(ranking: Recommendations) -> Recommendations:\n+    \"\"\"\n+    :return: *ranking* as a build an hour later published it.\n+    \"\"\"\n+    return dataclasses.replace(ranking, built_at=ranking.built_at + timedelta(hours=1))\n+\n+\n+def ranking_status(page: Page) -> Locator:\n+    \"\"\"\n+    :return: The text saying whether a newer ranking is ready or awaited.\n+    \"\"\"\n+    return page.locator(f\"[{RankingPanelAttribute.STATUS}]\")\n+\n+\n+@pytest.fixture\n+def served(browser_page: Page, built_site: Path) -> ServedSite:\n+    \"\"\"\n+    The built site served at its address.\n+    \"\"\"\n+    return ServedSite(browser_page, built_site)\n+\n+\n+# %% the day's tasks\n+\n+\n+def test_the_hub_leads_with_the_task_to_do_now(\n+    served: ServedSite, recommendations: Recommendations\n+):\n+    \"\"\"\n+    The day's first task is the card under \"Do this now\".\n+    \"\"\"\n+    served.open()\n+    expect(served.page.locator(\".do-now h3:visible\")).to_have_text(\n+        recommendations.queue_of_the_day[0].title\n+    )\n+\n+\n+def another_day_than_the_first(recommendations: Recommendations) -> DayQueue:\n+    \"\"\"\n+    :return: The first published day whose first task differs from the diverse day's.\n+    \"\"\"\n+    return next(\n+        day\n+        for day in recommendations.day_queues\n+        if day.tasks and day.tasks[0] != recommendations.queue_of_the_day[0]\n+    )\n+\n+\n+def choose_day(served: ServedSite, day: DayQueue) -> None:\n+    \"\"\"\n+    Choose *day* in the hub's choice of day.\n+    \"\"\"\n+    served.page.locator(f\"[{RankingPanelAttribute.DAY_CHOICE}]\").select_option(\n+        day.identifier\n+    )\n+\n+\n+def test_choosing_another_day_shows_its_queue_at_once(\n+    served: ServedSite, recommendations: Recommendations\n+):\n+    day = another_day_than_the_first(recommendations)\n+    served.open()\n+    choose_day(served, day)\n+    expect(served.page.locator(\".do-now h3:visible\")).to_have_text(day.tasks[0].title)\n+\n+\n+def test_why_a_pull_requests_task_is_actionable_links_its_pull_request(\n+    served: ServedSite, recommendations: Recommendations\n+):\n+    \"\"\"\n+    The reason naming the pull request opens it.\n+    \"\"\"\n+    [task] = [task for task in recommendations.tasks if task.pull_request_url]\n+    served.open()\n+    expect(\n+        served.page.locator(f'a[href=\"{task.pull_request_url}\"]:visible').first\n+    ).to_have_text(task.actionable_because)\n+\n+\n+def test_the_chosen_day_is_kept_when_the_hub_is_opened_again(\n+    served: ServedSite, recommendations: Recommendations\n+):\n+    day = another_day_than_the_first(recommendations)\n+    served.open()\n+    choose_day(served, day)\n+    served.page.reload()\n+    expect(served.page.locator(f\"[{RankingPanelAttribute.DAY_CHOICE}]\")).to_have_value(\n+        day.identifier\n+    )\n+    expect(served.page.locator(\".do-now h3:visible\")).to_have_text(day.tasks[0].title)\n+\n+\n+def test_a_tasks_do_button_copies_its_command(",
+          "createdAt": "2026-12-10T16:47:30Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4875909891"
+        }
+      ]
+    },
+    "4875987751": {
+      "id": "PRRT_kwDOVMbtZs7Ccgtj",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/recommender/src/basstler/recommender/work_ranker.py",
+      "line": 206,
+      "comments": [
+        {
+          "databaseId": 4875987751,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "This should be a class property",
+          "diffHunk": "@@ -119,11 +125,192 @@ def points(self) -> int:\n # %% the day's queue\n \n \n+# %% the day's choices\n+\n+\n+class DayQueueBasis(StrEnum):\n+    \"\"\"\n+    What a day's queue picks its tasks by.\n+    \"\"\"\n+\n+    DIVERSE = \"diverse\"\n+    \"\"\"\n+    Every task, alternating focus areas.\n+    \"\"\"\n+\n+    FOCUS_AREA = \"focus area\"\n+    \"\"\"\n+    Only the tasks serving one focus area.\n+    \"\"\"\n+\n+    KIND = \"kind\"\n+    \"\"\"\n+    Only the tasks of one kind.\n+    \"\"\"\n+\n+\n+class DayQueueChoice(ABC):\n+    \"\"\"\n+    One way the owner may want to spend a day: which tasks its queue admits and which of\n+    them it takes next.\n+    \"\"\"\n+\n+    @classproperty\n+    @abstractmethod\n+    def basis(cls) -> DayQueueBasis:\n+        \"\"\"\n+        What the day picks its tasks by.\n+        \"\"\"\n+\n+    @property\n+    @abstractmethod\n+    def label(self) -> str:\n+        \"\"\"\n+        The day's name among the choices of its basis.\n+        \"\"\"\n+\n+    def admits(self, ranked: RankedTask) -> bool:\n+        \"\"\"\n+        :param ranked: A ranked task.\n+        :return: Whether the day may hold it.\n+        \"\"\"\n+        return True\n+\n+    def next_task(self, fitting: list[RankedTask], queue: QueueOfTheDay) -> RankedTask:\n+        \"\"\"\n+        :param fitting: The tasks the day admits that fit it, first ranked first.\n+        :param queue: The day's queue so far.\n+        :return: The one of them to add next.\n+        \"\"\"\n+        return fitting[0]\n+\n+\n+@dataclass(frozen=True)\n+class DiverseDay(DayQueueChoice):\n+    \"\"\"\n+    A day alternating focus areas, each next task from the area furthest below its share\n+    of the day; a task serving no area counts as an area of its own.\n+    \"\"\"\n+\n+    weekly_targets: tuple[WeeklyTarget, ...]\n+    \"\"\"\n+    The least shares of a week's points the policy gives focus areas; the areas without\n+    one split what the targets leave.\n+    \"\"\"\n+\n+    @classproperty\n+    def basis(cls) -> DayQueueBasis:\n+        return DayQueueBasis.DIVERSE\n+\n+    @property\n+    def label(self) -> str:",
+          "createdAt": "2026-12-10T16:52:54Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4875987751"
+        }
+      ]
+    },
+    "4875996416": {
+      "id": "PRRT_kwDOVMbtZs7Cch_f",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/recommender/src/basstler/recommender/work_ranker.py",
+      "line": 227,
+      "comments": [
+        {
+          "databaseId": 4875996416,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "First focus area of",
+          "diffHunk": "@@ -119,11 +125,192 @@ def points(self) -> int:\n # %% the day's queue\n \n \n+# %% the day's choices\n+\n+\n+class DayQueueBasis(StrEnum):\n+    \"\"\"\n+    What a day's queue picks its tasks by.\n+    \"\"\"\n+\n+    DIVERSE = \"diverse\"\n+    \"\"\"\n+    Every task, alternating focus areas.\n+    \"\"\"\n+\n+    FOCUS_AREA = \"focus area\"\n+    \"\"\"\n+    Only the tasks serving one focus area.\n+    \"\"\"\n+\n+    KIND = \"kind\"\n+    \"\"\"\n+    Only the tasks of one kind.\n+    \"\"\"\n+\n+\n+class DayQueueChoice(ABC):\n+    \"\"\"\n+    One way the owner may want to spend a day: which tasks its queue admits and which of\n+    them it takes next.\n+    \"\"\"\n+\n+    @classproperty\n+    @abstractmethod\n+    def basis(cls) -> DayQueueBasis:\n+        \"\"\"\n+        What the day picks its tasks by.\n+        \"\"\"\n+\n+    @property\n+    @abstractmethod\n+    def label(self) -> str:\n+        \"\"\"\n+        The day's name among the choices of its basis.\n+        \"\"\"\n+\n+    def admits(self, ranked: RankedTask) -> bool:\n+        \"\"\"\n+        :param ranked: A ranked task.\n+        :return: Whether the day may hold it.\n+        \"\"\"\n+        return True\n+\n+    def next_task(self, fitting: list[RankedTask], queue: QueueOfTheDay) -> RankedTask:\n+        \"\"\"\n+        :param fitting: The tasks the day admits that fit it, first ranked first.\n+        :param queue: The day's queue so far.\n+        :return: The one of them to add next.\n+        \"\"\"\n+        return fitting[0]\n+\n+\n+@dataclass(frozen=True)\n+class DiverseDay(DayQueueChoice):\n+    \"\"\"\n+    A day alternating focus areas, each next task from the area furthest below its share\n+    of the day; a task serving no area counts as an area of its own.\n+    \"\"\"\n+\n+    weekly_targets: tuple[WeeklyTarget, ...]\n+    \"\"\"\n+    The least shares of a week's points the policy gives focus areas; the areas without\n+    one split what the targets leave.\n+    \"\"\"\n+\n+    @classproperty\n+    def basis(cls) -> DayQueueBasis:\n+        return DayQueueBasis.DIVERSE\n+\n+    @property\n+    def label(self) -> str:\n+        return \"Diverse\"\n+\n+    def next_task(self, fitting: list[RankedTask], queue: QueueOfTheDay) -> RankedTask:\n+        \"\"\"\n+        :return: The first ranked of the fitting tasks of the area furthest below its\n+            share once the day holds one task more; the higher ranked area wins a tie.\n+        \"\"\"\n+        first_of_area: dict[str | None, RankedTask] = {}\n+        for ranked in fitting:\n+            first_of_area.setdefault(self.area_of(ranked), ranked)\n+        shares = self.shares_among(tuple(first_of_area))\n+        counts = Counter(self.area_of(ranked) for ranked in queue.tasks)\n+        day_length = len(queue.tasks) + 1\n+        furthest_below = max(\n+            first_of_area,\n+            key=lambda area: shares[area] * day_length - counts[area],\n+        )\n+        return first_of_area[furthest_below]\n+\n+    @staticmethod\n+    def area_of(ranked: RankedTask) -> str | None:",
+          "createdAt": "2026-12-10T16:53:30Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4875996416"
+        }
+      ]
+    },
+    "4876494630": {
+      "id": "PRRT_kwDOVMbtZs7CdrL3",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/recommender/src/basstler/recommender/work_ranker.py",
+      "line": 409,
+      "comments": [
+        {
+          "databaseId": 4876494630,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Diverse day in the doc string can become stale",
+          "diffHunk": "@@ -207,11 +398,18 @@ class RankedWork:\n     The work that waits on someone else, which is never ranked.\n     \"\"\"\n \n-    queue_of_the_day: QueueOfTheDay\n+    day_queues: tuple[QueueOfTheDay, ...]\n     \"\"\"\n-    The tasks of :attr:`tasks` the policy's daily queue holds.\n+    The day's queue as each choice fills it, the diverse day first.\n     \"\"\"\n \n+    @property\n+    def queue_of_the_day(self) -> QueueOfTheDay:\n+        \"\"\"\n+        The day's queue the owner is offered first: the diverse day.",
+          "createdAt": "2026-12-10T17:37:20Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4876494630"
+        }
+      ]
+    },
+    "4876501681": {
+      "id": "PRRT_kwDOVMbtZs7CdsM3",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/recommender/src/basstler/recommender/work_ranker.py",
+      "line": 467,
+      "comments": [
+        {
+          "databaseId": 4876501681,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Also here\n",
+          "diffHunk": "@@ -261,26 +459,47 @@ def rank(self, repositories: Iterable[RepositoryWork]) -> RankedWork:\n             for source in self.sources\n             for waiting_work in source.waiting_work_in(work)\n         )\n-        return RankedWork(tasks, waiting, self.queue_of_the_day_from(tasks))\n+        return RankedWork(tasks, waiting, self.day_queues_from(tasks))\n+\n+    @property\n+    def day_choices(self) -> tuple[DayQueueChoice, ...]:\n+        \"\"\"\n+        The ways the owner may spend the day: diverse, then on each focus area of the",
+          "createdAt": "2026-12-10T17:37:50Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4876501681"
+        }
+      ]
+    },
+    "4876592813": {
+      "id": "PRRT_kwDOVMbtZs7Cd5xW",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/recommender/tests/recommender/test_work_ranker.py",
+      "line": 635,
+      "comments": [
+        {
+          "databaseId": 4876592813,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "I want from the side to be able to control the percentages that I want for each focus area around everything for that configurable there with a default setting that the user can decide and then can override from the site itself",
+          "diffHunk": "@@ -534,3 +549,125 @@ def test_a_ranked_startable_item_holds_the_policys_judgement():\n     )\n     assert ranked.size_bucket == policy.size_bucket_named(\"S\")\n     assert ranked.findings == ()\n+\n+\n+# %% the day's choices\n+\n+\n+def focus_balance_policy() -> PriorityPolicy:\n+    \"\"\"\n+    :return: The dataset's policy of three focus areas, one taking half of each week.\n+    \"\"\"\n+    return PriorityPolicy.from_yaml(\n+        TextFile(PriorityPolicyFile.FOCUS_BALANCE.value).read()\n+    )\n+\n+\n+def work_of_three_focus_areas(policy: PriorityPolicy) -> RepositoryWork:\n+    \"\"\"\n+    :param policy: The policy declaring the three areas, phd first.\n+    :return: Four small bugs serving phd, which rank first, then two small features each\n+        serving tooling and startup.\n+    \"\"\"\n+    phd, tooling, startup = (area.name for area in policy.focus_areas)\n+    return repository_work(\n+        *(\n+            resolved_plan(\n+                *(\n+                    manifest_item(f\"{area}-{number}\", kind=kind.value, size=\"S\")\n+                    for number in range(1, count + 1)\n+                ),\n+                id=f\"{area}-plan\",\n+                focus=[area],\n+            )\n+            for area, kind, count in (\n+                (phd, WorkKind.BUG, 4),\n+                (tooling, WorkKind.FEATURE, 2),\n+                (startup, WorkKind.FEATURE, 2),\n+            )\n+        )\n+    )\n+\n+\n+def ranked_over_three_focus_areas() -> tuple[PriorityPolicy, RankedWork]:\n+    \"\"\"\n+    :return: The focus balance policy and the ranking of the work of its three areas.\n+    \"\"\"\n+    policy = focus_balance_policy()\n+    ranker_of_new_items = WorkRanker(policy, (StartableItemSource(),))\n+    return policy, ranker_of_new_items.rank([work_of_three_focus_areas(policy)])\n+\n+\n+def identifiers_in(queue: QueueOfTheDay) -> list[str]:\n+    \"\"\"\n+    :param queue: One day's queue.\n+    :return: Its tasks' item ids, in the queue's order.\n+    \"\"\"\n+    return [entry.item.identifier for entry in queue.tasks]\n+\n+\n+def day_queue_of(ranked: RankedWork, choice) -> QueueOfTheDay:\n+    \"\"\"\n+    :param ranked: A ranking.\n+    :param choice: One of the days it offers.\n+    :return: That day's queue.\n+    \"\"\"\n+    [queue] = [queue for queue in ranked.day_queues if queue.choice == choice]\n+    return queue\n+\n+\n+def test_the_day_is_offered_diverse_then_by_each_focus_area_then_by_each_kind():\n+    policy, ranked = ranked_over_three_focus_areas()\n+    assert [queue.choice for queue in ranked.day_queues] == [\n+        DiverseDay(policy.weekly_targets),\n+        *(DayOfOneFocusArea(area.name) for area in policy.focus_areas),\n+        *(DayOfOneKind(kind) for kind in policy.kind_order),\n+    ]\n+\n+\n+def test_the_queue_of_the_day_is_the_diverse_day():\n+    policy, ranked = ranked_over_three_focus_areas()\n+    assert ranked.queue_of_the_day == day_queue_of(\n+        ranked, DiverseDay(policy.weekly_targets)\n+    )\n+\n+\n+def test_a_diverse_day_alternates_focus_areas_toward_their_weekly_shares():",
+          "createdAt": "2026-12-10T17:44:37Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4876592813"
+        },
+        {
+          "databaseId": 4876596986,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "And then of course everything adapts to the configuration that the user chooses on the site instantly",
+          "diffHunk": "@@ -534,3 +549,125 @@ def test_a_ranked_startable_item_holds_the_policys_judgement():\n     )\n     assert ranked.size_bucket == policy.size_bucket_named(\"S\")\n     assert ranked.findings == ()\n+\n+\n+# %% the day's choices\n+\n+\n+def focus_balance_policy() -> PriorityPolicy:\n+    \"\"\"\n+    :return: The dataset's policy of three focus areas, one taking half of each week.\n+    \"\"\"\n+    return PriorityPolicy.from_yaml(\n+        TextFile(PriorityPolicyFile.FOCUS_BALANCE.value).read()\n+    )\n+\n+\n+def work_of_three_focus_areas(policy: PriorityPolicy) -> RepositoryWork:\n+    \"\"\"\n+    :param policy: The policy declaring the three areas, phd first.\n+    :return: Four small bugs serving phd, which rank first, then two small features each\n+        serving tooling and startup.\n+    \"\"\"\n+    phd, tooling, startup = (area.name for area in policy.focus_areas)\n+    return repository_work(\n+        *(\n+            resolved_plan(\n+                *(\n+                    manifest_item(f\"{area}-{number}\", kind=kind.value, size=\"S\")\n+                    for number in range(1, count + 1)\n+                ),\n+                id=f\"{area}-plan\",\n+                focus=[area],\n+            )\n+            for area, kind, count in (\n+                (phd, WorkKind.BUG, 4),\n+                (tooling, WorkKind.FEATURE, 2),\n+                (startup, WorkKind.FEATURE, 2),\n+            )\n+        )\n+    )\n+\n+\n+def ranked_over_three_focus_areas() -> tuple[PriorityPolicy, RankedWork]:\n+    \"\"\"\n+    :return: The focus balance policy and the ranking of the work of its three areas.\n+    \"\"\"\n+    policy = focus_balance_policy()\n+    ranker_of_new_items = WorkRanker(policy, (StartableItemSource(),))\n+    return policy, ranker_of_new_items.rank([work_of_three_focus_areas(policy)])\n+\n+\n+def identifiers_in(queue: QueueOfTheDay) -> list[str]:\n+    \"\"\"\n+    :param queue: One day's queue.\n+    :return: Its tasks' item ids, in the queue's order.\n+    \"\"\"\n+    return [entry.item.identifier for entry in queue.tasks]\n+\n+\n+def day_queue_of(ranked: RankedWork, choice) -> QueueOfTheDay:\n+    \"\"\"\n+    :param ranked: A ranking.\n+    :param choice: One of the days it offers.\n+    :return: That day's queue.\n+    \"\"\"\n+    [queue] = [queue for queue in ranked.day_queues if queue.choice == choice]\n+    return queue\n+\n+\n+def test_the_day_is_offered_diverse_then_by_each_focus_area_then_by_each_kind():\n+    policy, ranked = ranked_over_three_focus_areas()\n+    assert [queue.choice for queue in ranked.day_queues] == [\n+        DiverseDay(policy.weekly_targets),\n+        *(DayOfOneFocusArea(area.name) for area in policy.focus_areas),\n+        *(DayOfOneKind(kind) for kind in policy.kind_order),\n+    ]\n+\n+\n+def test_the_queue_of_the_day_is_the_diverse_day():\n+    policy, ranked = ranked_over_three_focus_areas()\n+    assert ranked.queue_of_the_day == day_queue_of(\n+        ranked, DiverseDay(policy.weekly_targets)\n+    )\n+\n+\n+def test_a_diverse_day_alternates_focus_areas_toward_their_weekly_shares():",
+          "createdAt": "2026-12-10T17:44:56Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/422#discussion_r4876596986"
+        }
+      ]
+    }
+  }
 }

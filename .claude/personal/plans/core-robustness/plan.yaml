@@ -158,7 +158,7 @@ items:
   title: "An item holds only what its manifest says, and is frozen"
   branch: null
   track: core
-  difficulty: design
+  difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: opus

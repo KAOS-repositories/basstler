@@ -33,6 +33,7 @@ items:
 - id: opt-in-ruleset
   title: A function-standard rule module contributed as a ruleset the default playbook does not hold
   track: foundation
+  difficulty: routine
   depends_on: []
   status: not started
   kind: feature

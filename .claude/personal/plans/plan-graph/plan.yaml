@@ -44,7 +44,7 @@ items:
   branch: null
   pull_request_number: null
   track: model
-  difficulty: design
+  difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: opus

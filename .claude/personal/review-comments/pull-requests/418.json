@@ -1,6 +1,6 @@
 {
   "number": 418,
-  "read_at": "2026-12-11T17:22:15.057522Z",
+  "read_at": "2026-12-11T19:09:15.369540Z",
   "threads": {
     "4880055639": {
       "id": "4880055639",
@@ -33,10 +33,10 @@
     },
     "4880170063": {
       "id": "4880170063",
-      "isResolved": false,
+      "isResolved": true,
       "isOutdated": true,
       "path": "packages/plan/src/basstler/plan/structure.py",
-      "line": 168,
+      "line": 217,
       "comments": [
         {
           "databaseId": 4880170063,

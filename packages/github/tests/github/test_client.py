@@ -5,15 +5,19 @@ refusals and where its credential comes from.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import timedelta
 from enum import StrEnum
 from http import HTTPStatus
+from typing import Any
 
 import pytest
 
 from basstler.credential_origin import CredentialOrigin
 from basstler.environment import GitHubCredentialVariable
 from basstler.github.client import (
+    GitHubResponse,
     GitHubRestClient,
     HttpMethod,
     ResponseStore,
@@ -383,6 +387,98 @@ def test_a_write_answered_with_a_server_error_is_not_sent_again(
 
     assert response.failure.status == HTTPStatus.BAD_GATEWAY
     assert len(api_server.requests) == 1
+
+
+# %% asking again after no answer
+
+
+@dataclass(frozen=True)
+class ConnectionDroppingClient(GitHubRestClient):
+    """
+    A client whose first calls get no answer, as when the connection drops, and whose
+    later ones reach the server.
+    """
+
+    unanswered_call_count: int = 1
+    """
+    How many calls, counted from the first, get no answer.
+    """
+
+    calls: list[str] = field(default_factory=list)
+    """
+    The path of every call made, oldest first.
+    """
+
+    def _exchange(
+        self,
+        method: HttpMethod,
+        path: str,
+        payload: Mapping[str, Any] | None,
+        conditional_headers: Mapping[str, str],
+    ) -> GitHubResponse:
+        self.calls.append(path)
+        if len(self.calls) <= self.unanswered_call_count:
+            return GitHubResponse(
+                None,
+                failure=GitHubUnreachableError(
+                    method, path, "the connection was dropped"
+                ),
+            )
+        return super()._exchange(method, path, payload, conditional_headers)
+
+
+def dropping_client(
+    api_server: RecordingApiServer, unanswered_call_count: int
+) -> ConnectionDroppingClient:
+    """
+    :param api_server: The server the calls reach once answered.
+    :param unanswered_call_count: How many calls get no answer first.
+    :return: A client that asks again without waiting between the attempts.
+    """
+    return ConnectionDroppingClient(
+        TOKEN,
+        api_root=api_server.root,
+        retry_policy=RetryPolicy(first_delay=timedelta(0)),
+        unanswered_call_count=unanswered_call_count,
+    )
+
+
+def test_a_read_that_gets_no_answer_is_asked_again(api_server):
+    body = {"login": "someone"}
+    api_server.responses[str(USER)] = CannedResponse(body)
+    client = dropping_client(api_server, unanswered_call_count=1)
+
+    assert client.get(USER.target) == body
+    assert len(client.calls) == 2
+
+
+def test_a_page_that_gets_no_answer_is_asked_again(api_server):
+    page = [{"number": 1}]
+    api_server.responses[str(LISTING.page(1))] = CannedResponse(page)
+
+    assert dropping_client(api_server, unanswered_call_count=1).get_pages(
+        LISTING.target
+    ) == [page]
+
+
+def test_a_read_that_never_gets_an_answer_is_asked_again_only_as_often_as_allowed(
+    api_server,
+):
+    client = dropping_client(api_server, unanswered_call_count=100)
+
+    with pytest.raises(GitHubUnreachableError):
+        client.get(USER.target)
+
+    assert len(client.calls) == 1 + client.retry_policy.retries
+
+
+def test_a_write_that_gets_no_answer_is_not_sent_again(api_server):
+    client = dropping_client(api_server, unanswered_call_count=1)
+
+    response = client.attempt_send(COMMENT)
+
+    assert type(response.failure) is GitHubUnreachableError
+    assert len(client.calls) == 1
 
 
 def test_the_wait_between_attempts_grows_by_the_policys_factor():

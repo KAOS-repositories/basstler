@@ -149,7 +149,7 @@ items:
   size: L
   title: "Find isinstance and type-field branches, and one condition repeated across places, that subclasses or a SpecificityRule family should replace"
   track: detectors
-  difficulty: routine
+  difficulty: intricate
   depends_on:
   - design-review-verdict
   - review-model/shared-definition-catalogue

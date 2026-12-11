@@ -14,7 +14,6 @@
   skills build leaves no diff, label release:minor.
 - Commits carry no assistant trailer, only a plain line "Made with AI assistance", and are
   signed off (git commit -s).
-- Posts are GitHubPost classes sent as IssueComment, never through gh.
 - Standing word the user gives once: child sessions may commit and push claude/* branches,
   open draft pull requests and be stacked on unmerged ones.
 - It builds on plan agentic-loops and keeps its rules: settings are LoopSettings, step comments

@@ -21,13 +21,13 @@ from basstler.github.pull_request_state import (
     ForkLineage,
     LiveState,
     PullRequestRecord,
-    PullRequestState,
 )
 from basstler.github.repository import Repository
+from basstler.github.states import RestPullRequestState
 from basstler.plan.item_live_state import (
     BriefVerdict,
-    ChecksSection,
     CheckedSection,
+    ChecksSection,
     ConflictSource,
     ItemLiveState,
     LiveStateKey,
@@ -80,7 +80,7 @@ TRACKING_ISSUE_COMMENTS_PATH = MANIFEST.default_repository.issue_comments_path(
 Where the plan's tracking-issue comments are listed.
 """
 
-OPEN_PULL_REQUEST = PullRequestRecord(state=PullRequestState.OPEN, base="main")
+OPEN_PULL_REQUEST = PullRequestRecord(state=RestPullRequestState.OPEN, base="main")
 """
 The item's pull request, open against ``main``.
 """
@@ -347,7 +347,7 @@ def test_a_merged_pull_request_has_nothing_to_check():
     A merged pull request is not read for conflicts.
     """
     merged = PullRequestRecord(
-        state=PullRequestState.CLOSED, merged_at=datetime(2026, 1, 1, tzinfo=UTC)
+        state=RestPullRequestState.CLOSED, merged_at=datetime(2026, 1, 1, tzinfo=UTC)
     )
 
     readings = read(records={PULL_REQUEST: merged}).readings
@@ -476,7 +476,7 @@ def test_a_pull_request_without_a_known_base_has_its_conflicts_unchecked():
     Without a base branch there is nothing to merge into.
     """
     readings = read(
-        records={PULL_REQUEST: PullRequestRecord(state=PullRequestState.OPEN)}
+        records={PULL_REQUEST: PullRequestRecord(state=RestPullRequestState.OPEN)}
     ).readings
 
     assert readings[LiveStateKey.CONFLICTS] == UncheckedSection(

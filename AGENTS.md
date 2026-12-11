@@ -63,6 +63,7 @@
 <!-- from NamingRules in basstler/code_rules/rules/code_quality.py -->
 - Names are technically correct, simple and descriptive, in that order. An inaccurate name is worse than a vague one, because a reader who trusts it stops reading
 - A name stays correct and understandable when read on its own, without its class or a keyword argument next to it - after `value = instance.attribute`, in a log line, in a traceback, or when passed on positionally. A `Pipe` field `size` says nothing once it leaves the class; `inner_diameter` does. A generic word that would fit anything never passes this test
+- A name that holds a primitive standing for a richer concept says so: `pull_request_number` for the `int`, `branch_name` for the `str`. A bare `pull_request`, `branch`, `head` or `base` promises the concept's own type
 - A name is unambiguous: a word that also names something else a reader may know - a wheel, a release, a package - carries the word that says which, as `PythonWheel` does, so the name says what the class represents without its module beside it
 - A method name is never a bare preposition such as `of`, `for` or `with`: it says nothing without its class and its arguments beside it. Name what it builds from or does, as in `RenameMap.from_decisions`
 - Use the plain word every reader already knows. Use a specialist, metaphorical or in-house term only where it is genuinely the precise word, never as shorthand between the people who were in the discussion
@@ -148,6 +149,7 @@
 <!-- from TypeHintsRules in basstler/code_rules/rules/code_quality.py -->
 - Type hints are accurate: `Any` where the value genuinely is anything, never as a shortcut
 - A field, parameter or return value takes the most specific type that is correct for its meaning and every one of its uses - a `Branch`, not the `str` of its name; a `Path`, not a `str` - and a payload converts it to and from its wire form at the boundary
+- Never use a primitive where a type for the concept exists or should exist: a commit is a `GitCommit`, a pull request a `PullRequestReference`, a remote a `Remote`, a file in a repository a `PurePosixPath`. When no type models the concept yet, create one instead of passing its `str` or `int`
 - When each class in a family declares the type it handles, carry that type as a bound generic parameter, not a `ClassVar`, so it is part of the signature and cannot disagree with a separate attribute: bind it in each member (`class MemberOfFamily(Family[ConcreteType])`)
 
 ## Documentation

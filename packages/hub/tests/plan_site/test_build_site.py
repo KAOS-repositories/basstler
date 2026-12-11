@@ -13,17 +13,18 @@ from pathlib import Path
 
 import pytest
 
-from basstler.plan.exceptions import PlanValidationError
 from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.pull_request_record import (
     PullRequestField,
 )
 from basstler.github.pull_request_source import GitHubPullRequestSource
-from basstler.github.pull_request_state import PullRequestRecord, PullRequestState
-from basstler.github.states import CombinedCheckState
+from basstler.github.pull_request_state import PullRequestRecord
+from basstler.github.states import CombinedCheckState, RestPullRequestState
 from basstler.plan.dependencies import DependencyReference, DependencyResolver
+from basstler.plan.exceptions import PlanValidationError
 from basstler.plan.model import ItemStatus, ManifestKey, PlanDocument, PlanManifest
 from basstler.plan.repository_rules import RepositoryRules
+from basstler.plan.structure import Plan
 from basstler.plan.validation import PlanValidator
 from basstler.plan_site.__main__ import (
     HubSite,
@@ -34,12 +35,10 @@ from basstler.plan_site.__main__ import (
 )
 from basstler.plan_site.cards import LiveStateAttribute, PlanTimeAttribute
 from basstler.plan_site.chip_tone import ChipTone
-from basstler.plan_site.publication_scope import EveryRepository
 from basstler.plan_site.hub import NotesBranch, PlanHub, SiteAddress
 from basstler.plan_site.hub_page import PlanSummary, SiteStylesheet, SkippedPage
 from basstler.plan_site.item_classifier import ItemClassifier
-from basstler.plan.structure import Plan
-
+from basstler.plan_site.publication_scope import EveryRepository
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.constants.site import SitePlan, SiteRepository, SiteSampleText
 from basstler_testing.github.pull_request_api import (
@@ -48,7 +47,6 @@ from basstler_testing.github.pull_request_api import (
     listing_path,
 )
 from basstler_testing.github.recorded_client import RecordedGitHubClient
-from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
 from basstler_testing.plan.first_plan import (
     ELSEWHERE_PULL_REQUEST,
     FIRST_PLAN,
@@ -56,6 +54,7 @@ from basstler_testing.plan.first_plan import (
     OPEN_PULL_REQUEST,
     PLAN_REPOSITORY,
 )
+from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
 
 NOTES_REPOSITORY = SiteRepository.NOTES.value
 """
@@ -254,7 +253,7 @@ def test_a_plan_card_counts_a_pull_request_out_of_draft_as_reviewed(
 ):
     in_draft = first_plan_card(site, tmp_path / "draft")
     pull_request_source.records[OPEN_PULL_REQUEST] = PullRequestRecord(
-        state=PullRequestState.OPEN, draft=False
+        state=RestPullRequestState.OPEN, draft=False
     )
     out_of_draft = first_plan_card(site, tmp_path / "ready")
     assert out_of_draft.reviewed == in_draft.reviewed + 1
@@ -338,7 +337,7 @@ def test_a_plan_page_shows_the_ci_and_assignees_of_an_open_pull_request(
 ):
     check_state = CombinedCheckState.FAILURE
     open_pull_request = PullRequestRecord(
-        state=PullRequestState.OPEN,
+        state=RestPullRequestState.OPEN,
         check_state=check_state,
         assignees=[SiteSampleText.ASSIGNEE.value],
     )

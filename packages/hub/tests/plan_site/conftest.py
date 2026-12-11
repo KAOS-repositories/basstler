@@ -8,18 +8,19 @@ from pathlib import Path
 
 import pytest
 
-from basstler.github.pull_request_state import PullRequestRecord, PullRequestState
+from basstler.github.pull_request_state import PullRequestRecord
 from basstler.github.repository import PullRequestReference
+from basstler.github.states import RestPullRequestState
 from basstler.github.tooling_labels import GitHubLabel
 from basstler.plan_site.__main__ import RepositorySite
 from basstler.plan_site.hub import NotesBranch, SiteAddress
 from basstler.shell_configuration import PersonalNotesSetting
-
 from basstler_testing.constants.paths import DatasetLocation
-from basstler_testing.plan_site.notes_remote import publish_notes
-from basstler_testing.executable_stubs import ExecutableStubDirectory
 from basstler_testing.constants.site import SiteSampleText
+from basstler_testing.executable_stubs import ExecutableStubDirectory
+from basstler_testing.plan_site.notes_remote import publish_notes
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
+
 from .test_build_site import (
     FIRST_PLAN,
     MERGED_PULL_REQUEST,
@@ -75,10 +76,10 @@ def pull_request_source() -> RecordedPullRequestSource:
     return RecordedPullRequestSource(
         records={
             MERGED_PULL_REQUEST: PullRequestRecord(
-                state=PullRequestState.CLOSED, labels=[GitHubLabel.MERGED.value]
+                state=RestPullRequestState.CLOSED, labels=[GitHubLabel.MERGED.value]
             ),
             OPEN_PULL_REQUEST: PullRequestRecord(
-                state=PullRequestState.OPEN, draft=True
+                state=RestPullRequestState.OPEN, draft=True
             ),
         },
         issue_urls={

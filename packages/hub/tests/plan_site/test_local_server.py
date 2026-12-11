@@ -309,7 +309,7 @@ def test_a_listing_is_read_with_only_the_listing_parameters(
     repository = Repository("owner", "private")
     query = urlencode(
         {
-            ListingParameter.STATE: PullRequestListState.ALL.query,
+            ListingParameter.STATE: PullRequestListState.ALL.state_parameter_value,
             ListingParameter.PAGE_SIZE: 100,
             PageParameter.PAGE: 2,
         }
@@ -328,8 +328,8 @@ def test_a_read_of_anything_but_pull_requests_is_refused(
     reading_server: LocalSiteServer, github: RecordedGitHub
 ):
     """
-    The server reads GitHub only for pull requests, so no page can read the user's
-    other data with their login.
+    The server reads GitHub only for pull requests, so no page can read the user's other
+    data with their login.
     """
     status, _, _ = request(
         reading_server, path=f"/{LocalSiteServer.github_api_path}/user"

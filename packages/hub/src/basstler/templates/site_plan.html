@@ -17,6 +17,12 @@
           {% if record and record.check_state %}
           <span class="chip {{ vocabulary.chip_tone.of_check_state(record.check_state) }}">CI {{ record.check_state.value }}</span>
           {% endif %}
+          {% if item.is_experiment %}
+          <span class="chip {{ vocabulary.chip_tone.ACTIVE }}" title="{{ item.experiment_questions | join('\n') }}">{{ vocabulary.experiment_label.EXPERIMENT }}</span>
+          {% endif %}
+          {% if item.is_verdict %}
+          <span class="chip {{ vocabulary.chip_tone.READY }}">{{ vocabulary.experiment_label.VERDICT }}</span>
+          {% endif %}
           {% if record %}
           {% for login in record.assignees %}
           <span class="chip chip-idle">@{{ login }}</span>
@@ -90,7 +96,7 @@
 {% block content %}
   <header class="masthead">
     <p class="crumbs">{% if header.hub_url %}<a href="{{ header.hub_url }}">All repositories</a> › {% endif %}{% if header.index_url %}<a href="{{ header.index_url }}">{{ plan.default_repository }}</a>{% else %}{{ plan.default_repository }}{% endif %} › {{ plan.title }}</p>
-    <p class="eyebrow">Plan</p>
+    <p class="eyebrow">Plan{% if plan.is_experiment %} · <span title="{{ plan.experiment_questions | join('\n') }}">{{ vocabulary.experiment_label.EXPERIMENT }}</span>{% endif %}</p>
     <h1>{{ plan.title }}</h1>
     <p class="lede">{{ plan.description }}</p>
     <p class="meta-line">

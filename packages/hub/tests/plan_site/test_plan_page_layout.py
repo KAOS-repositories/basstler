@@ -9,20 +9,20 @@ from basstler.github.pull_request_description import UpstreamPullRequestLink
 from basstler.github.pull_request_state import (
     LivePullRequests,
     PullRequestRecord,
-    PullRequestState,
 )
 from basstler.github.repository import Repository
+from basstler.github.states import RestPullRequestState
 from basstler.plan.model import ItemStatus
-from basstler.plan_site.cards import TrackSection
 from basstler.plan.structure import Item, Plan, Track, Wave
+from basstler.plan_site.cards import TrackSection
 from basstler.plan_site.plan_page import PlanPage
-
 from basstler_testing.fixture_plans import (
     PLAN_UNDER_TEST_ID,
     ForeignItemId,
     foreign_reference,
 )
 from basstler_testing.manifest_builders import ITEM_SOURCE
+
 from .plan_page_builders import (
     STYLESHEET_URL,
     a_renderer_carding_one_item,
@@ -86,7 +86,7 @@ def test_render_links_the_upstream_pull_request_on_the_item_card():
     link = UpstreamPullRequestLink(Repository("an-upstream-owner", "a-project"), 7)
     renderer = a_renderer_carding_one_item(
         PullRequestRecord(
-            state=PullRequestState.OPEN, draft=True, upstream_link=link.url
+            state=RestPullRequestState.OPEN, draft=True, upstream_link=link.url
         )
     )
 
@@ -98,7 +98,7 @@ def test_render_links_the_upstream_pull_request_on_the_item_card():
 
 def test_render_leaves_an_item_without_an_upstream_pull_request_unlinked():
     renderer = a_renderer_carding_one_item(
-        PullRequestRecord(state=PullRequestState.OPEN, draft=True)
+        PullRequestRecord(state=RestPullRequestState.OPEN, draft=True)
     )
 
     output = renderer.render().html
@@ -108,7 +108,9 @@ def test_render_leaves_an_item_without_an_upstream_pull_request_unlinked():
 
 def test_render_shows_pull_request_link_when_item_has_one():
     pull_requests_by_repository = {
-        "owner/repo": {"5": PullRequestRecord(state=PullRequestState.OPEN, draft=False)}
+        "owner/repo": {
+            "5": PullRequestRecord(state=RestPullRequestState.OPEN, draft=False)
+        }
     }
     plan = Plan(
         id=PLAN_UNDER_TEST_ID,
@@ -132,7 +134,9 @@ def test_render_shows_pull_request_link_when_item_has_one():
 
 def test_render_shows_ready_to_review_section_last_in_the_sidebar():
     pull_requests_by_repository = {
-        "owner/repo": {"5": PullRequestRecord(state=PullRequestState.OPEN, draft=True)}
+        "owner/repo": {
+            "5": PullRequestRecord(state=RestPullRequestState.OPEN, draft=True)
+        }
     }
     plan = Plan(
         id=PLAN_UNDER_TEST_ID,
@@ -274,7 +278,9 @@ def test_render_links_a_ready_to_start_sidebar_entry_to_its_item_card():
 
 def test_render_links_a_drift_sidebar_entry_to_its_item_card():
     pull_requests_by_repository = {
-        "owner/repo": {"1": PullRequestRecord(state=PullRequestState.OPEN, draft=False)}
+        "owner/repo": {
+            "1": PullRequestRecord(state=RestPullRequestState.OPEN, draft=False)
+        }
     }
     plan = Plan(
         id=PLAN_UNDER_TEST_ID,

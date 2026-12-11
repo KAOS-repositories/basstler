@@ -12,8 +12,8 @@ import pytest
 from basstler.github.pull_request_state import (
     LiveState,
     PullRequestRecord,
-    PullRequestState,
 )
+from basstler.github.states import RestPullRequestState
 from basstler.plan.model import ItemStatus
 
 from .plan_page_builders import (
@@ -35,7 +35,7 @@ def test_merged_pull_request_shows_a_not_started_item_as_done_without_drift():
     pull_requests_by_repository = {
         "owner/repo": {
             "1": PullRequestRecord(
-                state=PullRequestState.CLOSED, merged_at=datetime(2026, 1, 1)
+                state=RestPullRequestState.CLOSED, merged_at=datetime(2026, 1, 1)
             )
         }
     }
@@ -53,7 +53,7 @@ def test_merged_item_counts_as_done():
     pull_requests_by_repository = {
         "owner/repo": {
             "1": PullRequestRecord(
-                state=PullRequestState.CLOSED, merged_at=datetime(2026, 1, 1)
+                state=RestPullRequestState.CLOSED, merged_at=datetime(2026, 1, 1)
             )
         }
     }
@@ -71,7 +71,7 @@ def test_closed_pull_request_with_merged_label_is_merged_not_closed_unmerged():
     # PullRequestRecord.was_merged exists for.
     pull_requests_by_repository = {
         "owner/repo": {
-            "1": PullRequestRecord(state=PullRequestState.CLOSED, labels=["merged"])
+            "1": PullRequestRecord(state=RestPullRequestState.CLOSED, labels=["merged"])
         }
     }
     renderer = make_renderer(
@@ -85,7 +85,9 @@ def test_closed_pull_request_with_merged_label_is_merged_not_closed_unmerged():
 
 def test_open_pull_request_marks_done_item_as_drifted():
     pull_requests_by_repository = {
-        "owner/repo": {"1": PullRequestRecord(state=PullRequestState.OPEN, draft=False)}
+        "owner/repo": {
+            "1": PullRequestRecord(state=RestPullRequestState.OPEN, draft=False)
+        }
     }
     renderer = make_renderer(
         [item("a", ItemStatus.DONE, pull_request_number=1)],
@@ -106,7 +108,7 @@ def test_pull_request_missing_from_live_data_is_not_found_and_drifted():
 
 def test_closed_unmerged_pull_request_marks_done_item_as_drifted():
     pull_requests_by_repository = {
-        "owner/repo": {"1": PullRequestRecord(state=PullRequestState.CLOSED)}
+        "owner/repo": {"1": PullRequestRecord(state=RestPullRequestState.CLOSED)}
     }
     renderer = make_renderer(
         [item("a", ItemStatus.DONE, pull_request_number=1)],
@@ -122,7 +124,7 @@ def test_closed_unmerged_pull_request_marks_in_progress_or_blocked_item_as_drift
     status,
 ):
     pull_requests_by_repository = {
-        "owner/repo": {"1": PullRequestRecord(state=PullRequestState.CLOSED)}
+        "owner/repo": {"1": PullRequestRecord(state=RestPullRequestState.CLOSED)}
     }
     renderer = make_renderer(
         [item("a", status, pull_request_number=1)],
@@ -134,7 +136,9 @@ def test_closed_unmerged_pull_request_marks_in_progress_or_blocked_item_as_drift
 
 def test_matching_status_and_live_state_is_not_drifted():
     pull_requests_by_repository = {
-        "owner/repo": {"1": PullRequestRecord(state=PullRequestState.OPEN, draft=True)}
+        "owner/repo": {
+            "1": PullRequestRecord(state=RestPullRequestState.OPEN, draft=True)
+        }
     }
     renderer = make_renderer(
         [item("a", ItemStatus.IN_PROGRESS, pull_request_number=1)],

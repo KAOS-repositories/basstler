@@ -13,8 +13,10 @@ from typing import Any
 from basstler.github.repository import Repository
 from basstler.plan.dependencies import (
     DependencyReference,
+    ItemReference,
     PlanDirectory,
-    ResolvedDependency,
+    PlanReference,
+    UnresolvedDependency,
 )
 from basstler.plan.dependency_graph import DependencyGraph
 from basstler.plan.exceptions import (
@@ -24,7 +26,9 @@ from basstler.plan.exceptions import (
     InvalidLandedItemCount,
     InvalidManifestRoot,
     InvalidSchemaVersion,
+    ItemDependsOnOwnPlan,
     MalformedDependencyReference,
+    MalformedExperiment,
     MissingPlanDirectory,
     PlanInAnotherRepository,
     PlanValidationError,
@@ -40,6 +44,7 @@ from basstler.plan.item_checks import (
     BlockersCheck,
     DependsOnCheck,
     DifficultyCheck,
+    ExperimentCheck,
     ExternalDependenciesCheck,
     ItemCheck,
     ItemFocusCheck,
@@ -50,6 +55,8 @@ from basstler.plan.item_checks import (
     SourcesCheck,
     StatusCheck,
     TrackCheck,
+    VerdictCheck,
+    VerdictMarkCheck,
 )
 from basstler.plan.model import ManifestKey
 from basstler.plan.validation_configuration import ValidationConfiguration
@@ -118,6 +125,9 @@ class PlanValidator:
                 ExternalDependenciesCheck,
                 BlockersCheck,
                 SourcesCheck,
+                ExperimentCheck,
+                VerdictMarkCheck,
+                VerdictCheck,
             )
         )
 
@@ -146,6 +156,7 @@ class PlanValidator:
             *self.shared_branch_problems(),
             *self.removed_item_problems(),
             *self.plan_focus_problems(),
+            *self.plan_experiment_problems(),
             *(problem for item in self.items for problem in self.item_problems(item)),
             *self.cycle_problems(),
             *self.wave_problems(),
@@ -273,7 +284,9 @@ class PlanValidator:
         for identifier in sorted(
             self.saved_item_identifiers - set(self.item_identifiers)
         ):
-            reference = DependencyReference(identifier, self.plan_id).text
+            reference = ItemReference(
+                item_identifier=identifier, plan_id=self.plan_id
+            ).text
             named_by = self.plan_directory.items_naming(reference)
             if named_by:
                 problems.append(RemovedItemStillNamed(reference, named_by))
@@ -313,6 +326,35 @@ class PlanValidator:
             return []
         return [InvalidFocus(focus, None)]
 
+    def plan_experiment_problems(self) -> list[ValidationProblem]:
+        """
+        :return: A problem for a plan ``experiment`` that lists no questions.
+        """
+        experiment = self.manifest.get(ManifestKey.EXPERIMENT.key)
+        if experiment is None:
+            return []
+        problem = MalformedExperiment.from_experiment(experiment, None)
+        return [] if problem is None else [problem]
+
+    def names_experiment(self, entry: str) -> bool:
+        """
+        :param entry: A ``depends_on`` entry, as the manifest wrote it.
+        :return: Whether it names an item or a plan marked as an experiment.
+        """
+        reference = DependencyReference.from_text(entry)
+        if not reference.names_another_plan:
+            return any(
+                self.identifier_of(item) == entry
+                and MalformedExperiment.from_experiment(
+                    item.get(ManifestKey.EXPERIMENT.key), None
+                )
+                is None
+                for item in self.items
+            )
+        if self.plan_directory is None:
+            return False
+        return self.plan_directory.resolve(reference).names_experiment
+
     def dependency_problem(
         self, item_identifier: str, entry: Any
     ) -> ValidationProblem | None:
@@ -329,16 +371,18 @@ class PlanValidator:
         if not reference.is_well_formed:
             return MalformedDependencyReference(item_identifier, entry)
         if not reference.names_another_plan:
-            if reference.item_identifier in self.item_identifiers:
+            if entry in self.item_identifiers:
                 return None
             return UnknownDependency(item_identifier, entry)
+        if reference.plan_id == self.plan_id and isinstance(reference, PlanReference):
+            return ItemDependsOnOwnPlan(item_identifier, entry)
         if reference.plan_id == self.plan_id:
             return SelfPlanReference(item_identifier, entry)
         if self.plan_directory is None:
             return MissingPlanDirectory(item_identifier, entry)
         if self.plan_directory.plan(reference.plan_id) is None:
             return UnknownDependencyPlan(item_identifier, entry)
-        if not isinstance(self.plan_directory.resolve(reference), ResolvedDependency):
+        if isinstance(self.plan_directory.resolve(reference), UnresolvedDependency):
             return UnknownDependency(item_identifier, entry)
         return None
 

@@ -5,16 +5,19 @@ the plan changed since the session read it.
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from krrood.exceptions import DataclassException
+from krrood.patterns.specificity_ranking import SpecificityRule
 
 from basstler.class_property import classproperty
 from basstler.exit_codes import CommandFailure, ManifestToolsExitCode
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.plan.difficulty import ItemDifficulty
 from basstler.plan.handover_options import PlanHandoverOption
+from basstler.plan.dependencies import PlanReference
 from basstler.plan.model import ManifestKey
 
 if TYPE_CHECKING:
@@ -397,7 +400,8 @@ class UnknownRecommendedModel(ValidationProblem):
 @dataclass
 class UnknownManifestValue(ValidationProblem):
     """
-    A ``kind``, ``focus``, ``size`` or ``difficulty`` holds a value outside those it
+    A ``kind``, ``focus``, ``size``, ``verdict`` or ``difficulty`` holds a value outside
+    those it
     accepts.
     """
 
@@ -692,9 +696,168 @@ class SelfPlanReference(ValidationProblem):
 
 
 @dataclass
+class ItemDependsOnOwnPlan(ValidationProblem):
+    """
+    An item's ``depends_on`` names every item of the plan holding it.
+    """
+
+    item_identifier: str
+    """
+    The offending item's effective id.
+    """
+
+    dependency_identifier: str
+    """
+    The whole reference, as the manifest wrote it.
+    """
+
+    def error_message(self) -> str:
+        return f"item {self.item_identifier!r} depends_on {self.dependency_identifier!r}, which is the plan holding it - an item can depend on every item of another plan only"
+
+
+@dataclass
+class MalformedExperiment(ValidationProblem, SpecificityRule, ABC):
+    """
+    A plan's or an item's ``experiment`` does not list the questions it answers; each
+    subclass is one way it fails to.
+    """
+
+    value: Any
+    """
+    Whatever ``experiment`` actually held.
+    """
+
+    item_identifier: str | None
+    """
+    The offending item's effective id, or ``None`` when the plan itself holds it.
+    """
+
+    @classmethod
+    def from_experiment(
+        cls, experiment: Any, item_identifier: str | None
+    ) -> MalformedExperiment | None:
+        """
+        :param experiment: The value a manifest gives ``experiment``.
+        :param item_identifier: The item holding it, or ``None`` for the plan.
+        :return: What is wrong with the value, or ``None`` when it lists its questions.
+        """
+        problem = cls.most_applicable(experiment=experiment)
+        if problem is None:
+            return None
+        return problem(experiment, item_identifier)
+
+    @classproperty
+    @abstractmethod
+    def fault(cls) -> str:
+        """
+        What is wrong with the value, completing "the experiment ...".
+        """
+
+    def error_message(self) -> str:
+        owner = (
+            "the plan" if self.item_identifier is None else repr(self.item_identifier)
+        )
+        return f"the experiment of {owner}, {self.value!r}, {self.fault}"
+
+
+@dataclass
+class ExperimentNotAList(MalformedExperiment):
+    """
+    The value is a single value, such as ``true`` or one bare question.
+    """
+
+    @classproperty
+    def fault(cls) -> str:
+        return "is not a list of questions"
+
+    @classmethod
+    def applies(cls, experiment: Any) -> bool:
+        return not isinstance(experiment, list)
+
+    def suggest_correction(self) -> str:
+        return "write each question the experiment answers as one '- ' entry beneath experiment:"
+
+
+@dataclass
+class ExperimentWithoutQuestions(MalformedExperiment):
+    """
+    The list is empty.
+    """
+
+    @classproperty
+    def fault(cls) -> str:
+        return "lists no question"
+
+    @classmethod
+    def applies(cls, experiment: Any) -> bool:
+        return experiment == []
+
+    def suggest_correction(self) -> str:
+        return "add the question the experiment answers as a '- ' entry, or remove experiment:"
+
+
+@dataclass
+class ExperimentQuestionNotText(MalformedExperiment):
+    """
+    An entry is a number, a list or a mapping.
+    """
+
+    @classproperty
+    def fault(cls) -> str:
+        return "holds a question that is not text"
+
+    @classmethod
+    def applies(cls, experiment: Any) -> bool:
+        return isinstance(experiment, list) and not all(
+            isinstance(question, str) for question in experiment
+        )
+
+    def suggest_correction(self) -> str:
+        return "write every entry beneath experiment: as the text of one question"
+
+
+@dataclass
+class EmptyExperimentQuestion(MalformedExperiment):
+    """
+    Every entry is text, and one is empty.
+    """
+
+    @classproperty
+    def fault(cls) -> str:
+        return "holds an empty question"
+
+    @classmethod
+    def applies(cls, experiment: Any) -> bool:
+        return (
+            isinstance(experiment, list)
+            and all(isinstance(question, str) for question in experiment)
+            and not all(experiment)
+        )
+
+    def suggest_correction(self) -> str:
+        return "write the question beneath experiment: or remove its empty '- ' entry"
+
+
+@dataclass
+class VerdictWithoutExperiment(ValidationProblem):
+    """
+    An item marked as a verdict depends on no item or plan marked as an experiment.
+    """
+
+    item_identifier: str
+    """
+    The offending item's effective id.
+    """
+
+    def error_message(self) -> str:
+        return f"verdict item {self.item_identifier!r} depends_on no experiment - add the experiment item, or {PlanReference(plan_id='<plan-id>').text} for an experiment plan, to its depends_on"
+
+
+@dataclass
 class MalformedDependencyReference(ValidationProblem):
     """
-    An item's ``depends_on`` entry is neither a bare id nor ``<plan-id>/<item-id>``.
+    An item's ``depends_on`` entry is neither a bare id, ``<plan-id>/<item-id>`` nor
+    ``<plan-id>/*``.
     """
 
     item_identifier: str
@@ -853,7 +1016,13 @@ class PlanValidationError(CommandFailure, DataclassException):
         return "; ".join(problem.error_message() for problem in self.problems)
 
     def suggest_correction(self) -> str:
-        return ""
+        return "; ".join(
+            correction
+            for correction in (
+                problem.suggest_correction() for problem in self.problems
+            )
+            if correction
+        )
 
 
 # %% handing plans over

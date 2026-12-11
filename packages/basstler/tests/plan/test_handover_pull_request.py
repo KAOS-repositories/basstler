@@ -21,7 +21,7 @@ from basstler.github.repository import Repository
 from basstler.github.repository_access import ListingParameter
 from basstler.plan.locations import PlanHandoverLocation
 from basstler.plan.exceptions import HandoverPullRequestNotChosenError
-from basstler.plan.dependencies import DependencyReference
+from basstler.plan.dependencies import DependencyReference, ItemReference
 from basstler.plan.handover import HandoverPlan, PlanHandover
 from basstler.plan.handover_continuation import (
     ContinuedHandover,
@@ -715,7 +715,7 @@ def underway_items(handover: PlanHandover) -> set[DependencyReference]:
     :return: Every item naming a branch and a pull request.
     """
     return {
-        DependencyReference(item_identifier=item.identifier, plan_id=plan.identifier)
+        ItemReference(item_identifier=item.identifier, plan_id=plan.identifier)
         for plan in handover.plans
         for item in plan.manifest.items
         if item.branch and item.pull_request_number is not None

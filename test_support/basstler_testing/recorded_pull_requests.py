@@ -8,28 +8,28 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-from basstler.github.exceptions import GitHubCallFailed, GitHubUnreachableError
 from basstler.github.account import GitHubAccount
+from basstler.github.exceptions import GitHubCallFailed, GitHubUnreachableError
 from basstler.github.issue import AuthoredIssue
 from basstler.github.pull_request_source import PullRequestSource
 from basstler.github.pull_request_state import (
     ForkLineage,
     PullRequestRecord,
-    PullRequestState,
 )
 from basstler.github.repository import PullRequestReference, Repository
+from basstler.github.states import RestPullRequestState
 
 # %% the pull requests GitHub reports
 
 MERGED = PullRequestRecord(
-    state=PullRequestState.CLOSED,
+    state=RestPullRequestState.CLOSED,
     merged_at=datetime(2026, 11, 1, tzinfo=UTC),
 )
 """
 A pull request GitHub reports merged.
 """
 
-OPEN = PullRequestRecord(state=PullRequestState.OPEN)
+OPEN = PullRequestRecord(state=RestPullRequestState.OPEN)
 """
 A pull request GitHub reports still open.
 """

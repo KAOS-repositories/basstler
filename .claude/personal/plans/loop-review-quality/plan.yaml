@@ -25,7 +25,7 @@ items:
   size: L
   title: Make the review check its own findings before posting them
   track: review-quality
-  difficulty: intricate
+  difficulty: design
   depends_on:
   - agentic-loops/loop-end-to-end
   status: not started

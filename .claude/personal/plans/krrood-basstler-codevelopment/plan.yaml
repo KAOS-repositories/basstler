@@ -141,6 +141,23 @@ items:
   status: not started
   recommended_model: opus
   kind: maintenance
+
+- id: association-modelling
+  size: S
+  title: One way to model associations - Has<X> mixins or krrood property descriptors
+  track: basstler-imports-krrood
+  difficulty: intricate
+  depends_on: []
+  status: not started
+  recommended_model: opus
+  kind: maintenance
+  notes: 'A short design note, decided with the owner, on how an association (source class,
+    edge name, target type) is declared once: a Has<X> mixin adds the edge and its target type
+    together, a krrood property descriptor makes the edge a class of its own with managed
+    get and set. It settles which one basstler uses where, and how a role (krrood Role) fits.
+    Raised on #408 (2026-12-11); the rule sweep follows it.
+
+    '
 tracking_issue: 398
 landed_item_count: 4
 

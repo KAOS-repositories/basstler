@@ -40,7 +40,7 @@ items:
   branch: claude/loving-maxwell-s1y58z
   pull_request_number: 228
   session: https://claude.ai/code/session_018wfiv7tGSxnxF2wRvV9Fa4
-  difficulty: intricate
+  difficulty: routine
   depends_on: []
   status: in progress
   recommended_model: opus

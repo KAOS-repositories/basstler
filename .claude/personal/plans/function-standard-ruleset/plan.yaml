@@ -80,6 +80,7 @@ items:
 - id: loop-shape-fixes
   title: 'Fixable checkers for the loop shapes: nested for to chain, filter loop to comprehension, yield branches to yield from'
   track: mechanical
+  difficulty: intricate
   depends_on: [opt-in-ruleset, statement-run-fix]
   status: not started
   kind: feature

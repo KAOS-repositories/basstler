@@ -20,23 +20,6 @@ tracks:
   name: Upstream reviews
   wave: core
 items:
-- id: stack-engine
-  title: Stacks read from pull request bases and restacked with git rebase --update-refs
-  branch: claude/blissful-wozniak-s2fqot
-  pull_request_number: 408
-  track: stacks
-  session: https://claude.ai/code/session_018wfiv7hVnnngddUiKWLpEu
-  difficulty: intricate
-  depends_on: []
-  status: in progress
-  recommended_model: opus
-  kind: feature
-  notes: >-
-    No local stack metadata. Every command takes one stack (a pull request or a branch;
-    an item reaches it through the branch its brief names, as the owner decided on 2026-12-05);
-    pushes use --force-with-lease; conflicts are reported per branch, never resolved by the
-    tool. The owner's reviews of 2026-12-10 and 2026-12-11 are answered (ac1c117b, 0dc3f15b,
-    f516b626); every thread is resolved. Reports are written by krrood's serializer.
 - id: upstream-promotion
   size: L
   title: Contribute a branch from the fork to the upstream with a written summary
@@ -44,8 +27,7 @@ items:
   pull_request_number: null
   track: stacks
   difficulty: intricate
-  depends_on:
-  - stack-engine
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: feature
@@ -61,8 +43,7 @@ items:
   pull_request_number: null
   track: stacks
   difficulty: routine
-  depends_on:
-  - stack-engine
+  depends_on: []
   status: deferred
   recommended_model: sonnet
   kind: feature
@@ -95,8 +76,7 @@ items:
   pull_request_number: null
   track: stacks
   difficulty: intricate
-  depends_on:
-  - stack-engine
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: maintenance
@@ -128,4 +108,4 @@ items:
 focus:
 - tooling
 - startup
-landed_item_count: 1
+landed_item_count: 2

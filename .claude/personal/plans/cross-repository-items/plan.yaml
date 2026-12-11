@@ -23,7 +23,7 @@ items:
     size: M
     title: "Record the fork, not its upstream, as an item's repository"
     track: item-repository
-    difficulty: routine
+    difficulty: intricate
     depends_on: [bootstrap-update-repository]
     status: not started
     recommended_model: sonnet

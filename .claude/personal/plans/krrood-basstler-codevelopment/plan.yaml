@@ -147,7 +147,7 @@ items:
   size: S
   title: One way to model associations - Has<X> mixins or krrood property descriptors
   track: basstler-imports-krrood
-  difficulty: intricate
+  difficulty: design
   depends_on:
   - pydantic-role
   status: not started

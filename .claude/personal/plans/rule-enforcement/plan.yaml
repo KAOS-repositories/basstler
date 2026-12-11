@@ -40,7 +40,7 @@ items:
   size: L
   title: One declarative Rule model behind every rule a session follows
   track: model
-  difficulty: design
+  difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: opus

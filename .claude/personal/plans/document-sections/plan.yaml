@@ -27,7 +27,7 @@ items:
   size: M
   title: Decide one pattern for the sections of a rendered document
   track: pattern
-  difficulty: open-ended
+  difficulty: design
   depends_on: []
   status: not started
   recommended_model: opus

@@ -68,7 +68,7 @@ items:
   title: krrood-core gains a base for problems that are reported, not raised
   repository: cram2/cognitive_robot_abstract_machine
   track: krrood-fixes
-  difficulty: design
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: opus

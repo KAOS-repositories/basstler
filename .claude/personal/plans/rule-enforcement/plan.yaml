@@ -177,7 +177,7 @@ items:
   size: L
   title: An EQL ripple-down rule tree is a RuleEngine for session actions
   track: authoring
-  difficulty: intricate
+  difficulty: design
   depends_on:
   - rule-model
   - session-actions

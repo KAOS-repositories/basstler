@@ -76,7 +76,7 @@ items:
   size: L
   title: Show a reviewer only what is left once rule fixes are reversed
   track: pattern-fixes
-  difficulty: routine
+  difficulty: intricate
   depends_on:
   - rule-fix-triage
   status: not started

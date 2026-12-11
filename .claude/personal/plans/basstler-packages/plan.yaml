@@ -266,13 +266,13 @@ items:
   status: not started
   recommended_model: sonnet
   kind: maintenance
-  notes: 'Applies the two rules #408 added everywhere else: a field, parameter or return value
-    takes the domain type (Branch, a pull request, Repository, Remote, GitCommit, PurePosixPath),
-    and one that cannot is named for what it holds (pull_request_number, branch_name). Every
-    class with its own git field takes HasGitCommandRunner, and GitCommandRunner returns
-    GitCommit instead of str. Asked for by the owner on 2026-12-11.
-
-    '
+  notes: >-
+    Applies #408's two rules everywhere else: fields take their domain type (Branch,
+    PullRequestReference, Remote, GitCommit, PurePosixPath) or are named for the primitive
+    they hold. Every git field takes HasGitCommandRunner; GitCommandRunner returns GitCommit,
+    PurePosixPath and a typed reference, not str. Also: a HasGitHubClient mixin for client
+    holders; the notes package's ScratchWorktree joins basstler.git.worktree;
+    BranchPullRequest holds a pull request. Owner, 2026-12-11.
 landed_item_count: 10
 
 focus: [tooling, startup]

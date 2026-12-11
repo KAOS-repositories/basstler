@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from basstler.plan.exceptions import (
-    ExperimentFault,
     InvalidBlockers,
     InvalidDependsOn,
     InvalidExternalDependencies,
@@ -266,10 +265,8 @@ class ExperimentCheck(ItemCheck):
         experiment = item.get(ManifestKey.EXPERIMENT.key)
         if experiment is None:
             return []
-        fault = ExperimentFault.of(experiment)
-        if fault is None:
-            return []
-        return [MalformedExperiment(fault, experiment, item_identifier)]
+        problem = MalformedExperiment.from_experiment(experiment, item_identifier)
+        return [] if problem is None else [problem]
 
 
 @dataclass(frozen=True)

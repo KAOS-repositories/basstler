@@ -21,7 +21,6 @@ from basstler.plan.dependencies import (
 from basstler.plan.dependency_graph import DependencyGraph
 from basstler.plan.exceptions import (
     DependencyCycle,
-    ExperimentFault,
     DuplicateItemId,
     InvalidFocus,
     InvalidLandedItemCount,
@@ -332,10 +331,8 @@ class PlanValidator:
         experiment = self.manifest.get(ManifestKey.EXPERIMENT.key)
         if experiment is None:
             return []
-        fault = ExperimentFault.of(experiment)
-        if fault is None:
-            return []
-        return [MalformedExperiment(fault, experiment, None)]
+        problem = MalformedExperiment.from_experiment(experiment, None)
+        return [] if problem is None else [problem]
 
     def names_experiment(self, entry: str) -> bool:
         """
@@ -346,7 +343,10 @@ class PlanValidator:
         if not reference.names_another_plan:
             return any(
                 self.identifier_of(item) == entry
-                and ExperimentFault.of(item.get(ManifestKey.EXPERIMENT.key)) is None
+                and MalformedExperiment.from_experiment(
+                    item.get(ManifestKey.EXPERIMENT.key), None
+                )
+                is None
                 for item in self.items
             )
         if self.plan_directory is None:

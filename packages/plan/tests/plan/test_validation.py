@@ -19,7 +19,10 @@ from basstler.plan.exceptions import (
     InvalidManifestRoot,
     InvalidSchemaVersion,
     InvalidSources,
-    ExperimentFault,
+    EmptyExperimentQuestion,
+    ExperimentNotAList,
+    ExperimentQuestionNotText,
+    ExperimentWithoutQuestions,
     ItemDependsOnOwnPlan,
     MalformedDependencyReference,
     MalformedExperiment,
@@ -637,39 +640,42 @@ def test_validation_rejects_an_item_verdict_mark_that_is_no_boolean():
 
 
 MALFORMED_EXPERIMENTS = [
-    pytest.param(True, ExperimentFault.NOT_A_LIST, id="a boolean"),
-    pytest.param("Does it work?", ExperimentFault.NOT_A_LIST, id="a bare question"),
-    pytest.param([], ExperimentFault.NO_QUESTION, id="an empty list"),
-    pytest.param([""], ExperimentFault.EMPTY_QUESTION, id="an empty question"),
-    pytest.param(
-        [1], ExperimentFault.QUESTION_NOT_TEXT, id="a question that is no text"
-    ),
+    pytest.param(True, ExperimentNotAList, id="a boolean"),
+    pytest.param("Does it work?", ExperimentNotAList, id="a bare question"),
+    pytest.param([], ExperimentWithoutQuestions, id="an empty list"),
+    pytest.param([""], EmptyExperimentQuestion, id="an empty question"),
+    pytest.param([1], ExperimentQuestionNotText, id="a question that is no text"),
+    pytest.param([1, ""], ExperimentQuestionNotText, id="no text and an empty one"),
 ]
 """
-Each ``experiment`` value that lists no questions, beside the fault it is reported as.
+Each ``experiment`` value that lists no questions, beside the problem it is reported as.
 """
 
 
-@pytest.mark.parametrize(("experiment", "fault"), MALFORMED_EXPERIMENTS)
+@pytest.mark.parametrize(("experiment", "problem"), MALFORMED_EXPERIMENTS)
 def test_validation_names_what_is_wrong_with_an_item_experiment(
-    experiment: Any, fault: ExperimentFault
+    experiment: Any, problem: type[MalformedExperiment]
 ):
     with pytest.raises(PlanValidationError) as error:
         PlanValidator(
             minimal_plan(items=[manifest_item("a", experiment=experiment)])
         ).validate()
-    assert error.value.problems == [MalformedExperiment(fault, experiment, "a")]
+    assert error.value.problems == [problem(experiment, "a")]
 
 
-@pytest.mark.parametrize(("experiment", "fault"), MALFORMED_EXPERIMENTS)
+@pytest.mark.parametrize(("experiment", "problem"), MALFORMED_EXPERIMENTS)
 def test_validation_names_what_is_wrong_with_a_plan_experiment(
-    experiment: Any, fault: ExperimentFault
+    experiment: Any, problem: type[MalformedExperiment]
 ):
     with pytest.raises(PlanValidationError) as error:
         PlanValidator(
             minimal_plan(**{ManifestKey.EXPERIMENT.key: experiment})
         ).validate()
-    assert error.value.problems == [MalformedExperiment(fault, experiment, None)]
+    assert error.value.problems == [problem(experiment, None)]
+
+
+def test_an_experiment_listing_its_questions_has_no_problem():
+    assert MalformedExperiment.from_experiment(experiment_plan_questions(), "a") is None
 
 
 def test_a_validation_error_suggests_how_to_fix_each_of_its_problems():

@@ -344,6 +344,14 @@ class GitHubResponse(HasEntityTag):
         )
 
     @property
+    def is_worth_asking_again(self) -> bool:
+        """
+        :return: Whether a read may succeed if asked again: GitHub answered with a
+            server error, or the call got no answer, as when the connection dropped.
+        """
+        return self.is_server_error or isinstance(self.failure, GitHubUnreachableError)
+
+    @property
     def is_not_found(self) -> bool:
         """
         :return: Whether GitHub answered 404: no such resource, or none this credential
@@ -532,8 +540,8 @@ class GitHubHttpClient(GitHubFullClient, ABC):
 
     def _read(self, path: str) -> GitHubResponse:
         """
-        Read a resource, asking again as :attr:`retry_policy` says while GitHub answers
-        with a server error.
+        Read a resource, asking again as :attr:`retry_policy` says while the answer
+        :attr:`GitHubResponse.is_worth_asking_again`.
 
         :param path: The path below :attr:`api_root`.
         :return: The last answer, with the waits made before it; the stored answer
@@ -547,7 +555,7 @@ class GitHubHttpClient(GitHubFullClient, ABC):
         response = self._exchange(HttpMethod.GET, path, None, conditional_headers)
         waits: list[timedelta] = []
         for delay in self.retry_policy.delays():
-            if not response.is_server_error:
+            if not response.is_worth_asking_again:
                 break
             time.sleep(delay.total_seconds())
             waits.append(delay)

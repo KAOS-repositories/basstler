@@ -136,7 +136,7 @@ items:
   size: M
   title: Upstream reads try their routes as an attempt sequence
   track: ports
-  difficulty: routine
+  difficulty: intricate
   depends_on:
   - attempts
   status: not started

@@ -2,12 +2,10 @@
 - Report on save the items left depending on a deferred item; mark them on the plan site
 
 **Done**
-- `Dependency.is_deferred`; `DependencyReference.qualified_in` / `written_in`
-- `basstler.plan.deferred_dependencies` report: the plan's own dependents and other plans' dependents of its deferred items
-- `manifest_tools deferred-dependents`, printed by `save-plan.sh` after a successful save; failure of the report never fails the save
-- Plan site: a card blocked by a deferred dependency says so (not shown on done items)
-- `plan-schema.md` section "Depending on a deferred item"
-- Kickoff review (medium): 2 fixes applied; skipped the per-deferred-item directory rescan (deferred items are few)
+- Report (`basstler.plan.deferred_dependencies`), printed by `basstler.plan.save_staging` after staging
+- Plan site: a card blocked by a deferred dependency says so
+- Merged main (88 commits): the separate `manifest_tools` subcommand is gone, since main stages the save in one Python start-up
+- CI fix: `plan-schema.md` section shortened to fit the 20,000-character cap
 
 **Next**
-- Owner review of the draft
+- Wait for CI on 152c853d and for owner review

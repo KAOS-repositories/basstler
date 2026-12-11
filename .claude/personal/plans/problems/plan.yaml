@@ -76,7 +76,7 @@ items:
   branch: null
   pull_request_number: null
   track: discovery
-  difficulty: routine
+  difficulty: mechanical
   depends_on:
   - problem-post
   status: not started

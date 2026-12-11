@@ -259,7 +259,7 @@ items:
   title: Fields across the codebase take their domain type, or are named for the primitive
     they hold
   track: rules
-  difficulty: routine
+  difficulty: intricate
   depends_on:
   - krrood-basstler-codevelopment/association-modelling
   status: not started

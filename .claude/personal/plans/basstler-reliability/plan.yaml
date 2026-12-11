@@ -48,7 +48,7 @@ items:
   size: M
   title: A skill knows whether the session start has finished
   track: guards
-  difficulty: intricate
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: opus

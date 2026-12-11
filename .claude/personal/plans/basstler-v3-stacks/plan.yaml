@@ -31,12 +31,12 @@ items:
   status: in progress
   recommended_model: opus
   kind: feature
-  notes: 'No local stack metadata. Every command takes one stack (a pull request or a branch;
+  notes: >-
+    No local stack metadata. Every command takes one stack (a pull request or a branch;
     an item reaches it through the branch its brief names, as the owner decided on 2026-12-05);
     pushes use --force-with-lease; conflicts are reported per branch, never resolved by the
-    tool.
-
-    '
+    tool. The owner's review of 2026-12-10 is answered in ac1c117b; its association-modelling
+    thread stays open for krrood-basstler-codevelopment/association-modelling.
 - id: upstream-promotion
   size: L
   title: Contribute a branch from the fork to the upstream with a written summary

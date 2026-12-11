@@ -21,7 +21,7 @@ items:
   size: M
   title: The brief runs its independent reads at the same time
   track: plans
-  difficulty: intricate
+  difficulty: design
   depends_on: []
   status: not started
   recommended_model: opus

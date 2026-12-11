@@ -97,7 +97,7 @@ items:
   branch: null
   pull_request_number: null
   track: detection
-  difficulty: design
+  difficulty: routine
   depends_on:
   - definition-catalogue
   - declared-claims

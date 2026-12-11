@@ -111,10 +111,13 @@ items:
   recommended_model: opus
   kind: feature
   notes: 'From the owner''s review of #419. krrood''s Role is a dataclass with identity equality
-    and a keyword-only role_taker; a ValidatedJSONModel is a frozen pydantic dataclass. A
-    class cannot be both today, so RecommendedTask and AuthoredIssue stayed pydantic models.
-    Make the two combine in krrood-core, test first, then move those two classes to it in
-    basstler.'
+    and a keyword-only role_taker; a ValidatedJSONModel is a frozen pydantic dataclass. A class
+    cannot be both today, so RecommendedTask and AuthoredIssue stayed pydantic models. Make
+    the two combine in krrood-core, test first, then move those two classes to it in basstler.
+
+
+    From the owner''s review of #422: RecommendedTask then becomes a role of the recommender''s
+    RankedTask, dropping the fields it copies from it.'
 - id: source-of-pattern
   size: S
   title: Propose to krrood a pattern for a source bound to the type it draws
@@ -217,6 +220,19 @@ items:
     install, though basstler serializes no arrays. Move the numpy array, sparse array and
     numpy float serializers behind an optional extra, test first, so the core serializer
     needs neither; then basstler drops scipy from uv.lock.
+
+- id: queryable-models
+  title: Measure what querying basstler's instances through krrood's Symbol costs
+  track: basstler-imports-krrood
+  status: not started
+  difficulty: design
+  kind: maintenance
+  size: S
+  depends_on: []
+  notes: 'From the owner''s review of #422: with basstler''s models krrood Symbols, a query
+    could answer which tasks have a kind, instead of a class built to hold that answer. First
+    measure what it costs basstler (instance registry, memory, import time), then decide with
+    the owner whether to adopt it, before any sweep.'
 tracking_issue: 398
 landed_item_count: 4
 

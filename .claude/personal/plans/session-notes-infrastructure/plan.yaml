@@ -60,7 +60,7 @@ items:
   recommended_model: sonnet
   kind: maintenance
   track: handover
-  difficulty: intricate
+  difficulty: routine
   depends_on:
   - session-start-tests-split
   notes: 'From #173''s review: split resolve-personal-notes-config.sh (about 1,100 lines)

@@ -58,13 +58,16 @@ def systemctl_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 @pytest.fixture
 def schtasks_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """
-    :return: Where the stub ``schtasks`` first on ``PATH`` records its calls.
+    :return: Where the stubs ``schtasks`` and ``powershell`` first on ``PATH`` record
+        their calls, in the order they were called.
     """
     stubs = ExecutableStubDirectory.create(tmp_path)
     stubs.install("schtasks")
+    stubs.install("powershell")
     monkeypatch.setenv("PATH", stubs.ahead_of_inherited_path())
     log = tmp_path / "schtasks.log"
     monkeypatch.setenv("STUB_SCHTASKS_LOG", str(log))
+    monkeypatch.setenv("STUB_POWERSHELL_LOG", str(log))
     return log
 
 

@@ -5,6 +5,8 @@ Tests for installing the local plan site as a Task Scheduler task on Windows.
 from __future__ import annotations
 
 import subprocess
+import sys
+import uuid
 from dataclasses import replace
 from pathlib import Path
 from xml.etree import ElementTree
@@ -14,12 +16,15 @@ import pytest
 from basstler.environment import OperatingSystemVariable, UserDirectoryVariable
 from basstler.github.release_version import ReleaseVersion
 from basstler.plan_site.exceptions import UserServiceInstallError
+from basstler.plan_site import hidden_console
 from basstler.plan_site.logon_task import (
-    ConsoleHostWord,
     LogonTaskService,
+    PowerShellWord,
     ScheduledTaskWord,
+    WindowlessInterpreterWord,
     WindowsAccount,
 )
+from basstler.plan_site.locations import SiteTemplate
 from basstler.program_call import ProgramCall
 from basstler.text_file import TextFile
 
@@ -65,21 +70,51 @@ def service(tmp_path: Path) -> LogonTaskService:
     )
 
 
-def test_the_task_runs_the_command_in_a_console_without_a_window(
-    service: LogonTaskService,
-):
+def task_action(service: LogonTaskService) -> tuple[str, str]:
     """
-    The task starts the headless console host, which runs the command's words quoted as
-    Windows splits them.
+    :return: The program the task's definition starts, and its arguments as one line.
     """
     action = ElementTree.fromstring(service.render().encode()).find(
         f"{TASK_SCHEMA}Actions/{TASK_SCHEMA}Exec"
     )
-
-    assert action.findtext(f"{TASK_SCHEMA}Command") == ConsoleHostWord.PROGRAM
-    assert action.findtext(f"{TASK_SCHEMA}Arguments") == subprocess.list2cmdline(
-        [ConsoleHostWord.HEADLESS, *service.command.words]
+    return (
+        action.findtext(f"{TASK_SCHEMA}Command"),
+        action.findtext(f"{TASK_SCHEMA}Arguments"),
     )
+
+
+def test_the_task_runs_the_command_from_the_windowless_interpreter_beside_it(
+    service: LogonTaskService,
+):
+    """
+    The task starts the windowless interpreter beside the command's, which runs the
+    command's words, quoted as Windows splits them, in a console without a window.
+    """
+    assert task_action(service) == (
+        str(Path(service.command.program).with_name(WindowlessInterpreterWord.PROGRAM)),
+        subprocess.list2cmdline(
+            ["-m", hidden_console.__name__, *service.command.words]
+        ),
+    )
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="runs the task's action")
+def test_the_task_ends_with_the_exit_code_of_its_command(service: LogonTaskService):
+    """
+    The task's action exits with its command's exit code, the command having standard
+    streams to write to.
+    """
+    exit_code = 3
+    serving = replace(
+        service,
+        command=ProgramCall(
+            sys.executable,
+            (str(DatasetLocation.CONSOLE_PROGRAM_EXITING), str(exit_code)),
+        ),
+    )
+    program, arguments = task_action(serving)
+
+    assert subprocess.run(f'"{program}" {arguments}').returncode == exit_code
 
 
 def test_the_task_starts_when_its_own_account_logs_on(service: LogonTaskService):
@@ -115,23 +150,49 @@ def test_an_account_named_beyond_ascii_is_written_in_ascii_and_reads_back(
 
 
 @NEEDS_SCRIPT_AS_EXECUTABLE
-def test_installing_registers_the_definition_then_starts_the_task_anew(
+def test_installing_ends_the_running_task_then_registers_and_runs_it_anew(
     service: LogonTaskService, schtasks_log: Path
 ):
     """
-    Installing writes the definition, registers it over an earlier one, ends the running
-    task and runs it.
+    Installing writes the definition, ends the running task with every process it
+    started, registers the definition over the earlier one and runs it.
     """
     service.install()
 
     named = f"{ScheduledTaskWord.TASK_NAME} {service.task_name}"
     assert TextFile(service.definition_path).read().strip() == service.render()
     assert TextFile(schtasks_log).read().splitlines() == [
+        " ".join(service.ending_call().arguments),
         f"{ScheduledTaskWord.CREATE} {named} {ScheduledTaskWord.DEFINITION} "
         f"{service.definition_path} {ScheduledTaskWord.REPLACE_EXISTING}",
-        f"{ScheduledTaskWord.END} {named}",
         f"{ScheduledTaskWord.RUN} {named}",
     ]
+
+
+def test_ending_runs_the_shipped_script_on_the_task(service: LogonTaskService):
+    """
+    The task is ended by the shipped script, given the task's name.
+    """
+    arguments = service.ending_call().arguments
+
+    assert arguments[arguments.index(PowerShellWord.FILE) + 1] == str(
+        SiteTemplate.END_LOGON_TASK
+    )
+    assert arguments[arguments.index(PowerShellWord.TASK_NAME) + 1] == (
+        service.task_name
+    )
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="needs the Task Scheduler")
+def test_ending_a_task_that_is_not_registered_ends_nothing(
+    service: LogonTaskService,
+):
+    """
+    On a computer where the task was never registered, ending it succeeds.
+    """
+    unregistered = replace(service, task_name=f"basstler-test-{uuid.uuid4()}")
+
+    assert unregistered.ending_call().run().returncode == 0
 
 
 @NEEDS_SCRIPT_AS_EXECUTABLE

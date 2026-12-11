@@ -121,6 +121,13 @@ class SiteTemplate(PathEnumeration):
     The Task Scheduler task that keeps the locally served site running on Windows.
     """
 
+    END_LOGON_TASK = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "plan_site_end_logon_task.ps1"
+    )
+    """
+    The PowerShell script ending a running task together with every process it started.
+    """
+
     START_MENU_SHORTCUT = INSTALLED_PACKAGE.shipped(
         ShippedPath.TEMPLATES / "plan_site_start_menu_shortcut.url"
     )

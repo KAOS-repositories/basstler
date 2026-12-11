@@ -362,12 +362,18 @@ def update_service() -> None:
     its interpreter is gone, with the settings and ``PATH`` it had.
 
     :raises UserServiceInstallError: If the service's controller refuses to restart it.
+    :raises LocalSitePortTaken: If a server the service does not run listens on its
+        port, so the service moved would find it taken.
     """
     release = ReleaseVersion.installed(Distribution.HUB)
     installed = Desktop.of_this_computer().service_kind.installed_for_current_user()
     if release is None or installed is None or not installed.should_move_to(release):
         return
     settings = ServeSettings.from_service_command(installed.command)
+    if LocalSiteServer.port_is_taken(settings.port) and not settings.served_by(
+        installed
+    ):
+        raise LocalSitePortTaken(settings.port)
     replace(installed, command=settings.service_command(), release=release).install()
     logger.info(
         f"moved the local site's service from {installed.release or 'an unknown release'} "

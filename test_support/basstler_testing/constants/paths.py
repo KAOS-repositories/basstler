@@ -184,6 +184,12 @@ class DatasetLocation(PathEnumeration):
     ended.
     """
 
+    CONSOLE_PROGRAM_EXITING = DIRECTORY / "local-site" / "console_program_exiting.py"
+    """
+    A console program writing to both its standard streams, then exiting with the code
+    its first argument names.
+    """
+
     BOOTSTRAP_PLAN = DIRECTORY / "bootstrap-plan.yaml"
     """
     The item-bootstrap fixture plan: two items, a folded note, blank lines between

@@ -223,6 +223,9 @@ def test_equally_ranked_tasks_keep_their_plans_order():
 
 
 def test_each_ranked_task_holds_its_place_the_first_ranked_first():
+    """
+    Nothing tells the two items apart, so they keep their plan's order.
+    """
     ranked = ranker().rank(
         [
             repository_work(

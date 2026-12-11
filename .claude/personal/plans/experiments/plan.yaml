@@ -200,9 +200,9 @@ items:
   pull_request_number: 423
   session: https://claude.ai/code/session_018wfiv7auAj9xvnJnM2PPbz
   notes: >
-    Draft #423 at 5c4c2aab, merged with main and clean against it; review rounds 1-3 answered and
-    resolved. Next: CI, then the owner's review. Once verdict-actions lands: its decision:
-    experiment-verdict on an owner's step should imply verdict: true, or one key replaces the other.
+    Draft #423 at e3a49f86, clean against main; review rounds 1-4 answered and resolved. Next: CI,
+    then the owner's review. Once verdict-actions lands: its decision: experiment-verdict on an
+    owner's step should imply verdict: true, or one key replaces the other.
   depends_on: []
   status: in progress
   recommended_model: opus

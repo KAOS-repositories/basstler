@@ -36,7 +36,7 @@ items:
     an item reaches it through the branch its brief names, as the owner decided on 2026-12-05);
     pushes use --force-with-lease; conflicts are reported per branch, never resolved by the
     tool. The owner's reviews of 2026-12-10 and 2026-12-11 are answered (ac1c117b, 0dc3f15b);
-    one thread waits on the owner: whether derived properties belong in the JSON.
+    every thread is resolved; derived properties stay out of the JSON until a skill reads it.
 - id: upstream-promotion
   size: L
   title: Contribute a branch from the fork to the upstream with a written summary

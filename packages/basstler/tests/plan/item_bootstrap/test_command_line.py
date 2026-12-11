@@ -13,7 +13,7 @@ from basstler.plan.item_bootstrap.commands import BootstrapCommand
 from basstler.plan.item_bootstrap.vocabulary import PlanItemBootstrapExitCode, ReportKey
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.difficulty import ItemDifficulty
-from basstler.plan.work_classification import ItemKind
+from basstler.plan.work_classification import WorkKind
 from basstler.plan.model import (
     ItemStatus,
     ManifestKey,
@@ -172,13 +172,13 @@ def test_the_record_subcommand_writes_the_kind_it_is_given(
 ):
     result = run_bootstrap(
         bootstrap_repository,
-        *record_arguments(PLAN_IDENTIFIER, "--kind", ItemKind.MAINTENANCE.value),
+        *record_arguments(PLAN_IDENTIFIER, "--kind", WorkKind.MAINTENANCE.value),
     )
 
     assert result.returncode == 0, result.stderr
     assert (
         published_items(bootstrap_repository)[EXISTING_ITEM][ManifestKey.KIND.key]
-        == ItemKind.MAINTENANCE
+        == WorkKind.MAINTENANCE
     )
 
 

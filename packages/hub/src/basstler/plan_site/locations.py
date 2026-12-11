@@ -50,6 +50,14 @@ class SiteTemplate(PathEnumeration):
     One repository's index: a card per plan.
     """
 
+    RECOMMENDATIONS = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "site_recommendations.html"
+    )
+    """
+    The ranking of what to work on next: the day's queue, every ranked task and the
+    work waiting on someone else.
+    """
+
     PLAN = INSTALLED_PACKAGE.shipped(ShippedPath.TEMPLATES / "site_plan.html")
     """
     One plan's page: a column per wave, a card per item.
@@ -106,6 +114,20 @@ class SiteTemplate(PathEnumeration):
     The desktop entry that opens the locally served site in the browser.
     """
 
+    LOGON_TASK = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "plan_site_logon_task.xml"
+    )
+    """
+    The Task Scheduler task that keeps the locally served site running on Windows.
+    """
+
+    START_MENU_SHORTCUT = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "plan_site_start_menu_shortcut.url"
+    )
+    """
+    The Internet shortcut that opens the locally served site in the browser on Windows.
+    """
+
     REPOSITORIES_WITH_PLANS = INSTALLED_PACKAGE.shipped(
         ShippedPath.TEMPLATES / "repositories_with_plans.graphql"
     )
@@ -145,9 +167,37 @@ class UserServiceLocation(PathEnumeration):
     """
 
 
+class LogonTaskLocation(PathEnumeration):
+    """
+    Where the Windows service keeps its files, relative to the user's configuration
+    directory.
+    """
+
+    DIRECTORY = Path("basstler") / "plan-site"
+    """
+    The directory holding the service's files.
+    """
+
+    DEFINITION = Path("basstler-plan-site.xml")
+    """
+    The task as the Task Scheduler registers it, named as the task is.
+    """
+
+    RECORD = Path("installed-service.json")
+    """
+    The command and release the registered task was installed with.
+    """
+
+
 class LauncherLocation(PathEnumeration):
     """
-    Where the desktop reads a user's launchers from, relative to their data directory.
+    Where the desktop reads a user's launchers from, relative to their data directory,
+    or on Windows to their roaming application data.
+    """
+
+    START_MENU_PROGRAMS = Path("Microsoft") / "Windows" / "Start Menu" / "Programs"
+    """
+    The directory holding the shortcuts the user's own Start Menu lists.
     """
 
     APPLICATIONS = Path("applications")

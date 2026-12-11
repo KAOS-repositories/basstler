@@ -31,7 +31,7 @@ from basstler.plan.model import (
     ReferenceSource,
 )
 from basstler.plan.model_alias import ModelAlias
-from basstler.plan.work_classification import ItemKind
+from basstler.plan.work_classification import WorkKind
 
 if TYPE_CHECKING:
     from basstler.plan.validation import PlanValidator
@@ -135,14 +135,14 @@ class RecommendedModelCheck(ItemCheck):
 @dataclass(frozen=True)
 class KindCheck(ItemCheck):
     """
-    An item's ``kind``, when it has one, is an :class:`ItemKind`.
+    An item's ``kind``, when it has one, is an :class:`WorkKind`.
     """
 
     def problems(
         self, item: dict[str, Any], item_identifier: str
     ) -> list[ValidationProblem]:
         kind = item.get(ManifestKey.KIND.key)
-        if kind is None or kind in list(ItemKind):
+        if kind is None or kind in list(WorkKind):
             return []
         return [UnknownManifestValue(ManifestKey.KIND, kind, item_identifier)]
 
@@ -150,7 +150,7 @@ class KindCheck(ItemCheck):
 @dataclass(frozen=True)
 class ItemFocusCheck(ItemCheck):
     """
-    An item's ``focus``, when it has one, is one area name the configuration accepts.
+    An item's ``focus``, when it has one, is the name of one area.
     """
 
     def problems(
@@ -163,9 +163,22 @@ class ItemFocusCheck(ItemCheck):
             return [ItemServesSeveralAreas(item_identifier, focus)]
         if not isinstance(focus, str):
             return [InvalidFocus(focus, item_identifier)]
-        if self.validator.configuration.accepts_focus(focus):
+        return []
+
+
+@dataclass(frozen=True)
+class SizeCheck(ItemCheck):
+    """
+    An item's ``size``, when it has one, is the name of one size bucket.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        size = item.get(ManifestKey.SIZE.key)
+        if size is None or isinstance(size, str):
             return []
-        return [UnknownManifestValue(ManifestKey.FOCUS, focus, item_identifier)]
+        return [UnknownManifestValue(ManifestKey.SIZE, size, item_identifier)]
 
 
 @dataclass(frozen=True)

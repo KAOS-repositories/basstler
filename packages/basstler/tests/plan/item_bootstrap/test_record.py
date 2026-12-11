@@ -19,7 +19,7 @@ from basstler.plan.model import (
     PlanDocument,
     PlanItem,
 )
-from basstler.plan.work_classification import ItemKind
+from basstler.plan.work_classification import WorkKind
 from basstler.plan.size_limits import (
     Roadmap,
 )
@@ -138,7 +138,7 @@ def test_recording_a_new_item_appends_it_to_the_manifest(
         title="A brand new item",
         track="a-track",
         status=ItemStatus.NOT_STARTED,
-        kind=ItemKind.FEATURE,
+        kind=WorkKind.FEATURE,
         difficulty=ItemDifficulty.ROUTINE,
     ).record(project_root=bootstrap_repository.project_root)
 
@@ -152,7 +152,7 @@ def test_recording_a_new_item_appends_it_to_the_manifest(
         + manifest_line(ManifestKey.DEPENDS_ON, ())
         + manifest_line(ManifestKey.STATUS, ItemStatus.NOT_STARTED.value)
         + manifest_line(ManifestKey.DIFFICULTY, ItemDifficulty.ROUTINE.value)
-        + manifest_line(ManifestKey.KIND, ItemKind.FEATURE.value)
+        + manifest_line(ManifestKey.KIND, WorkKind.FEATURE.value)
     )
 
 
@@ -168,7 +168,7 @@ def test_recording_a_new_item_writes_its_difficulty(
         title="A brand new item",
         track="a-track",
         status=ItemStatus.NOT_STARTED,
-        kind=ItemKind.FEATURE,
+        kind=WorkKind.FEATURE,
         difficulty=ItemDifficulty.DESIGN,
     ).record(project_root=bootstrap_repository.project_root)
 
@@ -176,7 +176,7 @@ def test_recording_a_new_item_writes_its_difficulty(
     assert manifest.endswith(
         manifest_line(ManifestKey.STATUS, ItemStatus.NOT_STARTED.value)
         + manifest_line(ManifestKey.DIFFICULTY, ItemDifficulty.DESIGN.value)
-        + manifest_line(ManifestKey.KIND, ItemKind.FEATURE.value)
+        + manifest_line(ManifestKey.KIND, WorkKind.FEATURE.value)
     )
 
 
@@ -205,7 +205,7 @@ def test_recording_a_new_item_writes_its_sources(
         title="A brand new item",
         track="a-track",
         status=ItemStatus.NOT_STARTED,
-        kind=ItemKind.FEATURE,
+        kind=WorkKind.FEATURE,
         sources_to_add=[ITEM_SOURCE],
     ).record(project_root=bootstrap_repository.project_root)
 

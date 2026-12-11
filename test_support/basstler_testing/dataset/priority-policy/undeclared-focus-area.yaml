@@ -1,4 +1,4 @@
-# A weekly target on a focus area the playbook does not declare.
+# A weekly target on a focus area the policy does not declare.
 kind_order: [bug, maintenance, feature]
 daily_queue:
   maximum_point_budget_for_the_day: 6
@@ -9,6 +9,8 @@ awaiting_review_limit: 2
 size_buckets:
 - name: any
   points: 1
+focus_areas:
+- name: declared
 weekly_targets:
 - focus_area_name: declared
   least_point_share_of_the_week: 0.3

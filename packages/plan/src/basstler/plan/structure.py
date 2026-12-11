@@ -20,7 +20,7 @@ from basstler.plan.model import (
     PlanItem,
     ReferenceSource,
 )
-from basstler.plan.work_classification import ItemKind
+from basstler.plan.work_classification import WorkKind
 from basstler.render_common import sanitize_http_url
 
 # %% waves and tracks
@@ -170,7 +170,7 @@ class Item:
     How hard the item is to carry out, or ``None`` when it was never judged.
     """
 
-    kind: ItemKind | None = None
+    kind: WorkKind | None = None
     """
     What the item does to the code, or ``None`` when the manifest does not say.
     """
@@ -178,6 +178,12 @@ class Item:
     focus: list[str] = field(default_factory=list)
     """
     The areas of work the item serves: the one it names, else its plan's.
+    """
+
+    size_estimate: str | None = None
+    """
+    The name of the size bucket the item's change is expected to fall in, or ``None``
+    when the manifest gives no estimate.
     """
 
     notes: str | None = None
@@ -347,8 +353,9 @@ class Item:
             repository=data.get(ManifestKey.REPOSITORY.key),
             session=sanitize_http_url(data.get(ManifestKey.SESSION.key)),
             difficulty=PlanItem(data).difficulty,
-            kind=ItemKind(kind) if kind else None,
+            kind=WorkKind(kind) if kind else None,
             focus=[own_focus] if own_focus else list(plan_focus or []),
+            size_estimate=data.get(ManifestKey.SIZE.key),
             notes=notes.strip() if notes else None,
             depends_on=list(data.get(ManifestKey.DEPENDS_ON.key) or []),
             external_dependencies=[

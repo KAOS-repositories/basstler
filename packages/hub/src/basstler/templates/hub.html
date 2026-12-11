@@ -7,6 +7,7 @@
     <h1>Repositories</h1>
     <p class="lede">Each repository keeps its plans on its own notes branch. Pick one to open its plans.</p>
 {{ progress_line(site) }}
+    {% if recommendations_url %}<p class="meta-line"><a href="{{ recommendations_url }}">What to work on next →</a></p>{% endif %}
   </header>
 
   {{ health_banner(site.skipped_pages) }}

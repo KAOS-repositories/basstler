@@ -30,7 +30,7 @@ from basstler.plan.model import (
     Prose,
 )
 from basstler.plan.size_limits import (
-    Measure,
+    DocumentMeasure,
     Roadmap,
     RoadmapEntryLocation,
     SizeViolation,
@@ -381,7 +381,7 @@ def an_entry_over_the_length_limit() -> str:
     """
     :return: A roadmap entry one character longer than the plan's limits allow.
     """
-    return "x" * (Measure.ROADMAP_ENTRY_LENGTH.maximum + 1)
+    return "x" * (DocumentMeasure.ROADMAP_ENTRY_LENGTH.maximum + 1)
 
 
 def the_length_violation_of(entry: str) -> SizeViolation:
@@ -390,7 +390,7 @@ def the_length_violation_of(entry: str) -> SizeViolation:
     :return: The violation the plan save names for it.
     """
     return SizeViolation(
-        measure=Measure.ROADMAP_ENTRY_LENGTH,
+        measure=DocumentMeasure.ROADMAP_ENTRY_LENGTH,
         location=RoadmapEntryLocation(len(Roadmap.from_text(PLAN_ROADMAP).entries) + 1),
         measured=len(entry),
     )

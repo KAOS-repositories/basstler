@@ -198,7 +198,7 @@ already require.
 
 ## 7. Check the draft isn't already full
 
-Count the draft's items against `Measure.ITEM_COUNT` (`plan/size_limits.py`)
+Count the draft's items against `DocumentMeasure.ITEM_COUNT` (`plan/size_limits.py`)
 before the first save:
 
 ```bash

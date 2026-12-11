@@ -91,6 +91,7 @@ items:                         # the actual trackable units of work - flat,
                                                # hard the item is; see difficulty.md
     kind: bug | maintenance | feature  # required on new items by default: what the item does to the code
     focus: <area>  # optional: the one area the item serves, replacing the plan's focus
+    size: <bucket>  # optional: a policy size bucket
     session: <url or omitted>
     notes: "short, freeform"
     blockers: ["freeform reasons", ...]   # optional, defaults to []
@@ -122,11 +123,11 @@ the code or removes duplication without changing behaviour, `feature` adds a cap
 `focus` says which areas of work a plan serves, as a list, since one body of work can serve
 several. An item may name one area of its own, which replaces its plan's. An item that serves
 several areas is split into one item per area; never drop areas until one is left, which hides
-work the item still does. The areas are subclasses of `FocusArea` that a playbook declares, each
-named after its class without `Area` (`ToolingArea` is `tooling`). basstler declares none, and
-`focus` must name an area the project's playbook declares, so leave it out until there is one.
+work the item still does. The areas are declared under `focus_areas` in the priority policy
+(`_priorities.yaml` on the registry's notes, see `docs/recommender.md`). A save checks only the
+shape of `focus` and warns of an undeclared one; `basstler recommender check-focus` lists them.
 
-Every value is validated on save. A save refuses a new item without a `kind` while the
+`kind`, `focus` and `size` are validated on save. A save refuses a new item without a `kind` while the
 playbook holds a `NewItemRequirement` for it, which the default playbook does; a project
 that leaves the component out of its own playbook makes `kind` optional. Items saved
 before the requirement may keep none.
@@ -246,7 +247,7 @@ builds the plan's page.
 
 Every session that loads a plan pays for every line of it, so the plan holds
 only what a future session needs to act. `save-plan.sh` enforces this with
-the limits `packages/plan/src/basstler/plan/size_limits.py` names (`Measure`):
+the limits `packages/plan/src/basstler/plan/size_limits.py` names (`DocumentMeasure`):
 
 - **Landed items are dropped on save**, along with every `depends_on` edge to
   them: the work is in the code and its history in git. A plan left with no
@@ -261,6 +262,9 @@ the limits `packages/plan/src/basstler/plan/size_limits.py` names (`Measure`):
   refused.
 - **PR progress notes** are bounded too, enforced by `save-pr-progress.sh`:
   the plan, what is done, and what is next.
+- **An item's brief keeps room for its live state**: the save warns, without
+  refusing, when the standing rules or a changed item's entry take more than
+  their share of the brief's 3 KB.
 
 A save over a limit is refused with every violation named. Read one item
 rather than the manifest with

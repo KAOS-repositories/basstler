@@ -17,6 +17,11 @@ from basstler.git.branch import Branch
 from basstler.git.commands import GitCommandRunner
 from basstler.git.repository import GitRepository
 
+MAXIMUM_ANNOTATIONS_PER_PAGE = 50
+"""
+The most annotations GitHub lists on one page of a check run's.
+"""
+
 
 class GitHubAddress(StrEnum):
     """
@@ -365,6 +370,13 @@ class Repository(GitRepository):
         """
         return f"{self.issue_path(number)}/comments"
 
+    def issue_comment_path(self, comment: int) -> str:
+        """
+        :param comment: The comment's own number, unique across the repository.
+        :return: The REST path that edits that comment on an issue or pull request.
+        """
+        return f"{self.issues_path}/comments/{comment}"
+
     @property
     def labels_path(self) -> str:
         """
@@ -416,6 +428,15 @@ class Repository(GitRepository):
         :return: The REST path of that job's whole recorded log.
         """
         return f"{self.api_path}/actions/jobs/{job}/logs"
+
+    def check_run_annotations_path(self, check_run: int) -> str:
+        """
+        :param check_run: The check run's own number, which for an Actions job is the
+            job's.
+        :return: The REST path listing the lines it flagged, as many per page as
+            GitHub allows.
+        """
+        return f"{self.api_path}/check-runs/{check_run}/annotations?per_page={MAXIMUM_ANNOTATIONS_PER_PAGE}"
 
     def workflow_resource_path(self, workflow: Path) -> str:
         """
@@ -503,17 +524,25 @@ class HasRepository:
 
 
 @dataclass(frozen=True)
-class PullRequestReference(HasRepository):
+class IssueReference(HasRepository):
+    """
+    One issue or pull request, named by its repository and the number GitHub numbers
+    both alike by.
+    """
+
+    number: int
+    """
+    The issue's or pull request's number in the repository.
+    """
+
+
+@dataclass(frozen=True)
+class PullRequestReference(IssueReference):
     """
     One pull request, named by the repository it is opened on and its number.
 
     Identity only: what a pull request currently *is* - open, merged, labelled - is read
     into a record of its own by whichever caller needs it.
-    """
-
-    number: int
-    """
-    The pull request's number.
     """
 
     @property

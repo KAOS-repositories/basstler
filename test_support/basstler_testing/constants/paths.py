@@ -173,6 +173,17 @@ class DatasetLocation(PathEnumeration):
     GitHub's answer listing an organization that restricts the viewer's credential.
     """
 
+    SCHEDULED_TASK_RUNNING = DIRECTORY / "local-site" / "scheduled-task-running.csv"
+    """
+    The Task Scheduler's answer to a query of every property of a task that runs now.
+    """
+
+    SCHEDULED_TASK_READY = DIRECTORY / "local-site" / "scheduled-task-ready.csv"
+    """
+    The Task Scheduler's answer to a query of every property of a task whose last run
+    ended.
+    """
+
     BOOTSTRAP_PLAN = DIRECTORY / "bootstrap-plan.yaml"
     """
     The item-bootstrap fixture plan: two items, a folded note, blank lines between
@@ -523,6 +534,12 @@ class DatasetLocation(PathEnumeration):
     A script standing in for check-setup.sh, failing before it prints a report.
     """
 
+    INTERPRETER_LOGGING_ITS_RUNS_STUB = STUBS / "interpreter_logging_its_runs.sh"
+    """
+    A script standing in for the package environment's interpreter, logging each run
+    before handing it on.
+    """
+
     MERGE_WORKFLOW_REFRESH_STUB = STUBS / "merge_workflow_refresh_from_environment.py"
     """
     A module standing in for :mod:`basstler.plan_site.merge_workflow_refresh`'s command,
@@ -540,10 +557,10 @@ class DatasetLocation(PathEnumeration):
     What the real command prints once it proposed the current merge workflow.
     """
 
-    MERGED_ITEMS_STUB = STUBS / "merged_items_from_recording.py"
+    PULL_REQUEST_SOURCE_RECORDING = STUBS / "pull_request_source_from_recording.py"
     """
-    A module standing in for :mod:`basstler.plan.merged_items`'s command, reading the
-    pull requests from a recording.
+    A module standing in for the empty :mod:`basstler.github` package module, so a pull
+    request source built from the environment reads pull requests from a recording.
     """
 
     IN_PROGRESS_ITEM_MERGED = DIRECTORY / "pull-requests-in-progress-item-merged.json"
@@ -662,6 +679,11 @@ class DatasetLocation(PathEnumeration):
     A minimal plan the plan site builds.
     """
 
+    PLAN_WITH_UNDECLARED_FOCUS = DIRECTORY / "plan-with-undeclared-focus.yaml"
+    """
+    :attr:`PLAN`, serving a focus area no policy of the dataset declares.
+    """
+
     ROADMAP = DIRECTORY / "roadmap.md"
     """
     The roadmap saved beside :attr:`PLAN`.
@@ -746,6 +768,50 @@ class RecordedCommitChecks(PathEnumeration):
     ONE_STATUS_ERRORING = DIRECTORY / "status-one-erroring.json"
     """
     Two statuses: ``legacy-ci`` errored and ``coverage`` succeeded.
+    """
+
+
+class RecordedRankedWorkAnswer(PathEnumeration):
+    """
+    What GitHub answers the reads the ranking of what to work on next needs, as recorded.
+    """
+
+    DIRECTORY = DatasetLocation.DIRECTORY / "ranked-work"
+    """
+    The directory holding them.
+    """
+
+    OPEN_PULL_REQUEST_THREADS_FIRST_PAGE = (
+        DIRECTORY / "open-pull-request-threads-first-page.json"
+    )
+    """
+    The first page of a repository's open pull requests: #11, two of whose three review
+    threads are not resolved.
+    """
+
+    OPEN_PULL_REQUEST_THREADS_LAST_PAGE = (
+        DIRECTORY / "open-pull-request-threads-last-page.json"
+    )
+    """
+    The last page: #12, whose one review thread is resolved.
+    """
+
+    OPEN_PULL_REQUEST_THREADS_REFUSED = (
+        DIRECTORY / "open-pull-request-threads-refused.json"
+    )
+    """
+    GraphQL refusing the listing of a repository's open pull requests.
+    """
+
+    OPEN_ISSUES = DIRECTORY / "open-issues.json"
+    """
+    A repository's open issues: #31 and #32 someone else opened, #32 assigned; #33 the
+    owner opened; #34 a pull request.
+    """
+
+    AUTHENTICATED_ACCOUNT = DIRECTORY / "authenticated-account.json"
+    """
+    The account the credential belongs to: the owner who opened #33 and is assigned #32.
     """
 
 
@@ -1254,11 +1320,6 @@ class PlaybookSnippet(PathEnumeration):
     A project whose playbook module declares two feature hints and nothing else.
     """
 
-    FOCUS_AREAS = DIRECTORY / "focus-areas"
-    """
-    A project whose playbook module declares two focus areas and nothing else.
-    """
-
     UNDECLARED = DIRECTORY / "undeclared"
     """
     A project whose playbook module assigns something other than a playbook.
@@ -1529,6 +1590,12 @@ class PriorityPolicyFile(PathEnumeration):
     A policy setting only the sections every policy needs.
     """
 
+    RANKING = DIRECTORY / "ranking.yaml"
+    """
+    A policy giving daily slots to every task source the ranking has and to one it
+    lacks, with three size buckets and one focus area.
+    """
+
     REPEATED_KIND = DIRECTORY / "repeated-kind.yaml"
     """
     A kind order naming one kind twice and leaving another out.
@@ -1566,12 +1633,12 @@ class PriorityPolicyFile(PathEnumeration):
 
     UNDECLARED_FOCUS_AREA = DIRECTORY / "undeclared-focus-area.yaml"
     """
-    A weekly target on a focus area the playbook does not declare.
+    A weekly target on a focus area the policy does not declare.
     """
 
     TOPIC_IN_UNDECLARED_FOCUS_AREA = DIRECTORY / "topic-in-undeclared-focus-area.yaml"
     """
-    A topic in a focus area the playbook does not declare.
+    A topic in a focus area the policy does not declare.
     """
 
     UNKNOWN_KEY = DIRECTORY / "unknown-key.yaml"

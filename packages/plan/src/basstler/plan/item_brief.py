@@ -1,11 +1,8 @@
 """
 Print the brief a session reads before working one plan item: the plan's header, the
-item's entry, whether each of its dependencies is ready to build on, and the plan's
-standing rules.
+item's entry and live state, its dependencies' readiness and the rules it follows.
 
-Run from the project, whose personal-notes branch it fetches. The dependencies' live
-state is read from GitHub with the token the environment carries; a fork's upstream is
-never read, so it need not be reachable. Prints YAML.
+Run from the project, whose personal-notes branch it fetches. Prints YAML.
 """
 
 from __future__ import annotations
@@ -22,13 +19,10 @@ from typing import Annotated
 from cyclopts import App, Parameter
 
 from basstler.command_line import plan_item_selection
-from basstler.github.pull_request_source import (
-    GitHubPullRequestSource,
-    PullRequestSource,
-)
 from basstler.plan.check_dependency_readiness import DependencyReadiness
 from basstler.plan.dependencies import DependencyResolver
 from basstler.plan.item_bootstrap.documents import PlanDocuments, ProjectCheckout
+from basstler.plan.item_live_state import ItemLiveState, LiveStateSources
 from basstler.plan.model import (
     HasGuidance,
     PlanItem,
@@ -116,11 +110,6 @@ class ItemBriefKey(StrEnum):
     What to do with the pages an item's plan names to read while implementing it.
     """
 
-    STANDING_RULES = "standing_rules"
-    """
-    The plan's standing rules, one entry each.
-    """
-
     REPOSITORY_RULES = "repository_rules"
     """
     The rules every plan of the repository follows, one entry each.
@@ -143,14 +132,19 @@ class ItemBrief:
     The briefed item.
     """
 
+    live_state: ItemLiveState
+    """
+    What the item's pull request and plan currently say about it.
+    """
+
     dependencies: list[DependencyReadiness]
     """
     One readiness per entry of the item's ``depends_on``, in that order.
     """
 
-    standing_rules: list[str]
+    roadmap: Roadmap
     """
-    The plan's roadmap entries.
+    The plan's standing rules.
     """
 
     repository_rules: RepositoryRules
@@ -164,16 +158,16 @@ class ItemBrief:
         project_root: Path,
         plan_identifier: str,
         selection: ItemSelection,
-        pull_request_source: PullRequestSource,
+        sources: LiveStateSources,
     ) -> ItemBrief:
         """
-        Read the item's plan off the freshly fetched notes branch and classify its
-        dependencies.
+        Read the item's plan off the freshly fetched notes branch, its live state, and
+        its dependencies' readiness.
 
         :param project_root: The repository whose notes branch holds the plan.
         :param plan_identifier: The plan's id.
         :param selection: Which item to brief.
-        :param pull_request_source: Where the dependencies' live state is read from.
+        :param sources: Where the item's and its dependencies' live state is read from.
         :raises UnknownPlanError: If the notes branch has no such plan.
         :raises ItemNotTrackedError: If the plan has no such item.
         :raises PlanValidationError: If the manifest breaks a rule.
@@ -191,7 +185,7 @@ class ItemBrief:
             dependencies = DependencyReadiness.of_item(
                 plan,
                 item.identifier,
-                pull_request_source.live_pull_requests_of(
+                sources.pull_requests.live_pull_requests_of(
                     DependencyResolver(plan, plan_directory).pull_request_references
                 ),
                 plan_directory,
@@ -199,8 +193,9 @@ class ItemBrief:
         return cls(
             manifest=manifest,
             item=item,
+            live_state=ItemLiveState.read(manifest, item, sources),
             dependencies=dependencies,
-            standing_rules=Roadmap.from_text(documents.roadmap_text).entries,
+            roadmap=Roadmap.from_text(documents.roadmap_text),
             repository_rules=RepositoryRulesStore.from_project_root(
                 project_root
             ).read_fetched(),
@@ -221,12 +216,13 @@ class ItemBrief:
 
     def render(self) -> str:
         """
-        :return: The brief as YAML: the item's summary, then its dependencies, the
-            repository's rules and the plan's standing rules.
+        :return: The brief as YAML: the item's summary and live state, then its
+            dependencies, the repository's rules and the plan's standing rules.
         """
         return PlanManifest.summary_text(
             {
                 **self.manifest.item_header(self.item),
+                **self.live_state.to_json(),
                 ItemBriefKey.DEPENDENCIES.value: [
                     dependency.to_json() for dependency in self.dependencies
                 ],
@@ -238,7 +234,7 @@ class ItemBrief:
                 ItemBriefKey.REPOSITORY_RULES.value: [
                     rule.to_json() for rule in self.repository_rules.rules
                 ],
-                ItemBriefKey.STANDING_RULES.value: self.standing_rules,
+                **self.roadmap.summary,
             }
         )
 
@@ -273,9 +269,9 @@ class ItemBriefCommandLine:
     The command a skill runs to brief an item.
     """
 
-    pull_request_source: PullRequestSource
+    sources: LiveStateSources
     """
-    Where the dependencies' live state is read from.
+    Where the item's and its dependencies' live state is read from.
     """
 
     project_root: Path
@@ -320,7 +316,7 @@ class ItemBriefCommandLine:
             else ItemByIdentifier(item_identifier)
         )
         item_brief = ItemBrief.read(
-            self.project_root, plan_identifier, selection, self.pull_request_source
+            self.project_root, plan_identifier, selection, self.sources
         )
         logger.info(item_brief.render().rstrip("\n"))
 
@@ -331,10 +327,9 @@ def main() -> int:
 
     :return: The process exit code.
     """
-    ItemBriefCommandLine(
-        GitHubPullRequestSource.from_environment(reads_upstream_pull_requests=False),
-        Path.cwd(),
-    ).app(sys.argv[1:], result_action="return_value")
+    ItemBriefCommandLine(LiveStateSources.from_environment(Path.cwd()), Path.cwd()).app(
+        sys.argv[1:], result_action="return_value"
+    )
     return 0
 
 

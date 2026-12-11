@@ -397,7 +397,8 @@ class UnknownRecommendedModel(ValidationProblem):
 @dataclass
 class UnknownManifestValue(ValidationProblem):
     """
-    A ``kind``, ``focus`` or ``difficulty`` holds a value outside those it accepts.
+    A ``kind``, ``focus``, ``size`` or ``difficulty`` holds a value outside those it
+    accepts.
     """
 
     key: ManifestKey

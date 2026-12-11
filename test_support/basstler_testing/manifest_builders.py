@@ -13,7 +13,7 @@ from basstler.plan.citation_type import CitationType
 from basstler.plan.exceptions import InvalidSchemaVersion
 from basstler.plan.model import ItemStatus, ManifestKey, ReferenceSource
 from basstler.plan.difficulty import ItemDifficulty
-from basstler.plan.work_classification import ItemKind
+from basstler.plan.work_classification import WorkKind
 
 from .fixture_plans import (
     PLAN_UNDER_TEST_ID,
@@ -91,7 +91,7 @@ def manifest_item(identifier: str, **overrides: Any) -> dict[str, Any]:
         ManifestKey.TRACK.key: "track-1",
         ManifestKey.STATUS.key: ItemStatus.NOT_STARTED.value,
         ManifestKey.DIFFICULTY.key: ItemDifficulty.ROUTINE.value,
-        ManifestKey.KIND.key: ItemKind.FEATURE.value,
+        ManifestKey.KIND.key: WorkKind.FEATURE.value,
     }
     entry.update(
         {

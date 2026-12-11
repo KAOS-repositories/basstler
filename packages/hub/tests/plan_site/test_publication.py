@@ -2060,7 +2060,7 @@ def test_a_failed_dispatch_run_is_linked_from_the_step_it_leaves_to_the_user(
 
     latest_run = pending_step(report, UserStep.STORE_TOKEN).latest_run
     assert latest_run == ListedRun(
-        page_url="https://github.com/an-owner/a-repository/actions/runs/4004",
+        web_url="https://github.com/an-owner/a-repository/actions/runs/4004",
         identifier=4004,
         commit="4004" * 10,
         outcome=CheckOutcome.FAILURE,
@@ -2127,7 +2127,7 @@ def test_a_rendered_step_links_the_latest_run_that_made_it_necessary(published):
     pending = pending_step(published.publication(runs).publish(), UserStep.STORE_TOKEN)
 
     assert pending.render().splitlines()[1] == (
-        f"  Latest run, {pending.latest_run.outcome}: {pending.latest_run.page_url}"
+        f"  Latest run, {pending.latest_run.outcome}: {pending.latest_run.web_url}"
     )
 
 

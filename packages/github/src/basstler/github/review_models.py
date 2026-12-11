@@ -117,9 +117,9 @@ class ThreadComment(
     """
 
 
-class ReviewThread(ValidatedJSONModel):
+class ReviewThreadState(ValidatedJSONModel):
     """
-    A conversation anchored to one location in the pull request's diff.
+    One review thread of a pull request, and whether it still asks for an answer.
     """
 
     identifier: Annotated[str, Field(alias="id")]
@@ -130,6 +130,12 @@ class ReviewThread(ValidatedJSONModel):
     is_resolved: Annotated[bool, Field(alias="isResolved")]
     """
     Whether a reviewer has marked the thread resolved.
+    """
+
+
+class ReviewThread(ReviewThreadState):
+    """
+    A conversation anchored to one location in the pull request's diff.
     """
 
     is_outdated: Annotated[bool, Field(alias="isOutdated")]

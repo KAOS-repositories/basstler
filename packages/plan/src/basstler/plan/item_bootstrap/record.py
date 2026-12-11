@@ -19,7 +19,7 @@ from basstler.plan.model import (
     ManifestKey,
     PlanItem,
 )
-from basstler.plan.work_classification import ItemKind
+from basstler.plan.work_classification import WorkKind
 
 # %% recording an item
 
@@ -61,7 +61,7 @@ class ItemRecordRequest(HasSourcesToAdd):
     leaves an existing item's as it is.
     """
 
-    kind: ItemKind | None = None
+    kind: WorkKind | None = None
     """
     What the item does to the code; ``None`` leaves an existing item's as it is.
     """

@@ -20,16 +20,13 @@ import pytest
 
 from basstler.exceptions import MalformedEmailAddressError
 from basstler.exit_codes import PersonalNotesSetupExitCode
-from basstler.github.client import GitHubClient, GitHubResponse, GitHubWrite
+from basstler.github.client import GitHubClient, GitHubPath, GitHubResponse, GitHubWrite
 from basstler.github.label import NewLabel, RepositoryLabel
 from basstler.github.pull_request_record import (
     AccountField,
 )
 from basstler.github.repository import Repository
-from basstler.github.repository_access import (
-    GitHubPath,
-    GitHubRepository,
-)
+from basstler.github.repository_access import GitHubRepository
 from basstler.github.tooling_labels import GitHubLabel
 from basstler.locations import ClaudeCodeVariable, PluginLocation, ProjectLocation
 from basstler.setup.locations import SetupPluginLocation, SetupPluginSkillLocation

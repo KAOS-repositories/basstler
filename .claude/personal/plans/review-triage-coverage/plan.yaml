@@ -19,7 +19,7 @@ items:
   branch: review-triage-identity-decorator-imports
   pull_request_number: 317
   session: https://claude.ai/code/session_01JxHGiN7cZrpnejRYWSnZZz
-  difficulty: routine
+  difficulty: intricate
   depends_on:
   - review-triage-stack/reexported-imports
   status: in progress

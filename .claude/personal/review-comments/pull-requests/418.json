@@ -1,5 +1,44 @@
 {
   "number": 418,
-  "read_at": "2026-12-05T21:49:14.017623Z",
-  "threads": {}
+  "read_at": "2026-12-11T06:04:24.965538Z",
+  "threads": {
+    "4880055639": {
+      "id": "4880055639",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/plan/src/basstler/plan/item_bootstrap/record.py",
+      "line": 58,
+      "comments": [
+        {
+          "databaseId": 4880055639,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Repeated or duplicated? ",
+          "diffHunk": "@@ -55,10 +55,10 @@ class ItemRecordRequest(HasSourcesToAdd):\n     The track the item belongs to, required only when the entry does not exist yet.\n     \"\"\"\n \n-    recommended_model: ModelAlias | None = None\n+    difficulty: ItemDifficulty | None = None",
+          "createdAt": "2026-12-10T22:14:35Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/418#discussion_r4880055639"
+        }
+      ]
+    },
+    "4880170063": {
+      "id": "4880170063",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/plan/src/basstler/plan/structure.py",
+      "line": 168,
+      "comments": [
+        {
+          "databaseId": 4880170063,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Repeated or duplicated? ",
+          "diffHunk": "@@ -164,10 +165,9 @@ class Item:\n     A link to the session that produced this item, if any.\n     \"\"\"\n \n-    recommended_model: ModelAlias | None = None\n+    difficulty: ItemDifficulty | None = None",
+          "createdAt": "2026-12-10T22:24:16Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/418#discussion_r4880170063"
+        }
+      ]
+    }
+  }
 }

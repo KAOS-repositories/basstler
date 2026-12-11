@@ -1,5 +1,44 @@
 {
   "number": 423,
-  "read_at": "2026-12-08T15:48:03.077023Z",
-  "threads": {}
+  "read_at": "2026-12-11T06:04:24.965538Z",
+  "threads": {
+    "4880392045": {
+      "id": "4880392045",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/plan/src/basstler/plan/dependencies.py",
+      "line": 335,
+      "comments": [
+        {
+          "databaseId": 4880392045,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Repository type? Or rename tot repository_name?",
+          "diffHunk": "@@ -197,27 +328,41 @@ class ResolvedDependency(Dependency):\n     \"\"\"\n \n     @property\n-    def repository(self) -> str:\n-        \"\"\"\n-        The repository this dependency's pull request lives in: its own override, else\n-        its plan's default.\n-        \"\"\"\n-        return self.item.repository or self.plan.default_repository\n+    def target(self) -> Item:\n+        return self.item\n \n     @property\n-    def title(self) -> str | None:\n+    def repository(self) -> str:",
+          "createdAt": "2026-12-10T22:44:49Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/423#discussion_r4880392045"
+        }
+      ]
+    },
+    "4880490877": {
+      "id": "4880490877",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/plan/src/basstler/plan/structure.py",
+      "line": 1,
+      "comments": [
+        {
+          "databaseId": 4880490877,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "I think a dependency target is a role for a plan or a role for an item, because a plan cannot stop being a dependency target without stopping being a plan. Same for an item. This inheritance is wrong. Maybe a plan and an item can have a common base, then a dependency target would be a role for that common base. ",
+          "diffHunk": "",
+          "createdAt": "2026-12-10T22:53:22Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/423#discussion_r4880490877"
+        }
+      ]
+    }
+  }
 }

@@ -1,12 +1,14 @@
 ## Plan
-- Owner reviews PR #408 (stack engine: reader, restack, `basstler stack show|restack`)
-- Later items replace v2 restack/maintenance with this engine and delete v2
+- Answer the 30 review threads of 2026-12-10 (owner) on #408, test-first:
+  - git: HasGitCommandRunner mixin; GitCommit type; LocalRepository so a checkout's branch is a Branch; CheckoutChange base for DetachedCheckout/ScratchWorktree (invoking checkout = `git`, worktree runner = `worktree`); switching back raises unless an exception is in flight
+  - github: RestPullRequestState is the one REST state (pull_request_state.PullRequestState removed); listings through PullRequestListState.path_from/path_onto (Repository.pull_request_listing_path removed); matching_branch_references_path takes a Branch
+  - stack engine: StackedPullRequest is Role[RestPullRequestSummary]; StackedBranch/StackOverview replaced by to_json; BranchRestack holds its StackedPullRequest; RestackResult base declares needs_attention; GitCommit and PurePosixPath in the restack; RemoteBranch.local_reference replaces _tracking_reference; StackRequest holds Remote and a Branch or PullRequestReference
+  - rules: a field without its domain type is named for what it holds; never a primitive where a domain type exists or should
+- Reply to every thread; leave the association-modelling thread open
 
 ## Done
-- Draft PR #408: engine, commands, docs; item notes changed to "branch or PR only" (owner, 2026-12-05) and the change posted on #99
-- Kickoff code review: 3 bugs fixed test-first (living branch read as landed, other stacks pulled in, listing cache mutated), test literals nit fixed; pushed 96869ace
-- Suites green: stack 427, github 409, git 23, plan 406, review-triage 107, basstler 1328
+- Stack pass: conflict with main in rest_models.py (imports only) resolved in merge d2282124
+- Plan items added: krrood-basstler-codevelopment/association-modelling, basstler-packages/domain-type-sweep (rest of the codebase)
 
 ## Next
-- Answer review comments on #408
-- Open point: DetachedCheckout leaves the checkout detached when switching back fails (pre-existing v2 behaviour), for a change of its own
+- Implement, run suites, push with maintenance push, reply to threads, update the description

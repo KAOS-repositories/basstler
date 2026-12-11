@@ -23,12 +23,14 @@ from basstler.github.pull_request_source import (
     PullRequestSource,
 )
 from basstler.locations import ProjectLocation
+from basstler.plan.deferred_dependencies import DeferredDependencyReport
 from basstler.plan.dependencies import PlanDirectory
 from basstler.plan.manifest_tools import BranchIndex, PlanManifest
 from basstler.plan.merge import PlanMerge, PlanVersion
 from basstler.plan.merged_items.plan_items import MergedItems
 from basstler.plan.model import PlanDocument
 from basstler.plan.size_limits import PlanFiles, StagedPlan
+from basstler.plan.structure import Plan
 from basstler.standard_streams import StandardStreamHandler
 from basstler.text_file import TextFile
 
@@ -161,6 +163,17 @@ class PlanSave:
             checked.saved_item_identifiers(self.plans_directory),
         )
 
+    @property
+    def deferred_dependency_report(self) -> DeferredDependencyReport:
+        """
+        The items the saved plan leaves depending on a deferred item, read from
+        :attr:`notes_checkout` once the plan is staged there.
+        """
+        return DeferredDependencyReport(
+            Plan.from_mapping(PlanManifest(self.destination.manifest).content),
+            PlanDirectory(self.plans_directory),
+        )
+
     def rewrite_branch_index(self) -> None:
         """
         Rewrite the branch index of :attr:`notes_checkout` from the plans it holds.
@@ -221,7 +234,7 @@ def stage_plan_save(
 ) -> ManifestToolsExitCode:
     """
     Prepare the save of a plan in a checkout of the notes branch, reading its merged
-    items from GitHub.
+    items from GitHub, and print the items it leaves depending on a deferred item.
 
     :param plan_identifier: The id of the plan being saved.
     :param read: The plan's directory as the session read it.
@@ -229,7 +242,7 @@ def stage_plan_save(
     :param notes_checkout: The checkout of the notes branch to save into.
     :param origin_url: The URL of the saving checkout's ``origin``.
     """
-    PlanSave(
+    save = PlanSave(
         plan_identifier=plan_identifier,
         read=read,
         session=session,
@@ -238,7 +251,12 @@ def stage_plan_save(
         pull_request_source=GitHubPullRequestSource.from_environment(
             reads_check_states=False
         ),
-    ).stage()
+    )
+    if save.stage() is StagedPlan.REMOVED:
+        return ManifestToolsExitCode.SUCCESS
+    report = save.deferred_dependency_report
+    if report.deferred_dependencies:
+        logger.info(report.text)
     return ManifestToolsExitCode.SUCCESS
 
 

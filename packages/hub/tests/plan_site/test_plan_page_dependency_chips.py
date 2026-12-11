@@ -16,6 +16,7 @@ from .plan_page_builders import (
     STYLESHEET_URL,
     item,
     make_renderer,
+    renderer_with_cards,
 )
 
 # %% dependency chips
@@ -156,3 +157,50 @@ def test_render_does_not_mark_a_ready_dependency_chip_as_unmet():
     output = renderer.render().html
     assert 'class="chip"' in output
     assert 'class="chip chip-unmet"' not in output
+
+
+# %% dependents of a deferred item
+
+
+def test_a_card_names_the_deferred_items_it_depends_on():
+    """
+    Of a card's dependencies, only the deferred ones block it for good.
+    """
+    page = renderer_with_cards(
+        [
+            item("a", ItemStatus.DEFERRED),
+            item("b", ItemStatus.IN_PROGRESS),
+            item("c", ItemStatus.NOT_STARTED, depends_on=["a", "b"]),
+        ]
+    ).render()
+
+    card = page.cards_by_identifier["c"]
+    assert card.deferred_dependency_chips == card.dependency_chips[:1]
+
+
+def test_a_card_depending_on_a_deferred_item_says_it_is_blocked_by_it():
+    """
+    The card shows which deferred item blocks it.
+    """
+    page = renderer_with_cards(
+        [
+            item("a", ItemStatus.DEFERRED),
+            item("b", ItemStatus.NOT_STARTED, depends_on=["a"]),
+        ]
+    ).render()
+
+    assert "⏸ blocked by deferred a</div>" in page.html
+
+
+def test_a_done_card_is_not_blocked_by_a_deferred_item():
+    """
+    A done item waits on nothing, deferred or not.
+    """
+    page = renderer_with_cards(
+        [
+            item("a", ItemStatus.DEFERRED),
+            item("b", ItemStatus.DONE, depends_on=["a"]),
+        ]
+    ).render()
+
+    assert page.cards_by_identifier["b"].deferred_dependency_chips == []

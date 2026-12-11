@@ -18,5 +18,6 @@
   open draft pull requests and be stacked on unmerged ones.
 - It builds on plan agentic-loops and keeps its rules: settings are LoopSettings, step comments
   and guardrails are that plan's; nothing here builds a second one (the user, 2026-12-11).
-- Items start now, from main, with no dependency on the per-item loop; the overlap with pull
-  request 315 is reconciled when it lands (the user, 2026-12-11).
+- Every item is deferred until the verdict of the experiment in KAOS-repositories/flow_review
+  (plan plan-run there), where the design is first built in one pull request and tried; a yes
+  rebuilds it here in these items (the user, 2026-12-11).

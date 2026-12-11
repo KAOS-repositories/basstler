@@ -29,7 +29,7 @@ items:
   title: 'Spike: what a child session can do (no pull request)'
   track: foundations
   depends_on: []
-  status: not started
+  status: deferred
   difficulty: open-ended
   kind: feature
   notes: 'In a throwaway session, before any code: a child started with CloudSessionTool.CREATE_SESSION
@@ -45,7 +45,7 @@ items:
   track: foundations
   depends_on:
   - spike
-  status: not started
+  status: deferred
   difficulty: routine
   kind: feature
   notes: 'plan/run/posts.py: OpenPointsPost(GitHubPost), one section per open point (the point, the evidence,
@@ -61,7 +61,7 @@ items:
   track: foundations
   depends_on:
   - spike
-  status: not started
+  status: deferred
   difficulty: routine
   kind: feature
   notes: 'plan/run/authority.py: DecisionAuthority (user, judge, other item) and ReservedDecision rules
@@ -78,7 +78,7 @@ items:
   depends_on:
   - posts
   - authority
-  status: not started
+  status: deferred
   difficulty: intricate
   kind: feature
   notes: 'packages/plan/src/basstler/plan/run/: RunStep (frozen) and RunStepKind (StrEnum): start a builder,
@@ -95,7 +95,7 @@ items:
   depends_on:
   - posts
   - authority
-  status: not started
+  status: deferred
   difficulty: design
   kind: feature
   notes: 'PlanItemJudgeSkill(Skill), its SKILL.md: read the brief, the diff and the open points, never
@@ -112,7 +112,7 @@ items:
   depends_on:
   - next-step
   - judge
-  status: not started
+  status: deferred
   difficulty: design
   kind: feature
   notes: 'PlanRunSkill(Skill) with CloudSessionTool members (add send-message and send-later). Steps:
@@ -129,7 +129,7 @@ items:
   repository: KAOS-repositories/flow_review
   depends_on:
   - orchestrator
-  status: not started
+  status: deferred
   difficulty: intricate
   kind: feature
   notes: 'flow_review gets an AGENTS.md from basstler code-rules agents-md. Run /plan-run design-evolution

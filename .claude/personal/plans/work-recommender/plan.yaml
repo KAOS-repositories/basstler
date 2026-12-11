@@ -25,9 +25,9 @@ items:
   session: local Claude Code session 6796128b-f040-4df3-85b9-5a9039be44e4
   blockers:
     - >-
-      11 review threads wait for the owner's answer: tasks serving no focus area, a
-      finish-before-start day, a cheaper local Refresh, tied-task preferences, focus shares set on
-      the site, querying tasks via krrood, published vs ranked task (and rank), HasID, HasWebUrl.
+      2 review threads stay open until krrood-basstler-codevelopment/pydantic-role lands:
+      RecommendedTask then becomes a role of RankedTask, dropping the fields it copies. Everything
+      else from the 2026-12-10 review is done or recorded in the plans.
   depends_on: []
   status: in progress
   recommended_model: sonnet

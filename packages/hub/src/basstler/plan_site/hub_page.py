@@ -140,7 +140,7 @@ class CountedItem:
             )
         query = urlencode(
             {
-                ListingParameter.STATE: PullRequestListState.ALL.query,
+                ListingParameter.STATE: PullRequestListState.ALL.state_parameter_value,
                 ListingParameter.PAGE_SIZE: MAXIMUM_PULL_REQUESTS_PER_PAGE,
             }
         )

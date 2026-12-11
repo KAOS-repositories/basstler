@@ -5,15 +5,13 @@ The rules every plan of a repository follows, kept on the repository's notes bra
 from __future__ import annotations
 
 from functools import reduce
-from pathlib import Path
 from typing import Annotated
 
 import pydantic
-import yaml
 
 from basstler.json_model import ValidatedJSONModel
 from basstler.plan.exceptions import UnknownRepositoryRuleError
-from basstler.text_file import TextFile
+from basstler.plan.notes_document import NotesDocument
 
 # %% rules
 
@@ -34,7 +32,7 @@ class RepositoryRule(ValidatedJSONModel):
     """
 
 
-class RepositoryRules(ValidatedJSONModel):
+class RepositoryRules(NotesDocument):
     """
     The rules of one repository, in the order its owner wrote them.
     """
@@ -60,41 +58,12 @@ class RepositoryRules(ValidatedJSONModel):
             raise ValueError(f"rule ids used more than once: {', '.join(repeated)}")
         return rules
 
-    @classmethod
-    def from_yaml(cls, text: str) -> RepositoryRules:
-        """
-        :param text: The rules file's YAML; empty when the repository has none.
-        :raises pydantic.ValidationError: If the YAML does not hold valid rules.
-        :return: The rules it holds.
-        """
-        return cls.from_json(yaml.safe_load(text) or {})
-
-    @classmethod
-    def from_file(cls, path: Path) -> RepositoryRules:
-        """
-        :param path: Where the rules file is, or would be.
-        :raises pydantic.ValidationError: If the file does not hold valid rules.
-        :return: The rules it holds; none if there is no such file.
-        """
-        return cls.from_yaml(TextFile(path).read() if path.exists() else "")
-
     @property
     def identifiers(self) -> tuple[str, ...]:
         """
         The rules' ids, in order.
         """
         return tuple(rule.identifier for rule in self.rules)
-
-    def render(self) -> str:
-        """
-        :return: The rules file's YAML.
-        """
-        return yaml.safe_dump(
-            self.to_json(),
-            sort_keys=False,
-            allow_unicode=True,
-            width=92,
-        )
 
     def with_rule(self, rule: RepositoryRule) -> RepositoryRules:
         """

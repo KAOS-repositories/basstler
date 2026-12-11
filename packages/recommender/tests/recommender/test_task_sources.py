@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from basstler.github.account import Account
+from basstler.github.account import GitHubAccount
 from basstler.github.constants import MergeableState
 from basstler.github.pull_request_state import (
     LiveState,
@@ -32,6 +32,7 @@ from basstler.recommender.work_task import (
     WaitingWork,
 )
 
+from basstler_testing.fixture_plans import experiment_plan_questions
 from basstler_testing.manifest_builders import manifest_item
 
 from .ranked_work_builders import (
@@ -80,7 +81,10 @@ def plan_with_an_open_pull_request(
         ({"draft": True}, DraftToReview),
         ({"draft": True, "check_state": CombinedCheckState.FAILURE}, ChecksFailed),
         (ONLY_MERGING_LEFT, ReadyToMerge),
-        ({**ONLY_MERGING_LEFT, "requested_reviewers": [Account("a-reviewer")]}, None),
+        (
+            {**ONLY_MERGING_LEFT, "requested_reviewers": [GitHubAccount("a-reviewer")]},
+            None,
+        ),
         ({**ONLY_MERGING_LEFT, "requested_reviewers": None}, None),
         ({**ONLY_MERGING_LEFT, "unresolved_review_thread_count": None}, None),
         ({**ONLY_MERGING_LEFT, "check_state": CombinedCheckState.PENDING}, None),
@@ -243,7 +247,7 @@ def test_a_stacked_pull_request_asking_for_review_waits_for_the_review():
         **{
             **ONLY_MERGING_LEFT,
             "merges_into_default_branch": False,
-            "requested_reviewers": [Account("a-reviewer")],
+            "requested_reviewers": [GitHubAccount("a-reviewer")],
         }
     )
     [waiting] = stage_source().waiting_work_in(repository_work(plan))
@@ -260,7 +264,7 @@ def test_an_experiments_pull_request_is_no_task_and_waits_for_its_verdict():
             "a",
             status=ItemStatus.IN_PROGRESS.value,
             pull_request_number=PULL_REQUEST_NUMBER,
-            experiment=True,
+            experiment=experiment_plan_questions(),
         )
     )
     item = plan.plan.items[0]

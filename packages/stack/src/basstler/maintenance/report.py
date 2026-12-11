@@ -17,6 +17,7 @@ from basstler.maintenance.restack_steps import BranchOutcome, RestackOutcome
 from basstler.maintenance.upstream_pull_request_synchronization import (
     UpstreamPullRequestSynchronizationChange,
 )
+from basstler.github.branch_pull_request import BranchPullRequest
 from basstler.stack.checkout import ForkRefresh
 from basstler.stack.model import Reparent, SkippedPullRequest, Stack
 from basstler.standard_streams import StandardStreamHandler
@@ -27,6 +28,17 @@ This module's logger, which is also what its command prints through.
 """
 
 # %% vocabulary
+
+
+class UpstreamReviewRefreshLine(StrEnum):
+    """
+    What a printed line says was done to a pull request's mirrored upstream review.
+    """
+
+    REQUESTED = "upstream-review-refresh-requested"
+    """
+    The fork's mirror was asked to read the upstream review again.
+    """
 
 
 class MaintenanceReportKey(StrEnum):
@@ -120,6 +132,12 @@ class MaintenanceReport:
     The pull requests whose head is not on the fork, which the pass left alone.
     """
 
+    upstream_review_refreshes: tuple[BranchPullRequest, ...] = ()
+    """
+    The pull requests whose mirrored upstream review the fork's mirror was asked to
+    refresh, because the pass pushed their branch or found their upstream pull request.
+    """
+
     fork_refresh: ForkRefresh = ForkRefresh()
     """
     What refreshing the fork's references left out, which the pass read as it was.
@@ -138,6 +156,7 @@ class MaintenanceReport:
         ] = (),
         closed_as_landed: Sequence[ClosedAsLanded] = (),
         closing_follow_ups: Sequence[str] = (),
+        upstream_review_refreshes: Sequence[BranchPullRequest] = (),
     ) -> MaintenanceReport:
         """
         Assemble one pass's outcomes and its leftovers into a single report.
@@ -152,6 +171,8 @@ class MaintenanceReport:
             label and upstream link in step.
         :param closed_as_landed: The pull requests closed because their work landed.
         :param closing_follow_ups: What became of each follow-up to those closings.
+        :param upstream_review_refreshes: The pull requests whose mirrored upstream
+            review was asked to refresh.
         :return: The report.
         """
         return cls(
@@ -172,6 +193,7 @@ class MaintenanceReport:
             closing_follow_ups=tuple(closing_follow_ups),
             promotable=tuple(branch.name for branch in stack.promotion_order()),
             skipped=tuple(stack.skipped_pull_requests()),
+            upstream_review_refreshes=tuple(upstream_review_refreshes),
             fork_refresh=stack.fork_refresh,
         )
 
@@ -229,6 +251,7 @@ class MaintenanceReport:
         self.print_restack()
         self.print_promotions()
         self.print_upstream_pull_request_synchronization_changes()
+        self.print_upstream_review_refreshes()
         self.print_skipped()
         self.print_missing_on_fork()
 
@@ -280,6 +303,16 @@ class MaintenanceReport:
         for change in self.upstream_pull_request_synchronization_changes:
             logger.info(
                 f"{change.branch}\t#{change.pull_request_number}\t{change.action}"
+            )
+
+    def print_upstream_review_refreshes(self) -> None:
+        """
+        Print every pull request whose mirrored upstream review was asked to refresh.
+        """
+        for pull_request in self.upstream_review_refreshes:
+            logger.info(
+                f"{pull_request.branch}\t#{pull_request.pull_request_number}"
+                f"\t{UpstreamReviewRefreshLine.REQUESTED}"
             )
 
     def print_skipped(self) -> None:

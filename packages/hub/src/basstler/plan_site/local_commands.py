@@ -11,7 +11,7 @@ import webbrowser
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import timedelta
-from enum import StrEnum
+from enum import Enum, StrEnum
 from pathlib import Path
 from typing import Annotated
 
@@ -27,7 +27,11 @@ from basstler.github.repository import Repository
 from basstler.github.repository_option import RepositoryArguments, RepositoryOption
 from basstler.package_map import Distribution
 from basstler.plan_site import local_build
-from basstler.plan_site.desktop_launcher import DesktopLauncher
+from basstler.plan_site.desktop_launcher import (
+    DesktopLauncher,
+    SiteLauncher,
+    StartMenuShortcut,
+)
 from basstler.environment import UserDirectoryVariable
 from basstler.plan_site.exceptions import LocalSitePortTaken
 from basstler.plan_site.hub import PlanHub
@@ -36,7 +40,9 @@ from basstler.plan_site.local_server import LocalSiteServer
 from basstler.plan_site.local_site import LocalSite
 from basstler.plan_site.locations import LocalBuildLocation, SiteProjectLocation
 from basstler.plan_site.release_notice import ReleaseNotice
-from basstler.plan_site.user_service import SystemdUserService
+from basstler.plan_site.logon_task import LogonTaskService
+from basstler.plan_site.user_service import SystemdUserService, UserService
+from basstler.program_call import ProgramCall
 from basstler.shell_configuration import PersonalNotesSetting
 from basstler.standard_streams import StandardStreamHandler
 
@@ -44,6 +50,50 @@ logger = StandardStreamHandler.logger_for(__name__)
 """
 This module's logger, which is also what its commands print through.
 """
+
+# %% what keeps the site at hand on this computer
+
+
+@dataclass(frozen=True)
+class LoginIntegration:
+    """
+    How one kind of desktop keeps a command running from every login and lists a
+    launcher among the user's apps.
+    """
+
+    service_kind: type[UserService]
+    """
+    The service that keeps the command running.
+    """
+
+    launcher_kind: type[SiteLauncher]
+    """
+    The launcher the desktop lists.
+    """
+
+
+class Desktop(LoginIntegration, Enum):
+    """
+    The kinds of desktop the plan site can be installed on.
+    """
+
+    FREEDESKTOP = SystemdUserService, DesktopLauncher
+    """
+    A desktop following the freedesktop.org standards, as Linux ones do.
+    """
+
+    WINDOWS = LogonTaskService, StartMenuShortcut
+    """
+    Windows.
+    """
+
+    @classmethod
+    def of_this_computer(cls) -> Desktop:
+        """
+        :return: The desktop of the computer this runs on.
+        """
+        return cls.WINDOWS if sys.platform == "win32" else cls.FREEDESKTOP
+
 
 # %% the settings
 
@@ -161,32 +211,41 @@ class ServeSettings:
         )
         return (*registry, *narrowed)
 
-    def service_command(self) -> tuple[str, ...]:
+    def service_command(self) -> ProgramCall:
         """
         :return: The command that serves with these settings from any directory.
         """
-        return (
+        return ProgramCall(
             sys.executable,
-            "-m",
-            __spec__.name,
-            LocalSiteCommand.SERVE,
-            ServeOption.PORT,
-            str(self.port),
-            ServeOption.STALE_AFTER_MINUTES,
-            f"{self.stale_after_minutes:g}",
-            *self.selection_options(),
+            (
+                *self.module_options(),
+                LocalSiteCommand.SERVE,
+                ServeOption.PORT,
+                str(self.port),
+                ServeOption.STALE_AFTER_MINUTES,
+                f"{self.stale_after_minutes:g}",
+                *self.selection_options(),
+            ),
         )
 
+    @staticmethod
+    def module_options() -> tuple[str, ...]:
+        """
+        :return: What the interpreter is started with to run this module's commands.
+        """
+        return ("-m", __spec__.name)
+
     @classmethod
-    def from_service_command(cls, command: tuple[str, ...]) -> ServeSettings:
+    def from_service_command(cls, command: ProgramCall) -> ServeSettings:
         """
         :param command: A command :meth:`service_command` made.
         :return: The settings it serves with.
         """
-        _, bound, _ = plan_site_app.parse_args(list(command[3:]))
+        served = command.arguments[len(cls.module_options()) :]
+        _, bound, _ = plan_site_app.parse_args(list(served))
         return bound.kwargs.get("settings", cls())
 
-    def served_by(self, service: SystemdUserService) -> bool:
+    def served_by(self, service: UserService) -> bool:
         """
         :return: Whether *service* runs now and serves :attr:`port`, so installing it
             anew frees that port.
@@ -194,7 +253,7 @@ class ServeSettings:
         if not service.is_active():
             return False
         installed = service.installed_command()
-        # A unit systemd runs but that cannot be read is trusted to be on its port.
+        # A running service that cannot be read is trusted to be on its port.
         return (
             installed is None or self.from_service_command(installed).port == self.port
         )
@@ -268,8 +327,10 @@ def install_service(
     *, settings: Annotated[ServeSettings | None, Parameter()] = None
 ) -> None:
     """
-    Keep ``serve`` running as a systemd user service, from now and at every login, and
-    add a launcher that opens it to the desktop's apps.
+    Keep ``serve`` running as a service of the user's own, from now and at every login,
+    and add a launcher that opens it to the desktop's apps.
+
+    The service is a systemd user unit, and on Windows a Task Scheduler task.
 
     :param settings: How the service serves; :class:`ServeSettings`' defaults when none
         is given.
@@ -277,17 +338,19 @@ def install_service(
         its port.
     """
     settings = (settings or ServeSettings()).with_checkout_registry()
-    service = SystemdUserService.for_current_user(
+    desktop = Desktop.of_this_computer()
+    service = desktop.service_kind.for_current_user(
         settings.service_command(), ReleaseVersion.installed(Distribution.HUB)
     )
     if LocalSiteServer.port_is_taken(settings.port) and not settings.served_by(service):
         raise LocalSitePortTaken(settings.port)
     service.install()
     url = LocalSiteServer.url_on_port(settings.port)
-    DesktopLauncher.for_current_user(url).install()
+    launcher = desktop.launcher_kind.for_current_user(url)
+    launcher.install()
     logger.info(
-        f"Installed {service.unit_path}; the plan site is served at {url}. Open it from "
-        f"your apps as '{DesktopLauncher.listed_name}', or with: {sys.executable} -m "
+        f"Installed the service; the plan site is served at {url}. Open it from your "
+        f"apps as '{launcher.listed_name}', or with: {sys.executable} -m "
         f"{__spec__.name} {LocalSiteCommand.OPEN}"
     )
 
@@ -295,13 +358,13 @@ def install_service(
 @plan_site_app.command(name=LocalSiteCommand.UPDATE_SERVICE)
 def update_service() -> None:
     """
-    Serve the installed service from this interpreter when it serves an older release
-    or its interpreter is gone, with the settings and ``PATH`` it had.
+    Serve the installed service from this interpreter when it serves an older release or
+    its interpreter is gone, with the settings and ``PATH`` it had.
 
-    :raises UserServiceInstallError: If systemd refuses to restart it.
+    :raises UserServiceInstallError: If the service's controller refuses to restart it.
     """
     release = ReleaseVersion.installed(Distribution.HUB)
-    installed = SystemdUserService.installed_for_current_user()
+    installed = Desktop.of_this_computer().service_kind.installed_for_current_user()
     if release is None or installed is None or not installed.should_move_to(release):
         return
     settings = ServeSettings.from_service_command(installed.command)

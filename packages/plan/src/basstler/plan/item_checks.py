@@ -15,14 +15,17 @@ from basstler.plan.exceptions import (
     InvalidFocus,
     InvalidSources,
     ItemServesSeveralAreas,
-    MissingRecommendedModel,
+    MalformedExperiment,
+    MissingDifficulty,
     MissingRequiredKey,
     UnknownManifestValue,
     UnknownRecommendedModel,
     UnknownStatus,
     UnknownTrack,
     ValidationProblem,
+    VerdictWithoutExperiment,
 )
+from basstler.plan.difficulty import ItemDifficulty
 from basstler.plan.model import (
     ExternalDependency,
     ItemStatus,
@@ -91,20 +94,42 @@ class StatusCheck(ItemCheck):
 
 
 @dataclass(frozen=True)
+class DifficultyCheck(ItemCheck):
+    """
+    A new item has a ``difficulty`` or the model recorded in its place, and any item's
+    ``difficulty`` is an :class:`ItemDifficulty`.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        difficulty = item.get(ManifestKey.DIFFICULTY.key)
+        if difficulty in list(ItemDifficulty):
+            return []
+        if difficulty is not None:
+            return [
+                UnknownManifestValue(
+                    ManifestKey.DIFFICULTY, difficulty, item_identifier
+                )
+            ]
+        if item.get(ManifestKey.RECOMMENDED_MODEL.key) is not None:
+            return []
+        if self.validator.is_new_item(item_identifier):
+            return [MissingDifficulty(item_identifier)]
+        return []
+
+
+@dataclass(frozen=True)
 class RecommendedModelCheck(ItemCheck):
     """
-    A new item has a ``recommended_model``, and any item's is a :class:`ModelAlias`.
+    The model an item recorded in place of a difficulty is a :class:`ModelAlias`.
     """
 
     def problems(
         self, item: dict[str, Any], item_identifier: str
     ) -> list[ValidationProblem]:
         recommended_model = item.get(ManifestKey.RECOMMENDED_MODEL.key)
-        if recommended_model is None:
-            if self.validator.is_new_item(item_identifier):
-                return [MissingRecommendedModel(item_identifier)]
-            return []
-        if recommended_model in list(ModelAlias):
+        if recommended_model is None or recommended_model in list(ModelAlias):
             return []
         return [UnknownRecommendedModel(item_identifier, recommended_model)]
 
@@ -156,23 +181,6 @@ class SizeCheck(ItemCheck):
         if size is None or isinstance(size, str):
             return []
         return [UnknownManifestValue(ManifestKey.SIZE, size, item_identifier)]
-
-
-@dataclass(frozen=True)
-class ExperimentCheck(ItemCheck):
-    """
-    An item's ``experiment``, when it has one, is ``true`` or ``false``.
-    """
-
-    def problems(
-        self, item: dict[str, Any], item_identifier: str
-    ) -> list[ValidationProblem]:
-        experiment = item.get(ManifestKey.EXPERIMENT.key)
-        if experiment is None or isinstance(experiment, bool):
-            return []
-        return [
-            UnknownManifestValue(ManifestKey.EXPERIMENT, experiment, item_identifier)
-        ]
 
 
 @dataclass(frozen=True)
@@ -266,3 +274,57 @@ class SourcesCheck(ItemCheck):
             for entry in sources or []
             if not ReferenceSource.is_readable(entry)
         ]
+
+
+@dataclass(frozen=True)
+class ExperimentCheck(ItemCheck):
+    """
+    An item's ``experiment``, when it has one, lists the questions it answers.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        experiment = item.get(ManifestKey.EXPERIMENT.key)
+        if experiment is None:
+            return []
+        problem = MalformedExperiment.from_experiment(experiment, item_identifier)
+        return [] if problem is None else [problem]
+
+
+@dataclass(frozen=True)
+class VerdictMarkCheck(ItemCheck):
+    """
+    An item's ``verdict``, when it has one, is a boolean.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        verdict = item.get(ManifestKey.VERDICT.key)
+        if verdict is None or isinstance(verdict, bool):
+            return []
+        return [UnknownManifestValue(ManifestKey.VERDICT, verdict, item_identifier)]
+
+
+@dataclass(frozen=True)
+class VerdictCheck(ItemCheck):
+    """
+    A verdict item depends on at least one experiment.
+    """
+
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        depends_on = item.get(ManifestKey.DEPENDS_ON.key) or []
+        if item.get(ManifestKey.VERDICT.key) is not True or not isinstance(
+            depends_on, list
+        ):
+            return []
+        if any(
+            self.validator.names_experiment(entry)
+            for entry in depends_on
+            if isinstance(entry, str)
+        ):
+            return []
+        return [VerdictWithoutExperiment(item_identifier)]

@@ -805,18 +805,16 @@ def test_reports_recommended_models_as_not_applicable_when_no_plan_tracks_the_br
     ) == summary_message(SummaryMessage.RECOMMENDED_MODELS_NOT_APPLICABLE)
 
 
-def without_recommended_model(
-    manifest: PlanManifest, item_identifier: str
-) -> PlanManifest:
+def without_difficulty(manifest: PlanManifest, item_identifier: str) -> PlanManifest:
     """
-    :return: *manifest* with the named item's ``recommended_model`` removed.
+    :return: *manifest* with the named item's ``difficulty`` removed.
     """
     items = [
         (
             {
                 key: value
                 for key, value in item.content.items()
-                if key != ManifestKey.RECOMMENDED_MODEL.key
+                if key != ManifestKey.DIFFICULTY.key
             }
             if item.identifier == item_identifier
             else item.content
@@ -848,8 +846,11 @@ def test_names_the_items_of_the_tracked_plan_without_a_recommended_model(
     tracked_plan: LandedItemsPlan,
     tmp_path: Path,
 ):
+    """
+    An item whose difficulty was never judged has no recommended model to show.
+    """
     queued_item = tracked_plan.item_with_status(ItemStatus.NOT_STARTED)
-    manifest = without_recommended_model(tracked_plan.manifest, queued_item.identifier)
+    manifest = without_difficulty(tracked_plan.manifest, queued_item.identifier)
 
     result = publish_tracked_plan_and_run(session_start_repository, manifest, tmp_path)
 

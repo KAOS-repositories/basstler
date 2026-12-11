@@ -104,7 +104,7 @@ to read it.
 For a single piece of work rather than a whole plan, `/add-plan-item` runs that
 same decision on its own and is the lighter-weight way in.
 
-Give every item its `recommended_model` by invoking the `plan-recommend-models` skill (`Skill` tool, `<plan-id>`) on the
+Give every item its `difficulty` by invoking the `plan-recommend-models` skill (`Skill` tool, `<plan-id>`) on the
 drafted `plan.yaml` before the first save.
 
 Give every item the `sources` the conversation fetched and discussed that its

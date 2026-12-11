@@ -10,7 +10,7 @@ from pathlib import Path
 
 from playwright.sync_api import Page, expect
 
-from basstler.plan.dependencies import DependencyReference, PlanDirectory
+from basstler.plan.dependencies import ItemReference, PlanDirectory
 from basstler.plan.handover_options import PlanHandoverCommand, PlanHandoverOption
 from basstler.plan.model import ItemStatus
 from basstler.plan.structure import Item, Plan
@@ -65,7 +65,7 @@ def a_dependent_item(depended_on: list[str]) -> Item:
         "a",
         ItemStatus.NOT_STARTED,
         depends_on=[
-            DependencyReference(item_identifier="a", plan_id=plan_id).text
+            ItemReference(item_identifier="a", plan_id=plan_id).text
             for plan_id in depended_on
         ],
     )

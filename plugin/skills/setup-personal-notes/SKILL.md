@@ -228,15 +228,15 @@ source "${CLAUDE_PLUGIN_ROOT}/hooks/resolve-personal-notes-config.sh"
 
 It creates a new branch named `basstler/upstream-reviews` on the user's fork,
 with no history in common with the project's branches. The branch holds only a
-README and a short workflow file that calls basstler's reusable workflow by
+README and two short workflow files that call basstler's reusable workflows by
 reference, so it works on a fork of any repository. Run again, it updates that
 workflow to the basstler branch or tag this session's package was installed at,
 which every session start also does once the branch exists.
 Then tell
 the user the one step left to them, which `"${CLAUDE_PLUGIN_ROOT}/hooks/basstler.sh" setup.steps` also
 prints: a fork starts with Actions off, so they enable them once at
-`https://github.com/<fork>/actions`. Until they do, `/upstream-reviews` reads
-the upstream from the session instead.
+`https://github.com/<fork>/actions`. Until they do, `/upstream-reviews` has no
+mirrored review to read and says so.
 
 ## 8. `plan_site` — publish this repository's plans on the user's plan site
 
@@ -328,6 +328,8 @@ Ask once, with `AskUserQuestion` ("Not now (Recommended)", "Set it up"), whether
 `basstler review-triage` should mark the mechanical files of pull requests they review
 *Viewed*. On "Set it up", follow
 [`setup-review-triage`](../setup-review-triage/SKILL.md) from its step 1.
+
+On Claude Max (ask), run `basstler model-scale set max`.
 
 Offer the `feature_tips` row's settings as [`feature-tips.md`](feature-tips.md) says.
 

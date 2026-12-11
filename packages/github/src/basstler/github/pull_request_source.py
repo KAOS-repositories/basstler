@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from http import HTTPStatus
 from typing import Any
 
-from basstler.github.account import Account
+from basstler.github.account import GitHubAccount
 from basstler.github.client import (
     GitHubFullClient,
     GitHubResponse,
@@ -33,7 +33,6 @@ from basstler.github.pull_request_state import (
     ForkLineage,
     LivePullRequests,
     PullRequestRecord,
-    PullRequestState,
 )
 from basstler.github.query_documents import GraphQLDocument, QueryVariable
 from basstler.github.repository import (
@@ -43,6 +42,7 @@ from basstler.github.repository import (
 )
 from basstler.github.repository_access import GitHubPath, GitHubRepository
 from basstler.github.repository_details import RepositoryDetailsRead
+from basstler.github.states import RestPullRequestState
 from basstler.standard_streams import StandardStreamHandler
 
 logger = StandardStreamHandler.logger_for(__name__)
@@ -112,7 +112,7 @@ class PullRequestSource(ABC):
         """
         return []
 
-    def account(self) -> Account | None:
+    def account(self) -> GitHubAccount | None:
         """
         :return: The account the source reads GitHub with, ``None`` when the source
             cannot tell.
@@ -441,7 +441,7 @@ class GitHubPullRequestSource(PullRequestSource):
         lineage = self.fork_lineage_of(repository)
         if (
             lineage is None
-            or record.state is not PullRequestState.OPEN
+            or record.state is not RestPullRequestState.OPEN
             or record.head_commit is None
             or record.base is None
         ):
@@ -535,7 +535,7 @@ class GitHubPullRequestSource(PullRequestSource):
         listed = map(AuthoredIssue.from_json, self.client.get_entries(listing_path))
         return [issue for issue in listed if issue.pull_request_links is None]
 
-    def account(self) -> Account | None:
+    def account(self) -> GitHubAccount | None:
         """
         See :meth:`PullRequestSource.account`.
 
@@ -548,7 +548,7 @@ class GitHubPullRequestSource(PullRequestSource):
                 f"assigned to you: {answer.failure.error_message()}"
             )
             return None
-        return Account.from_json(answer.body)
+        return GitHubAccount.from_json(answer.body)
 
     def list_pull_requests_of(self, repository: Repository) -> None:
         """

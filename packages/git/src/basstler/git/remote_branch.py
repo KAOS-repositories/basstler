@@ -15,6 +15,12 @@ from basstler.git.branch import Branch
 from basstler.git.commands import GitCommandResult, ProposedPush
 from basstler.git.remote import Remote
 from basstler.json_model import JSONSerializable
+from basstler.standard_streams import StandardStreamHandler
+
+logger = StandardStreamHandler.logger_for(__name__)
+"""
+This module's logger, which warns of a fetch that failed.
+"""
 
 # %% the branch
 
@@ -61,13 +67,40 @@ class RemoteBranch[RemoteType: Remote](Branch[RemoteType]):
         """
         if not self.exists():
             return None
-        self.repository.git.fetch(
-            self.repository.location,
+        self.fetch_attempt().raise_if_failed()
+        return self.repository.git.commit_at(self.local_reference)
+
+    def fetch_if_reachable(self) -> str | None:
+        """
+        :meth:`fetch`, except that a fetch that fails is warned about instead of raised.
+
+        :return: The branch's tip commit, ``None`` when the remote cannot be reached,
+            has no such branch or refuses the fetch.
+        """
+        if not self.exists():
+            return None
+        fetched = self.fetch_attempt()
+        if not fetched.succeeded:
+            logger.warning(
+                f"could not fetch {self.name} from {self.repository.location}: "
+                f"{fetched.error_output}"
+            )
+            return None
+        return self.repository.git.commit_at(self.local_reference)
+
+    def fetch_attempt(self) -> GitCommandResult:
+        """
+        :return: The fetch of this branch into :attr:`local_reference`, whether or not it
+            succeeded.
+        """
+        return self.repository.git.attempt(
+            "fetch",
+            "--quiet",
             "--no-tags",
             "--no-write-fetch-head",
+            self.repository.location,
             f"+{self.reference}:{self.local_reference}",
         )
-        return self.repository.git.commit_at(self.local_reference)
 
     def read_latest(self, path: str | Path) -> str | None:
         """

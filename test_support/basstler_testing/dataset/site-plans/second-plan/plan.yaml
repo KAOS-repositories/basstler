@@ -16,6 +16,6 @@ items:
   branch: unstarted-item
   track: track-1
   status: not started
-  recommended_model: sonnet
+  difficulty: routine
   depends_on:
   - first-plan/open-item

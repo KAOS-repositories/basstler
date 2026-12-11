@@ -74,7 +74,7 @@ class TaskEntryPoint:
                 ResolveLabel.RESOLVE,
                 task.plan.id,
                 task.item.identifier,
-                task.item.recommended_model,
+                difficulty=task.item.difficulty,
             ),
         )
 

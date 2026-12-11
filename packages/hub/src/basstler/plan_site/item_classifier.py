@@ -114,13 +114,13 @@ class ItemClassifier:
         item.pull_request_record = self._pull_request_record_of(item)
         if item.pull_request_number is not None:
             item.pull_request_reference = PullRequestReference(
-                Repository.parse(self._repository_of(item)), item.pull_request_number
+                self.plan.repository_of(item), item.pull_request_number
             )
         if item.pull_request_record is not None:
             item.upstream_pull_request_url = item.pull_request_record.upstream_link
         item.drift_description = self._drift_description_of(item)
         if item.live_state is LiveState.REPOSITORY_UNREADABLE:
-            repository = Repository.parse(self._repository_of(item))
+            repository = self.plan.repository_of(item)
             item.access_warning = self.access_warning_of(
                 repository, self.live_pull_requests.read_failures[repository]
             )
@@ -134,12 +134,14 @@ class ItemClassifier:
         :return: The button promoting the item's open pull request to the upstream of
             the fork it is in, ``None`` when it is not open in a fork.
         """
-        lineage = self.live_pull_requests.fork_lineages.get(self._repository_of(item))
+        lineage = self.live_pull_requests.fork_lineages.get(
+            self.plan.repository_of(item).full_name
+        )
         record = item.pull_request_record
         if lineage is None or record is None or not item.has_open_pull_request:
             return None
         blockers = self._readiness_of(item, record, lineage).blockers
-        fork = Repository.parse(self._repository_of(item))
+        fork = self.plan.repository_of(item)
         link = PromotionLink.for_target(
             PromotionTarget(
                 upstream_base=Branch(
@@ -164,7 +166,7 @@ class ItemClassifier:
             upstream's own listing.
         """
         upstream_pull_requests = self.live_pull_requests.upstream_pull_requests.get(
-            self._repository_of(item), {}
+            self.plan.repository_of(item).full_name, {}
         )
         return PromotionReadiness(
             status=BranchStatus.derive(
@@ -191,12 +193,6 @@ class ItemClassifier:
             for candidate in self.plan.items
         )
 
-    def _repository_of(self, item: Item) -> str:
-        """
-        The repository one item's pull request is in.
-        """
-        return item.repository or self.plan.default_repository
-
     def _pull_request_record_of(self, item: Item) -> PullRequestRecord | None:
         """
         One item's live pull request, or ``None`` if it has none or GitHub returned
@@ -206,7 +202,7 @@ class ItemClassifier:
             return None
         repository_pull_requests = (
             self.live_pull_requests.pull_requests_by_repository.get(
-                self._repository_of(item), {}
+                self.plan.repository_of(item).full_name, {}
             )
         )
         return repository_pull_requests.get(str(item.pull_request_number))
@@ -233,7 +229,7 @@ class ItemClassifier:
             label=label,
             plan_id=self.plan.id,
             item_identifier=item.identifier,
-            recommended_model=item.recommended_model,
+            difficulty=item.difficulty,
         )
 
     def _start_action_for(self, item: Item) -> StartNowAction:
@@ -244,7 +240,7 @@ class ItemClassifier:
             label="Start now",
             plan_id=self.plan.id,
             item_identifier=item.identifier,
-            recommended_model=item.recommended_model,
+            difficulty=item.difficulty,
         )
 
     def _pending_start_action_for(self, card: ItemCard) -> StartNowAction | None:

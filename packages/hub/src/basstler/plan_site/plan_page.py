@@ -14,7 +14,7 @@ from basstler.github.repository import GitHubAddress, Repository
 from basstler.plan_site.locations import SiteTemplate
 from basstler.plan.dependencies import DependencyResolver, PlanDirectory
 from basstler.plan.model import ItemStatus
-from basstler.plan.model_alias import ModelAlias
+from basstler.plan.model_scale import ModelScale
 from basstler.plan.repository_rules import RepositoryRules
 from basstler.plan.structure import Item, Plan
 from basstler.plan_site.cards import ItemCard, TrackSection, WaveSection
@@ -98,6 +98,12 @@ class PlanPage(TemplatePage):
     The rules every plan of the repository follows.
     """
 
+    model_scale: ModelScale = ModelScale.STANDARD
+    """
+    The scale the plans' owner picked, whose choice each action button's picker
+    preselects.
+    """
+
     header: PlanPageHeader = field(default_factory=PlanPageHeader)
     """
     The links and dates the top of the page shows.
@@ -166,7 +172,8 @@ class PlanPage(TemplatePage):
             repository_rules=self.repository_rules.rules,
             waves=self._wave_sections(),
             cards_by_identifier=cards_by_identifier,
-            available_models=list(ModelAlias),
+            model_scales=list(ModelScale),
+            owner_model_scale=self.model_scale,
             handover_button=handover_button,
         )
         return RenderedPlanPage(

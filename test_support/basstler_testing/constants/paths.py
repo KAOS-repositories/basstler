@@ -173,6 +173,17 @@ class DatasetLocation(PathEnumeration):
     GitHub's answer listing an organization that restricts the viewer's credential.
     """
 
+    SCHEDULED_TASK_RUNNING = DIRECTORY / "local-site" / "scheduled-task-running.csv"
+    """
+    The Task Scheduler's answer to a query of every property of a task that runs now.
+    """
+
+    SCHEDULED_TASK_READY = DIRECTORY / "local-site" / "scheduled-task-ready.csv"
+    """
+    The Task Scheduler's answer to a query of every property of a task whose last run
+    ended.
+    """
+
     BOOTSTRAP_PLAN = DIRECTORY / "bootstrap-plan.yaml"
     """
     The item-bootstrap fixture plan: two items, a folded note, blank lines between
@@ -460,6 +471,12 @@ class DatasetLocation(PathEnumeration):
     """
     A plans directory the cross-plan reference tests resolve against: one subdirectory
     per fixture plan.
+    """
+
+    DEFERRED_DEPENDENCY_PLANS = DIRECTORY / "deferred-dependency-plans"
+    """
+    A plans directory whose two plans each defer an item that items of both plans
+    depend on.
     """
 
     BASH_PATH_SCRIPT = DIRECTORY / "bash-path.sh"

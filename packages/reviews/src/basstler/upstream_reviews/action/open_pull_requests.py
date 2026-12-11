@@ -26,9 +26,9 @@ from basstler.github.repository_access import PullRequestReader
 from basstler.upstream_reviews.action.exchange import (
     ActionAnswer,
     ActionRequest,
+    ActionRequestKey,
     ActionRequestKind,
 )
-from basstler.upstream_reviews.action.recording import ActionJSONKey
 
 # %% vocabulary
 
@@ -85,14 +85,14 @@ class OpenPullRequestsRequest(ActionRequest):
         :return: The parsed request.
         """
         return cls(
-            data[ActionJSONKey.REQUEST_IDENTIFIER],
+            data[ActionRequestKey.REQUEST_IDENTIFIER],
             Repository.parse(data[OpenPullRequestsKey.UPSTREAM]),
             Repository.parse(data[OpenPullRequestsKey.FORK]),
         )
 
     def to_json(self) -> dict[str, Any]:
         return {
-            ActionJSONKey.REQUEST_IDENTIFIER: self.identifier,
+            ActionRequestKey.REQUEST_IDENTIFIER: self.identifier,
             OpenPullRequestsKey.UPSTREAM: self.upstream.full_name,
             OpenPullRequestsKey.FORK: self.fork.full_name,
         }
@@ -132,7 +132,7 @@ class OpenPullRequestsAnswer(ActionAnswer):
         :return: The parsed answer.
         """
         return cls(
-            data[ActionJSONKey.REQUEST_IDENTIFIER],
+            data[ActionRequestKey.REQUEST_IDENTIFIER],
             UpstreamPullRequests.from_json(
                 data[OpenPullRequestsKey.UPSTREAM_PULL_REQUESTS]
             ),
@@ -140,7 +140,7 @@ class OpenPullRequestsAnswer(ActionAnswer):
 
     def to_json(self) -> dict[str, Any]:
         return {
-            ActionJSONKey.REQUEST_IDENTIFIER: self.request_identifier,
+            ActionRequestKey.REQUEST_IDENTIFIER: self.request_identifier,
             OpenPullRequestsKey.UPSTREAM_PULL_REQUESTS: (
                 self.upstream_pull_requests.to_json()
             ),

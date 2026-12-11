@@ -70,11 +70,6 @@ class ShippedPath(PathEnumeration):
     user's overrides.
     """
 
-    UPSTREAM_REVIEWS_FETCH = Path("upstream_reviews") / "helper" / "fetch.py"
-    """
-    The program a helper session runs without ``basstler``, so it imports nothing of it.
-    """
-
     REGULAR_EXPRESSION_MODULE = Path("regular_expression.py")
     """
     The module that builds every regular expression from named parts.
@@ -196,13 +191,6 @@ class PackageLocation(PackageFile):
     LICENSE = SOURCE_TREE / "LICENSE"
     """
     The licence text of a checkout.
-    """
-
-    UPSTREAM_REVIEWS_FETCH = INSTALLED_PACKAGE.shipped(
-        ShippedPath.UPSTREAM_REVIEWS_FETCH
-    )
-    """
-    :attr:`ShippedPath.UPSTREAM_REVIEWS_FETCH`, where the reviews distribution ships it.
     """
 
     META_PACKAGE_METADATA = (
@@ -512,6 +500,11 @@ class ProjectLocation(ProjectFile):
     PLAN_RULES = PLANS / "_rules.yaml"
     """
     The rules every plan of the repository follows, one entry per rule.
+    """
+
+    MODEL_SCALE = PLANS / "_model-scale.yaml"
+    """
+    The scale the notes' owner picked for the models their plan items are recommended on.
     """
 
     PERSONAL_STACK_CONFIGURATION = PERSONAL_NOTES / "stack.toml"

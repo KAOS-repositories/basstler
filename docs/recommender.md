@@ -32,9 +32,9 @@ for.
 
 Work that waits on someone else is listed and never ranked. A pull request waits when its
 checks still run, when it waits for someone else's review, or when it is stacked on
-another pull request, which has to merge first. The pull request of an item marked
-`experiment: true` in `plan.yaml` is never merged: it waits for its verdict and is never
-ranked. An issue waits when it is
+another pull request, which has to merge first. The pull request of an item that is an
+experiment (its `experiment` in `plan.yaml` lists questions) is never merged: it waits for
+its verdict and is never ranked. An issue waits when it is
 assigned only to other accounts. A deferred item is neither a task nor waiting.
 
 Six rules order the tasks, and each rule decides only what the rules before it leave equal:

@@ -14,21 +14,20 @@ from playwright.sync_api import Page, expect
 
 from basstler.class_property import classproperty
 from basstler.github.pull_request_record import PullRequestField
-from basstler.github.states import CombinedCheckState
 from basstler.github.pull_request_state import (
     ForkLineage,
     PullRequestRecord,
-    PullRequestState,
 )
+from basstler.github.states import CombinedCheckState, RestPullRequestState
 from basstler.plan_site.__main__ import RepositorySite
 from basstler.plan_site.cards import PromotionAttribute
 from basstler.regular_expression import Wildcard
 from basstler.stack.promotability import PromotionBlocker
-
 from basstler_testing.constants.stack import StackLabel
 from basstler_testing.github.pull_request_api import api_pull_request
-from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
 from basstler_testing.plan.first_plan import OPEN_PULL_REQUEST, PLAN_REPOSITORY
+from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
+
 from .test_live_states import answers_with, open_first_plan_page, open_item_card
 
 # %% what a link attribute holds
@@ -91,7 +90,7 @@ def a_fork_source(
     """
     pull_request_source.fork_lineages[PLAN_REPOSITORY] = LINEAGE
     pull_request_source.records[OPEN_PULL_REQUEST] = PullRequestRecord(
-        state=PullRequestState.OPEN, draft=True, base=LINEAGE.fork_default_branch
+        state=RestPullRequestState.OPEN, draft=True, base=LINEAGE.fork_default_branch
     )
     return pull_request_source
 
@@ -145,7 +144,7 @@ def test_a_pull_request_turned_back_into_a_draft_disables_its_button(
     tmp_path: Path,
 ):
     a_fork_source.records[OPEN_PULL_REQUEST] = PullRequestRecord(
-        state=PullRequestState.OPEN, draft=False, base=LINEAGE.fork_default_branch
+        state=RestPullRequestState.OPEN, draft=False, base=LINEAGE.fork_default_branch
     )
     site.build(tmp_path)
     draft = api_pull_request(OPEN_PULL_REQUEST, {PullRequestField.DRAFT: True})
@@ -168,7 +167,7 @@ def a_failing_fork_source(
     The fork's open pull request out of draft, its checks failed.
     """
     a_fork_source.records[OPEN_PULL_REQUEST] = PullRequestRecord(
-        state=PullRequestState.OPEN,
+        state=RestPullRequestState.OPEN,
         draft=False,
         base=LINEAGE.fork_default_branch,
         check_state=CombinedCheckState.FAILURE,

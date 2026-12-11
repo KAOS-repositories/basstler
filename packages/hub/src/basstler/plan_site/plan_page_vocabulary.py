@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 
 from basstler.plan_site.cards import (
     DraftRecheckAttribute,
+    ExperimentLabel,
     LiveStateAttribute,
     PlanTimeAttribute,
     PromotionAttribute,
@@ -40,6 +41,11 @@ class PlanPageVocabulary(LiveStateVocabulary):
     """
     The attributes that mark a dependency chip whose draft pull request the script re-
     checks.
+    """
+
+    experiment_label: type[ExperimentLabel] = field(default=ExperimentLabel, init=False)
+    """
+    What a card or the masthead reads for its part in an experiment.
     """
 
     live_state_attribute: type[LiveStateAttribute] = field(

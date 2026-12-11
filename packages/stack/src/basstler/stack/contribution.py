@@ -7,9 +7,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from basstler.class_property import classproperty
+from basstler.playbook.command_group import CommandGroup
 from basstler.playbook.component import PlaybookComponent
 from basstler.playbook.contribution import PackageContribution
 from basstler.playbook.skill import Skill
+from basstler.pull_request_stack.command_line import stack_app
 from basstler.session_tool import BuiltInTool, GitHubTool, SessionTool
 
 # %% skills
@@ -48,9 +50,9 @@ class StackedPRMaintenanceSkill(Skill):
 
 class StackContribution(PackageContribution):
     """
-    The skill that maintains stacked pull requests.
+    The ``basstler stack`` commands and the skill that maintains stacked pull requests.
     """
 
     @classproperty
     def playbook_components(cls) -> tuple[PlaybookComponent, ...]:
-        return (StackedPRMaintenanceSkill(),)
+        return (CommandGroup(stack_app), StackedPRMaintenanceSkill())

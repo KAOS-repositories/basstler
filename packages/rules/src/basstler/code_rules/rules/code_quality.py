@@ -316,6 +316,12 @@ class NamingRules(Section):
         "passes this test"
     )
 
+    NAME_SAYS_THE_PRIMITIVE_IT_HOLDS = (
+        "A name that holds a primitive standing for a richer concept says so: "
+        "`pull_request_number` for the `int`, `branch_name` for the `str`. A bare "
+        "`pull_request`, `branch`, `head` or `base` promises the concept's own type"
+    )
+
     NO_AMBIGUOUS_NAMES = (
         "A name is unambiguous: a word that also names something else a reader may "
         "know - a wheel, a release, a package - carries the word that says which, as "
@@ -466,6 +472,18 @@ class DesignPrinciplesRules(Section):
         "are one class"
     )
 
+    FIX_THE_CLASS_THAT_DOES_NOT_FIT = (
+        "When one class cannot share what its related classes share - a base, a "
+        "mixin, a required field, being frozen or hashable - change the class that "
+        "does not fit, never weaken the classes that do to match it. A class that "
+        "does not fit almost always holds two concerns: split it until each part "
+        "fits. For example, a plan item holding both what its manifest says and the "
+        "live state a page fills in later cannot be frozen, so it cannot inherit "
+        "the frozen mixin that declares the difficulty its frozen record request "
+        "and card actions share: move the live state into a class of its own and "
+        "freeze the item, never unfreeze the request and the actions"
+    )
+
     MODELS_BOUND_TO_THEIR_CONCEPT = (
         "A model of an external resource or payload is bound to the concept it "
         "describes, so every representation of one concept can be found from it: a "
@@ -609,6 +627,39 @@ class ConstantsAndClassLevelValuesRules(Section):
     )
 
 
+class MutabilityRules(Section):
+    """
+    The rules on which objects may change after they are built.
+    """
+
+    @classproperty
+    @override
+    def parent(cls) -> type[Section]:
+        return DesignPrinciplesRules
+
+    FROZEN_BY_DEFAULT = (
+        "A dataclass is `frozen=True` by default: a value that is built once and "
+        "then only read - a request, a parsed payload, a setting, a result, a button"
+        " on a page - is frozen, so it can be hashed, used as a key, shared and "
+        "cached, and no reader sees it change after reading it"
+    )
+
+    MUTABLE_ONLY_FOR_CHANGING_STATE = (
+        "A dataclass is mutable only when changing is what it is for over its life "
+        "- a builder collecting parts, an accumulator, a record a long-running step "
+        "advances. It holds only that changing state; what it was built from, such "
+        "as what was read from a file or an API, is a frozen class it holds as a "
+        "field"
+    )
+
+    REPLACE_A_FROZEN_VALUE_TO_CHANGE_IT = (
+        "To change a frozen value, build a new one with `dataclasses.replace`: never"
+        " remove `frozen=True` from a class to assign to its instances, and never "
+        "assign to a frozen instance once it is built, not even through "
+        "`object.__setattr__`"
+    )
+
+
 class StructuredDataRules(Section):
     """
     The rules on structured data over literals.
@@ -734,6 +785,13 @@ class TypeHintsRules(Section):
         "correct for its meaning and every one of its uses - a `Branch`, not the "
         "`str` of its name; a `Path`, not a `str` - and a payload converts it to and "
         "from its wire form at the boundary"
+    )
+
+    DOMAIN_TYPE_OVER_PRIMITIVE = (
+        "Never use a primitive where a type for the concept exists or should exist: "
+        "a commit is a `GitCommit`, a pull request a `PullRequestReference`, a remote "
+        "a `Remote`, a file in a repository a `PurePosixPath`. When no type models "
+        "the concept yet, create one instead of passing its `str` or `int`"
     )
 
     BOUND_GENERIC_PARAMETERS = (

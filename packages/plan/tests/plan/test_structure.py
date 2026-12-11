@@ -7,13 +7,16 @@ from __future__ import annotations
 
 import pytest
 
+from basstler.github.repository import Repository
 from basstler.github.pull_request_state import (
     LiveState,
 )
 from basstler.plan.model import ItemStatus, ManifestKey
+from basstler.plan.difficulty import ItemDifficulty
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.structure import Item, Plan
 
+from basstler_testing.fixture_plans import experiment_plan_questions
 from basstler_testing.manifest_builders import ITEM_SOURCE, manifest_item, minimal_plan
 
 # %% plan items by identifier
@@ -32,17 +35,45 @@ def test_item_from_mapping_accepts_an_item_with_no_branch():
     assert item_instance.identifier == "a"
 
 
+@pytest.mark.parametrize("difficulty", list(ItemDifficulty))
+def test_item_from_mapping_reads_the_difficulty(difficulty: ItemDifficulty):
+    """
+    Each of the five levels is read as itself.
+    """
+    item_instance = Item.from_mapping(manifest_item("a", difficulty=difficulty.value))
+    assert item_instance.difficulty is difficulty
+
+
 @pytest.mark.parametrize("alias", list(ModelAlias))
-def test_item_from_mapping_reads_the_recommended_model(alias: ModelAlias):
-    item_instance = Item.from_mapping(manifest_item("a", recommended_model=alias.value))
-    assert item_instance.recommended_model is alias
-
-
-def test_item_from_mapping_has_no_recommended_model_unless_the_manifest_names_one():
-    assert (
-        Item.from_mapping(manifest_item("a", recommended_model=None)).recommended_model
-        is None
+def test_item_from_mapping_reads_a_recorded_model_as_its_difficulty(alias: ModelAlias):
+    """
+    An item saved before items had a difficulty reads as the level its model stood for.
+    """
+    item_instance = Item.from_mapping(
+        manifest_item("a", difficulty=None, recommended_model=alias.value)
     )
+    assert item_instance.difficulty is ItemDifficulty.from_recommended_model(alias)
+
+
+def test_item_from_mapping_prefers_the_difficulty_to_a_recorded_model():
+    """
+    A judged difficulty replaces the reading of the model the item still holds.
+    """
+    item_instance = Item.from_mapping(
+        manifest_item(
+            "a",
+            difficulty=ItemDifficulty.INTRICATE.value,
+            recommended_model=ModelAlias.HAIKU.value,
+        )
+    )
+    assert item_instance.difficulty is ItemDifficulty.INTRICATE
+
+
+def test_item_from_mapping_has_no_difficulty_unless_the_manifest_names_one():
+    """
+    Nothing fills in a default for an item that was never judged.
+    """
+    assert Item.from_mapping(manifest_item("a", difficulty=None)).difficulty is None
 
 
 # %% Item - precomputed template values
@@ -286,3 +317,199 @@ def test_an_item_whose_pull_request_never_left_draft_is_not_reviewed(
     item = Item(title="A", branch="a", track="track-1", status=ItemStatus.IN_PROGRESS)
     item.live_state = live_state
     assert not item.is_reviewed
+
+
+# %% experiments and verdicts
+
+
+def test_plan_from_mapping_reads_the_questions_the_plan_is_an_experiment_on():
+    questions = experiment_plan_questions()
+    plan = Plan.from_mapping(minimal_plan(**{ManifestKey.EXPERIMENT.key: questions}))
+    assert (plan.experiment_questions, plan.is_experiment) == (questions, True)
+
+
+def test_plan_from_mapping_is_no_experiment_unless_the_manifest_marks_it():
+    plan = Plan.from_mapping(minimal_plan())
+    assert (plan.experiment_questions, plan.is_experiment) == ([], False)
+
+
+def test_item_from_mapping_reads_the_questions_the_item_is_an_experiment_on():
+    questions = experiment_plan_questions()
+    item = Item.from_mapping(manifest_item("a", experiment=questions))
+    assert (item.experiment_questions, item.is_experiment) == (questions, True)
+
+
+def test_item_from_mapping_reads_whether_the_item_is_a_verdict():
+    assert Item.from_mapping(manifest_item("a", verdict=True)).is_verdict
+
+
+def test_item_from_mapping_is_neither_experiment_nor_verdict_unless_marked():
+    plain_item = Item.from_mapping(manifest_item("a"))
+    assert (plain_item.is_experiment, plain_item.is_verdict) == (False, False)
+
+
+# %% where an item's pull request lives
+
+
+def test_an_item_without_its_own_repository_lives_in_the_plan_default():
+    plan = plan_holding([item_in_live_state("a", LiveState.NO_PULL_REQUEST)])
+    assert plan.repository_of(plan.items[0]) == Repository.parse(
+        plan.default_repository
+    )
+
+
+def test_an_item_naming_its_own_repository_lives_there():
+    own_item = item_in_live_state("a", LiveState.NO_PULL_REQUEST)
+    own_item.repository = "elsewhere/repo"
+    plan = plan_holding([own_item])
+    assert plan.repository_of(own_item) == Repository.parse(own_item.repository)
+
+
+# %% a whole plan as a dependency
+
+
+def plan_holding(items: list[Item], landed_item_count: int = 0) -> Plan:
+    """
+    :param items: The plan's items.
+    :param landed_item_count: How many items landed and were dropped.
+    :return: A plan holding exactly those items.
+    """
+    return Plan(
+        id="p",
+        title="P",
+        description="d",
+        default_repository="owner/repo",
+        waves=[],
+        tracks=[],
+        items=items,
+        landed_item_count=landed_item_count,
+    )
+
+
+def item_in_live_state(identifier: str, live_state: LiveState) -> Item:
+    """
+    :param identifier: The item's id.
+    :param live_state: Its pull request's live state.
+    :return: An in-progress item whose pull request is in *live_state*.
+    """
+    in_progress_item = Item(
+        title=identifier,
+        branch=identifier,
+        track="track-1",
+        status=ItemStatus.IN_PROGRESS,
+        id=identifier,
+    )
+    in_progress_item.live_state = live_state
+    return in_progress_item
+
+
+def test_a_plan_unblocks_its_dependents_once_every_item_does():
+    plan = plan_holding(
+        [
+            item_in_live_state("a", LiveState.MERGED),
+            item_in_live_state("b", LiveState.OPEN_READY),
+        ]
+    )
+    assert plan.is_ready_to_unblock_dependents()
+
+
+def test_a_plan_does_not_unblock_its_dependents_while_one_item_does_not():
+    plan = plan_holding(
+        [
+            item_in_live_state("a", LiveState.OPEN_READY),
+            item_in_live_state("b", LiveState.OPEN_DRAFT),
+        ]
+    )
+    assert not plan.is_ready_to_unblock_dependents()
+
+
+def test_a_plan_whose_every_item_landed_unblocks_its_dependents():
+    assert plan_holding([], landed_item_count=2).is_ready_to_unblock_dependents()
+
+
+def test_a_plan_that_never_held_an_item_does_not_unblock_its_dependents():
+    assert not plan_holding([]).is_ready_to_unblock_dependents()
+
+
+def test_a_plan_is_ready_for_dependent_review_once_every_item_is():
+    plan = plan_holding(
+        [
+            item_in_live_state("a", LiveState.OPEN_DRAFT),
+            item_in_live_state("b", LiveState.MERGED),
+        ]
+    )
+    assert plan.is_ready_for_dependent_review()
+
+
+def test_a_plan_is_not_ready_for_dependent_review_while_one_item_has_no_pull_request():
+    plan = plan_holding(
+        [
+            item_in_live_state("a", LiveState.OPEN_DRAFT),
+            item_in_live_state("b", LiveState.NO_PULL_REQUEST),
+        ]
+    )
+    assert not plan.is_ready_for_dependent_review()
+
+
+# %% deferred work
+
+
+def test_an_item_is_deferred_when_its_status_says_so():
+    deferred_item = item_in_live_state("a", LiveState.NO_PULL_REQUEST)
+    deferred_item.status = ItemStatus.DEFERRED
+    assert deferred_item.is_deferred
+
+
+def deferred_item(identifier: str) -> Item:
+    """
+    :param identifier: The item's id.
+    :return: A deferred item with no pull request.
+    """
+    item = item_in_live_state(identifier, LiveState.NO_PULL_REQUEST)
+    item.status = ItemStatus.DEFERRED
+    return item
+
+
+def test_a_plan_whose_every_item_is_deferred_is_deferred():
+    plan = plan_holding([deferred_item("a"), deferred_item("b")])
+    assert (plan.is_deferred, plan.is_ready_to_unblock_dependents()) == (True, False)
+
+
+@pytest.mark.parametrize(
+    "plan",
+    [
+        pytest.param(
+            plan_holding(
+                [deferred_item("a"), item_in_live_state("b", LiveState.MERGED)]
+            ),
+            id="a deferred item beside a merged one",
+        ),
+        pytest.param(
+            plan_holding([deferred_item("a")], landed_item_count=1),
+            id="a deferred item after one landed",
+        ),
+    ],
+)
+def test_a_plan_whose_every_item_not_deferred_is_done_unblocks_its_dependents(
+    plan: Plan,
+):
+    assert (plan.is_deferred, plan.is_ready_to_unblock_dependents()) == (False, True)
+
+
+def test_a_deferred_item_does_not_keep_a_plan_from_dependent_review():
+    plan = plan_holding(
+        [deferred_item("a"), item_in_live_state("b", LiveState.OPEN_DRAFT)]
+    )
+    assert plan.is_ready_for_dependent_review()
+
+
+def test_a_plan_waits_on_its_items_that_are_not_deferred():
+    plan = plan_holding(
+        [deferred_item("a"), item_in_live_state("b", LiveState.OPEN_DRAFT)]
+    )
+    assert (plan.is_deferred, plan.is_ready_to_unblock_dependents()) == (False, False)
+
+
+def test_a_plan_holding_no_deferred_item_is_not_deferred():
+    plan = plan_holding([item_in_live_state("a", LiveState.OPEN_DRAFT)])
+    assert not plan.is_deferred

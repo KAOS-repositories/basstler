@@ -16,8 +16,9 @@ from basstler.github.client import GitHubClient, GitHubReader
 from basstler.github.issue import IssueClosing, IssueComment
 from basstler.github.post import GitHubPost, PostSection
 from basstler.github.repository import PullRequestReference, Repository
-from basstler.github.rest_models import RestPullRequestState, RestPullRequestSummary
-from basstler.plan.dependencies import DependencyReference
+from basstler.github.rest_models import RestPullRequestSummary
+from basstler.github.states import RestPullRequestState
+from basstler.plan.dependencies import ItemReference
 from basstler.plan.handover import PlanHandover
 
 # %% one original
@@ -40,7 +41,7 @@ class OriginalPullRequest(PullRequestReference):
     An underway item's unmerged pull request on the repository it was started on.
     """
 
-    item: DependencyReference
+    item: ItemReference
     """
     The item, naming its plan.
     """
@@ -70,7 +71,7 @@ class OriginalPullRequest(PullRequestReference):
             cls(
                 repository=repository,
                 number=item.pull_request_number,
-                item=DependencyReference(
+                item=ItemReference(
                     item_identifier=item.identifier, plan_id=plan.identifier
                 ),
                 summary=RestPullRequestSummary.from_json(

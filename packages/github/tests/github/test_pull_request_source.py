@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from basstler.github.account import Account
+from basstler.github.account import GitHubAccount
 from basstler.github.comparison import ComparisonStatus
 from basstler.github.constants import MergeableState
 from basstler.github.exceptions import GitHubRequestFailed
@@ -24,7 +24,6 @@ from basstler.github.pull_request_source import GitHubPullRequestSource
 from basstler.github.pull_request_state import (
     ForkLineage,
     PullRequestRecord,
-    PullRequestState,
 )
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.github.repository_access import (
@@ -33,9 +32,8 @@ from basstler.github.repository_access import (
     GitHubRepository,
     GitHubRepositoryPath,
 )
-from basstler.github.states import CombinedCheckState
+from basstler.github.states import CombinedCheckState, RestPullRequestState
 from basstler.text_file import TextFile
-
 from basstler_testing.constants.paths import (
     DatasetLocation,
     RecordedCommitChecks,
@@ -48,13 +46,13 @@ from basstler_testing.github.pull_request_api import (
     listing_path,
     pull_request_path,
 )
-from basstler_testing.github.recorded_client import RecordedGitHubClient
 from basstler_testing.github.pull_request_samples import (
     ELSEWHERE_PULL_REQUEST,
     OPEN_PULL_REQUEST,
     TRACKING_ISSUE,
     UPSTREAM_REPOSITORY,
 )
+from basstler_testing.github.recorded_client import RecordedGitHubClient
 
 # %% reading pull requests
 
@@ -129,7 +127,7 @@ def commit_report_path(report: CommitReport) -> str:
     )
 
 
-def api_pull_request_at_head(state: PullRequestState) -> dict[str, Any]:
+def api_pull_request_at_head(state: RestPullRequestState) -> dict[str, Any]:
     """
     :param state: Whether the pull request is open or closed.
     :return: The open pull request of the first plan, in that state, with its head at
@@ -152,7 +150,7 @@ def test_github_source_reads_the_checks_of_an_open_pull_request():
             responses=details_of(OPEN_PULL_REQUEST.repository),
             pages={
                 listing_path(OPEN_PULL_REQUEST.repository): [
-                    [api_pull_request_at_head(PullRequestState.OPEN)]
+                    [api_pull_request_at_head(RestPullRequestState.OPEN)]
                 ],
                 commit_report_path(CommitReport.CHECK_RUNS): [
                     json.loads(
@@ -182,7 +180,7 @@ def test_github_source_leaves_the_checks_of_a_closed_pull_request_unread():
             responses=details_of(OPEN_PULL_REQUEST.repository),
             pages={
                 listing_path(OPEN_PULL_REQUEST.repository): [
-                    [api_pull_request_at_head(PullRequestState.CLOSED)]
+                    [api_pull_request_at_head(RestPullRequestState.CLOSED)]
                 ]
             },
         )
@@ -196,7 +194,7 @@ def test_github_source_reading_no_check_states_leaves_an_open_pull_requests_unre
             responses=details_of(OPEN_PULL_REQUEST.repository),
             pages={
                 listing_path(OPEN_PULL_REQUEST.repository): [
-                    [api_pull_request_at_head(PullRequestState.OPEN)]
+                    [api_pull_request_at_head(RestPullRequestState.OPEN)]
                 ]
             },
         ),
@@ -259,7 +257,7 @@ def test_github_source_reading_no_mergeable_states_leaves_them_unread():
 @pytest.mark.parametrize(
     "overrides",
     [
-        {PullRequestField.STATE: PullRequestState.CLOSED.value},
+        {PullRequestField.STATE: RestPullRequestState.CLOSED.value},
         {PullRequestField.DRAFT: True},
     ],
 )
@@ -479,7 +477,7 @@ def test_github_source_reads_the_account_it_reads_github_with():
         RecordedGitHubClient(responses={str(GitHubPath.AUTHENTICATED_USER): account})
     )
 
-    assert source.account() == Account.from_json(account)
+    assert source.account() == GitHubAccount.from_json(account)
 
 
 def test_github_source_reads_no_account_when_github_names_none(
@@ -583,7 +581,7 @@ def test_github_source_answers_no_issue_url_on_a_repository_it_cannot_read():
 
 
 def landing_source(
-    answers: dict[str, Any], state: PullRequestState = PullRequestState.OPEN
+    answers: dict[str, Any], state: RestPullRequestState = RestPullRequestState.OPEN
 ) -> GitHubPullRequestSource:
     """
     :param answers: What GitHub answers each comparison read with, by its path.
@@ -689,7 +687,7 @@ def test_a_comparison_that_cannot_be_read_leaves_the_pull_request_unread_and_say
 
 
 def test_a_closed_pull_request_is_not_compared():
-    source = landing_source({}, PullRequestState.CLOSED)
+    source = landing_source({}, RestPullRequestState.CLOSED)
 
     assert source.pull_request(OPEN_PULL_REQUEST).landed_upstream is None
 
@@ -703,7 +701,7 @@ def test_a_pull_request_of_a_repository_that_is_not_a_fork_is_not_compared():
             responses=details_of(OPEN_PULL_REQUEST.repository),
             pages={
                 listing_path(OPEN_PULL_REQUEST.repository): [
-                    [api_pull_request_at_head(PullRequestState.OPEN)]
+                    [api_pull_request_at_head(RestPullRequestState.OPEN)]
                 ],
             },
         ),

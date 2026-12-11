@@ -30,6 +30,22 @@ class GitObject(ValidatedJSONModel):
 # %% content
 
 
+class GitReference(ValidatedJSONModel):
+    """
+    A git reference of a repository, such as a branch, and the object it points at.
+    """
+
+    name: Annotated[str, Field(alias="ref")]
+    """
+    Its full name, such as ``refs/heads/main``.
+    """
+
+    target: Annotated[GitObject, Field(alias="object")]
+    """
+    The object it points at.
+    """
+
+
 class EncodedContent(ValidatedJSONModel):
     """
     A resource carrying a file's content, base64-encoded as the contents API reads and

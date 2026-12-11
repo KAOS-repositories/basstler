@@ -35,7 +35,7 @@ import yaml
 
 from basstler.class_property import classproperty
 
-from basstler.github.account import Account
+from basstler.github.account import GitHubAccount
 from basstler.github.client import GitHubRestClient, ResponseStore
 from basstler.github.pull_request_source import (
     GitHubPullRequestSource,
@@ -46,6 +46,7 @@ from basstler.locations import ProjectLocation
 from basstler.plan.dependencies import DependencyResolver, PlanDirectory
 from basstler.plan.exceptions import PlanValidationError
 from basstler.plan.model import PlanDocument
+from basstler.plan.model_scale import ModelScale, ModelScaleSetting
 from basstler.plan.repository_rules import RepositoryRules
 from basstler.plan.structure import Plan
 from basstler.plan.validation import PlanValidator
@@ -357,6 +358,11 @@ class RepositorySite(SiteSection[RepositorySummary]):
     The rules every plan of the repository follows, as its notes branch holds them.
     """
 
+    model_scale: ModelScale = field(init=False)
+    """
+    The scale the notes' owner picked for the models their plan items are recommended on.
+    """
+
     published_plans: dict[str, PublishedPlan] = field(init=False, default_factory=dict)
     """
     Each plan :meth:`build` rendered, by its id.
@@ -364,13 +370,17 @@ class RepositorySite(SiteSection[RepositorySummary]):
 
     def __post_init__(self) -> None:
         """
-        Check the plans out of the notes branch and load them and the repository's rules.
+        Check the plans out of the notes branch and load them, the repository's rules
+        and the owner's model scale.
         """
         self.plans_directory = self.notes.check_out_plans()
         self.plan_directory = PlanDirectory(self.plans_directory)
         self.repository_rules = RepositoryRules.from_file(
             self.plans_directory / ProjectLocation.PLAN_RULES.name
         )
+        self.model_scale = ModelScaleSetting.from_file(
+            self.plans_directory / ProjectLocation.MODEL_SCALE.name
+        ).scale
 
     def plan_url(self, directory_name: str) -> str:
         """
@@ -461,6 +471,7 @@ class RepositorySite(SiteSection[RepositorySummary]):
             plan=plan,
             roadmap_text=source.roadmap_text,
             repository_rules=self.repository_rules,
+            model_scale=self.model_scale,
             live_pull_requests=live_pull_requests,
             header=PlanPageHeader(
                 tracking_url=self.tracking_url_of(plan),
@@ -487,7 +498,7 @@ class RepositorySite(SiteSection[RepositorySummary]):
             directory_name=source.directory_name,
         )
 
-    def work_for(self, owner: Account | None) -> RepositoryWork:
+    def work_for(self, owner: GitHubAccount | None) -> RepositoryWork:
         """
         :param owner: The account the work is ranked for, ``None`` when it is unknown.
         :return: What the repository holds to work on: the plans :meth:`build`

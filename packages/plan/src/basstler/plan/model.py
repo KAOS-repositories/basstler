@@ -29,6 +29,8 @@ from basstler.github.repository import Repository
 from basstler.json_model import ValidatedJSONModel
 from basstler.locations import ProjectLocation
 from basstler.plan.citation_type import CitationType
+from basstler.plan.difficulty import ItemDifficulty
+from basstler.plan.model_alias import ModelAlias
 from basstler.regular_expression import Anchor, RegularExpression, Separator, Wildcard
 from basstler.text_file import TextFile
 
@@ -390,14 +392,31 @@ class ManifestKey(KeySpecification, Enum):
     The session's own planning assessment - see :class:`ItemStatus`.
     """
 
+    DIFFICULTY = ("difficulty",)
+    """
+    How hard the item is to carry out - see :class:`ItemDifficulty`.
+    """
+
     RECOMMENDED_MODEL = ("recommended_model",)
     """
-    The Claude model suited to the item's difficulty - see :class:`ModelAlias`.
+    The model an item recorded before items recorded a :attr:`DIFFICULTY`, read as the
+    difficulty it stood for - see :class:`ModelAlias`.
     """
 
     KIND = ("kind",)
     """
     What the item does to the code - see :class:`WorkKind`.
+    """
+
+    EXPERIMENT = ("experiment", ValueStyle.SEQUENCE)
+    """
+    The questions a plan or an item is an experiment to answer, which a verdict item
+    decides on.
+    """
+
+    VERDICT = ("verdict",)
+    """
+    Whether an item decides on the experiments it depends on.
     """
 
     FOCUS = ("focus", ValueStyle.SEQUENCE)
@@ -408,11 +427,6 @@ class ManifestKey(KeySpecification, Enum):
     SIZE = ("size",)
     """
     The name of the size bucket an item's change is expected to fall in.
-    """
-
-    EXPERIMENT = ("experiment",)
-    """
-    Whether the item is an experiment, whose pull request is never merged.
     """
 
     SESSION = ("session",)
@@ -866,6 +880,20 @@ class PlanItem:
         return self.content.get(ManifestKey.SESSION.key)
 
     @property
+    def difficulty(self) -> ItemDifficulty | None:
+        """
+        :return: How hard the item is, read from the model it recorded when it records
+            no difficulty; ``None`` when it records neither.
+        """
+        difficulty = self.content.get(ManifestKey.DIFFICULTY.key)
+        if difficulty:
+            return ItemDifficulty(difficulty)
+        recommended_model = self.content.get(ManifestKey.RECOMMENDED_MODEL.key)
+        if recommended_model:
+            return ItemDifficulty.from_recommended_model(ModelAlias(recommended_model))
+        return None
+
+    @property
     def pull_request_number(self) -> int | None:
         """
         :return: The number of the item's pull request, or ``None`` when it has none yet.
@@ -935,21 +963,21 @@ class PlanItem:
         ]
 
     def with_dependencies_made_external(
-        self, external: Mapping[str, ExternalDependency]
+        self, external: Mapping[str, list[ExternalDependency]]
     ) -> PlanItem:
         """
-        :param external: The items of plans no longer kept alongside this one, by their
-            ``<plan-id>/<item-id>``.
+        :param external: The items of plans no longer kept alongside this one, by the
+            ``depends_on`` entry naming them.
         :return: This item with every dependency on one of them moved from its
             dependencies to its external dependencies.
         """
-        moved = [
-            external[dependency]
-            for dependency in self.dependencies
-            if dependency in external
-        ]
-        if not moved:
+        if not set(external) & set(self.dependencies):
             return self
+        moved = [
+            named
+            for dependency in self.dependencies
+            for named in external.get(dependency, [])
+        ]
         return PlanItem(
             {
                 **self.without_dependencies(set(external)).content,
@@ -1091,15 +1119,11 @@ class PlanManifest:
         ]
 
     @property
-    def items_without_recommended_model(self) -> list[PlanItem]:
+    def items_without_difficulty(self) -> list[PlanItem]:
         """
-        :return: The items that carry no ``recommended_model``, in manifest order.
+        :return: The items whose difficulty was never judged, in manifest order.
         """
-        return [
-            item
-            for item in self.items
-            if ManifestKey.RECOMMENDED_MODEL.key not in item.content
-        ]
+        return [item for item in self.items if item.difficulty is None]
 
     @property
     def landed_item_count(self) -> int:

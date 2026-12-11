@@ -10,16 +10,15 @@ from basstler.github.pull_request_state import (
     LivePullRequests,
     PullRequestRecord,
     PullRequestsByRepository,
-    PullRequestState,
 )
+from basstler.github.states import RestPullRequestState
 from basstler.plan.dependencies import (
     PlanDirectory,
 )
+from basstler.plan.difficulty import ItemDifficulty
 from basstler.plan.model import ItemStatus, ReferenceSource
-from basstler.plan.model_alias import ModelAlias
 from basstler.plan.structure import Item, Plan, Track, Wave
 from basstler.plan_site.plan_page import PlanPage
-
 from basstler_testing.constants.paths import (
     DatasetLocation,
     RepositoryLocation,
@@ -87,7 +86,7 @@ def item(
     status: ItemStatus,
     pull_request_number: int | None = None,
     depends_on: list[str] | None = None,
-    recommended_model: ModelAlias | None = None,
+    difficulty: ItemDifficulty | None = None,
     sources: list[ReferenceSource] | None = None,
 ) -> Item:
     """
@@ -102,7 +101,7 @@ def item(
         id=identifier,
         pull_request_number=pull_request_number,
         depends_on=depends_on or [],
-        recommended_model=recommended_model,
+        difficulty=difficulty,
         sources=sources or [],
     )
 
@@ -133,10 +132,10 @@ FOREIGN_PULL_REQUESTS: PullRequestsByRepository = {
     fixture_repository(FixturePlanId.OTHER): {
         fixture_pull_request_number(
             FixturePlanId.OTHER, ForeignItemId.READY
-        ): PullRequestRecord(state=PullRequestState.OPEN, draft=False),
+        ): PullRequestRecord(state=RestPullRequestState.OPEN, draft=False),
         fixture_pull_request_number(
             FixturePlanId.OTHER, ForeignItemId.DRAFT
-        ): PullRequestRecord(state=PullRequestState.OPEN, draft=True),
+        ): PullRequestRecord(state=RestPullRequestState.OPEN, draft=True),
     }
 }
 """

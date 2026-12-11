@@ -87,12 +87,12 @@ items:                         # the actual trackable units of work - flat,
         status: ...                      # when handed over; never resolved. Also: plan_description,
                                          # branch, pull_request_url, notes
     status: not started | in progress | blocked | deferred | done  # underscores (not_started) still read
-    recommended_model: opus | sonnet | haiku  # required: the Claude Code alias suited to the item's
-                                               # difficulty; see "Choosing the recommended model"
+    difficulty: mechanical | routine | intricate | design | open-ended  # required on new items: how
+                                               # hard the item is; see difficulty.md
     kind: bug | maintenance | feature  # required on new items by default: what the item does to the code
     focus: <area>  # optional: the one area the item serves, replacing the plan's focus
+    experiment: [question]  # optional, verdict too: experiments.md
     size: <bucket>  # optional: a policy size bucket
-    experiment: true  # optional: its pull request is never merged
     session: <url or omitted>
     notes: "short, freeform"
     blockers: ["freeform reasons", ...]   # optional, defaults to []
@@ -109,25 +109,12 @@ schema on every plan site build and every `save-plan.sh`, and `/plan-create` dra
 same checks. If this document and that module ever disagree, the module is
 the authority.
 
-### Choosing the recommended model
+### Choosing the difficulty
 
-The skill that creates an item sets its `recommended_model` from how hard the task is,
-and the plan site preselects it on the item's action buttons. The values are the Claude
-Code aliases, which always resolve to the newest model of the family:
-
-- `haiku` - mechanical, well-specified edits that follow a pattern already in the code.
-- `sonnet` - ordinary implementation: a feature or fix whose design the item's `notes`
-  already settle.
-- `opus` - design-heavy, cross-cutting or ambiguous work, where the item must decide how
-  something should be built.
-
-Every new item carries one: `save-plan.sh` refuses an item the saved plan does not hold yet
-unless it has a `recommended_model`, `item_bootstrap record` refuses a new item without
-`--recommended-model`, and `/plan-create` and `/add-plan-item` set it from the task's
-difficulty. An item saved before the field existed may keep none, and nothing fills in a
-default for it. Session start names the branch's plan's items that have none (the
-`recommended models` line): judge each by difficulty and set it with `item_bootstrap update
---recommended-model`.
+[`difficulty.md`](../plan-recommend-models/difficulty.md) defines the five levels, the model
+scales that turn a level into a model and an effort, and what an item saved with a
+`recommended_model` reads as. Every new item carries a difficulty: `save-plan.sh` refuses
+an item the saved plan does not hold yet unless it has one.
 
 ### Kind and focus
 
@@ -141,10 +128,7 @@ work the item still does. The areas are declared under `focus_areas` in the prio
 (`_priorities.yaml` on the registry's notes, see `docs/recommender.md`). A save checks only the
 shape of `focus` and warns of an undeclared one; `basstler recommender check-focus` lists them.
 
-`experiment: true` marks an idea built to judge: its pull request stays open until a verdict
-item decides, is never merged, and is never ranked.
-
-`kind`, `focus`, `size` and `experiment` are validated on save. A save refuses a new item without a `kind` while the
+`kind`, `focus` and `size` are validated on save. A save refuses a new item without a `kind` while the
 playbook holds a `NewItemRequirement` for it, which the default playbook does; a project
 that leaves the component out of its own playbook makes `kind` optional. Items saved
 before the requirement may keep none.
@@ -181,8 +165,8 @@ and drops them.
 ### Depending on an item in another plan
 
 A `depends_on` entry is a bare `<item-id>` when it names an item of the same
-plan, and `<plan-id>/<item-id>` when it names one in another plan. A kebab-case
-id holds no `/`, so the two forms never collide.
+plan, `<plan-id>/<item-id>` for one in another plan, and `<plan-id>/*` for all
+of one (`experiments.md`). No kebab-case id has a `/`, so they never collide.
 
 A reference is checked and shown like any other dependency: the plan site
 resolves it against the referenced plan's own manifest, renders it as a chip
@@ -202,8 +186,7 @@ Four rules, each rejected outright rather than passed over:
   plan inside a plan, which means nothing.
 - A cross-plan reference needs the plans directory to resolve against, so a
   manifest carrying one is refused when the tooling was given no directory
-  (`--plans-dir`, see [`SKILL.md`](./SKILL.md)). Accepting it unchecked is how
-  an unresolvable dependency used to count as *ready*.
+  (`--plans-dir`, see [`SKILL.md`](./SKILL.md)).
 
 A save also refuses removing an item that another plan's item still names. To
 move items into another plan, save them there first, then every plan that names
@@ -219,9 +202,14 @@ this page to indent under.
 Only the plans some entry actually names are read, and only their manifests —
 never their roadmaps, and never a plan nothing here depends on. What reaches
 the page from a foreign plan is one chip per reference: the reference text, the
-foreign item's title, its plan's title, and its live state. Keeping one plan's
-page from carrying another plan's contents is the whole point of a
-per-plan size budget.
+foreign item's title, its plan's title, and its live state.
+
+### Depending on a deferred item
+
+A deferred item never unblocks its dependents. A save lists each item, of this plan or
+another, left depending on one, with the deferred item's own dependencies, so the owner
+can decide to depend on those instead; it never changes `depends_on`. The plan site marks
+such an item's card.
 
 ### Why items are flat, not nested under wave/track
 

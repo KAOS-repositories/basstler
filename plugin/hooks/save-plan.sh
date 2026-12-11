@@ -4,7 +4,8 @@ set -euo pipefail
 # Saves a plan's plan.yaml and roadmap.md to the personal-notes branch and
 # regenerates the branch index in the same commit. Items GitHub reports merged are
 # recorded done, landed items are pruned, an emptied plan is removed, and a plan
-# over basstler.plan.size_limits is refused.
+# over basstler.plan.size_limits is refused. A saved plan names the items left
+# depending on a deferred item.
 #
 # The save carries only what the session changed since it read the plan: each
 # top-level field, item and the roadmap the session changed is applied onto the

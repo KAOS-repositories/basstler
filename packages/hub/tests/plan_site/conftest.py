@@ -8,18 +8,19 @@ from pathlib import Path
 
 import pytest
 
-from basstler.github.pull_request_state import PullRequestRecord, PullRequestState
+from basstler.github.pull_request_state import PullRequestRecord
 from basstler.github.repository import PullRequestReference
+from basstler.github.states import RestPullRequestState
 from basstler.github.tooling_labels import GitHubLabel
 from basstler.plan_site.__main__ import RepositorySite
 from basstler.plan_site.hub import NotesBranch, SiteAddress
 from basstler.shell_configuration import PersonalNotesSetting
-
 from basstler_testing.constants.paths import DatasetLocation
-from basstler_testing.plan_site.notes_remote import publish_notes
-from basstler_testing.executable_stubs import ExecutableStubDirectory
 from basstler_testing.constants.site import SiteSampleText
+from basstler_testing.executable_stubs import ExecutableStubDirectory
+from basstler_testing.plan_site.notes_remote import publish_notes
 from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
+
 from .test_build_site import (
     FIRST_PLAN,
     MERGED_PULL_REQUEST,
@@ -55,6 +56,19 @@ def systemctl_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.fixture
+def schtasks_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """
+    :return: Where the stub ``schtasks`` first on ``PATH`` records its calls.
+    """
+    stubs = ExecutableStubDirectory.create(tmp_path)
+    stubs.install("schtasks")
+    monkeypatch.setenv("PATH", stubs.ahead_of_inherited_path())
+    log = tmp_path / "schtasks.log"
+    monkeypatch.setenv("STUB_SCHTASKS_LOG", str(log))
+    return log
+
+
+@pytest.fixture
 def pull_request_source() -> RecordedPullRequestSource:
     """
     The live state of the first plan's pull requests, all but one of which exist.
@@ -62,10 +76,10 @@ def pull_request_source() -> RecordedPullRequestSource:
     return RecordedPullRequestSource(
         records={
             MERGED_PULL_REQUEST: PullRequestRecord(
-                state=PullRequestState.CLOSED, labels=[GitHubLabel.MERGED.value]
+                state=RestPullRequestState.CLOSED, labels=[GitHubLabel.MERGED.value]
             ),
             OPEN_PULL_REQUEST: PullRequestRecord(
-                state=PullRequestState.OPEN, draft=True
+                state=RestPullRequestState.OPEN, draft=True
             ),
         },
         issue_urls={

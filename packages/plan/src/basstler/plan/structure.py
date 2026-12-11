@@ -5,20 +5,26 @@ pull request is classified into.
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from enum import StrEnum
 from functools import cached_property
 from typing import Any
 
 from basstler.github.pull_request_state import LiveState, PullRequestRecord
-from basstler.github.repository import GitHubAddress, PullRequestReference
+from basstler.github.repository import (
+    GitHubAddress,
+    PullRequestReference,
+    Repository,
+)
+from basstler.plan.difficulty import ItemDifficulty
 from basstler.plan.model import (
     ExternalDependency,
     ItemStatus,
     ManifestKey,
+    PlanItem,
     ReferenceSource,
 )
-from basstler.plan.model_alias import ModelAlias
 from basstler.plan.work_classification import WorkKind
 from basstler.render_common import sanitize_http_url
 
@@ -93,6 +99,55 @@ class Track:
         )
 
 
+# %% planned work
+
+
+@dataclass
+class PlannedWork(ABC):
+    """
+    A plan or one of its items: work tracked under a title, which may be an experiment.
+    """
+
+    title: str
+    """
+    The display title.
+    """
+
+    experiment_questions: list[str] = field(default_factory=list, kw_only=True)
+    """
+    The questions this work is an experiment to answer, which a verdict item decides
+    on; empty when it is no experiment.
+    """
+
+    @property
+    def is_experiment(self) -> bool:
+        """
+        Whether the work is an experiment.
+        """
+        return bool(self.experiment_questions)
+
+    @property
+    @abstractmethod
+    def is_deferred(self) -> bool:
+        """
+        Whether the work is put off, and so never unblocks the items depending on it.
+        """
+
+    @abstractmethod
+    def is_ready_to_unblock_dependents(self) -> bool:
+        """
+        Whether an item depending on this work can safely start stacking its own branch
+        on it.
+        """
+
+    @abstractmethod
+    def is_ready_for_dependent_review(self) -> bool:
+        """
+        Whether the pull request of an item depending on this work is worth reviewing
+        behind it.
+        """
+
+
 # %% items
 
 
@@ -119,14 +174,9 @@ class ProgressStage(StrEnum):
 
 
 @dataclass
-class Item:
+class Item(PlannedWork):
     """
     One tracked unit of work (typically one branch/pull request) within a plan.
-    """
-
-    title: str
-    """
-    The item's display title.
     """
 
     branch: str | None
@@ -164,10 +214,9 @@ class Item:
     A link to the session that produced this item, if any.
     """
 
-    recommended_model: ModelAlias | None = None
+    difficulty: ItemDifficulty | None = None
     """
-    The Claude model suited to this item's difficulty, or ``None`` when none was
-    recommended.
+    How hard the item is to carry out, or ``None`` when it was never judged.
     """
 
     kind: WorkKind | None = None
@@ -184,12 +233,6 @@ class Item:
     """
     The name of the size bucket the item's change is expected to fall in, or ``None``
     when the manifest gives no estimate.
-    """
-
-    is_experiment: bool = False
-    """
-    Whether the item is an experiment, whose pull request stays open until its verdict
-    and is never merged.
     """
 
     notes: str | None = None
@@ -216,6 +259,11 @@ class Item:
     sources: list[ReferenceSource] = field(default_factory=list)
     """
     The pages to read while implementing this item.
+    """
+
+    is_verdict: bool = False
+    """
+    Whether this item decides on the experiments it depends on.
     """
 
     live_state: LiveState = field(default=LiveState.NO_PULL_REQUEST, init=False)
@@ -347,7 +395,6 @@ class Item:
         :param plan_focus: The focus the item serves when it names none.
         """
         notes = data.get(ManifestKey.NOTES.key)
-        recommended_model = data.get(ManifestKey.RECOMMENDED_MODEL.key)
         kind = data.get(ManifestKey.KIND.key)
         own_focus = data.get(ManifestKey.FOCUS.key)
         return cls(
@@ -359,13 +406,10 @@ class Item:
             pull_request_number=data.get(ManifestKey.PULL_REQUEST_NUMBER.key),
             repository=data.get(ManifestKey.REPOSITORY.key),
             session=sanitize_http_url(data.get(ManifestKey.SESSION.key)),
-            recommended_model=(
-                ModelAlias(recommended_model) if recommended_model else None
-            ),
+            difficulty=PlanItem(data).difficulty,
             kind=WorkKind(kind) if kind else None,
             focus=[own_focus] if own_focus else list(plan_focus or []),
             size_estimate=data.get(ManifestKey.SIZE.key),
-            is_experiment=data.get(ManifestKey.EXPERIMENT.key, False),
             notes=notes.strip() if notes else None,
             depends_on=list(data.get(ManifestKey.DEPENDS_ON.key) or []),
             external_dependencies=[
@@ -377,6 +421,8 @@ class Item:
                 ReferenceSource.from_json(entry)
                 for entry in data.get(ManifestKey.SOURCES.key) or []
             ],
+            experiment_questions=list(data.get(ManifestKey.EXPERIMENT.key) or []),
+            is_verdict=bool(data.get(ManifestKey.VERDICT.key)),
         )
 
     def is_effectively_done(self) -> bool:
@@ -384,6 +430,10 @@ class Item:
         Whether this item can unblock a dependent, by manifest status or live state.
         """
         return self.status is ItemStatus.DONE or self.live_state is LiveState.MERGED
+
+    @property
+    def is_deferred(self) -> bool:
+        return self.status is ItemStatus.DEFERRED
 
     def is_ready_to_unblock_dependents(self) -> bool:
         """Whether a dependent item can safely start stacking its own branch
@@ -413,7 +463,7 @@ class Item:
 
 
 @dataclass
-class Plan:
+class Plan(PlannedWork):
     """
     A full initiative spanning multiple pull requests and sessions, as read from
     plan.yaml.
@@ -421,11 +471,6 @@ class Plan:
 
     id: str
     """The plan's stable identifier - the directory name under ``plans/``."""
-
-    title: str
-    """
-    The plan's display title.
-    """
 
     description: str
     """
@@ -476,6 +521,65 @@ class Plan:
         return {item.identifier: item for item in self.items}
 
     @property
+    def has_held_items(self) -> bool:
+        """
+        Whether the plan holds an item, or held one that landed.
+        """
+        return bool(self.items) or self.landed_item_count > 0
+
+    @property
+    def scheduled_items(self) -> list[Item]:
+        """
+        The items the plan still means to deliver: every one that is not deferred.
+        """
+        return [item for item in self.items if not item.is_deferred]
+
+    @property
+    def is_deferred(self) -> bool:
+        """
+        Every item the plan holds is deferred, and none ever landed.
+        """
+        return (
+            bool(self.items)
+            and self.landed_item_count == 0
+            and not self.scheduled_items
+        )
+
+    def is_ready_to_unblock_dependents(self) -> bool:
+        """
+        Every scheduled item is ready; a plan that never held an item, or is deferred,
+        is not.
+        """
+        return (
+            self.has_held_items
+            and not self.is_deferred
+            and all(
+                item.is_ready_to_unblock_dependents() for item in self.scheduled_items
+            )
+        )
+
+    def is_ready_for_dependent_review(self) -> bool:
+        """
+        Every scheduled item is ready; a plan that never held an item, or is deferred,
+        is not.
+        """
+        return (
+            self.has_held_items
+            and not self.is_deferred
+            and all(
+                item.is_ready_for_dependent_review() for item in self.scheduled_items
+            )
+        )
+
+    def repository_of(self, item: Item) -> Repository:
+        """
+        :param item: An item of this plan.
+        :return: The repository the item's pull request lives in: its own override,
+            else the plan's default.
+        """
+        return Repository.parse(item.repository or self.default_repository)
+
+    @property
     def drifted_items(self) -> list[Item]:
         """
         The items whose :attr:`Item.drift_description` is set.
@@ -513,4 +617,5 @@ class Plan:
             tracking_issue=data.get(ManifestKey.TRACKING_ISSUE.key),
             landed_item_count=data.get(ManifestKey.LANDED_ITEM_COUNT.key, 0),
             focus=focus,
+            experiment_questions=list(data.get(ManifestKey.EXPERIMENT.key) or []),
         )

@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from enum import StrEnum
+from pathlib import Path
 from typing import Annotated, Any
 
 from pydantic import ConfigDict, Field
@@ -23,12 +24,17 @@ from basstler.github.review_models import (
     ReviewThread,
     ThreadComment,
 )
-from basstler.github.states import ConclusionOutcome, PullRequestState, ReviewState
+from basstler.github.states import (
+    ConclusionOutcome,
+    PullRequestState,
+    RestPullRequestState,
+    ReviewState,
+)
 from basstler.git.branch import Branch
 from basstler.github.wire_form import WireForm
 from basstler.github.exceptions import RepositoryUnknown
 from basstler.github.repository import HasRepository, Repository
-from basstler.github.web_page import AbsentAsEmpty, WebPage
+from basstler.github.web_url import AbsentAsEmpty, HasWebUrl
 from basstler.json_model import ObjectReader, RenamedKeys, ValidatedJSONModel
 
 # %% models mirroring the REST data
@@ -38,15 +44,6 @@ class RestResponse:
     """
     A model of one whole response a REST read parses, not of an object nested in one.
     """
-
-
-class RestPullRequestState(StrEnum):
-    """
-    The two states REST reports a pull request in; a merged one reads as closed.
-    """
-
-    OPEN = "open"
-    CLOSED = "closed"
 
 
 @dataclass(frozen=True)
@@ -60,6 +57,13 @@ class PullRequestEnd(Branch[Repository]):
     """
     The hash of the commit the branch pointed at.
     """
+
+    @property
+    def branch(self) -> Branch[Repository]:
+        """
+        :return: The branch itself, apart from the commit it was read at.
+        """
+        return Branch(self.repository, self.name)
 
 
 class PullRequestEndForm(WireForm[PullRequestEnd], ObjectReader):
@@ -98,7 +102,7 @@ class PullRequestNumber(ValidatedJSONModel):
     """
 
 
-class PullRequestPage(PullRequestNumber, WebPage):
+class PullRequestPage(PullRequestNumber, HasWebUrl):
     """
     A pull request named by its number and its page.
     """
@@ -183,9 +187,11 @@ class IssueUpdate(RestResponse, ValidatedJSONModel):
     When anything about it last changed.
     """
 
-    pull_request_web_page: Annotated[WebPage | None, Field(alias="pull_request")] = None
+    pull_request_web_url: Annotated[HasWebUrl | None, Field(alias="pull_request")] = (
+        None
+    )
     """
-    The page of the pull request it is, ``None`` for a plain issue.
+    The web address of the pull request it is, ``None`` for a plain issue.
     """
 
 
@@ -320,6 +326,50 @@ class RestCheckRun(CheckResult):
     """
     The run's page, empty when it has none.
     """
+
+
+class AnnotationLevel(StrEnum):
+    """
+    How severe a check run's annotation is.
+    """
+
+    NOTICE = "notice"
+    WARNING = "warning"
+    FAILURE = "failure"
+
+
+class CheckRunAnnotation(ValidatedJSONModel):
+    """
+    One line a check run flagged, as the REST annotations listing returns it.
+    """
+
+    path: Path
+    """
+    The file it flags, relative to the repository's root.
+    """
+
+    start_line: int
+    """
+    The first line of the file it flags.
+    """
+
+    annotation_level: AnnotationLevel
+    """
+    How severe it is.
+    """
+
+    message: str
+    """
+    What it says.
+    """
+
+    @property
+    def quoted_line(self) -> str:
+        """:return: The annotation as one line of a quoted excerpt."""
+        return (
+            f"{self.annotation_level}: {self.path.as_posix()}:{self.start_line}: "
+            f"{self.message}"
+        )
 
 
 class RestCommitStatus(CheckResult):

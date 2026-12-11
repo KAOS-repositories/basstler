@@ -19,7 +19,7 @@ items:
   title: Workflow, pyproject, hub, board and exchange-file keys spelled only inside their
     models
   track: core
-  difficulty: routine
+  difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: sonnet

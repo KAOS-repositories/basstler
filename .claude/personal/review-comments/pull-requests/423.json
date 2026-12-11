@@ -1,6 +1,6 @@
 {
   "number": 423,
-  "read_at": "2026-12-11T11:02:07.752813Z",
+  "read_at": "2026-12-11T11:14:32.533150Z",
   "threads": {
     "4880392045": {
       "id": "4880392045",
@@ -173,6 +173,54 @@
           "diffHunk": "@@ -254,47 +255,36 @@ def problems(\n \n \n @dataclass(frozen=True)\n-class MarkCheck(ItemCheck, ABC):\n+class ExperimentCheck(ItemCheck):\n     \"\"\"\n-    An item's mark, when it has one, is a boolean.\n+    An item's ``experiment``, when it has one, lists the questions it answers.\n     \"\"\"\n \n-    @classproperty\n-    @abstractmethod\n-    def key(cls) -> ManifestKey:\n-        \"\"\"\n-        The key holding the mark.\n-        \"\"\"\n-\n     def problems(\n         self, item: dict[str, Any], item_identifier: str\n     ) -> list[ValidationProblem]:\n-        mark = item.get(self.key.key)\n-        if mark is None or isinstance(mark, bool):\n+        experiment = item.get(ManifestKey.EXPERIMENT.key)\n+        if experiment is None:\n             return []\n-        return [UnknownManifestValue(self.key, mark, item_identifier)]\n-\n-\n-@dataclass(frozen=True)\n-class ExperimentMarkCheck(MarkCheck):\n-    \"\"\"\n-    An item's ``experiment``, when it has one, is a boolean.\n-    \"\"\"\n-\n-    @classproperty\n-    def key(cls) -> ManifestKey:\n-        return ManifestKey.EXPERIMENT\n+        fault = ExperimentFault.of(experiment)",
           "createdAt": "2026-12-11T11:00:13Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/423#discussion_r4886736641"
+        }
+      ]
+    },
+    "4886855373": {
+      "id": "4886855373",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/plan/tests/plan/test_deferred_dependencies.py",
+      "line": 127,
+      "comments": [
+        {
+          "databaseId": 4886855373,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "But why is that a problem isn't a plan considered completed if all non-deferred items are done if not then it should be affects in how the plan considers itself done right or what do you think maybe the problem is that we don't have a question called plan done here like when something depends on a plan it depends on the plan stating itself as dumb right? ",
+          "diffHunk": "@@ -0,0 +1,241 @@\n+\"\"\"\n+Tests for :mod:`basstler.plan.deferred_dependencies`: the items a plan leaves depending\n+on a deferred item.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+from basstler.plan.deferred_dependencies import (\n+    DeferredDependency,\n+    DeferredDependencyReport,\n+)\n+from basstler.plan.dependencies import ItemReference, PlanDirectory, PlanReference\n+from basstler.plan.model import ItemStatus, ManifestKey, PlanDocument, PlanManifest\n+from basstler.plan.structure import Item\n+\n+from basstler_testing.manifest_builders import manifest_item\n+from basstler_testing.plan.deferred_plans import (\n+    DeferredDependencyPlan,\n+    DeferringPlanItem,\n+    WaitingPlanItem,\n+    deferred_dependency_plan_directory,\n+)\n+\n+# %% the pairs a report names\n+\n+DEFERRING = DeferredDependencyPlan.DEFERRING\n+\"\"\"\n+The plan whose save is reported on.\n+\"\"\"\n+\n+WAITING = DeferredDependencyPlan.WAITING\n+\"\"\"\n+The other plan of the directory.\n+\"\"\"\n+\n+PARKED_DEPENDENCIES = (\n+    DEFERRING.reference(DeferringPlanItem.GROUNDWORK),\n+    WAITING.reference(WaitingPlanItem.SHARED_BASE),\n+)\n+\"\"\"\n+What :attr:`DeferringPlanItem.PARKED` depends on, each as ``<plan-id>/<item-id>``.\n+\"\"\"\n+\n+\n+def test_a_report_names_each_item_depending_on_a_deferred_item():\n+    \"\"\"\n+    The plan's own dependents come first, then other plans' dependents of its deferred\n+    items.\n+    \"\"\"\n+    report = DeferredDependencyReport(\n+        DEFERRING.plan, deferred_dependency_plan_directory()\n+    )\n+\n+    assert report.deferred_dependencies == [\n+        DeferredDependency(\n+            dependent=DEFERRING.reference(DeferringPlanItem.WAITING_HERE),\n+            deferred=DEFERRING.reference(DeferringPlanItem.PARKED),\n+            deferred_dependencies=PARKED_DEPENDENCIES,\n+        ),\n+        DeferredDependency(\n+            dependent=DEFERRING.reference(DeferringPlanItem.WAITING_ON_ELSEWHERE),\n+            deferred=WAITING.reference(WaitingPlanItem.ELSEWHERE_PARKED),\n+            deferred_dependencies=(),\n+        ),\n+        DeferredDependency(\n+            dependent=WAITING.reference(WaitingPlanItem.WAITING_THERE),\n+            deferred=DEFERRING.reference(DeferringPlanItem.PARKED),\n+            deferred_dependencies=PARKED_DEPENDENCIES,\n+        ),\n+    ]\n+\n+\n+def test_a_report_without_the_plans_directory_names_only_the_plan_s_own_items():\n+    \"\"\"\n+    Without the other plans, neither a deferred item of theirs nor their items are\n+    known.\n+    \"\"\"\n+    report = DeferredDependencyReport(DEFERRING.plan)\n+\n+    assert report.deferred_dependencies == [\n+        DeferredDependency(\n+            dependent=DEFERRING.reference(DeferringPlanItem.WAITING_HERE),\n+            deferred=DEFERRING.reference(DeferringPlanItem.PARKED),\n+            deferred_dependencies=PARKED_DEPENDENCIES,\n+        ),\n+    ]\n+\n+\n+def test_a_report_on_a_plan_whose_items_depend_on_nothing_deferred_names_nothing():\n+    \"\"\"\n+    An item depending only on items that are not deferred is no pair.\n+    \"\"\"\n+    plan = DEFERRING.plan\n+    plan.items = [\n+        item\n+        for item in plan.items\n+        if item.identifier\n+        in (DeferringPlanItem.GROUNDWORK, DeferringPlanItem.UNAFFECTED)\n+    ]\n+\n+    assert DeferredDependencyReport(plan).deferred_dependencies == []\n+\n+\n+# %% a dependency on a whole plan\n+\n+\n+WHOLE_PLAN_DEPENDENT = \"waiting-on-the-whole-plan\"\n+\"\"\"\n+An item of the waiting plan depending on every item of the deferring plan.\n+\"\"\"\n+\n+\n+def whole_plan_dependent() -> Item:\n+    \"\"\"\n+    :return: :data:`WHOLE_PLAN_DEPENDENT`, depending on ``deferring-plan/*``.\n+    \"\"\"\n+    return Item(\n+        title=\"Waits on the whole deferring plan\",\n+        branch=None,\n+        track=\"track-1\",\n+        status=ItemStatus.NOT_STARTED,\n+        id=WHOLE_PLAN_DEPENDENT,\n+        depends_on=[PlanReference(plan_id=DEFERRING).text],\n+    )\n+\n+\n+def test_a_report_names_an_item_depending_on_a_plan_holding_a_deferred_item():",
+          "createdAt": "2026-12-11T11:11:44Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/423#discussion_r4886855373"
+        }
+      ]
+    },
+    "4886872483": {
+      "id": "4886872483",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/plan/tests/plan/test_structure.py",
+      "line": 434,
+      "comments": [
+        {
+          "databaseId": 4886872483,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "If it's all if it didn't ever had any items before so no item was completed and then it had only one item or at least all the items it had are now deferred then yeah plan can then be considered deferred but if it had items that were completed and then when item was deferred then I think the plan should be considered completed",
+          "diffHunk": "@@ -420,3 +420,24 @@ def test_a_plan_is_not_ready_for_dependent_review_while_one_item_has_no_pull_req\n         ]\n     )\n     assert not plan.is_ready_for_dependent_review()\n+\n+\n+# %% deferred work\n+\n+\n+def test_an_item_is_deferred_when_its_status_says_so():\n+    deferred_item = item_in_live_state(\"a\", LiveState.NO_PULL_REQUEST)\n+    deferred_item.status = ItemStatus.DEFERRED\n+    assert deferred_item.is_deferred\n+\n+\n+def test_a_plan_holding_a_deferred_item_is_deferred():",
+          "createdAt": "2026-12-11T11:13:21Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/423#discussion_r4886872483"
+        },
+        {
+          "databaseId": 4886875259,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Or do you think this will cause issues and misitems or make problems what is the semantically correct solution here",
+          "diffHunk": "@@ -420,3 +420,24 @@ def test_a_plan_is_not_ready_for_dependent_review_while_one_item_has_no_pull_req\n         ]\n     )\n     assert not plan.is_ready_for_dependent_review()\n+\n+\n+# %% deferred work\n+\n+\n+def test_an_item_is_deferred_when_its_status_says_so():\n+    deferred_item = item_in_live_state(\"a\", LiveState.NO_PULL_REQUEST)\n+    deferred_item.status = ItemStatus.DEFERRED\n+    assert deferred_item.is_deferred\n+\n+\n+def test_a_plan_holding_a_deferred_item_is_deferred():",
+          "createdAt": "2026-12-11T11:13:37Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/423#discussion_r4886875259"
         }
       ]
     }

@@ -27,7 +27,6 @@ from abc import ABC, abstractmethod
 import dataclasses
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -42,7 +41,7 @@ from basstler.github.pull_request_source import (
     PullRequestSource,
 )
 from basstler.github.repository import GitHubAddress, Repository
-from basstler.locations import ProjectLocation
+from basstler.locations import PathEnumeration, ProjectLocation
 from basstler.plan.dependencies import DependencyResolver, PlanDirectory
 from basstler.plan.exceptions import PlanValidationError
 from basstler.plan.model import PlanDocument
@@ -96,39 +95,39 @@ logger = StandardStreamHandler.logger_for(__name__)
 This module's logger, which is also what its command prints through.
 """
 
-DIGESTED_BUILD_TIME = datetime(1970, 1, 1, tzinfo=UTC)
+DIGESTED_BUILD_TIME = datetime.min.replace(tzinfo=UTC)
 """
 The build time every ranking is digested with, so builds at different times compare
-equal.
+equal; any fixed time serves.
 """
 
 
-class SiteFile(StrEnum):
+class SiteFile(PathEnumeration):
     """
     The files the site writes beside its pages.
     """
 
-    PAGE = "index.html"
+    PAGE = Path("index.html")
     """
     The page a directory serves, for the hub, every index and every plan alike.
     """
 
-    NO_JEKYLL = ".nojekyll"
+    NO_JEKYLL = Path(".nojekyll")
     """
     The marker that stops GitHub Pages from running Jekyll over already-rendered HTML.
     """
 
-    DIGEST = "site-digest.txt"
+    DIGEST = Path("site-digest.txt")
     """
     The site's :class:`SiteDigest`, which a deploy compares with the published one.
     """
 
-    STYLESHEET = "site.css"
+    STYLESHEET = Path("site.css")
     """
     The one stylesheet every page links, at the site's root.
     """
 
-    RECOMMENDATIONS = "recommendations.json"
+    RECOMMENDATIONS = Path("recommendations.json")
     """
     The ranking of what to work on next, as the hub reads it.
     """
@@ -172,7 +171,7 @@ class SiteDigest:
         digest = hashlib.sha256()
         for path in sorted(self.site_directory.rglob("*")):
             relative_path = path.relative_to(self.site_directory)
-            if not path.is_file() or relative_path == Path(SiteFile.DIGEST):
+            if not path.is_file() or relative_path == SiteFile.DIGEST:
                 continue
             digest.update(relative_path.as_posix().encode())
             digest.update(hashlib.sha256(self.content_of(path)).digest())
@@ -186,7 +185,7 @@ class SiteDigest:
             else has the published digest and skips the deploy.
         """
         content = SiteDigest.build_time_pattern.sub(b"", path.read_bytes())
-        if path.name != SiteFile.RECOMMENDATIONS:
+        if path.name != SiteFile.RECOMMENDATIONS.name:
             return content
         ranking = Recommendations.from_json(json.loads(content))
         undated = dataclasses.replace(ranking, built_at=DIGESTED_BUILD_TIME)

@@ -202,8 +202,8 @@ class DiverseDay(DayQueueChoice):
     def basis(cls) -> DayQueueBasis:
         return DayQueueBasis.DIVERSE
 
-    @property
-    def label(self) -> str:
+    @classproperty
+    def label(cls) -> str:
         return "Diverse"
 
     def next_task(self, fitting: list[RankedTask], queue: QueueOfTheDay) -> RankedTask:
@@ -213,9 +213,9 @@ class DiverseDay(DayQueueChoice):
         """
         first_of_area: dict[str | None, RankedTask] = {}
         for ranked in fitting:
-            first_of_area.setdefault(self.area_of(ranked), ranked)
+            first_of_area.setdefault(self.first_focus_area_of(ranked), ranked)
         shares = self.shares_among(tuple(first_of_area))
-        counts = Counter(self.area_of(ranked) for ranked in queue.tasks)
+        counts = Counter(self.first_focus_area_of(ranked) for ranked in queue.tasks)
         day_length = len(queue.tasks) + 1
         furthest_below = max(
             first_of_area,
@@ -224,7 +224,7 @@ class DiverseDay(DayQueueChoice):
         return first_of_area[furthest_below]
 
     @staticmethod
-    def area_of(ranked: RankedTask) -> str | None:
+    def first_focus_area_of(ranked: RankedTask) -> str | None:
         """
         :param ranked: A ranked task.
         :return: The first focus area its work serves, ``None`` when it serves none.
@@ -400,15 +400,17 @@ class RankedWork:
 
     day_queues: tuple[QueueOfTheDay, ...]
     """
-    The day's queue as each choice fills it, the diverse day first.
+    The day's queue as each of :attr:`WorkRanker.day_choices` fills it, in their order.
     """
 
     @property
-    def queue_of_the_day(self) -> QueueOfTheDay:
+    def diverse_day(self) -> QueueOfTheDay:
         """
-        The day's queue the owner is offered first: the diverse day.
+        The day's queue as the :class:`DiverseDay` fills it.
         """
-        return self.day_queues[0]
+        return next(
+            day for day in self.day_queues if day.choice.basis is DayQueueBasis.DIVERSE
+        )
 
 
 @dataclass(frozen=True)
@@ -464,8 +466,7 @@ class WorkRanker:
     @property
     def day_choices(self) -> tuple[DayQueueChoice, ...]:
         """
-        The ways the owner may spend the day: diverse, then on each focus area of the
-        policy, then on each kind in the policy's order.
+        The ways the owner may spend the day, in the order the owner is offered them.
         """
         return (
             DiverseDay(self.policy.weekly_targets),

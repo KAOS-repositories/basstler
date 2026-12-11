@@ -90,10 +90,13 @@ def test_the_build_is_a_reusable_workflow(build_workflow: Workflow):
 def test_the_build_compares_the_built_site_s_digest_with_the_published_one(
     build_workflow: Workflow,
 ):
+    """
+    The step deciding whether the site changed reads the digest file the build writes.
+    """
     build = build_workflow.jobs[PlanSiteBuildJob.BUILD]
     (site_changed,) = build.outputs.values()
     compare = build.step_identified_as(site_changed.step_identifier)
-    assert SiteFile.DIGEST in compare.command
+    assert SiteFile.DIGEST.as_posix() in compare.command
 
 
 def test_the_build_uploads_and_deploys_only_a_changed_site(build_workflow: Workflow):

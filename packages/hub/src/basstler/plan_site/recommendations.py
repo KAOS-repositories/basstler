@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 
 from krrood.exceptions import DataclassException
@@ -136,7 +136,8 @@ class RecommendedTask(LinkedWork):
 
     starts_new_work: bool
     """
-    Whether taking the task up starts work not yet underway.
+    Whether taking the task up starts work not yet underway: true for a plan item not
+    started yet or an open issue, false for a stage of an open pull request.
     """
 
     was_reviewed: bool
@@ -321,7 +322,7 @@ class Recommendations(ValidatedJSONModel):
         :param built_at: When the site build ranked the work.
         :return: The ranking as published.
         """
-        queue = ranked_work.queue_of_the_day
+        queue = ranked_work.diverse_day
         published = tuple(
             RecommendedTask.from_ranked_task(
                 ranked, rank, locate_entry_point(ranked.role_taker)
@@ -362,11 +363,14 @@ class Recommendations(ValidatedJSONModel):
         )
 
     @property
-    def queue_of_the_day(self) -> tuple[RecommendedTask, ...]:
+    def diverse_day(self) -> DayQueue:
         """
-        The tasks of the day the owner is offered first: the diverse day.
+        The day that alternates focus areas, as
+        :class:`~basstler.recommender.work_ranker.DiverseDay` fills it.
         """
-        return self.day_queues[0].tasks
+        return next(
+            day for day in self.day_queues if day.basis is DayQueueBasis.DIVERSE
+        )
 
     @property
     def days_by_basis(self) -> dict[DayQueueBasis, tuple[DayQueue, ...]]:
@@ -510,12 +514,12 @@ class RankingPanel:
     The address of the file the build wrote :attr:`recommendations` to.
     """
 
-    recheck_seconds: float = 15
+    recheck_after_period: timedelta = timedelta(seconds=15)
     """
     How long the page waits between reads of the file while it waits for a newer one.
     """
 
-    longest_wait_minutes: float = 10
+    longest_wait_time: timedelta = timedelta(minutes=10)
     """
     How long the page waits for a newer ranking before it says none came.
     """

@@ -6,7 +6,7 @@
 {% endmacro %}
 
 {# How the owner takes a task up: copy its command, open its issue, or, over the awaiting-review limit, finish other work first. #}
-{% macro do_action(task, recommendations) %}
+{% macro take_up_action(task, recommendations) %}
 {% if task.starts_new_work and recommendations.is_over_awaiting_review_limit %}
         <button type="button" class="action-button" disabled title="{{ recommendations.awaiting_review_count }} pull requests wait for review, more than the {{ recommendations.awaiting_review_limit }} your policy allows while new work starts">Finish or park one first</button>
 {% elif task.command %}
@@ -30,7 +30,7 @@
           {% if task.findings %}<span class="chip chip-warn">to fix: {{ task.findings | length }}</span>{% endif %}
         </div>
         <div class="task-actions">
-{{ do_action(task, recommendations) }}
+{{ take_up_action(task, recommendations) }}
           <details class="ranking-why">
             <summary>Why</summary>
             <p>Ranked {{ task.rank }} of {{ recommendations.tasks | length }} by your priority policy: a pull request that only needs merging first, then the kind order, then moving an open pull request on before starting new work, then a pull request reviewed before, then what more committed items wait on, then the smaller change.</p>

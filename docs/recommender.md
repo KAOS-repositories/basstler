@@ -83,15 +83,15 @@ shows it:
 
 | Part of the hub | What it shows |
 |---|---|
-| The strip | Plan items' pull requests waiting for someone else's review, whoever opened them, against the policy's `awaiting_review_limit`, when the ranking was built, and Refresh. |
-| Today | A menu of the days above, the diverse day first. Choosing one shows its queue at once: "Do this now", the day's first task, then the rest of its queue and its points against the budget. The browser keeps the choice for the next visit. Today sits beside the repositories, and above them at phone width. |
+| The strip | How many plan items' pull requests wait for someone else's review, teammates' included, against the policy's `awaiting_review_limit`; when the ranking was built; and a Refresh button, which waits for a newer ranking (below). |
+| Today | A menu showing the possible day queues. Choosing one shows its queue at once: "Do this now", the day's first task, then the rest of its queue and its points against the budget. The browser keeps the choice for the next visit. Today sits beside the repositories, and above them at phone width. |
 | The Recommended tab | What to fix, folded into one line naming how many tasks need it, every ranked task grouped by kind in rank order, and the work waiting on someone else. `#recommended` at the end of the hub's address opens it. |
 
 Each task shows its reasons as chips, the one naming its pull request linking it, and two
-actions. Do copies the command its item's
-card offers, or opens its issue. Why says where the task ranks and what to fix about it.
-Once more pull requests wait for review than the limit allows, a task that starts new
-work reads "Finish or park one first" instead of Do.
+actions. The first is the one its item's card offers, such as Start now or Resolve, which
+copies its command, or Open for an issue. Why says where the task ranks and what to fix
+about it. Once more pull requests wait for review than the limit allows, a task that starts
+new work reads "Finish or park one first" instead of its action.
 
 The hub reads `recommendations.json` past every cache when it opens, and offers the newer
 ranking when the file is newer than the page. Refresh waits for a newer ranking and then

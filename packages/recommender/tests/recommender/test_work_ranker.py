@@ -405,7 +405,7 @@ def test_the_days_queue_takes_as_many_tasks_of_a_source_as_it_has_slots():
     """
     plan = resolved_plan(manifest_item("first"), manifest_item("second"))
     ranked = ranker().rank([repository_work(plan)])
-    assert ranked.queue_of_the_day.tasks == [ranked.tasks[0]]
+    assert ranked.diverse_day.tasks == [ranked.tasks[0]]
 
 
 def test_the_days_queue_lists_tasks_in_the_order_of_the_policys_slots():
@@ -427,7 +427,7 @@ def test_the_days_queue_lists_tasks_in_the_order_of_the_policys_slots():
         "new-bug",
         "open-feature",
     ]
-    assert ranked.queue_of_the_day.tasks == [ranked.tasks[1], ranked.tasks[0]]
+    assert ranked.diverse_day.tasks == [ranked.tasks[1], ranked.tasks[0]]
 
 
 def test_the_days_queue_passes_over_a_task_that_would_exceed_the_point_budget():
@@ -454,7 +454,7 @@ def test_the_days_queue_passes_over_a_task_that_would_exceed_the_point_budget():
     )
     for item in plan.plan.items:
         open_pull_request_on(item, draft=True)
-    queue = ranker().rank([repository_work(plan)]).queue_of_the_day
+    queue = ranker().rank([repository_work(plan)]).diverse_day
     assert [entry.item.identifier for entry in queue.tasks] == [
         "large-bug",
         "small-feature",
@@ -470,7 +470,7 @@ def test_the_days_queue_names_the_slots_no_task_source_fills():
     """
     work = repository_work(resolved_plan(manifest_item("a")))
     ranked = WorkRanker(ranking_policy()).rank([work])
-    assert ranked.queue_of_the_day.slots_without_source == ("reading",)
+    assert ranked.diverse_day.slots_without_source == ("reading",)
 
 
 def large_bug_and_small_feature(budget_fits_large: bool):
@@ -513,7 +513,7 @@ def test_a_task_above_the_whole_budget_takes_the_day_by_itself():
     The large bug ranks first and counts one point more than the day's budget.
     """
     ranker_over_budget, work = large_bug_and_small_feature(budget_fits_large=False)
-    queue = ranker_over_budget.rank([work]).queue_of_the_day
+    queue = ranker_over_budget.rank([work]).diverse_day
     assert [entry.item.identifier for entry in queue.tasks] == ["large-bug"]
 
 
@@ -625,11 +625,12 @@ def test_the_day_is_offered_diverse_then_by_each_focus_area_then_by_each_kind():
     ]
 
 
-def test_the_queue_of_the_day_is_the_diverse_day():
+def test_the_diverse_day_is_the_queue_the_diverse_choice_fills():
+    """
+    The diverse day is found by what it picks its tasks by, wherever it is listed.
+    """
     policy, ranked = ranked_over_three_focus_areas()
-    assert ranked.queue_of_the_day == day_queue_of(
-        ranked, DiverseDay(policy.weekly_targets)
-    )
+    assert ranked.diverse_day == day_queue_of(ranked, DiverseDay(policy.weekly_targets))
 
 
 def test_a_diverse_day_alternates_focus_areas_toward_their_weekly_shares():
@@ -638,7 +639,7 @@ def test_a_diverse_day_alternates_focus_areas_toward_their_weekly_shares():
     share the rest, so the day's four tasks are two of phd's and one of each other's.
     """
     policy, ranked = ranked_over_three_focus_areas()
-    assert identifiers_in(ranked.queue_of_the_day) == [
+    assert identifiers_in(ranked.diverse_day) == [
         "phd-1",
         "tooling-1",
         "startup-1",
@@ -647,11 +648,14 @@ def test_a_diverse_day_alternates_focus_areas_toward_their_weekly_shares():
 
 
 def test_a_diverse_day_over_tasks_serving_no_area_keeps_the_ranking_order():
+    """
+    Tasks that all serve no area are one area, taken first ranked first.
+    """
     plan = resolved_plan(*(manifest_item(name) for name in ("a", "b", "c")))
     ranked = WorkRanker(focus_balance_policy(), (StartableItemSource(),)).rank(
         [repository_work(plan)]
     )
-    assert ranked.queue_of_the_day.tasks == list(ranked.tasks)
+    assert ranked.diverse_day.tasks == list(ranked.tasks)
 
 
 def test_a_day_of_one_focus_area_holds_only_the_tasks_serving_it():

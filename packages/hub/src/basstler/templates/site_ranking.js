@@ -1,6 +1,6 @@
 var siteRankingFileUrl = {{ ranking_panel.file_url | tojson }};
-var siteRankingRecheckMilliseconds = {{ (ranking_panel.recheck_seconds * 1000) | int }};
-var siteRankingLongestWaitMilliseconds = {{ (ranking_panel.longest_wait_minutes * 60000) | int }};
+var siteRankingRecheckMilliseconds = {{ (ranking_panel.recheck_after_period.total_seconds() * 1000) | int }};
+var siteRankingLongestWaitMilliseconds = {{ (ranking_panel.longest_wait_time.total_seconds() * 1000) | int }};
 
 function siteShowHubTab(name) {
   document.querySelectorAll("[{{ vocabulary.ranking_panel_attribute.TAB }}]").forEach(function (tab) {
@@ -104,7 +104,7 @@ function siteWaitForNewerRanking(button) {
       if (siteRankingIsNewer(ranking)) {
         location.assign(siteRankingAddress(siteBuildTimeOf(ranking)));
       } else if (Date.now() >= deadline) {
-        stopWaiting("No newer ranking was built in {{ ranking_panel.longest_wait_minutes }} minutes.");
+        stopWaiting("No newer ranking was built in {{ '%g' | format(ranking_panel.longest_wait_time.total_seconds() / 60) }} minutes.");
       } else {
         setTimeout(check, siteRankingRecheckMilliseconds);
       }

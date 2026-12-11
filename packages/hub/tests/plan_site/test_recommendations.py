@@ -416,7 +416,7 @@ def test_the_days_queue_is_published_in_the_order_of_the_policys_slots(
     """
     The policy lists the pull request stages' slots before the issues'.
     """
-    assert recommendations.queue_of_the_day == (
+    assert recommendations.diverse_day.tasks == (
         recommendations.tasks[1],
         recommendations.tasks[0],
     )
@@ -434,10 +434,11 @@ def test_the_queue_of_each_choice_of_day_is_published(
     ]
 
 
-def test_the_queue_of_the_day_is_the_first_published_day(
-    recommendations: Recommendations,
-):
-    assert recommendations.queue_of_the_day == recommendations.day_queues[0].tasks
+def test_the_diverse_day_is_offered_first(recommendations: Recommendations):
+    """
+    The hub's choice of day opens on the diverse day.
+    """
+    assert recommendations.day_queues[0] == recommendations.diverse_day
 
 
 def test_the_days_point_budget_is_the_policys(recommendations: Recommendations):
@@ -849,7 +850,7 @@ class ServedSite:
             route.fulfill(status=HTTPStatus.OK, body="")
             return
         relative = url.removeprefix(SiteSampleText.SITE_URL)
-        if relative == SiteFile.RECOMMENDATIONS and self.rankings:
+        if relative == SiteFile.RECOMMENDATIONS.as_posix() and self.rankings:
             ranking = (
                 self.rankings.pop(0) if len(self.rankings) > 1 else self.rankings[0]
             )
@@ -915,7 +916,7 @@ def test_the_hub_leads_with_the_task_to_do_now(
     """
     served.open()
     expect(served.page.locator(".do-now h3:visible")).to_have_text(
-        recommendations.queue_of_the_day[0].title
+        recommendations.diverse_day.tasks[0].title
     )
 
 
@@ -926,7 +927,7 @@ def another_day_than_the_first(recommendations: Recommendations) -> DayQueue:
     return next(
         day
         for day in recommendations.day_queues
-        if day.tasks and day.tasks[0] != recommendations.queue_of_the_day[0]
+        if day.tasks and day.tasks[0] != recommendations.diverse_day.tasks[0]
     )
 
 
@@ -974,17 +975,18 @@ def test_the_chosen_day_is_kept_when_the_hub_is_opened_again(
     expect(served.page.locator(".do-now h3:visible")).to_have_text(day.tasks[0].title)
 
 
-def test_a_tasks_do_button_copies_its_command(
+def test_a_tasks_action_button_copies_its_command(
     served: ServedSite, recommendations: Recommendations
 ):
     """
-    The open item's pull request stage leads the day's queue; Do copies its command.
+    The open item's pull request stage leads the day's queue; its action copies its
+    command.
     """
     served.page.add_init_script(path=CLIPBOARD_RECORDER)
     served.open()
     served.page.locator(".do-now .task-actions .action-button:visible").click()
     assert served.page.evaluate("window.copiedTexts") == [
-        recommendations.queue_of_the_day[0].command
+        recommendations.diverse_day.tasks[0].command
     ]
 
 
@@ -1114,7 +1116,11 @@ def test_refresh_waits_for_a_newer_ranking_then_shows_it(
     write_hub(
         built_site,
         built,
-        RankingPanel(recommendations, RANKING_FILE_URL, recheck_seconds=0.05),
+        RankingPanel(
+            recommendations,
+            RANKING_FILE_URL,
+            recheck_after_period=timedelta(milliseconds=50),
+        ),
     )
     served.rankings = [recommendations] * 4 + [later(recommendations)]
     served.open()
@@ -1134,15 +1140,16 @@ def test_refresh_says_when_no_newer_ranking_came(
     panel = RankingPanel(
         recommendations,
         RANKING_FILE_URL,
-        recheck_seconds=0.05,
-        longest_wait_minutes=0.005,
+        recheck_after_period=timedelta(milliseconds=50),
+        longest_wait_time=timedelta(milliseconds=300),
     )
     write_hub(built_site, built, panel)
     served.rankings = [recommendations]
     served.open()
     served.page.locator(f"[{RankingPanelAttribute.REFRESH}]").click()
     expect(ranking_status(served.page)).to_have_text(
-        f"No newer ranking was built in {panel.longest_wait_minutes} minutes."
+        "No newer ranking was built in"
+        f" {panel.longest_wait_time.total_seconds() / 60:g} minutes."
     )
 
 

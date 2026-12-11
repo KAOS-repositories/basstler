@@ -152,6 +152,26 @@ run `.venv/bin/python`, so they need the environment set up above. To try a
 change in a real session, start Claude Code with `--plugin-dir plugin`: the plugin then
 sits in this clone, and syncs the clone editable.
 
+### Trying it on Windows
+
+On a Windows computer basstler needs no Docker: it installs and runs there as on Linux,
+the local plan site included. The image is only a clean Windows to try a change on.
+
+`docker/windows/Dockerfile` builds a Windows computer with Python, Git for Windows, the
+GitHub CLI and this checkout installed with what its tests need. Windows containers run
+only on a Windows host, with Docker switched to Windows containers:
+
+```powershell
+docker build --file docker/windows/Dockerfile --tag basstler-windows .
+docker run --rm basstler-windows
+docker run --rm -it basstler-windows powershell
+```
+
+The second command installs the local plan site's service and checks the Task Scheduler
+task and Start Menu shortcut it leaves. No user is logged on in a container, so the task
+never runs there; on a Windows desktop, `docker/windows/check-local-site.ps1` also waits
+for the site to answer.
+
 ### Developing against krrood
 
 basstler-core requires krrood-core from PyPI. For a change spanning both repositories, clone

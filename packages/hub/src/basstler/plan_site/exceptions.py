@@ -337,7 +337,7 @@ class UserServiceInstallError(DataclassException):
 
     reason: str
     """
-    What systemd answered, or that there is none.
+    What the program controlling the service answered, or that there is none.
     """
 
     def error_message(self) -> str:
@@ -345,8 +345,8 @@ class UserServiceInstallError(DataclassException):
 
     def suggest_correction(self) -> str:
         return (
-            "The service needs systemd; without it, run `basstler plan-site serve` "
-            "yourself."
+            "The service needs systemd, or on Windows the Task Scheduler; without it, "
+            "run `basstler plan-site serve` yourself."
         )
 
 

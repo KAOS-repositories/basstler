@@ -101,8 +101,6 @@ ban-relative-imports = "all"
     "TID252",   # a test imports another test module relatively
     "B018",     # a bare attribute access inside pytest.raises is the call under test
 ]
-# Imports a fixture from a sibling test module, which pytest finds by its parameter name.
-"packages/reviews/tests/upstream_reviews/test_open_pull_requests_action.py" = ["F401", "F811"]
 # Lower case like the builtin property it stands beside.
 "packages/core/src/basstler/class_property.py" = ["N801"]
 

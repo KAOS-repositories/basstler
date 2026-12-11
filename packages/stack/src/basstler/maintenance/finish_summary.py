@@ -107,6 +107,12 @@ class FinishSummaryHeading(StrEnum):
     upstream.
     """
 
+    UPSTREAM_REVIEW_REFRESHES = "Upstream reviews being mirrored again"
+    """
+    The pull requests whose mirrored upstream review the fork's mirror was asked to
+    refresh.
+    """
+
     SKIPPED = "Skipped"
     """
     The pull requests whose head the pass cannot maintain.
@@ -269,6 +275,9 @@ class FinishSummary:
             ),
             FinishSummaryHeading.UPSTREAM_PULL_REQUEST_SYNCHRONIZATION: self.capped(
                 self.upstream_pull_request_synchronization_changes()
+            ),
+            FinishSummaryHeading.UPSTREAM_REVIEW_REFRESHES: self.capped(
+                self.upstream_review_refreshes()
             ),
             FinishSummaryHeading.SKIPPED: self.capped(self.skipped()),
             FinishSummaryHeading.NOT_ON_THE_FORK: self.code_list(
@@ -472,6 +481,16 @@ class FinishSummary:
         return [
             f"{self.branch_line(self.branches_by_name[change.branch])}: {change.action}"
             for change in self.report.upstream_pull_request_synchronization_changes
+        ]
+
+    def upstream_review_refreshes(self) -> list[str]:
+        """
+        :return: One entry per pull request whose mirrored upstream review was asked to
+            refresh.
+        """
+        return [
+            self.branch_line(self.branches_by_name[pull_request.branch])
+            for pull_request in self.report.upstream_review_refreshes
         ]
 
     def branch_list(self, outcome: RestackOutcome) -> list[str]:

@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from basstler.github.account import Account
+from basstler.github.account import GitHubAccount
 from basstler.github.comparison import ComparisonStatus
 from basstler.github.constants import MergeableState
 from basstler.github.exceptions import GitHubRequestFailed
@@ -479,7 +479,7 @@ def test_github_source_reads_the_account_it_reads_github_with():
         RecordedGitHubClient(responses={str(GitHubPath.AUTHENTICATED_USER): account})
     )
 
-    assert source.account() == Account.from_json(account)
+    assert source.account() == GitHubAccount.from_json(account)
 
 
 def test_github_source_reads_no_account_when_github_names_none(

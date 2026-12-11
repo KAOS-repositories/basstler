@@ -37,7 +37,7 @@ from basstler.github.rest_models import (
 )
 from basstler.github.states import CombinedCheckState
 from basstler.github.tooling_labels import GitHubLabel
-from basstler.github.web_page import WebPage
+from basstler.github.web_url import HasWebUrl
 
 # %% what a pass reads and writes
 
@@ -430,7 +430,7 @@ class GitHubRepository(
 
     def add_comment(self, number: int, post: GitHubPost) -> str:
         created = self.client.send(IssueComment(self.repository, number, post))
-        return WebPage.from_json(created).page_url
+        return HasWebUrl.from_json(created).web_url
 
     def set_description(self, number: int, body: str) -> None:
         """

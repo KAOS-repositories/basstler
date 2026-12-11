@@ -14,6 +14,7 @@ from basstler.github.issue import (
     ClosingReason,
     IssueClosing,
     IssueComment,
+    IssueCommentEdit,
     IssueState,
     NewIssue,
 )
@@ -49,6 +50,7 @@ WRITTEN_BODIES: list[tuple[GitHubWrite, dict[str, Any]]] = [
         {"title": "a title", "body": POST.markdown, "labels": ["bug"]},
     ),
     (IssueComment(REPOSITORY, 1, POST), {"body": POST.markdown}),
+    (IssueCommentEdit(REPOSITORY, 7, POST), {"body": POST.markdown}),
     (
         IssueClosing(REPOSITORY, 1, ClosingReason.COMPLETED),
         {"state": IssueState.CLOSED, "state_reason": ClosingReason.COMPLETED},

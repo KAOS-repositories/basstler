@@ -33,7 +33,7 @@ from basstler.github.token_form import (
     TokenUse,
 )
 from basstler.plan_site import local_commands, token_storage
-from basstler.plan_site.desktop_launcher import DesktopLauncher
+from basstler.plan_site.desktop_launcher import SiteLauncher
 from basstler.plan_site.site_repository import SiteRepository
 from basstler.plan_site.workflows import (
     GitHubCommandLineOption,
@@ -147,7 +147,7 @@ class PendingStep:
             )
         if self.latest_run is not None:
             lines.append(
-                f"  Latest run, {self.latest_run.outcome}: {self.latest_run.page_url}"
+                f"  Latest run, {self.latest_run.outcome}: {self.latest_run.web_url}"
             )
         if self.line is None:
             lines.append("  GitHub offers no command for this; in the browser:")
@@ -327,7 +327,7 @@ class LocalSiteRecommendation:
         return (
             f"{left_out}to see them, serve the site on your own computer and keep it "
             f"running with `{cls.install_command}`, then open it from your apps as "
-            f"'{DesktopLauncher.listed_name}'."
+            f"'{SiteLauncher.listed_name}'."
         )
 
     @classproperty
@@ -510,6 +510,6 @@ class MergeWorkflowProposal(PullRequestOpening):
         """
         return PendingStep(
             UserStep.ADD_MERGE_WORKFLOW,
-            f"gh pr merge {pull_request.page_url} --merge",
-            (f"Open {pull_request.page_url}.", "Click Merge pull request."),
+            f"gh pr merge {pull_request.web_url} --merge",
+            (f"Open {pull_request.web_url}.", "Click Merge pull request."),
         )

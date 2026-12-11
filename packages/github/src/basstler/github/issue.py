@@ -15,9 +15,10 @@ from urllib.parse import urlencode
 from pydantic import Field
 
 from basstler.class_property import classproperty
-from basstler.github.account import Account
+from basstler.github.account import GitHubAccount
 from basstler.github.client import HttpMethod, RepositoryWrite
 from basstler.github.post import GitHubPost, PostMarkdown
+from basstler.github.web_url import HasWebUrl
 from basstler.json_model import JSONModel, ValidatedJSONModel
 
 MAXIMUM_ISSUES_PER_PAGE = 100
@@ -82,12 +83,12 @@ class AuthoredIssue(Issue):
     One issue of a repository, with who opened it and who it is assigned to.
     """
 
-    author: Annotated[Account, Field(alias="user")]
+    author: Annotated[GitHubAccount, Field(alias="user")]
     """
     The account that opened it.
     """
 
-    assignees: tuple[Account, ...]
+    assignees: tuple[GitHubAccount, ...]
     """
     The accounts it is assigned to.
     """
@@ -100,7 +101,7 @@ class AuthoredIssue(Issue):
     the issues API lists pull requests among the issues.
     """
 
-    def is_assigned_only_to_others(self, account: Account | None) -> bool:
+    def is_assigned_only_to_others(self, account: GitHubAccount | None) -> bool:
         """
         :param account: The account the ranking is for, ``None`` when it is unknown.
         :return: Whether the issue has assignees and that account is none of them.
@@ -168,6 +169,51 @@ class IssueComment(IssueWrite):
     @property
     def path(self) -> str:
         return self.repository.issue_comments_path(self.number)
+
+
+class IssueCommentEdit(RepositoryWrite):
+    """
+    A new body for a comment already posted on an issue or pull request.
+    """
+
+    comment: Annotated[int, Field(exclude=True)]
+    """
+    The comment's own number, unique across the repository.
+    """
+
+    body: Annotated[GitHubPost, PostMarkdown()]
+    """
+    The comment's new body.
+    """
+
+    @classproperty
+    def method(cls) -> HttpMethod:
+        return HttpMethod.PATCH
+
+    @property
+    def path(self) -> str:
+        return self.repository.issue_comment_path(self.comment)
+
+
+class ListedIssueComment(HasWebUrl):
+    """
+    One comment of an issue or pull request, as its comment listing describes it.
+    """
+
+    identifier: Annotated[int, Field(alias="id")]
+    """
+    The comment's own number, unique across the repository.
+    """
+
+    body: str
+    """
+    The comment's Markdown.
+    """
+
+    updated_at: datetime
+    """
+    When the comment was posted or last edited.
+    """
 
 
 @dataclass(frozen=True)

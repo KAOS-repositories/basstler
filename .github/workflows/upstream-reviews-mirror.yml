@@ -1,0 +1,72 @@
+name: Upstream reviews mirror
+
+# Mirrors a fork pull request's upstream review - its checks, the log behind each
+# failed one and its unresolved review threads - onto the fork pull request as one
+# comment, which the run edits in place.
+#
+# Reusable: the fork's basstler/upstream-reviews branch calls it from the workflow
+# basstler.upstream_reviews.action install writes there, on each push of a refresh
+# branch. The refresh names the fork pull request and the upstream, and the fork comes
+# from the runner's context, so no repository is named here.
+
+on:
+  workflow_call:
+    inputs:
+      basstler_branch_or_tag:
+        description: "The basstler branch or tag to run, the same one the caller uses this workflow at"
+        required: true
+        type: string
+    secrets:
+      upstream_read_token:
+        description: "A user's token that reads the upstream's job logs, which the fork's own token is refused; without it, failed checks are quoted from their annotations"
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  mirror:
+    name: Mirror the upstream review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Every distribution of that branch or tag, at the versions its uv.lock names,
+      # into the interpreter setup-python put on PATH.
+      - name: Install basstler
+        run: |
+          set -euo pipefail
+          python -m pip install uv
+          git clone --quiet --depth 1 --branch "${{ inputs.basstler_branch_or_tag }}" \
+            https://github.com/KAOS-repositories/basstler "${RUNNER_TEMP}/basstler"
+          UV_PROJECT_ENVIRONMENT="$(python -c 'import sys; print(sys.prefix)')" \
+            uv sync --frozen --package basstler --no-dev --no-editable \
+            --project "${RUNNER_TEMP}/basstler"
+
+      - name: Mirror the upstream review onto the fork pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASSTLER_UPSTREAM_READ_TOKEN: ${{ secrets.upstream_read_token }}
+          FORK: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: python -m basstler.upstream_reviews.mirror publish --fork "${FORK}" --run "${RUN}"
+
+      # A session cannot delete a remote branch, so the run deletes its own refresh
+      # branch - only while it still holds this run's commit, so a newer refresh stays.
+      - name: Delete the refresh branch
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          REFRESH_BRANCH: ${{ github.ref_name }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          git push --force-with-lease="refs/heads/${REFRESH_BRANCH}:${COMMIT}" \
+            origin ":refs/heads/${REFRESH_BRANCH}"

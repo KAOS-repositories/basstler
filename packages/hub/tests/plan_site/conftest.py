@@ -55,6 +55,19 @@ def systemctl_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.fixture
+def schtasks_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """
+    :return: Where the stub ``schtasks`` first on ``PATH`` records its calls.
+    """
+    stubs = ExecutableStubDirectory.create(tmp_path)
+    stubs.install("schtasks")
+    monkeypatch.setenv("PATH", stubs.ahead_of_inherited_path())
+    log = tmp_path / "schtasks.log"
+    monkeypatch.setenv("STUB_SCHTASKS_LOG", str(log))
+    return log
+
+
+@pytest.fixture
 def pull_request_source() -> RecordedPullRequestSource:
     """
     The live state of the first plan's pull requests, all but one of which exist.

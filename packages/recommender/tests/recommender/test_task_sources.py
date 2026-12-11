@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from basstler.github.account import Account
+from basstler.github.account import GitHubAccount
 from basstler.github.constants import MergeableState
 from basstler.github.pull_request_state import (
     LiveState,
@@ -79,7 +79,10 @@ def plan_with_an_open_pull_request(
         ({"draft": True}, DraftToReview),
         ({"draft": True, "check_state": CombinedCheckState.FAILURE}, ChecksFailed),
         (ONLY_MERGING_LEFT, ReadyToMerge),
-        ({**ONLY_MERGING_LEFT, "requested_reviewers": [Account("a-reviewer")]}, None),
+        (
+            {**ONLY_MERGING_LEFT, "requested_reviewers": [GitHubAccount("a-reviewer")]},
+            None,
+        ),
         ({**ONLY_MERGING_LEFT, "requested_reviewers": None}, None),
         ({**ONLY_MERGING_LEFT, "unresolved_review_thread_count": None}, None),
         ({**ONLY_MERGING_LEFT, "check_state": CombinedCheckState.PENDING}, None),

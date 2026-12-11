@@ -64,13 +64,11 @@ class PullRequestSource(ABC):
     """
 
     @abstractmethod
-    def resolve_pull_request_number(self, branch: str) -> int:
+    def pull_requests_from_branch(self, branch: str) -> list[BranchPullRequest]:
         """
-        Find the upstream pull request opened from *branch*.
-
         :param branch: The fork branch name.
-        :return: The upstream pull request number.
-        :raises UpstreamPullRequestNotFound: If the fork has no such pull request.
+        :return: Every upstream pull request whose head branch has that name, whoever
+            owns it, newest first.
         """
 
     @abstractmethod
@@ -93,33 +91,41 @@ class PullRequestSource(ABC):
         :return: Every review thread, in the order GitHub lists them.
         """
 
-    def choose(self, branch: str, pull_requests: list[BranchPullRequest]) -> int:
+    def find_pull_request_number(self, branch: str) -> int | None:
         """
-        Pick the fork's own pull request out of those a branch search matched.
+        Find the fork's own upstream pull request opened from *branch*, preferring an
+        open one and falling back to the most recent closed one, so a branch under post-
+        merge discussion still resolves.
 
-        Prefers an open pull request, falling back to the most recent closed one so a
-        branch under post-merge discussion still resolves.
-
-        :param branch: The fork branch searched for.
-        :param pull_requests: Every match, newest first.
-        :return: The chosen pull request's number.
-        :raises UpstreamPullRequestNotFound: If none of them is the fork's.
+        :param branch: The fork branch name.
+        :return: The upstream pull request's number, ``None`` when the fork has none.
         """
         candidates = [
             pull_request
-            for pull_request in pull_requests
+            for pull_request in self.pull_requests_from_branch(branch)
             if pull_request.head_owner.login == self.fork_owner
         ]
-        if not candidates:
-            raise UpstreamPullRequestNotFound(
-                branch, self.upstream_repository, self.fork_owner
-            )
         open_candidates = [
             pull_request
             for pull_request in candidates
             if pull_request.state is PullRequestState.OPEN
         ]
-        return (open_candidates or candidates)[0].number
+        chosen = open_candidates or candidates
+        return chosen[0].number if chosen else None
+
+    def resolve_pull_request_number(self, branch: str) -> int:
+        """
+        Like :meth:`find_pull_request_number`, but a branch with no upstream pull
+        request is an error.
+
+        :raises UpstreamPullRequestNotFound: If the fork has no such pull request.
+        """
+        number = self.find_pull_request_number(branch)
+        if number is None:
+            raise UpstreamPullRequestNotFound(
+                branch, self.upstream_repository, self.fork_owner
+            )
+        return number
 
 
 @dataclass
@@ -152,17 +158,12 @@ class UpstreamPullRequestReader(PullRequestSource):
             QueryVariable.NAME: self.upstream_repository.name,
         }
 
-    def resolve_pull_request_number(self, branch: str) -> int:
-        """
-        See :meth:`PullRequestSource.resolve_pull_request_number`.
-        """
+    def pull_requests_from_branch(self, branch: str) -> list[BranchPullRequest]:
         data = self.client.execute(
             GraphQLDocument.PULL_REQUEST_FOR_BRANCH.read(),
             {**self._repository_variables, QueryVariable.HEAD_REF_NAME: branch},
         )
-        return self.choose(
-            branch, PullRequestForBranchResult.from_json(data).pull_requests
-        )
+        return PullRequestForBranchResult.from_json(data).pull_requests
 
     def read_current_state(
         self, pull_request_number: int
@@ -300,21 +301,13 @@ class RestPullRequestReader(PullRequestSource):
         """:return: The paths under the upstream."""
         return UpstreamRestRoute(self.upstream_repository)
 
-    def resolve_pull_request_number(self, branch: str) -> int:
-        """
-        See :meth:`PullRequestSource.resolve_pull_request_number`.
-        """
-        pages = self.client.get_pages(
-            self.route.pull_requests_for_head(self.fork_owner, branch)
-        )
-        return self.choose(
-            branch,
-            [
-                RestPullRequestSummary.from_json(entry).branch_pull_request
-                for page in pages
-                for entry in page
-            ],
-        )
+    def pull_requests_from_branch(self, branch: str) -> list[BranchPullRequest]:
+        return [
+            RestPullRequestSummary.from_json(entry).branch_pull_request
+            for entry in self.client.get_entries(
+                self.route.pull_requests_for_head(self.fork_owner, branch)
+            )
+        ]
 
     def read_current_state(
         self, pull_request_number: int

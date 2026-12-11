@@ -34,7 +34,7 @@ import yaml
 
 from basstler.class_property import classproperty
 
-from basstler.github.account import Account
+from basstler.github.account import GitHubAccount
 from basstler.github.client import GitHubRestClient, ResponseStore
 from basstler.github.pull_request_source import (
     GitHubPullRequestSource,
@@ -480,7 +480,7 @@ class RepositorySite(SiteSection[RepositorySummary]):
             directory_name=source.directory_name,
         )
 
-    def work_for(self, owner: Account | None) -> RepositoryWork:
+    def work_for(self, owner: GitHubAccount | None) -> RepositoryWork:
         """
         :param owner: The account the work is ranked for, ``None`` when it is unknown.
         :return: What the repository holds to work on: the plans :meth:`build`

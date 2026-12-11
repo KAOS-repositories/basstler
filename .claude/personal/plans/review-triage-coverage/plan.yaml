@@ -67,7 +67,7 @@ items:
   branch: review-triage-docstring-examples
   pull_request_number: 320
   session: https://claude.ai/code/session_01JxHGiN7cZrpnejRYWSnZZz
-  difficulty: intricate
+  difficulty: routine
   depends_on:
   - rejection-reasons
   status: in progress

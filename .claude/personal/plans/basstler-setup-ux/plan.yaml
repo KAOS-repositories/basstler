@@ -177,7 +177,7 @@ items:
   title: "One command stores every token basstler needs, and session start names any still missing"
   branch: null
   track: setup-flow
-  difficulty: design
+  difficulty: intricate
   notes: >
     One command, run once by the user or a session, stores every secret basstler declares
     (PLAN_SITE_TOKEN, the fork's optional BASSTLER_UPSTREAM_READ_TOKEN, the review triage viewer

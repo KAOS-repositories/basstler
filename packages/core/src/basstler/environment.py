@@ -69,6 +69,17 @@ class OperatingSystemVariable(EnvironmentVariable):
     lists it in a copy of the environment.
     """
 
+    WINDOWS_USER_NAME = "USERNAME"
+    """
+    The logged-on user's account name, set only on Windows.
+    """
+
+    WINDOWS_USER_DOMAIN = "USERDOMAIN"
+    """
+    The domain of the logged-on user's account, the computer's name for a local one,
+    set only on Windows.
+    """
+
 
 class GitBashVariable(EnvironmentVariable):
     """
@@ -184,8 +195,8 @@ class UserDirectorySpecification:
 
 class UserDirectoryVariable(UserDirectorySpecification, Enum):
     """
-    The variables naming a user's own directories, as the XDG Base Directory
-    specification defines them.
+    The variables naming a user's own directories: those the XDG Base Directory
+    specification defines, and the one Windows sets.
     """
 
     CONFIGURATION_HOME = "XDG_CONFIG_HOME", Path(".config")
@@ -201,4 +212,10 @@ class UserDirectoryVariable(UserDirectorySpecification, Enum):
     CACHE_HOME = "XDG_CACHE_HOME", Path(".cache")
     """
     Where programs keep what they can build again.
+    """
+
+    ROAMING_APPLICATION_DATA = "APPDATA", Path("AppData") / "Roaming"
+    """
+    Where Windows keeps what follows the user between computers, the Start Menu's
+    shortcuts included.
     """

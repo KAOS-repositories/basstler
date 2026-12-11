@@ -17,6 +17,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
+from basstler.github.account import GitHubAccount
 from basstler.github.constants import MergeableState
 from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.pull_request_description import PullRequestDescription
@@ -216,6 +217,30 @@ class PullRequestRecord:
     it was not read.
     """
 
+    changed_line_count: int | None = None
+    """
+    How many lines the pull request adds and deletes together, ``None`` while they were
+    not read.
+    """
+
+    unresolved_review_thread_count: int | None = None
+    """
+    How many of the pull request's review threads are not resolved, ``None`` while they
+    were not read.
+    """
+
+    requested_reviewers: list[GitHubAccount] | None = None
+    """
+    The accounts asked to review the pull request, ``None`` when the source it was read
+    from does not say.
+    """
+
+    review_count: int | None = None
+    """
+    How many reviews were submitted on the pull request, ``None`` while they were not
+    read.
+    """
+
     @property
     def identified_labels(self) -> frozenset[GitHubLabel]:
         """The subset of :attr:`labels` that match a known
@@ -281,13 +306,24 @@ class PullRequestRecord:
             }
         )
         mergeable_state = PullRequestField.MERGEABLE_STATE.read(api_record, number)
+        reviewer_logins = PullRequestField.REQUESTED_REVIEWERS.read(api_record, number)
+        changed_lines = [
+            PullRequestField.ADDITIONS.read(api_record, number),
+            PullRequestField.DELETIONS.read(api_record, number),
+        ]
         return dataclasses.replace(
             record,
             mergeable_state=(
                 None if mergeable_state is None else MergeableState(mergeable_state)
             ),
+            changed_line_count=None if None in changed_lines else sum(changed_lines),
             head_commit=PullRequestHead.commit_in(api_record),
             assignees=PullRequestField.ASSIGNEES.read(api_record, number) or [],
+            requested_reviewers=(
+                None
+                if reviewer_logins is None
+                else [GitHubAccount(login) for login in reviewer_logins]
+            ),
             base=PullRequestField.BASE.read(api_record, number),
             title=PullRequestField.TITLE.read(api_record, number),
         )
@@ -314,6 +350,23 @@ class PullRequestRecord:
             and not self.draft
             and self.mergeable_state is None
         )
+
+    def conflicts_with_base(self, needs_resolution_label: str) -> bool:
+        """
+        :param needs_resolution_label: The label marking a pull request that conflicts.
+        :return: Whether the pull request conflicts with its base: GitHub's verdict
+            where :attr:`mergeable_state` holds one, the label while it does not.
+        """
+        if self.mergeable_state in (None, MergeableState.UNKNOWN):
+            return needs_resolution_label in self.labels
+        return self.mergeable_state is MergeableState.DIRTY
+
+    @property
+    def is_open(self) -> bool:
+        """
+        Whether the pull request is open, as a draft or out of draft.
+        """
+        return self.state is PullRequestState.OPEN
 
     @property
     def was_merged(self) -> bool:

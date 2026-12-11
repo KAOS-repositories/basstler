@@ -13,7 +13,7 @@ from basstler.github.repository import Repository
 from basstler.locations import PluginLocation, ProjectLocation
 from basstler.plan.locations import PlanProjectLocation, PlanPluginLocation
 from basstler.plan.handover import PlanHandover
-from basstler.plan.merged_items import __main__ as merged_items_command
+import basstler.github
 from basstler.plan.model import PlanDocument
 from basstler.plan_site import build_start
 
@@ -77,7 +77,7 @@ def handover_repository(
     repository.install_package()
     repository.replace_package_module(build_start, DatasetLocation.BUILD_START_STUB)
     repository.replace_package_module(
-        merged_items_command, DatasetLocation.MERGED_ITEMS_STUB
+        basstler.github, DatasetLocation.PULL_REQUEST_SOURCE_RECORDING
     )
     repository.write("README.md", "scratch repo\n")
     repository.commit_everything("initial commit")

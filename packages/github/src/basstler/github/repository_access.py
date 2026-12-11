@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from enum import Enum, StrEnum
 from typing import Any
 
-from basstler.github.client import GitHubClient, GitHubRestClient
+from basstler.github.client import GitHubClient, GitHubPath, GitHubRestClient
 from basstler.github.issue import ClosingReason, IssueClosing, IssueComment
 from basstler.github.post import GitHubPost
 from basstler.github.label import LabelReplacement, NewLabel, RepositoryLabel
@@ -37,7 +37,7 @@ from basstler.github.rest_models import (
 )
 from basstler.github.states import CombinedCheckState
 from basstler.github.tooling_labels import GitHubLabel
-from basstler.github.web_page import WebPage
+from basstler.github.web_url import HasWebUrl
 
 # %% what a pass reads and writes
 
@@ -127,17 +127,6 @@ class CredentialHolder(ABC):
     @abstractmethod
     def authenticated_login(self) -> str:
         """:return: The login of the account the credential belongs to."""
-
-
-class GitHubPath(StrEnum):
-    """
-    The API routes that are not below a repository, ``/``-separated on every platform.
-    """
-
-    AUTHENTICATED_USER = "/user"
-    """
-    The account the request's credential belongs to.
-    """
 
 
 class GitHubRepositoryPath(StrEnum):
@@ -441,7 +430,7 @@ class GitHubRepository(
 
     def add_comment(self, number: int, post: GitHubPost) -> str:
         created = self.client.send(IssueComment(self.repository, number, post))
-        return WebPage.from_json(created).page_url
+        return HasWebUrl.from_json(created).web_url
 
     def set_description(self, number: int, body: str) -> None:
         """

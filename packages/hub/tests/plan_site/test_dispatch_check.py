@@ -228,7 +228,7 @@ def test_a_run_failing_after_an_earlier_success_links_that_success():
     ).latest_success(DispatchWorkflow.location)
 
     assert (
-        latest_success.page_url in dispatch_of(listing, TOKEN_BEFORE_FAILURE).describe()
+        latest_success.web_url in dispatch_of(listing, TOKEN_BEFORE_FAILURE).describe()
     )
 
 
@@ -275,7 +275,7 @@ def test_a_failed_run_is_linked():
         runs_replaying(listing), NOTES_REPOSITORY, NOTES_BRANCH
     ).latest(DispatchWorkflow.location)
 
-    assert latest.page_url in dispatch_of(listing, TOKEN_BEFORE_FAILURE).describe()
+    assert latest.web_url in dispatch_of(listing, TOKEN_BEFORE_FAILURE).describe()
 
 
 def test_every_failed_run_is_counted():

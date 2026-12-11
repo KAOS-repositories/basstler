@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import sys
 from enum import StrEnum
 from pathlib import Path
 
 import pytest
 import yaml
 
-from basstler.plan.exceptions import PlanInAnotherRepository
+from basstler.plan.exceptions import PlanInAnotherRepository, UnknownManifestValue
 from basstler.exit_codes import ManifestToolsExitCode
 from basstler.github.repository import Repository
 from basstler.locations import PluginLocation, ProjectLocation
@@ -24,15 +25,28 @@ from basstler.plan_site.locations import SiteProjectLocation
 from basstler.personal_notes import access
 from basstler.plan.item_bootstrap.vocabulary import PlanSavingOption
 from basstler.plan.merge import PlanVersion
-from basstler.plan.merged_items import __main__ as merged_items_command
+import basstler.github
 from basstler.plan.model import ItemStatus, ManifestKey, PlanDocument, PlanManifest
 from basstler.plan_site import build_start
 from basstler.plan_site.hub import HubFileKey, PlanHub, SiteAddress
+from basstler.recommender.locations import RecommenderProjectLocation
+from basstler.text_file import TextFile
 
-from basstler_testing.constants.environment import PullRequestStubVariable
+from basstler_testing.constants.environment import (
+    FileMode,
+    InterpreterName,
+    InterpreterStubVariable,
+    PullRequestStubVariable,
+    SearchPathVariable,
+)
 from basstler_testing.constants.notes import ScratchBranch
-from basstler_testing.constants.paths import DatasetLocation, PersonalNotesPath
+from basstler_testing.constants.paths import (
+    DatasetLocation,
+    PersonalNotesPath,
+    PriorityPolicyFile,
+)
 from basstler_testing.constants.site import SiteRepository, SiteSampleText
+from basstler_testing.executable_stubs import ExecutableStubDirectory
 from basstler_testing.fixture_plans import (
     FixturePlanId,
     ForeignItemId,
@@ -96,7 +110,7 @@ def save_plan_repository(scratch_repository: ScratchRepository) -> ScratchReposi
         build_start, DatasetLocation.BUILD_START_STUB
     )
     scratch_repository.replace_package_module(
-        merged_items_command, DatasetLocation.MERGED_ITEMS_STUB
+        basstler.github, DatasetLocation.PULL_REQUEST_SOURCE_RECORDING
     )
     scratch_repository.write("README.md", "scratch repo\n")
     scratch_repository.commit_everything("initial commit")
@@ -657,6 +671,60 @@ def test_a_save_reports_a_failed_page_lookup_as_a_failure_not_as_no_site(
     assert KeyError.__name__ in result.stderr
 
 
+def test_a_save_warns_of_a_focus_the_notes_policy_does_not_declare(
+    save_plan_repository: ScratchRepository,
+):
+    """
+    The notes branch holds a priority policy; the plan serves an area it does not
+    declare, which the save names and saves all the same.
+    """
+    save_plan_repository.update_notes_branch_file(
+        RecommenderProjectLocation.PRIORITY_POLICY,
+        TextFile(PriorityPolicyFile.EVERY_SECTION.value).read(),
+    )
+    plan = PlanManifest.from_file(DatasetLocation.PLAN_WITH_UNDECLARED_FOCUS.value)
+    undeclared = UnknownManifestValue(
+        ManifestKey.FOCUS, plan.content[ManifestKey.FOCUS.key][0], None
+    )
+
+    result = save_from_files(
+        save_plan_repository,
+        DatasetLocation.PLAN_WITH_UNDECLARED_FOCUS,
+        DatasetLocation.ROADMAP_OF_STANDING_RULES,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert (
+        f"{plan.identifier}: {undeclared.error_message()}" in result.stderr.splitlines()
+    )
+    saved = PlanManifest.from_file(
+        saved_plan_directory(save_plan_repository, plan.identifier)
+        / PlanDocument.MANIFEST
+    )
+    assert saved.content[ManifestKey.FOCUS.key] == plan.content[ManifestKey.FOCUS.key]
+
+
+def test_a_save_to_notes_without_a_policy_checks_no_focus(
+    save_plan_repository: ScratchRepository,
+):
+    """
+    With no policy on the notes branch nothing declares focus areas, so none is named.
+    """
+    plan = PlanManifest.from_file(DatasetLocation.PLAN_WITH_UNDECLARED_FOCUS.value)
+    undeclared = UnknownManifestValue(
+        ManifestKey.FOCUS, plan.content[ManifestKey.FOCUS.key][0], None
+    )
+
+    result = save_from_files(
+        save_plan_repository,
+        DatasetLocation.PLAN_WITH_UNDECLARED_FOCUS,
+        DatasetLocation.ROADMAP_OF_STANDING_RULES,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert undeclared.error_message() not in result.stderr
+
+
 def test_a_plan_with_every_item_landed_is_removed(
     save_plan_repository: ScratchRepository,
 ):
@@ -930,3 +998,42 @@ def test_the_projects_commit_hooks_do_not_stop_the_save(
         saved_plan_directory(save_plan_repository, DatasetPlan.IDENTIFIER)
         / PlanDocument.MANIFEST
     ).exists()
+
+
+# %% how often a save starts Python
+
+SAVE_PLAN_PYTHON_STARTS = 5
+"""
+How many times one save of a plan, taken on its first attempt, runs Python.
+"""
+
+
+def test_a_save_starts_python_exactly_as_often_as_budgeted(
+    save_plan_repository: ScratchRepository,
+    stub_bin: ExecutableStubDirectory,
+    tmp_path: Path,
+):
+    """
+    Each start-up costs every save and every test that saves a few tenths of a second,
+    so a new one fails here rather than slowing them unnoticed.
+    """
+    interpreter = stub_bin.path / InterpreterName.PYTHON3
+    shutil.copy(DatasetLocation.INTERPRETER_LOGGING_ITS_RUNS_STUB, interpreter)
+    interpreter.chmod(FileMode.EXECUTABLE)
+    run_log = tmp_path / "interpreter-runs"
+
+    result = save_plan_repository.run_hook_script(
+        PlanPluginLocation.PLAN_SAVING_SCRIPT.name,
+        *save_from_files_arguments(
+            DatasetLocation.PLAN.value, DatasetLocation.ROADMAP.value
+        ),
+        **{
+            SearchPathVariable.EXECUTABLE_SEARCH_PATH: stub_bin.ahead_of_inherited_path(),
+            InterpreterStubVariable.RUN_LOG: str(run_log),
+            InterpreterStubVariable.INTERPRETER: sys.executable,
+        },
+    )
+
+    assert result.returncode == 0, result.stderr
+    runs = TextFile(run_log).read().splitlines()
+    assert len(runs) == SAVE_PLAN_PYTHON_STARTS, runs

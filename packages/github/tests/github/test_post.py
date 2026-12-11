@@ -93,6 +93,22 @@ def test_a_post_missing_a_required_section_is_refused():
         SummaryAndDetailsPost.from_markdown(SummaryAndDetailsPost.marker)
 
 
+@pytest.mark.parametrize(
+    ("body", "is_of_kind"),
+    [
+        (FULL_POST.markdown, True),
+        (OtherKindPost(summary=FULL_POST.summary).markdown, False),
+        (f"Quoting it: {SummaryAndDetailsPost.marker}", False),
+        ("", False),
+    ],
+    ids=["this kind", "another kind", "marker not opening the body", "empty"],
+)
+def test_a_body_is_of_a_kind_when_it_opens_with_the_kind_s_marker(
+    body: str, is_of_kind: bool
+):
+    assert SummaryAndDetailsPost.opens_with_marker(body) is is_of_kind
+
+
 # %% the writes that post them
 
 

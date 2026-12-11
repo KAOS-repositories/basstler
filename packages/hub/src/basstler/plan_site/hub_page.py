@@ -678,6 +678,12 @@ class HubPage(LiveProgressPage):
     The address of the site's :class:`SiteStylesheet`.
     """
 
+    recommendations_url: str | None = field(default=None, kw_only=True)
+    """
+    The address of the page ranking what to work on next, ``None`` when the site
+    publishes none.
+    """
+
     @classproperty
     def template(cls) -> str:
         return SiteTemplate.HUB.name
@@ -690,6 +696,7 @@ class HubPage(LiveProgressPage):
             site=self.site,
             repositories=self.site.repositories,
             stylesheet_url=self.stylesheet_url,
+            recommendations_url=self.recommendations_url,
         )
 
 

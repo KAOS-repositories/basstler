@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from basstler.github.branch_pull_request import BranchPullRequest
 from basstler.github.states import CombinedCheckState
 from basstler.github.tooling_labels import GitHubLabel
 from basstler.maintenance.commands import RunReportCommand
@@ -284,6 +285,22 @@ def test_a_reported_branch_names_its_files_the_session_addressed_and_the_comment
     assert "`a.py`, `b.py`" in entry
     assert A_SESSION_LINK in entry
     assert entry.endswith(f"[comment]({comment})")
+
+
+def test_each_upstream_review_refresh_names_its_pull_request():
+    report = MaintenanceReport(
+        upstream_review_refreshes=(
+            BranchPullRequest(StackBranch.CHILD, StackPullRequestNumber.CHILD),
+        )
+    )
+    summary = FinishSummary(report, a_titled_stack())
+
+    section = section_of(
+        summary.as_markdown(), FinishSummaryHeading.UPSTREAM_REVIEW_REFRESHES
+    )
+
+    _, child = summary.stack.branches
+    assert section == [summary.branch_line(child)]
 
 
 def test_each_upstream_pull_request_synchronization_change_names_its_pull_request_and_what_was_done():

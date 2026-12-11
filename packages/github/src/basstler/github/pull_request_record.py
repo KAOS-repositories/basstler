@@ -193,6 +193,20 @@ class PullRequestField(PullRequestFieldSpecification, Enum):
     """
     The logins of the accounts it is assigned to.
     """
+    REQUESTED_REVIEWERS = PullRequestFieldSpecification(
+        key="requested_reviewers", shape=PullRequestFieldShape.ACCOUNT_LOGINS
+    )
+    """
+    The logins of the accounts asked to review it.
+    """
+    ADDITIONS = PullRequestFieldSpecification(key="additions")
+    """
+    How many lines it adds, which a listing leaves out.
+    """
+    DELETIONS = PullRequestFieldSpecification(key="deletions")
+    """
+    How many lines it deletes, which a listing leaves out.
+    """
 
     def read(self, record: PullRequestRecord, number: int | None = None) -> Any:
         """

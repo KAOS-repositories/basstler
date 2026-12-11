@@ -28,7 +28,7 @@ from basstler.locations import (
 )
 from basstler.playbook.component import PlaybookComponent
 from basstler.playbook.playbook import Playbook
-from basstler.playbook.skill import Skill, SkillInstructions
+from basstler.playbook.skill import Skill, SkillInstructions, SkillPart
 from basstler.plugin_root import PluginRoot
 
 # %% hooks
@@ -394,4 +394,113 @@ class PluginFiles:
             skill
             for skill in self.skills
             if not skill.instructions_path(self.plugin_root).is_file()
+        )
+
+    @property
+    def extending_skills(self) -> tuple[Skill, ...]:
+        """
+        The declared skills that extend another skill.
+        """
+        return tuple(skill for skill in self.skills if skill.base_skill is not None)
+
+    @property
+    def unknown_extended_steps(self) -> dict[Skill, frozenset[int]]:
+        """
+        For each extending skill whose sections name a step its root skill's body lacks,
+        the numbers of those steps.
+        """
+        unknown = {}
+        for skill in self.extending_skills:
+            root = skill.root_skill()
+            if skill in self.missing_skills or root in self.missing_skills:
+                continue
+            steps = (
+                SkillInstructions(self.plugin_root, skill).extended_step_numbers
+                - SkillInstructions(self.plugin_root, root).step_numbers
+            )
+            if steps:
+                unknown[skill] = steps
+        return unknown
+
+    @property
+    def non_additive_headings(self) -> dict[Skill, tuple[str, ...]]:
+        """
+        For each extending skill whose body has a section that does not add to a step
+        of its root skill, the headings of those sections.
+        """
+        found = {
+            skill: SkillInstructions(self.plugin_root, skill).non_additive_headings
+            for skill in self.extending_skills
+            if skill not in self.missing_skills
+        }
+        return {skill: headings for skill, headings in found.items() if headings}
+
+    @property
+    def skills_repeating_a_step(self) -> tuple[Skill, ...]:
+        """
+        The skills declaring a step more than once.
+        """
+        return tuple(
+            skill for skill in self.skills if len(set(skill.steps)) < len(skill.steps)
+        )
+
+    @property
+    def skills_misnumbering_their_steps(self) -> tuple[Skill, ...]:
+        """
+        The root skills declaring their steps whose body is not divided into exactly
+        that many numbered steps, counted from 1.
+        """
+        return tuple(
+            skill
+            for skill in self.skills
+            if skill.base_skill is None
+            and skill.steps
+            and skill not in self.missing_skills
+            and SkillInstructions(self.plugin_root, skill).step_numbers
+            != frozenset(range(1, len(skill.steps) + 1))
+        )
+
+    @property
+    def parts_at_missing_steps(self) -> dict[Skill, tuple[type[SkillPart], ...]]:
+        """
+        For each skill mixing in a part that adds to a step its root skill lacks, those
+        parts.
+        """
+        found = {
+            skill: tuple(
+                part
+                for part in skill.parts
+                if not set(part.extended_steps) <= set(skill.root_skill.steps)
+            )
+            for skill in self.skills
+        }
+        return {skill: parts for skill, parts in found.items() if parts}
+
+    @property
+    def parts(self) -> tuple[type[SkillPart], ...]:
+        """
+        Every part the declared skills mix in, once, in the order they first appear.
+        """
+        return tuple(
+            dict.fromkeys(part for skill in self.skills for part in skill.parts)
+        )
+
+    @property
+    def parts_adding_to_no_step(self) -> tuple[type[SkillPart], ...]:
+        """
+        The parts of the declared skills that add to no step, so no skill links them.
+        """
+        return tuple(part for part in self.parts if not part.extended_steps)
+
+    @property
+    def missectioned_parts(self) -> tuple[type[SkillPart], ...]:
+        """
+        The parts of the declared skills whose document is missing or not divided into
+        one section per step the part adds to, in the order the part names them.
+        """
+        return tuple(
+            part
+            for part in self.parts
+            if not part.document_path(self.plugin_root).is_file()
+            or part.document_sections(self.plugin_root) != tuple(part.extended_steps)
         )

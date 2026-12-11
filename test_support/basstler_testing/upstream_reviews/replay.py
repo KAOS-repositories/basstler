@@ -19,9 +19,10 @@ from basstler.github.pull_request_models import (
     ReviewThreadsPageResult,
 )
 from basstler.github.repository import HasRepository, Repository
+from basstler.github.rest_models import CheckRunAnnotation
 from basstler.upstream_reviews.clients import (
     GraphQLClient,
-    JobLogReader,
+    JobOutputReader,
 )
 
 from ..constants.paths import DatasetLocation
@@ -125,7 +126,7 @@ class RecordedJobLog(StrEnum):
 
 
 @dataclass(frozen=True)
-class RecordedJobLogCall:
+class RecordedFailedJobCall:
     """
     One job log the reader asked for, kept so a test can assert on it.
     """
@@ -142,11 +143,12 @@ class RecordedJobLogCall:
 
 
 @dataclass
-class ReplayingJobLogReader(JobLogReader):
+class ReplayingJobOutputReader(JobOutputReader):
     """
-    A log reader that answers from recorded logs instead of calling GitHub.
+    A failed-job reader that answers from recorded logs and annotations instead of
+    calling GitHub, refusing every job it holds no recording of.
 
-    Records every read, so a test can assert which job the reader went after and in
+    Records every log read, so a test can assert which job the reader went after and in
     which repository.
     """
 
@@ -155,21 +157,24 @@ class ReplayingJobLogReader(JobLogReader):
     The log each job identifier answers with.
     """
 
-    calls: list[RecordedJobLogCall] = field(default_factory=list)
+    annotations: dict[int, list[CheckRunAnnotation]] = field(default_factory=dict)
     """
-    Every read that was asked for, oldest first.
+    The annotations each job identifier answers with.
     """
 
-    def read_job_log(self, repository: Repository, job_identifier: int) -> str:
-        """
-        Answer with the recorded log for *job_identifier*.
+    calls: list[RecordedFailedJobCall] = field(default_factory=list)
+    """
+    Every log read that was asked for, oldest first.
+    """
 
-        :param repository: The repository, recorded for assertions.
-        :param job_identifier: The job whose log to answer with.
-        :return: The recorded log.
-        """
-        self.calls.append(RecordedJobLogCall(repository, job_identifier))
-        return self.logs[job_identifier]
+    def read_job_log(self, repository: Repository, job_identifier: int) -> str | None:
+        self.calls.append(RecordedFailedJobCall(repository, job_identifier))
+        return self.logs.get(job_identifier)
+
+    def read_check_annotations(
+        self, repository: Repository, job_identifier: int
+    ) -> list[CheckRunAnnotation] | None:
+        return self.annotations.get(job_identifier)
 
 
 REST_RESPONSE_DIRECTORY = RECORDED_RESPONSE_DIRECTORY / "rest"

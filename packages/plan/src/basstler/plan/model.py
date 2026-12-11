@@ -397,13 +397,17 @@ class ManifestKey(KeySpecification, Enum):
 
     KIND = ("kind",)
     """
-    What the item does to the code - see :class:`ItemKind`.
+    What the item does to the code - see :class:`WorkKind`.
     """
 
     FOCUS = ("focus", ValueStyle.SEQUENCE)
     """
-    The areas of work a plan serves, or the one area an item serves - see
-    :class:`FocusArea`.
+    The areas of work a plan serves, or the one area an item serves.
+    """
+
+    SIZE = ("size",)
+    """
+    The name of the size bucket an item's change is expected to fall in.
     """
 
     SESSION = ("session",)
@@ -974,6 +978,11 @@ class ItemSummaryKey(StrEnum):
     ITEM = "item"
     """
     The item's own entry.
+    """
+
+    STANDING_RULES = "standing_rules"
+    """
+    The plan's standing rules, one entry each.
     """
 
 

@@ -9,6 +9,7 @@ from pathlib import Path
 from basstler.locations import (
     INSTALLED_PACKAGE,
     BasstlerRepositoryFile,
+    BasstlerRepositoryLocation,
     PathEnumeration,
     RepositoryStateFile,
     RepositoryStateLocation,
@@ -89,7 +90,7 @@ class ReviewTriageRepositoryLocation(BasstlerRepositoryFile):
     The files of basstler's own repository the review triage names.
     """
 
-    README = Path("docs") / "review-triage" / "README.md"
+    README = BasstlerRepositoryLocation.DOCUMENTATION / "review-triage" / "README.md"
     """
     How to use the review triage and set up marking files viewed.
     """

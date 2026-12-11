@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from basstler.class_property import classproperty
+from basstler.locations import ClaudeCodeVariable
 from basstler.playbook.skill import SessionSkill, SkillInvocation
 
 # %% skills
@@ -59,6 +60,36 @@ class ReviewEffort(StrEnum):
     """
     Every finding it can make, with many reviewer subagents; only when asked for.
     """
+
+
+@dataclass(frozen=True)
+class ReviewEffortBounds:
+    """
+    The lowest and highest effort a code review runs at, whatever effort the session
+    runs at.
+    """
+
+    lowest: ReviewEffort = ReviewEffort.MEDIUM
+    """
+    The effort of a review in a session at a lower effort or reporting none.
+    """
+
+    highest: ReviewEffort = ReviewEffort.EXTRA_HIGH
+    """
+    The effort of a review in a session at a higher effort.
+    """
+
+    def matching_session(self) -> ReviewEffort:
+        """
+        :return: The effort the session runs at, which Claude Code names in the levels of
+            :class:`ReviewEffort`, kept within the bounds; :attr:`lowest` when the
+            session reports no level a review knows.
+        """
+        levels = list(ReviewEffort)
+        reported = ClaudeCodeVariable.EFFORT.read()
+        session = next((level for level in levels if level == reported), self.lowest)
+        position = max(levels.index(session), levels.index(self.lowest))
+        return levels[min(position, levels.index(self.highest))]
 
 
 class CodeReviewFlag(StrEnum):

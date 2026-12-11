@@ -17,7 +17,7 @@ from basstler.locations import PluginLocation, ProjectLocation
 from basstler.personal_notes.progress_notes import (
     NoGitHubCredentialError,
 )
-from basstler.plan.size_limits import Measure
+from basstler.plan.size_limits import DocumentMeasure
 
 from basstler_testing.constants.notes import (
     ClaudeLocalSection,
@@ -110,10 +110,10 @@ def test_progress_over_the_limit_is_refused_and_not_pushed(
     progress_repository: ScratchRepository,
 ):
     result = save_progress(
-        progress_repository, "x" * (Measure.PROGRESS_LENGTH.maximum + 1) + "\n"
+        progress_repository, "x" * (DocumentMeasure.PROGRESS_LENGTH.maximum + 1) + "\n"
     )
     assert result.returncode == 1
-    assert Measure.PROGRESS_LENGTH.description in result.stderr
+    assert DocumentMeasure.PROGRESS_LENGTH.description in result.stderr
     checkout = progress_repository.clone_notes_branch(
         progress_repository.project_root.parent / "verify"
     )

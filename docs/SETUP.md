@@ -3,7 +3,7 @@
 Five steps, once per person and project. They give you personal notes that follow you
 across sessions, per-pull-request progress tracking, and multi-PR plans on a live plan site.
 
-Details of everything below: [`hooks/README.md`](../plugin/hooks/README.md).
+Details of everything below: [`hooks/README.md`](https://github.com/KAOS-repositories/basstler/blob/main/plugin/hooks/README.md).
 
 ## 0. Add the plugin
 
@@ -58,7 +58,7 @@ labels your fork lacks.
 "$BASSTLER_PYTHON" -m basstler.setup.steps
 ```
 
-The session start created that environment; see the repository's [`README.md`](../README.md).
+The session start created that environment; see the repository's [`README.md`](https://github.com/KAOS-repositories/basstler/blob/main/README.md).
 
 It prints these three, already filled in for your fork:
 
@@ -86,30 +86,32 @@ A project that wants every contributor to share the answer commits
 `check-setup.sh --require-upstream` reports whether either names one; add
 `--only stack_upstream` to check that alone, so no unrelated row decides the answer.
 
-`/upstream-reviews` reads the upstream in your fork's own Actions, from a branch of
-basstler's that shares no history with the project - so neither the project nor your
+`/upstream-reviews` reads a contributed branch's upstream pull request from one comment
+on its fork pull request, which your fork's own Actions keep: its checks, the log behind
+each failed check and its unresolved review threads. The workflow lives on a branch of
+basstler's that shares no history with the project, so neither the project nor your
 fork's default branch carries a basstler file. `/setup-personal-notes` installs it once
-an upstream is named; to do it yourself, or to bring it to a new release:
+an upstream is named, and every session start brings it to the session's release; to do
+it yourself:
 
 ```bash
 "$BASSTLER_PYTHON" -m basstler.setup.steps install-upstream-reviews-action --branch-or-tag <a basstler release tag, or main>
 ```
 
-That writes `basstler/upstream-reviews` on your fork: a workflow calling basstler's
-reusable one, and a README. Each read pushes a branch of its own from it under
-`basstler/upstream-reviews-requests/`, and the run commits what it read onto that
-branch - so any number of sessions can read at once. A session cannot delete a remote
-branch, so each run deletes the request branches that are over an hour old. The one step left to you: GitHub starts every fork with
-Actions off, so enable them once at `https://github.com/<your fork>/actions`.
+That writes `basstler/upstream-reviews` on your fork: two workflows calling basstler's
+reusable ones, and a README. The mirror runs whenever a branch is pushed on
+`basstler/upstream-reviews-refresh/<fork pull request>`: the maintenance pass pushes one
+for each branch it pushes or contributes, and `/upstream-reviews` for the pull request
+it is asked about. The run reads the upstream with the fork's own token, edits the
+comment and deletes its refresh branch. The other workflow answers the maintenance
+pass's requests for the upstream's open pull requests, on branches under
+`basstler/upstream-reviews-requests/`. The one step left to you: GitHub starts every
+fork with Actions off, so enable them once at `https://github.com/<your fork>/actions`.
 
-Until then, or wherever the Action cannot answer, the skill reads the upstream from the
-session. In a Claude Code cloud session it attaches the upstream and reads it over REST;
-that needs the upstream to be a repository your GitHub account can read. A session
-working in your fork cannot attach the same-named upstream beside it, so there the skill
-starts a short-lived helper session with only the upstream, reads its result and
-archives it, all in the same turn. Anywhere else, such as Claude Code in your own
-terminal, it reads GraphQL as whoever `gh` is logged in as (`gh auth login`, or
-`GH_TOKEN`). Every way needs only read access to the upstream, never push access.
+The fork's own token reads the upstream's checks and threads but not its job logs, so
+the comment quotes each failed check from its annotations. To quote the logs instead,
+store a token of yours that can read the upstream as the fork's Actions secret
+`BASSTLER_UPSTREAM_READ_TOKEN`; it is optional.
 
 A project that prefers a dispatch-only workflow on its default branch may still copy
 [`examples/upstream-reviews.yml`](examples/upstream-reviews.yml) to its
@@ -148,14 +150,15 @@ to be waited for. After that a page is answered from the last build at once. A v
 default), or the page's Refresh button, starts a new build in the background; reload
 once it is done.
 
-To keep it running from now on and at every login, as a systemd user service:
+To keep it running from now on and at every login, as a systemd user service, or on
+Windows as a Task Scheduler task that shows no window:
 
 ```bash
 "$BASSTLER_PYTHON" -m basstler plan-site install-service
 ```
 
-It also adds **Basstler plans** to your desktop's apps, which opens the site in your
-browser, so there is no address to remember. From a terminal,
+It also adds **Basstler plans** to your desktop's apps, on Windows to the Start Menu,
+which opens the site in your browser, so there is no address to remember. From a terminal,
 `"$BASSTLER_PYTHON" -m basstler plan-site open` does the same. `/setup-personal-notes`
 offers all of this when it sets up a private repository.
 

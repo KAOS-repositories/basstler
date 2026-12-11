@@ -23,10 +23,21 @@ basstler-recommender = { workspace = true }
 
 [dependency-groups]
 dev = [
+    "docformatter==1.7.8",
     "playwright>=1.61",
     "pytest>=9.1",
     "pytest-xdist>=3.5",
     "ruff==0.17.3",
+    "tqdm>=4.66",
+]
+# The tools that build the documentation site in docs/.
+docs = [
+    "myst-parser>=5.2",
+    "shibuya>=2026.7.12",
+    "sphinx>=9.1",
+    "sphinx-design>=0.8",
+    "sphinxcontrib-bibtex>=2.7",
+    "sphinxcontrib-mermaid>=2.1",
 ]
 # Docstrings are formatted by docformatter on top of ruff format - scripts/format_docstrings.py
 # runs both, keeping docformatter's change only where ruff leaves it alone.
@@ -90,8 +101,6 @@ ban-relative-imports = "all"
     "TID252",   # a test imports another test module relatively
     "B018",     # a bare attribute access inside pytest.raises is the call under test
 ]
-# Imports a fixture from a sibling test module, which pytest finds by its parameter name.
-"packages/reviews/tests/upstream_reviews/test_open_pull_requests_action.py" = ["F401", "F811"]
 # Lower case like the builtin property it stands beside.
 "packages/core/src/basstler/class_property.py" = ["N801"]
 

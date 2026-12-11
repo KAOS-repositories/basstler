@@ -19,7 +19,7 @@ from basstler.plan.size_limits import (
     DocumentPart,
     ItemLocation,
     LimitedDocument,
-    Measure,
+    DocumentMeasure,
     Plan,
     PlanFiles,
     ProgressNotes,
@@ -80,7 +80,7 @@ def saved_plan_with_over_limit_open_item(directory: Path) -> PlanFiles:
     saved = destination_in(directory)
     saved.manifest.parent.mkdir(parents=True)
     over_limit = manifest_with_open_item_fields(
-        notes="x" * (Measure.NOTE_LENGTH.maximum + 1)
+        notes="x" * (DocumentMeasure.NOTE_LENGTH.maximum + 1)
     )
     over_limit.without_landed_items().write(saved.manifest)
     saved.roadmap.write_text(
@@ -303,7 +303,9 @@ def test_staging_refuses_an_item_over_its_limit_that_the_edit_changes(tmp_path):
     saved = saved_plan_with_over_limit_open_item(tmp_path / "saved")
     stored = PlanManifest.from_file(saved.manifest)
     edited = edited_copy_of(
-        saved, tmp_path / "edited", notes="y" * (Measure.NOTE_LENGTH.maximum + 1)
+        saved,
+        tmp_path / "edited",
+        notes="y" * (DocumentMeasure.NOTE_LENGTH.maximum + 1),
     )
     with pytest.raises(DocumentOverLimitError) as raised:
         edited.stage(saved)
@@ -313,7 +315,7 @@ def test_staging_refuses_an_item_over_its_limit_that_the_edit_changes(tmp_path):
 
 def test_an_unchanged_item_over_its_limit_is_a_warning_not_a_violation():
     stored = manifest_with_open_item_fields(
-        notes="x" * (Measure.NOTE_LENGTH.maximum + 1)
+        notes="x" * (DocumentMeasure.NOTE_LENGTH.maximum + 1)
     )
     roadmap = Roadmap.from_text(
         DatasetLocation.ROADMAP_OF_STANDING_RULES.read_text(encoding="utf-8")
@@ -322,15 +324,15 @@ def test_an_unchanged_item_over_its_limit_is_a_warning_not_a_violation():
     assert plan.violations() == []
     assert plan.warnings() == [
         SizeViolation(
-            Measure.NOTE_LENGTH,
+            DocumentMeasure.NOTE_LENGTH,
             open_item_location(),
-            Measure.NOTE_LENGTH.maximum + 1,
+            DocumentMeasure.NOTE_LENGTH.maximum + 1,
         )
     ]
 
 
 def test_an_item_the_stored_plan_lacks_is_held_to_its_limits():
-    measured = Measure.NOTE_LENGTH.maximum + 1
+    measured = DocumentMeasure.NOTE_LENGTH.maximum + 1
     manifest = manifest_with_open_item_fields(notes="x" * measured)
     roadmap = Roadmap.from_text(
         DatasetLocation.ROADMAP_OF_STANDING_RULES.read_text(encoding="utf-8")
@@ -338,7 +340,7 @@ def test_an_item_the_stored_plan_lacks_is_held_to_its_limits():
     plan = Plan(manifest, roadmap, stored_manifest=PlanManifest({}))
     assert plan.warnings() == []
     assert plan.violations() == [
-        SizeViolation(Measure.NOTE_LENGTH, open_item_location(), measured)
+        SizeViolation(DocumentMeasure.NOTE_LENGTH, open_item_location(), measured)
     ]
 
 
@@ -370,39 +372,39 @@ def test_a_manifest_within_every_limit_has_no_violations():
 
 
 def test_notes_one_character_over_the_limit_are_a_violation():
-    measured = Measure.NOTE_LENGTH.maximum + 1
+    measured = DocumentMeasure.NOTE_LENGTH.maximum + 1
     manifest = manifest_with_open_item_fields(notes="x" * measured)
     assert manifest_violations(manifest) == [
-        SizeViolation(Measure.NOTE_LENGTH, open_item_location(), measured)
+        SizeViolation(DocumentMeasure.NOTE_LENGTH, open_item_location(), measured)
     ]
 
 
 def test_notes_are_measured_with_their_line_folding_undone():
-    words = "word " * (Measure.NOTE_LENGTH.maximum // len("word "))
+    words = "word " * (DocumentMeasure.NOTE_LENGTH.maximum // len("word "))
     manifest = manifest_with_open_item_fields(notes=words.replace(" ", "\n   "))
     assert manifest_violations(manifest) == []
 
 
 def test_too_many_blockers_are_a_violation():
-    measured = Measure.BLOCKER_COUNT.maximum + 1
+    measured = DocumentMeasure.BLOCKER_COUNT.maximum + 1
     manifest = manifest_with_open_item_fields(blockers=["waits"] * measured)
     assert manifest_violations(manifest) == [
-        SizeViolation(Measure.BLOCKER_COUNT, open_item_location(), measured)
+        SizeViolation(DocumentMeasure.BLOCKER_COUNT, open_item_location(), measured)
     ]
 
 
 def test_a_long_blocker_is_a_violation():
-    measured = Measure.BLOCKER_LENGTH.maximum + 1
+    measured = DocumentMeasure.BLOCKER_LENGTH.maximum + 1
     manifest = manifest_with_open_item_fields(blockers=["x" * measured])
     assert manifest_violations(manifest) == [
-        SizeViolation(Measure.BLOCKER_LENGTH, open_item_location(), measured)
+        SizeViolation(DocumentMeasure.BLOCKER_LENGTH, open_item_location(), measured)
     ]
 
 
 def test_too_many_items_are_a_violation():
     plan = LandedItemsPlan.read()
     template = plan.item_with_status(ItemStatus.NOT_STARTED).content
-    measured = Measure.ITEM_COUNT.maximum + 1
+    measured = DocumentMeasure.ITEM_COUNT.maximum + 1
     items = [
         {**template, ManifestKey.IDENTIFIER.key: f"item-{number}"}
         for number in range(measured)
@@ -410,7 +412,7 @@ def test_too_many_items_are_a_violation():
     oversized = PlanManifest({**plan.manifest.content, ManifestKey.ITEMS.key: items})
     assert manifest_violations(oversized) == [
         SizeViolation(
-            Measure.ITEM_COUNT, WholePartLocation(DocumentPart.PLAN), measured
+            DocumentMeasure.ITEM_COUNT, WholePartLocation(DocumentPart.PLAN), measured
         )
     ]
 
@@ -448,11 +450,11 @@ def test_a_dated_section_is_refused_as_a_format_violation():
 
 
 def test_too_many_roadmap_entries_are_a_violation():
-    measured = Measure.ROADMAP_ENTRY_COUNT.maximum + 1
+    measured = DocumentMeasure.ROADMAP_ENTRY_COUNT.maximum + 1
     roadmap = Roadmap.from_text("# plan\n" + "- a rule\n" * measured)
     assert roadmap.violations() == [
         SizeViolation(
-            Measure.ROADMAP_ENTRY_COUNT,
+            DocumentMeasure.ROADMAP_ENTRY_COUNT,
             WholePartLocation(DocumentPart.ROADMAP),
             measured,
         )
@@ -460,26 +462,121 @@ def test_too_many_roadmap_entries_are_a_violation():
 
 
 def test_a_long_roadmap_entry_is_a_violation():
-    measured = Measure.ROADMAP_ENTRY_LENGTH.maximum + 1
+    measured = DocumentMeasure.ROADMAP_ENTRY_LENGTH.maximum + 1
     roadmap = Roadmap.from_text("# plan\n- " + "x" * measured + "\n")
     assert roadmap.violations() == [
         SizeViolation(
-            Measure.ROADMAP_ENTRY_LENGTH,
+            DocumentMeasure.ROADMAP_ENTRY_LENGTH,
             RoadmapEntryLocation(1),
             measured,
         )
     ]
 
 
+# %% the share of an item's brief the plan takes
+
+
+def roadmap_over_its_brief_share() -> Roadmap:
+    """
+    :return: A roadmap within its own limits whose entries take more than their share
+        of a brief.
+    """
+    entry_count = (
+        DocumentMeasure.STANDING_RULES_SIZE.maximum
+        // DocumentMeasure.ROADMAP_ENTRY_LENGTH.maximum
+        + 1
+    )
+    entry = "x" * DocumentMeasure.ROADMAP_ENTRY_LENGTH.maximum
+    return Roadmap(entries=[entry] * entry_count, format_violations=[])
+
+
+def test_standing_rules_over_their_brief_share_are_a_warning_not_a_violation():
+    """
+    Standing rules that leave a brief too little room are warned about, never refused.
+    """
+    roadmap = roadmap_over_its_brief_share()
+    plan = Plan(LandedItemsPlan.read().manifest.without_landed_items(), roadmap)
+    assert plan.violations() == []
+    assert plan.brief_size_violations() == [
+        SizeViolation(
+            DocumentMeasure.STANDING_RULES_SIZE,
+            WholePartLocation(DocumentPart.ROADMAP),
+            roadmap.printed_size,
+        )
+    ]
+
+
+def test_an_item_entry_over_its_brief_share_is_a_warning_not_a_violation():
+    """
+    An item whose entry leaves its brief too little room is warned about, never refused.
+    """
+    manifest = manifest_with_open_item_fields(
+        title="x" * DocumentMeasure.ITEM_ENTRY_SIZE.maximum
+    )
+    open_item = LandedItemsPlan(manifest).item_with_status(ItemStatus.IN_PROGRESS)
+    roadmap = Roadmap.from_text(
+        DatasetLocation.ROADMAP_OF_STANDING_RULES.read_text(encoding="utf-8")
+    )
+    plan = Plan(manifest, roadmap)
+    assert plan.violations() == []
+    assert plan.brief_size_violations() == [
+        SizeViolation(
+            DocumentMeasure.ITEM_ENTRY_SIZE,
+            open_item_location(),
+            len(manifest.item_summary(open_item).encode("utf-8")),
+        )
+    ]
+
+
+def test_an_unchanged_item_entry_over_its_brief_share_is_not_warned_about():
+    """
+    Only the items a save changes are measured against their share of a brief.
+    """
+    stored = manifest_with_open_item_fields(
+        title="x" * DocumentMeasure.ITEM_ENTRY_SIZE.maximum
+    )
+    roadmap = Roadmap.from_text(
+        DatasetLocation.ROADMAP_OF_STANDING_RULES.read_text(encoding="utf-8")
+    )
+    assert Plan(stored, roadmap, stored_manifest=stored).brief_size_violations() == []
+
+
+def test_staging_saves_a_plan_over_its_brief_share_and_warns_about_it(tmp_path, capsys):
+    """
+    A save that leaves a brief too little room goes through, naming the item.
+    """
+    saved = destination_in(tmp_path / "saved")
+    PlanFiles(
+        DatasetLocation.PLAN_WITH_LANDED_ITEMS,
+        DatasetLocation.ROADMAP_OF_STANDING_RULES,
+    ).stage(saved)
+    edited = edited_copy_of(
+        saved, tmp_path / "edited", title="x" * DocumentMeasure.ITEM_ENTRY_SIZE.maximum
+    )
+    (warning,) = Plan(
+        PlanManifest.from_file(edited.manifest),
+        Roadmap.from_text(edited.roadmap.read_text(encoding="utf-8")),
+        PlanManifest.from_file(saved.manifest),
+    ).brief_size_violations()
+
+    assert edited.stage(saved) == StagedPlan.SAVED
+    assert PlanManifest.from_file(saved.manifest) == PlanManifest.from_file(
+        edited.manifest
+    )
+    assert str(warning) in capsys.readouterr().err
+
+
 # %% progress notes
 
 
 def test_progress_notes_within_the_limit_have_no_violations():
-    assert ProgressNotes("x" * Measure.PROGRESS_LENGTH.maximum).violations() == []
+    assert (
+        ProgressNotes("x" * DocumentMeasure.PROGRESS_LENGTH.maximum).violations() == []
+    )
 
 
 def test_progress_notes_over_the_limit_are_a_violation(tmp_path):
-    measured = Measure.PROGRESS_LENGTH.maximum + 1
+    measured = DocumentMeasure.PROGRESS_LENGTH.maximum + 1
     progress_path = tmp_path / "progress.md"
     progress_path.write_text("x" * measured, encoding="utf-8")
     with pytest.raises(DocumentOverLimitError) as raised:
@@ -488,7 +585,7 @@ def test_progress_notes_over_the_limit_are_a_violation(tmp_path):
         LimitedDocument.PROGRESS_NOTES,
         [
             SizeViolation(
-                Measure.PROGRESS_LENGTH,
+                DocumentMeasure.PROGRESS_LENGTH,
                 WholePartLocation(DocumentPart.PROGRESS_NOTES),
                 measured,
             )
@@ -520,7 +617,9 @@ def test_the_command_line_accepts_progress_notes_within_the_limit(
     Notes at the limit pass.
     """
     progress_path = tmp_path / "progress.md"
-    progress_path.write_text("x" * Measure.PROGRESS_LENGTH.maximum, encoding="utf-8")
+    progress_path.write_text(
+        "x" * DocumentMeasure.PROGRESS_LENGTH.maximum, encoding="utf-8"
+    )
     assert run_check_progress(monkeypatch, progress_path) == SizeLimitExitCode.SUCCESS
 
 
@@ -532,7 +631,7 @@ def test_the_command_line_refuses_progress_notes_over_the_limit(
     """
     progress_path = tmp_path / "progress.md"
     progress_path.write_text(
-        "x" * (Measure.PROGRESS_LENGTH.maximum + 1), encoding="utf-8"
+        "x" * (DocumentMeasure.PROGRESS_LENGTH.maximum + 1), encoding="utf-8"
     )
     with pytest.raises(DocumentOverLimitError) as raised:
         ProgressNotes.from_file(progress_path).check()

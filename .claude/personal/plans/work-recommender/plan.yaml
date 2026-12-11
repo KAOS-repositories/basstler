@@ -79,7 +79,7 @@ items:
   branch: null
   pull_request_number: null
   track: recommender
-  difficulty: routine
+  difficulty: intricate
   depends_on:
   - daily-queue-refresh
   - reading-writing/progress-from-git

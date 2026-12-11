@@ -200,7 +200,7 @@ items:
   size: L
   title: "Measure what a change made easier to query and to infer"
   track: graph
-  difficulty: intricate
+  difficulty: design
   depends_on:
   - design-review-verdict
   - review-model/shared-definition-catalogue

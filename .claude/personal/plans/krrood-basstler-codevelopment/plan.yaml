@@ -197,6 +197,25 @@ items:
     generating a class per field. Study the options - EQL's symbolic attribute access,
     typing.Annotated, a mypy or pyright plugin, a typing proposal - for how each reads,
     queries and type-checks, and recommend one in a design note decided with the owner.
+
+- id: serialization-without-scipy
+  size: S
+  title: krrood-serialization's numpy and scipy serializers as an optional extra
+  branch: null
+  pull_request_number: null
+  repository: cram2/cognitive_robot_abstract_machine
+  track: krrood-fixes
+  difficulty: routine
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: maintenance
+  notes: >-
+    From the owner's review of #408 (2026-12-11): basstler-stack writes its reports with
+    krrood's to_json, so krrood-serialization now pulls numpy and scipy into every basstler
+    install, though basstler serializes no arrays. Move the numpy array, sparse array and
+    numpy float serializers behind an optional extra, test first, so the core serializer
+    needs neither; then basstler drops scipy from uv.lock.
 tracking_issue: 398
 landed_item_count: 4
 

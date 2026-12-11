@@ -23,6 +23,14 @@ items:
   track: recommender
   difficulty: routine
   session: local Claude Code session 6796128b-f040-4df3-85b9-5a9039be44e4
+  blockers:
+    - >-
+      25 review threads of 2026-12-10 are open; seven ask the owner to discuss a design first: tasks
+      serving no focus area, a finish-before-start day, preferences among tied tasks, focus shares
+      set on the site, a cheaper local Refresh, tasks by kind, and published against ranked tasks.
+    - >-
+      Conflicted with main at 69d7e74e: main's experiment (questions, with verdict) replaced this
+      branch's experiment: true. Merged in 8d2cf039, not yet pushed.
   depends_on: []
   status: in progress
   recommended_model: sonnet

@@ -77,7 +77,7 @@ items:
   size: XL
   title: "The basstler-flows distribution: UseCase, Flow, step, condition, FlowExample and targets"
   track: construct
-  difficulty: design
+  difficulty: routine
   depends_on:
   - verdict
   status: not started

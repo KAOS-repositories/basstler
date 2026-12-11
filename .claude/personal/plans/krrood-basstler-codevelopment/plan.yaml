@@ -84,7 +84,7 @@ items:
   size: M
   title: Report unreadable repositories and plan size warnings through krrood's warning base
   track: basstler-imports-krrood
-  difficulty: routine
+  difficulty: mechanical
   depends_on:
   - krrood-warning-base
   status: not started

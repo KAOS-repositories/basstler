@@ -1,0 +1,142 @@
+schema_version: 1
+id: plan-run
+title: '/plan-run: run a whole plan, with a judge for open points'
+description: '/plan-run <plan-id> carries a plan through its items: one builder session per item on the
+  item''s recommended model, a separate judge session that settles what the record already answers and
+  checks the work against the code rules and AGENTS.md, and one batched queue for what is reserved for
+  the user. It builds on the per-item loop of plan agentic-loops (draft #315) and keeps only what is new;
+  it is that plan''s whole-plan-loop.
+
+  '
+default_repository: KAOS-repositories/basstler
+waves:
+- id: build
+  name: Build
+- id: trial
+  name: Trial
+tracks:
+- id: foundations
+  name: Next step, reserved list and posts
+  wave: build
+- id: skills
+  name: Judge and orchestrator skills
+  wave: build
+- id: trial
+  name: Trial on a real plan
+  wave: trial
+items:
+- id: spike
+  title: 'Spike: what a child session can do (no pull request)'
+  track: foundations
+  depends_on: []
+  status: not started
+  difficulty: open-ended
+  kind: feature
+  notes: 'In a throwaway session, before any code: a child started with CloudSessionTool.CREATE_SESSION
+    and the prompt /basstler:plan-item-kickoff <plan> <item> runs the skill on the model named; its permission
+    mode lets it commit, push its branch and open a draft pull request; get_session / list_sessions(children)
+    show how its last turn ended; whether a child can be held to a token budget from outside; whether
+    code-rules agents-md can write a repository''s AGENTS.md without basstler''s own Project section.
+    A failure changes the design: report it to the user before any other item starts.
+
+    '
+- id: posts
+  title: OpenPointsPost and JudgeVerdictPost, and the closing step that posts open points
+  track: foundations
+  depends_on:
+  - spike
+  status: not started
+  difficulty: routine
+  kind: feature
+  notes: 'plan/run/posts.py: OpenPointsPost(GitHubPost), one section per open point (the point, the evidence,
+    what the builder would do), and JudgeVerdictPost(GitHubPost): per point decided (with the rule or
+    record it rests on), moved to item <id>, or for the user; plus a compliance section. Sent as IssueComment,
+    read back with GitHubPost.from_markdown. Kickoff and resolve gain one closing step that posts the
+    open points, also when there are none. The started/ended/handed-over step comments are agentic-loops/loud-handover''s:
+    reuse them once landed, build no second kind.
+
+    '
+- id: authority
+  title: 'The reserved list: DecisionAuthority and ReservedDecision'
+  track: foundations
+  depends_on:
+  - spike
+  status: not started
+  difficulty: routine
+  kind: feature
+  notes: 'plan/run/authority.py: DecisionAuthority (user, judge, other item) and ReservedDecision rules
+    as data: merging or marking ready; a change to an item''s scope or contract; anything not easily reverted,
+    a new dependency, an exception to a code rule; what repository rules or a plan''s standing rules reserve;
+    passing the budget. A test per rule. It is the same list as guardrails 4, 5 and 7 of agentic-loops/scope-action-guard:
+    one source, owned by whichever lands first, read by the other. No settings store here: limits are
+    LoopSettings (#315).
+
+    '
+- id: next-step
+  title: 'The run''s next step: RunStep, PlanRun.next_steps, StackBase'
+  track: foundations
+  depends_on:
+  - posts
+  - authority
+  status: not started
+  difficulty: intricate
+  kind: feature
+  notes: 'packages/plan/src/basstler/plan/run/: RunStep (frozen) and RunStepKind (StrEnum): start a builder,
+    start a judge, hand the verdict to the builder, wait, ask the user, nothing left. PlanRun.next_steps()
+    from Plan/Item, DependencyReadiness.of_item, ItemLiveState and the two posts; order from DependencyResolver
+    and DependentItems, choice from work_ranker. StackBase: an item is cut from its unmerged dependency''s
+    branch; with two or more unmerged dependencies that are not one chain it waits. Command python -m
+    basstler.plan.run next --plan <id>: one JSON report. Limits are arguments.
+
+    '
+- id: judge
+  title: Skill /plan-item-judge {pull-request-number}
+  track: skills
+  depends_on:
+  - posts
+  - authority
+  status: not started
+  difficulty: design
+  kind: feature
+  notes: 'PlanItemJudgeSkill(Skill), its SKILL.md: read the brief, the diff and the open points, never
+    the builder''s transcript; run basstler code-rules check on the files the pull request changes; read
+    the changed code against the judgement rules of the repository''s AGENTS.md (none: the verdict says
+    they were not checked); sort every point by DecisionAuthority; post the verdict; never edit code.
+    plan/run/judge.py: the compliance run, and recording a point moved into another item''s notes. A reserved
+    point is never decided; a rule that seems wrong for the case goes to the user.
+
+    '
+- id: orchestrator
+  title: Skill /plan-run {plan-id}
+  track: skills
+  depends_on:
+  - next-step
+  - judge
+  status: not started
+  difficulty: design
+  kind: feature
+  notes: 'PlanRunSkill(Skill) with CloudSessionTool members (add send-message and send-later). Steps:
+    setup gate, stack pass, plan.run next, do each step (a builder on the item''s recommended model, a
+    judge on the scale''s top model, the verdict handed over with /plan-item-resolve), record it, schedule
+    the next check; retry a dead child at most twice; at a reserved point or the budget ask the batch,
+    post it on the tracking issue and stop cleanly. Sessions at once and the budget come from LoopSettings
+    (#315); if that is not on main yet, from arguments. FeatureHint; docs/skills.md; execution-modes.md.
+
+    '
+- id: trial
+  title: 'Trial: /plan-run design-evolution on flow_review'
+  track: trial
+  repository: KAOS-repositories/flow_review
+  depends_on:
+  - orchestrator
+  status: not started
+  difficulty: intricate
+  kind: feature
+  notes: 'flow_review gets an AGENTS.md from basstler code-rules agents-md. Run /plan-run design-evolution
+    on harness and evolve-command, stacked on claude/sweet-volta-hogknh. Expected: two builders on the
+    right bases; each pull request carries an open-points post and a verdict post; a seeded reserved point
+    (a goal marked delivered) reaches the user undecided; a seeded rule breach (try/except, a missing
+    docstring) is found and fixed; a second run starts nothing twice. The run wave stays with /evolve
+    and the user''s verdict gate: /plan-run stops there and says why.
+
+    '

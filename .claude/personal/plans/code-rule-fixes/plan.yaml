@@ -235,6 +235,7 @@ items:
   title: "A started Python interpreter writes UTF-8: a rule with its checker and fix"
   branch: null
   track: pattern-fixes
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet

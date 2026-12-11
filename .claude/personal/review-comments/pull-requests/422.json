@@ -1,9 +1,9 @@
 {
   "number": 422,
-  "read_at": "2026-12-10T21:41:58.871976Z",
+  "read_at": "2026-12-11T20:24:06.141569Z",
   "threads": {
     "4872151987": {
-      "id": "PRRT_kwDOVMbtZs7CTr7K",
+      "id": "4872151987",
       "isResolved": false,
       "isOutdated": false,
       "path": "docs/recommender.md",
@@ -22,7 +22,7 @@
       ]
     },
     "4872176594": {
-      "id": "PRRT_kwDOVMbtZs7CTvi6",
+      "id": "4872176594",
       "isResolved": false,
       "isOutdated": false,
       "path": "docs/recommender.md",
@@ -41,7 +41,7 @@
       ]
     },
     "4872181748": {
-      "id": "PRRT_kwDOVMbtZs7CTwTq",
+      "id": "4872181748",
       "isResolved": false,
       "isOutdated": false,
       "path": "docs/recommender.md",
@@ -60,7 +60,7 @@
       ]
     },
     "4872311427": {
-      "id": "PRRT_kwDOVMbtZs7CUDnZ",
+      "id": "4872311427",
       "isResolved": false,
       "isOutdated": false,
       "path": "docs/recommender.md",
@@ -79,7 +79,7 @@
       ]
     },
     "4872357537": {
-      "id": "PRRT_kwDOVMbtZs7CUKRV",
+      "id": "4872357537",
       "isResolved": false,
       "isOutdated": false,
       "path": "docs/recommender.md",
@@ -98,7 +98,7 @@
       ]
     },
     "4872389094": {
-      "id": "PRRT_kwDOVMbtZs7CUO5z",
+      "id": "4872389094",
       "isResolved": false,
       "isOutdated": false,
       "path": "docs/recommender.md",
@@ -117,7 +117,7 @@
       ]
     },
     "4873071923": {
-      "id": "PRRT_kwDOVMbtZs7CVzlz",
+      "id": "4873071923",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/hub/src/basstler/plan_site/__main__.py",
@@ -136,7 +136,7 @@
       ]
     },
     "4873085303": {
-      "id": "PRRT_kwDOVMbtZs7CV1nF",
+      "id": "4873085303",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/hub/src/basstler/plan_site/__main__.py",
@@ -155,7 +155,7 @@
       ]
     },
     "4874710418": {
-      "id": "PRRT_kwDOVMbtZs7CZlki",
+      "id": "4874710418",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -174,7 +174,7 @@
       ]
     },
     "4874716524": {
-      "id": "PRRT_kwDOVMbtZs7CZme7",
+      "id": "4874716524",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -193,7 +193,7 @@
       ]
     },
     "4874729197": {
-      "id": "PRRT_kwDOVMbtZs7CZoU2",
+      "id": "4874729197",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -212,7 +212,7 @@
       ]
     },
     "4875429602": {
-      "id": "PRRT_kwDOVMbtZs7CbO8k",
+      "id": "4875429602",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -231,7 +231,7 @@
       ]
     },
     "4875450430": {
-      "id": "PRRT_kwDOVMbtZs7CbR9u",
+      "id": "4875450430",
       "isResolved": false,
       "isOutdated": true,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -250,7 +250,7 @@
       ]
     },
     "4875494501": {
-      "id": "PRRT_kwDOVMbtZs7CbYXT",
+      "id": "4875494501",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -269,7 +269,7 @@
       ]
     },
     "4875545916": {
-      "id": "PRRT_kwDOVMbtZs7Cbf_T",
+      "id": "4875545916",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -298,7 +298,7 @@
       ]
     },
     "4875601356": {
-      "id": "PRRT_kwDOVMbtZs7CboNi",
+      "id": "4875601356",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -317,7 +317,7 @@
       ]
     },
     "4875771104": {
-      "id": "PRRT_kwDOVMbtZs7CcBCY",
+      "id": "4875771104",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -336,7 +336,7 @@
       ]
     },
     "4875775019": {
-      "id": "PRRT_kwDOVMbtZs7CcBmu",
+      "id": "4875775019",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -365,7 +365,7 @@
       ]
     },
     "4875778651": {
-      "id": "PRRT_kwDOVMbtZs7CcCJK",
+      "id": "4875778651",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/hub/src/basstler/plan_site/recommendations.py",
@@ -394,7 +394,7 @@
       ]
     },
     "4875909891": {
-      "id": "PRRT_kwDOVMbtZs7CcVXN",
+      "id": "4875909891",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/hub/tests/plan_site/test_recommendations.py",
@@ -413,7 +413,7 @@
       ]
     },
     "4875987751": {
-      "id": "PRRT_kwDOVMbtZs7Ccgtj",
+      "id": "4875987751",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/work_ranker.py",
@@ -432,7 +432,7 @@
       ]
     },
     "4875996416": {
-      "id": "PRRT_kwDOVMbtZs7Cch_f",
+      "id": "4875996416",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/work_ranker.py",
@@ -451,7 +451,7 @@
       ]
     },
     "4876494630": {
-      "id": "PRRT_kwDOVMbtZs7CdrL3",
+      "id": "4876494630",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/work_ranker.py",
@@ -470,7 +470,7 @@
       ]
     },
     "4876501681": {
-      "id": "PRRT_kwDOVMbtZs7CdsM3",
+      "id": "4876501681",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/src/basstler/recommender/work_ranker.py",
@@ -489,7 +489,7 @@
       ]
     },
     "4876592813": {
-      "id": "PRRT_kwDOVMbtZs7Cd5xW",
+      "id": "4876592813",
       "isResolved": false,
       "isOutdated": false,
       "path": "packages/recommender/tests/recommender/test_work_ranker.py",

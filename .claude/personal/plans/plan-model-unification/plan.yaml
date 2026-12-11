@@ -85,7 +85,7 @@ items:
   branch: null
   pull_request_number: null
   track: experiments
-  difficulty: intricate
+  difficulty: routine
   depends_on:
   - experiments/verdict-actions
   status: not started

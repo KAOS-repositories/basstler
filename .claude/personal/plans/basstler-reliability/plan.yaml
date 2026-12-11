@@ -109,7 +109,7 @@ items:
   branch: null
   pull_request_number: null
   track: guards
-  difficulty: mechanical
+  difficulty: routine
   depends_on: []
   status: deferred
   recommended_model: haiku

@@ -180,7 +180,7 @@ items:
   size: M
   title: Walk the user through every checkpoint and the guardrails before a whole-plan loop starts
   track: whole-plan
-  difficulty: design
+  difficulty: routine
   depends_on:
   - loop-contract
   - checkpoint-suggestions

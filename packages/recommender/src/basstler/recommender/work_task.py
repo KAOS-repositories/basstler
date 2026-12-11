@@ -30,7 +30,7 @@ from basstler.plan.exceptions import UnknownManifestValue
 from basstler.plan.model import ManifestKey
 from basstler.plan.structure import Item, Plan
 from basstler.plan.work_classification import WorkKind
-from basstler.recommender.exceptions import ItemLacksRankingKey
+from basstler.recommender.exceptions import ItemLacksRankingKey, ItemServesNoFocusArea
 from basstler.recommender.priority_policy import PriorityPolicy, SizeBucket
 
 # %% an open pull request's stage
@@ -327,14 +327,27 @@ class PlanItemTask(WorkTask, ABC):
 
     def findings_in(self, policy: PriorityPolicy) -> tuple[DataclassException, ...]:
         """
-        :return: Each focus area the item serves that the policy does not declare, then
-            a kind the item lacks, then a size it lacks or names no bucket with.
+        :return: Each focus area the item serves that the policy does not declare, or
+            that it serves none, then a kind the item lacks, then a size it lacks or
+            names no bucket with.
         """
         return (
             *policy.undeclared_focus_of_item(self.item),
+            *self._focus_findings_in(policy),
             *self._kind_findings(),
             *self._size_findings_in(policy),
         )
+
+    def _focus_findings_in(
+        self, policy: PriorityPolicy
+    ) -> tuple[ItemServesNoFocusArea, ...]:
+        """
+        :param policy: The policy declaring the focus areas.
+        :return: A finding when the item serves no area while the policy declares some.
+        """
+        if self.item.focus or not policy.focus_areas:
+            return ()
+        return (ItemServesNoFocusArea(self.item.identifier, policy.focus_area_names),)
 
     def _kind_findings(self) -> tuple[ItemLacksRankingKey, ...]:
         """

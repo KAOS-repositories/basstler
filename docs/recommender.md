@@ -64,7 +64,7 @@ The ranking fills one queue for each way the owner may want to spend the day:
 
 | Day | Which tasks it takes |
 |---|---|
-| Diverse | Every task. Each next task comes from the focus area furthest below its share of the day: an area's `weekly_targets` share, while the areas without one split what the targets leave. A task serving no area counts as an area of its own. Within an area, the first ranked goes first. |
+| Diverse | Every task. Each next task comes from the focus area furthest below its share of the day: an area's `weekly_targets` share, while the areas without one split what the targets leave. A task serving no area counts as an area of its own, and is a finding. Within an area, the first ranked goes first. |
 | One per focus area | Only the tasks serving that area, first ranked first. |
 | One per kind | Only the tasks of that kind, in `kind_order`'s order. |
 
@@ -76,6 +76,7 @@ finding says how to fix it:
 | The item names no `kind` | Set `kind` in `plan.yaml`. |
 | Nothing sizes the item | Set `size` in `plan.yaml` to one of the policy's size buckets. |
 | A `focus` or a `size` the policy does not declare | Declare it in the policy, or correct the item. |
+| Neither the item nor its plan names a `focus`, while the policy declares areas | Set `focus` on the item or its plan. |
 | The task counts more points than a day's budget | Split the item, or raise the budget. |
 
 The build writes the result to `recommendations.json` at the site's root, and the hub

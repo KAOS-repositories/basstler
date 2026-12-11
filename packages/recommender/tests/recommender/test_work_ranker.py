@@ -13,6 +13,7 @@ from basstler.plan.model import ItemStatus, ManifestKey
 from basstler.plan.work_classification import WorkKind
 from basstler.recommender.exceptions import (
     ItemLacksRankingKey,
+    ItemServesNoFocusArea,
     TaskExceedsPointBudgetOfTheDay,
 )
 from basstler.recommender.priority_policy import PriorityPolicy
@@ -261,7 +262,10 @@ def test_an_estimate_naming_no_bucket_of_the_policy_is_a_finding():
     """
     The policy has no ``XXL`` bucket, so the item is not sized.
     """
-    plan = resolved_plan(manifest_item("a", size="XXL"))
+    plan = resolved_plan(
+        manifest_item("a", size="XXL"),
+        focus=list(ranking_policy().focus_area_names),
+    )
     ranked = ranker().rank([repository_work(plan)])
     assert ranked.tasks[0].size_bucket is None
     assert ranked.tasks[0].findings == (
@@ -281,11 +285,26 @@ def test_a_focus_the_policy_does_not_declare_is_a_finding():
     )
 
 
+def test_an_item_serving_no_focus_area_is_a_finding_naming_the_policys_areas():
+    """
+    Neither the item nor its plan names a focus, though the policy declares areas.
+    """
+    policy = ranking_policy()
+    plan = resolved_plan(manifest_item("a", size="S"))
+    ranked = ranker().rank([repository_work(plan)])
+    assert ranked.tasks[0].findings == (
+        ItemServesNoFocusArea("a", policy.focus_area_names),
+    )
+
+
 def test_an_item_naming_no_kind_is_a_finding_saying_which_kinds_it_takes():
     """
     The item is sized, so its missing kind is its only finding.
     """
-    plan = resolved_plan(manifest_item("a", kind=None, size="S"))
+    plan = resolved_plan(
+        manifest_item("a", kind=None, size="S"),
+        focus=list(ranking_policy().focus_area_names),
+    )
     ranked = ranker().rank([repository_work(plan)])
     assert ranked.tasks[0].findings == (
         ItemLacksRankingKey("a", ManifestKey.KIND, tuple(WorkKind)),
@@ -297,7 +316,8 @@ def test_an_item_nothing_sizes_is_a_finding_naming_the_policys_buckets():
     The item has a kind, so its missing size is its only finding.
     """
     policy = ranking_policy()
-    ranked = ranker().rank([repository_work(resolved_plan(manifest_item("a")))])
+    plan = resolved_plan(manifest_item("a"), focus=list(policy.focus_area_names))
+    ranked = ranker().rank([repository_work(plan)])
     assert ranked.tasks[0].findings == (
         ItemLacksRankingKey(
             "a", ManifestKey.SIZE, tuple(bucket.name for bucket in policy.size_buckets)
@@ -501,7 +521,8 @@ def large_bug_and_small_feature(budget_fits_large: bool):
                 ("large-bug", WorkKind.BUG, "L"),
                 ("small-feature", WorkKind.FEATURE, "S"),
             )
-        )
+        ),
+        focus=list(policy.focus_area_names),
     )
     for item in plan.plan.items:
         open_pull_request_on(item, draft=True)
@@ -542,7 +563,9 @@ def test_a_ranked_startable_item_holds_the_policys_judgement():
     The ranked task is a role of the task, with its size bucket and findings.
     """
     policy = ranking_policy()
-    plan = resolved_plan(manifest_item("a", size="S"))
+    plan = resolved_plan(
+        manifest_item("a", size="S"), focus=list(policy.focus_area_names)
+    )
     (ranked,) = ranker().rank([repository_work(plan)]).tasks
     assert ranked.role_taker == StartableItemTask(
         REPOSITORY, plan.plan, plan.plan.items[0]

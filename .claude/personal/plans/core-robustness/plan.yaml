@@ -109,7 +109,7 @@ items:
   title: Declare remote_root once, in a HasRemoteRoot mixin
   branch: null
   track: core
-  difficulty: routine
+  difficulty: mechanical
   depends_on: []
   notes: 'From the owner''s review of #412: three basstler-hub classes declare the same remote_root
     field, where repositories are fetched from: HubSite (plan_site/__main__.py) and one class

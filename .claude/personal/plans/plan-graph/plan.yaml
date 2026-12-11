@@ -167,7 +167,7 @@ items:
   branch: null
   pull_request_number: null
   track: mitigation
-  difficulty: intricate
+  difficulty: routine
   depends_on:
   - definition-catalogue
   status: not started

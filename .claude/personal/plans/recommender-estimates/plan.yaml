@@ -138,6 +138,19 @@ items:
   recommended_model: opus
   kind: feature
   notes: "From the owner's question in #422's session. Unlike work-timeline, which lays out the ranked queue, it draws every open item of the hub's plans: one bar each, starting once its dependencies end, as long as its expected duration or its size at the daily point budget, with dependency arrows across plans and every deadline marked; a bar that ends past its deadline is flagged. SVG rendered at build time, per plan and across the hub; ask before adding a charting dependency. It schedules nothing the ranking does not."
+
+- id: ranking-preferences
+  title: Let the owner's preferences break ties in the ranking
+  track: estimates
+  status: not started
+  difficulty: design
+  kind: feature
+  size: M
+  depends_on: []
+  notes: 'From the owner''s review of #422. A preferences section of _priorities.yaml names
+    plans, focus areas or paths the owner wants first, each with an end date so it lapses instead
+    of going stale. Preferences only break ties the ranking rules leave, and a preferred task
+    shows it as a reason chip. Editing them in one click from the local site comes with work-recommender/local-site-actions.'
 tracking_issue: 421
 
 focus: [tooling, startup]

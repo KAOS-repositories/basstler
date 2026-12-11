@@ -57,7 +57,7 @@ items:
   size: L
   title: Setup, progress notes, release and Actions command lines run on cyclopts
   track: packages
-  difficulty: routine
+  difficulty: mechanical
   depends_on: []
   status: not started
   recommended_model: sonnet

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from krrood.exceptions import DataclassException
@@ -209,6 +210,47 @@ class RegistryUnreadableError(DataclassException):
 
 
 @dataclass
+class NoRegistryNamed(DataclassException, LookupError):
+    """
+    Raised when a command is given no registry and the checkout it runs in names none.
+    """
+
+    working_directory: Path
+    """
+    The directory the command ran in.
+    """
+
+    def error_message(self) -> str:
+        return f"the notes of the checkout at {self.working_directory} name no registry"
+
+    def suggest_correction(self) -> str:
+        return "name the registry with --registry <owner>/<repository>"
+
+
+@dataclass
+class RegistryFileMissing(DataclassException, LookupError):
+    """
+    Raised when the registry's notes lack a file a command needs.
+    """
+
+    registry: Repository
+    """
+    The repository whose notes were read.
+    """
+
+    path: Path
+    """
+    The missing file, relative to the notes branch's root.
+    """
+
+    def error_message(self) -> str:
+        return f"the notes of {self.registry} hold no {self.path.as_posix()}"
+
+    def suggest_correction(self) -> str:
+        return f"save {self.path.name} to the notes branch of {self.registry}"
+
+
+@dataclass
 class PlansCheckoutFailedError(DataclassException):
     """
     Raised when a fetched notes branch's plans cannot be written out, so publishing the
@@ -295,7 +337,7 @@ class UserServiceInstallError(DataclassException):
 
     reason: str
     """
-    What systemd answered, or that there is none.
+    What the program controlling the service answered, or that there is none.
     """
 
     def error_message(self) -> str:
@@ -303,8 +345,8 @@ class UserServiceInstallError(DataclassException):
 
     def suggest_correction(self) -> str:
         return (
-            "The service needs systemd; without it, run `basstler plan-site serve` "
-            "yourself."
+            "The service needs systemd, or on Windows the Task Scheduler; without it, "
+            "run `basstler plan-site serve` yourself."
         )
 
 

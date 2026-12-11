@@ -15,6 +15,7 @@ from basstler.github.pull_request_models import (
     CheckStatus,
 )
 from basstler.github.repository import Repository
+from basstler.github.rest_models import CheckRunAnnotation
 from basstler.github.states import CheckOutcome
 from basstler.regular_expression import (
     Anchor,
@@ -24,7 +25,7 @@ from basstler.regular_expression import (
     RegularExpression,
 )
 from basstler.upstream_reviews.clients import (
-    JobLogReader,
+    JobOutputReader,
 )
 
 # %% the log behind a failed check
@@ -140,10 +141,36 @@ class FailedJob:
         return cls(int(match.group(cls.identifier_group)))
 
 
+class FailureLogSource(StrEnum):
+    """
+    What a failed job's excerpt was read from, as the report names it.
+    """
+
+    JOB_LOG = "its log"
+    """
+    The job's own log, which this credential may read.
+    """
+
+    CHECK_ANNOTATIONS = "its check run's annotations; its log is not readable here"
+    """
+    The lines the job's check run flagged, read where its log is refused.
+    """
+
+    NOTHING_READABLE = "nothing: neither its log nor its annotations are readable here"
+    """
+    Neither could be read, so only the check's own link is left.
+    """
+
+    @property
+    def note(self) -> str:
+        """:return: The line a report puts above a failure read from this source."""
+        return f"_Read from {self}._"
+
+
 @dataclass(frozen=True)
 class FailureLog:
     """
-    The part of a failed job's log that says what went wrong.
+    The part of what a failed job left behind that says what went wrong.
     """
 
     check_name: str
@@ -154,6 +181,11 @@ class FailureLog:
     lines: list[str]
     """
     The excerpt, oldest line first, with the runner's timestamps taken off.
+    """
+
+    source: FailureLogSource = FailureLogSource.JOB_LOG
+    """
+    What the excerpt was read from.
     """
 
     @classproperty
@@ -187,6 +219,24 @@ class FailureLog:
             return cls(check_name, annotations[: cls.line_limit])
         return cls(check_name, lines[-cls.line_limit :])
 
+    @classmethod
+    def from_annotations(
+        cls, check_name: str, annotations: list[CheckRunAnnotation] | None
+    ) -> FailureLog:
+        """
+        :param check_name: The check the job reported for.
+        :param annotations: The lines its check run flagged, ``None`` when they could
+            not be read.
+        :return: The excerpt they make, or an empty one read from nothing.
+        """
+        if annotations is None:
+            return cls(check_name, [], FailureLogSource.NOTHING_READABLE)
+        return cls(
+            check_name,
+            [annotation.quoted_line for annotation in annotations][: cls.line_limit],
+            FailureLogSource.CHECK_ANNOTATIONS,
+        )
+
     @staticmethod
     def _from_marker(lines: list[str], marker: LogMarker) -> list[str]:
         """
@@ -217,10 +267,10 @@ class FailureLog:
 @dataclass
 class FailureLogReader:
     """
-    Reads the log behind every check a pull request did not pass.
+    Reads what the job behind every check a pull request did not pass left behind.
     """
 
-    job_logs: JobLogReader
+    failed_jobs: JobOutputReader
     """
     How one job's log is fetched.
     """
@@ -232,10 +282,11 @@ class FailureLogReader:
 
     def read(self, checks: CheckStatus | None) -> list[FailureLog]:
         """
-        Excerpt the log behind each check that failed.
+        Excerpt what each failed check's job left behind: its log where this credential
+        may read it, else its check run's annotations.
 
         A check still running has no failure to describe, and one whose link names no
-        job has no log to read, so both are left out rather than reported empty.
+        job has nothing to read, so both are left out rather than reported empty.
 
         :param checks: The head commit's checks, where it reported any.
         :return: One excerpt per failed check with a job behind it.
@@ -249,12 +300,21 @@ class FailureLogReader:
             job = FailedJob.behind(result)
             if job is None:
                 continue
-            excerpts.append(
-                FailureLog.excerpt(
-                    result.name,
-                    self.job_logs.read_job_log(
-                        self.upstream_repository, job.identifier
-                    ),
-                )
-            )
+            excerpts.append(self.excerpt(result.name, job))
         return excerpts
+
+    def excerpt(self, check_name: str, job: FailedJob) -> FailureLog:
+        """
+        :param check_name: The check the job reported for.
+        :param job: The job.
+        :return: The excerpt of its log, else of its check run's annotations.
+        """
+        log = self.failed_jobs.read_job_log(self.upstream_repository, job.identifier)
+        if log is not None:
+            return FailureLog.excerpt(check_name, log)
+        return FailureLog.from_annotations(
+            check_name,
+            self.failed_jobs.read_check_annotations(
+                self.upstream_repository, job.identifier
+            ),
+        )

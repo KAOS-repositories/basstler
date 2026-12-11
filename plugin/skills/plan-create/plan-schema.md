@@ -91,6 +91,7 @@ items:                         # the actual trackable units of work - flat,
                                                # difficulty; see "Choosing the recommended model"
     kind: bug | maintenance | feature  # required on new items by default: what the item does to the code
     focus: <area>  # optional: the one area the item serves, replacing the plan's focus
+    size: <bucket>  # optional: a policy size bucket
     session: <url or omitted>
     notes: "short, freeform"
     blockers: ["freeform reasons", ...]   # optional, defaults to []
@@ -135,11 +136,11 @@ the code or removes duplication without changing behaviour, `feature` adds a cap
 `focus` says which areas of work a plan serves, as a list, since one body of work can serve
 several. An item may name one area of its own, which replaces its plan's. An item that serves
 several areas is split into one item per area; never drop areas until one is left, which hides
-work the item still does. The areas are subclasses of `FocusArea` that a playbook declares, each
-named after its class without `Area` (`ToolingArea` is `tooling`). basstler declares none, and
-`focus` must name an area the project's playbook declares, so leave it out until there is one.
+work the item still does. The areas are declared under `focus_areas` in the priority policy
+(`_priorities.yaml` on the registry's notes, see `docs/recommender.md`). A save checks only the
+shape of `focus` and warns of an undeclared one; `basstler recommender check-focus` lists them.
 
-Every value is validated on save. A save refuses a new item without a `kind` while the
+`kind`, `focus` and `size` are validated on save. A save refuses a new item without a `kind` while the
 playbook holds a `NewItemRequirement` for it, which the default playbook does; a project
 that leaves the component out of its own playbook makes `kind` optional. Items saved
 before the requirement may keep none.
@@ -180,9 +181,7 @@ plan, and `<plan-id>/<item-id>` when it names one in another plan. Neither
 kebab-case id can contain a `/`, so the two forms never collide, and a plan
 that depends on nothing outside itself never has to know the form exists.
 
-A precondition that lives in another plan used to have nowhere to go but a
-freeform `blockers` sentence, which nothing resolves, re-checks or renders. A
-reference is checked and shown like any other dependency: the plan site
+A reference is checked and shown like any other dependency: the plan site
 resolves it against the referenced plan's own manifest, renders it as a chip
 that opens that item's card on its plan's page of the plan site in a new tab,
 and reads the foreign item's live pull request state from its own plan's
@@ -200,8 +199,7 @@ Four rules, each rejected outright rather than passed over:
   plan inside a plan, which means nothing.
 - A cross-plan reference needs the plans directory to resolve against, so a
   manifest carrying one is refused when the tooling was given no directory
-  (`--plans-dir`, see [`SKILL.md`](./SKILL.md)). Accepting it unchecked is how
-  an unresolvable dependency used to count as *ready*.
+  (`--plans-dir`, see [`SKILL.md`](./SKILL.md)).
 
 A save also refuses removing an item that another plan's item still names. To
 move items into another plan, save them there first, then every plan that names
@@ -217,19 +215,14 @@ this page to indent under.
 Only the plans some entry actually names are read, and only their manifests —
 never their roadmaps, and never a plan nothing here depends on. What reaches
 the page from a foreign plan is one chip per reference: the reference text, the
-foreign item's title, its plan's title, and its live state. Keeping one plan's
-page from carrying another plan's contents is the whole point of a
-per-plan size budget.
+foreign item's title, its plan's title, and its live state.
 
 ### Depending on a deferred item
 
-A deferred item never unblocks its dependents, and nothing rewires them. After every
-save, `save-plan.sh` lists each item left depending on a deferred item: the plan's own
-items, and other plans' items that depend on its deferred items. Each line also gives the
-deferred item's own dependencies, written as the dependent's manifest would write them,
-so the owner can decide whether the dependent should depend on those instead. The save
-never changes `depends_on` itself. On the plan site, the card of such a dependent says
-which deferred item blocks it.
+A deferred item never unblocks its dependents. A save lists each item, of this plan or
+another, left depending on one, with the deferred item's own dependencies, so the owner
+can decide to depend on those instead; it never changes `depends_on`. The plan site marks
+such an item's card.
 
 ### Why items are flat, not nested under wave/track
 
@@ -269,7 +262,7 @@ builds the plan's page.
 
 Every session that loads a plan pays for every line of it, so the plan holds
 only what a future session needs to act. `save-plan.sh` enforces this with
-the limits `packages/plan/src/basstler/plan/size_limits.py` names (`Measure`):
+the limits `packages/plan/src/basstler/plan/size_limits.py` names (`DocumentMeasure`):
 
 - **Landed items are dropped on save**, along with every `depends_on` edge to
   them: the work is in the code and its history in git. A plan left with no
@@ -284,6 +277,9 @@ the limits `packages/plan/src/basstler/plan/size_limits.py` names (`Measure`):
   refused.
 - **PR progress notes** are bounded too, enforced by `save-pr-progress.sh`:
   the plan, what is done, and what is next.
+- **An item's brief keeps room for its live state**: the save warns, without
+  refusing, when the standing rules or a changed item's entry take more than
+  their share of the brief's 3 KB.
 
 A save over a limit is refused with every violation named. Read one item
 rather than the manifest with

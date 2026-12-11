@@ -90,7 +90,7 @@ class ReviewCommentCollection:
         return [
             update.number
             for update in updates
-            if update.pull_request_web_page is not None
+            if update.pull_request_web_url is not None
             and not self._read_since(update.number, update.updated_at)
         ]
 

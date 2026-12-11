@@ -401,7 +401,7 @@ class MarkViewedSetup(TemplatePage):
         :param outcome: The proposal, with its pull request.
         :param change: What the pull request does, as a phrase.
         """
-        url = outcome.pull_request.page_url
+        url = outcome.pull_request.web_url
         found = "opened" if outcome.opened_now else "already open"
         stacked = (
             f", merging into {outcome.merges_into.name}: it reaches "

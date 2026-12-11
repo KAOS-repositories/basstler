@@ -11,6 +11,7 @@ from http import HTTPStatus
 
 import pytest
 
+from basstler.github.constants import MergeableState
 from basstler.github.pull_request_description import (
     PullRequestDescription,
     UpstreamPullRequestLink,
@@ -101,6 +102,31 @@ def test_was_merged_false_for_a_plain_closed_pull_request():
 def test_was_merged_false_for_an_open_pull_request():
     record = PullRequestRecord(state=PullRequestState.OPEN)
     assert not record.was_merged
+
+
+# %% PullRequestRecord.conflicts_with_base
+
+
+@pytest.mark.parametrize(
+    ("mergeable_state", "labels", "conflicts"),
+    [
+        (MergeableState.DIRTY, [], True),
+        (MergeableState.CLEAN, [StackLabel.NEEDS_RESOLUTION.value], False),
+        (MergeableState.UNKNOWN, [StackLabel.NEEDS_RESOLUTION.value], True),
+        (None, [StackLabel.NEEDS_RESOLUTION.value], True),
+        (None, [], False),
+    ],
+)
+def test_a_conflict_is_githubs_verdict_and_the_label_while_that_is_unread(
+    mergeable_state, labels, conflicts
+):
+    """
+    The label decides only while GitHub's verdict is missing or not computed yet.
+    """
+    record = PullRequestRecord(
+        state=PullRequestState.OPEN, mergeable_state=mergeable_state, labels=labels
+    )
+    assert record.conflicts_with_base(StackLabel.NEEDS_RESOLUTION.value) is conflicts
 
 
 # %% PullRequestRecord.from_mapping - the linked upstream pull request

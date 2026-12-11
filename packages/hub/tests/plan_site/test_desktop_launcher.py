@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from basstler.plan_site.desktop_launcher import DesktopLauncher
+from basstler.plan_site.desktop_launcher import DesktopLauncher, StartMenuShortcut
 from basstler.environment import UserDirectoryVariable
 from basstler.plan_site.locations import LauncherLocation
 from basstler.text_file import TextFile
@@ -21,8 +21,8 @@ The address a launcher in these tests opens.
 
 def test_the_launcher_is_listed_under_its_name_and_opens_the_site():
     """
-    The desktop lists it as :attr:`DesktopLauncher.listed_name`, and starting it opens the address in
-    the user's browser.
+    The desktop lists it as :attr:`DesktopLauncher.listed_name`, and starting it opens
+    the address in the user's browser.
     """
     entry = DesktopLauncher(SITE_URL, Path("applications")).render()
 
@@ -60,3 +60,36 @@ def test_without_a_data_directory_set_the_entry_goes_under_the_home_directory(
     assert launcher.application_directory == (
         home_directory / ".local" / "share" / LauncherLocation.APPLICATIONS
     )
+
+
+# %% the Start Menu shortcut
+
+
+def test_the_shortcut_opens_the_site():
+    """
+    Windows opens the shortcut's address in the user's browser.
+    """
+    shortcut = StartMenuShortcut(SITE_URL, Path("programs")).render()
+
+    assert shortcut.splitlines() == ["[InternetShortcut]", f"URL={SITE_URL}"]
+
+
+def test_installing_writes_the_shortcut_where_the_start_menu_lists_it_by_name(
+    tmp_path: Path,
+):
+    """
+    The shortcut is written to the user's own Start Menu programs, under ``APPDATA``, in
+    a file named as the Start Menu lists it.
+    """
+    shortcut = StartMenuShortcut.for_current_user(
+        SITE_URL,
+        {UserDirectoryVariable.ROAMING_APPLICATION_DATA.variable: str(tmp_path)},
+    )
+
+    shortcut.install()
+
+    assert TextFile(
+        tmp_path
+        / LauncherLocation.START_MENU_PROGRAMS
+        / f"{StartMenuShortcut.listed_name}.url"
+    ).read() == (f"{shortcut.render()}\n")

@@ -16,7 +16,7 @@ from basstler.github.client import (
 )
 from basstler.github.repository import Repository
 from basstler.github.states import CheckOutcome
-from basstler.github.web_page import WebPage
+from basstler.github.web_url import HasWebUrl
 from basstler.github.workflow_run import WorkflowRun
 from basstler.json_model import ValidatedJSONModel
 from basstler.standard_streams import StandardStreamHandler
@@ -35,7 +35,7 @@ The most runs GitHub lists on one page.
 # %% the runs that confirm a step
 
 
-class ListedRun(WorkflowRun, WebPage):
+class ListedRun(WorkflowRun, HasWebUrl):
     """
     One run, as a repository's run listing describes it.
     """

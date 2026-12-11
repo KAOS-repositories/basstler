@@ -257,9 +257,25 @@ class CheckSetupStubVariable(StrEnum):
     """
 
 
+class InterpreterStubVariable(StrEnum):
+    """
+    The variables ``dataset/stubs/interpreter_logging_its_runs.sh`` reads.
+    """
+
+    RUN_LOG = "STUB_INTERPRETER_RUN_LOG"
+    """
+    The file each run's arguments are appended to, one line a run.
+    """
+
+    INTERPRETER = "STUB_INTERPRETER"
+    """
+    The interpreter each run is handed to.
+    """
+
+
 class PullRequestStubVariable(StrEnum):
     """
-    The variables ``dataset/stubs/merged_items_from_recording.py`` reads.
+    The variables ``dataset/stubs/pull_request_source_from_recording.py`` reads.
     """
 
     RECORDING = "STUB_PULL_REQUESTS"

@@ -14,7 +14,7 @@ from basstler.git.commands import GitCommandRunner
 from basstler.git.commit_range import CommitRange, FileVersions
 from basstler.github.client import GitHubReader
 from basstler.github.repository import Repository
-from basstler.github.web_page import AbsentAsEmpty
+from basstler.github.web_url import AbsentAsEmpty
 from basstler.json_model import ValidatedJSONModel
 
 # %% the pull request

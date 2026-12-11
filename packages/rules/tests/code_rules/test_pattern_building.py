@@ -77,16 +77,14 @@ def copy_of_snippet_at(snippet: Path, destination: Path) -> Path:
     ("exempt_module", "why"),
     [
         (ShippedPath.REGULAR_EXPRESSION_MODULE, "it turns named parts into text"),
-        (ShippedPath.UPSTREAM_REVIEWS_FETCH, "it can import nothing of the package"),
     ],
 )
 def test_the_modules_that_must_compile_pattern_text_are_not_reported(
     exempt_module: ShippedPath, why: str, tmp_path: Path
 ):
     """
-    The module building every pattern, and the helper program that compiles a pattern
-    the package built, are the rule's two exemptions, wherever their distribution is
-    installed.
+    The module building every pattern is the rule's exemption, wherever its distribution
+    is installed.
     """
     exempt = copy_of_snippet_at(
         PatternSnippet.HAND_WRITTEN,
@@ -98,7 +96,7 @@ def test_the_modules_that_must_compile_pattern_text_are_not_reported(
 
 def test_the_code_of_an_exempt_module_is_reported_in_any_other_file(tmp_path: Path):
     """
-    The exemption belongs to the two modules, not to the code in them.
+    The exemption belongs to the module, not to the code in it.
     """
     other = copy_of_snippet_at(
         PatternSnippet.HAND_WRITTEN,

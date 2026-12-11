@@ -1,0 +1,26 @@
+# A policy whose daily queue gives slots to every task source the ranking has and to one
+# it lacks, with a budget two medium tasks nearly use up.
+kind_order: [bug, maintenance, feature]
+daily_queue:
+  maximum_point_budget_for_the_day: 5
+  slots:
+  - task_source_name: pull-request-stage
+    slot_count: 2
+  - task_source_name: startable-item
+    slot_count: 1
+  - task_source_name: issue
+    slot_count: 1
+  - task_source_name: reading
+    slot_count: 1
+awaiting_review_limit: 3
+size_buckets:
+- name: S
+  most_changed_lines: 50
+  points: 1
+- name: M
+  most_changed_lines: 200
+  points: 2
+- name: L
+  points: 4
+focus_areas:
+- name: declared

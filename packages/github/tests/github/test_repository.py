@@ -272,6 +272,13 @@ def test_a_job_log_path_is_the_one_the_actions_api_serves_it_from():
     )
 
 
+def test_a_comment_s_edit_path_is_below_the_repository_s_issue_comments():
+    assert (
+        REPOSITORY.issue_comment_path(7)
+        == f"repos/{REPOSITORY.full_name}/issues/comments/7"
+    )
+
+
 # %% pull request references
 
 

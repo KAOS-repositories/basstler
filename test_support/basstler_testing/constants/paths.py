@@ -473,6 +473,12 @@ class DatasetLocation(PathEnumeration):
     per fixture plan.
     """
 
+    DEFERRED_DEPENDENCY_PLANS = DIRECTORY / "deferred-dependency-plans"
+    """
+    A plans directory whose two plans each defer an item that items of both plans
+    depend on.
+    """
+
     BASH_PATH_SCRIPT = DIRECTORY / "bash-path.sh"
     """
     Prints a path as the bash running it writes it.

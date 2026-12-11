@@ -16,7 +16,7 @@ import yaml
 from basstler.class_property import classproperty
 from basstler.github.pull_request_state import LivePullRequests, LiveState
 from basstler.github.repository import PullRequestReference, Repository
-from basstler.plan.model import PlanDocument, PlanManifest
+from basstler.plan.model import ItemStatus, PlanDocument, PlanManifest
 from basstler.plan.structure import Item, Plan
 from basstler.text_file import TextFile
 
@@ -90,6 +90,23 @@ class DependencyReference:
             return self.item_identifier
         return f"{self.plan_id}{self.separator}{self.item_identifier}"
 
+    def qualified_in(self, plan_id: str) -> DependencyReference:
+        """
+        :param plan_id: The plan whose manifest wrote this reference.
+        :return: This reference as ``<plan-id>/<item-id>``.
+        """
+        return DependencyReference(self.item_identifier, self.plan_id or plan_id)
+
+    def written_in(self, plan_id: str | None) -> DependencyReference:
+        """
+        :param plan_id: The plan whose manifest is to write this reference.
+        :return: This reference as that manifest writes it: a bare id for an item of
+            that plan.
+        """
+        if self.plan_id == plan_id:
+            return DependencyReference(self.item_identifier)
+        return self
+
     @property
     def names_another_plan(self) -> bool:
         """
@@ -151,6 +168,13 @@ class Dependency(ABC):
         """
         The referenced item's live GitHub state as last classified, or ``None`` when
         nothing resolves this entry.
+        """
+
+    @property
+    @abstractmethod
+    def is_deferred(self) -> bool:
+        """
+        Whether the referenced item is deferred, and so never unblocks its dependents.
         """
 
     @abstractmethod
@@ -233,6 +257,10 @@ class ResolvedDependency(Dependency):
             Repository.parse(self.repository), self.item.pull_request_number
         )
 
+    @property
+    def is_deferred(self) -> bool:
+        return self.item.status is ItemStatus.DEFERRED
+
     def is_ready_to_unblock_dependents(self) -> bool:
         """See :meth:`Dependency.is_ready_to_unblock_dependents` - the
         referenced item's own answer."""
@@ -273,6 +301,10 @@ class UnresolvedDependency(Dependency):
     def live_state(self) -> LiveState | None:
         """See :attr:`Dependency.live_state` - always ``None``."""
         return None
+
+    @property
+    def is_deferred(self) -> bool:
+        return False
 
     def is_ready_to_unblock_dependents(self) -> bool:
         """See :meth:`Dependency.is_ready_to_unblock_dependents` - always

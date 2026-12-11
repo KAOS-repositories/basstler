@@ -24,7 +24,7 @@ from basstler.plan.work_classification import WorkKind
 # %% recording an item
 
 
-@dataclass
+@dataclass(frozen=True)
 class ItemRecordRequest(HasSourcesToAdd, HasDifficulty):
     """
     What recording one item needs: where it goes, what it is, and what to say about it.

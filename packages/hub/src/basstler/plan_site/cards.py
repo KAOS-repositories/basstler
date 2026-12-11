@@ -246,7 +246,7 @@ class DependencyChip:
 # %% action buttons
 
 
-@dataclass
+@dataclass(frozen=True)
 class PlanItemAction(HasDifficulty, ABC):
     """One not-done item's actionable button - see
     :attr:`ItemCard.action`. The label matches what the status actually calls
@@ -283,7 +283,7 @@ class PlanItemAction(HasDifficulty, ABC):
         return f"{self.skill_command_name} {self.plan_id} {self.item_identifier}"
 
 
-@dataclass
+@dataclass(frozen=True)
 class StartNowAction(PlanItemAction):
     """Routes a not-started item, once every dependency is ready, to
     ``plan-item-kickoff``."""
@@ -315,7 +315,7 @@ class ResolveLabel(StrEnum):
     """
 
 
-@dataclass
+@dataclass(frozen=True)
 class ResolveAction(PlanItemAction):
     """Routes a blocked, in-progress, or deferred item to
     ``plan-item-resolve`` - :attr:`PlanItemAction.label` is worded to match

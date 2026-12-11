@@ -57,7 +57,7 @@ class RecordedNote:
         return "\n\n".join(paragraphs)
 
 
-@dataclass
+@dataclass(frozen=True)
 class ItemUpdateRequest(HasSourcesToAdd):
     """
     What updating one item needs: which item, and which fields to set on it.

@@ -12,7 +12,7 @@ from typing import Any
 
 from basstler.github.pull_request_state import LiveState, PullRequestRecord
 from basstler.github.repository import GitHubAddress, PullRequestReference
-from basstler.plan.difficulty import HasDifficulty
+from basstler.plan.difficulty import ItemDifficulty
 from basstler.plan.model import (
     ExternalDependency,
     ItemStatus,
@@ -120,7 +120,7 @@ class ProgressStage(StrEnum):
 
 
 @dataclass
-class Item(HasDifficulty):
+class Item:
     """
     One tracked unit of work (typically one branch/pull request) within a plan.
     """
@@ -163,6 +163,11 @@ class Item(HasDifficulty):
     session: str | None = None
     """
     A link to the session that produced this item, if any.
+    """
+
+    difficulty: ItemDifficulty | None = None
+    """
+    How hard the item is to carry out, or ``None`` when it was never judged.
     """
 
     kind: WorkKind | None = None

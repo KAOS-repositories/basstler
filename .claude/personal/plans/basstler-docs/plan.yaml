@@ -219,7 +219,7 @@ items:
   size: L
   title: '/docs-review: review pages for comprehension and style'
   track: style-enforcement
-  difficulty: design
+  difficulty: routine
   depends_on:
   - documentation-rules
   status: not started

@@ -16,15 +16,16 @@ from playwright.sync_api import Locator, Page, Route, expect
 from basstler.github.pull_request_record import (
     PullRequestField,
 )
-from basstler.github.pull_request_state import PullRequestRecord, PullRequestState
+from basstler.github.pull_request_state import PullRequestRecord
+from basstler.github.states import RestPullRequestState
+from basstler.plan.structure import Plan
 from basstler.plan_site.__main__ import PlanSource, RepositorySite, SiteFile
 from basstler.plan_site.cards import DraftRecheckAttribute, StartNowAction
-from basstler.plan.structure import Plan
-
 from basstler_testing.constants.site import SitePlan, SiteSampleText
 from basstler_testing.github.pull_request_api import api_pull_request
-from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
 from basstler_testing.plan.first_plan import OPEN_PULL_REQUEST
+from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
+
 from .test_build_site import NOTES_REPOSITORY, page_of
 
 SECOND_PLAN = Plan.from_mapping(
@@ -70,7 +71,7 @@ def test_a_chip_on_a_dependency_ready_for_review_names_no_pull_request(
     tmp_path: Path,
 ):
     pull_request_source.records[OPEN_PULL_REQUEST] = PullRequestRecord(
-        state=PullRequestState.OPEN, draft=False
+        state=RestPullRequestState.OPEN, draft=False
     )
     site.build(tmp_path)
     assert f'{DraftRecheckAttribute.PULL_REQUEST}="' not in page_of(
@@ -156,7 +157,7 @@ def held_back_start_action(page: Page) -> Locator:
     [
         {PullRequestField.DRAFT: False},
         {
-            PullRequestField.STATE: PullRequestState.CLOSED.value,
+            PullRequestField.STATE: RestPullRequestState.CLOSED.value,
             PullRequestField.MERGED_AT: "2026-11-01T00:00:00Z",
         },
     ],

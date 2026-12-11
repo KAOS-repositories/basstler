@@ -7,8 +7,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import PurePosixPath
 
 from basstler.git.branch import Branch
+from basstler.git.remote import Remote
 from basstler.github.pull_request import PullRequestBase
 from basstler.pull_request_stack.reader import PullRequestStackReader
 from basstler.pull_request_stack.restack import (
@@ -23,7 +25,7 @@ from basstler_testing.constants.stack import RemoteName, StackBranch
 from basstler_testing.fork_checkout import ForkCheckout
 from basstler_testing.github.recorded_client import RecordedGitHubClient
 
-from .listed_pull_requests import STACK_REPOSITORY, ListedPullRequests
+from .listed_pull_requests import STACK_REPOSITORY, ListedPullRequests, stack_branch
 
 # %% building and restacking a stack
 
@@ -83,7 +85,10 @@ class RestackRun:
         """
         :return: Each branch's outcome, by branch.
         """
-        return {branch.branch: branch.outcome for branch in self.report.branches}
+        return {
+            branch.pull_request.role_taker.head.name: branch.outcome
+            for branch in self.report.branches
+        }
 
 
 def restack(
@@ -96,8 +101,12 @@ def restack(
     :return: The restack of that stack.
     """
     client = listed.client()
-    stack = PullRequestStackReader(client, STACK_REPOSITORY).read_from_branch(branch)
-    report = StackRestack(stack, fork_checkout.git, RemoteName.ORIGIN, client).run()
+    stack = PullRequestStackReader(client, STACK_REPOSITORY).read_from_branch(
+        stack_branch(branch)
+    )
+    report = StackRestack(
+        stack, Remote(fork_checkout.git, RemoteName.ORIGIN), client
+    ).run()
     return RestackRun(report, client)
 
 
@@ -205,7 +214,7 @@ def test_a_conflict_is_reported_on_the_branch_whose_commit_conflicts(
     conflict = next(
         branch
         for branch in run.report.branches
-        if branch.branch == StackBranch.ENGINE_UI
+        if branch.pull_request.role_taker.head.name == StackBranch.ENGINE_UI
     )
     assert (
         run.outcomes,
@@ -221,7 +230,7 @@ def test_a_conflict_is_reported_on_the_branch_whose_commit_conflicts(
             StackBranch.ENGINE_UI: BranchRestackOutcome.CONFLICTS,
             StackBranch.ENGINE_DOCS: BranchRestackOutcome.BLOCKED_BY_BRANCH_BELOW,
         },
-        (SHARED_FILE,),
+        (PurePosixPath(SHARED_FILE),),
         published_above,
         True,
     )
@@ -241,8 +250,8 @@ def test_a_branch_above_a_conflict_names_the_branch_that_conflicts(
 
     assert [branch.blocking_branch for branch in run.report.branches] == [
         None,
-        StackBranch.ENGINE,
-        StackBranch.ENGINE,
+        stack_branch(StackBranch.ENGINE),
+        stack_branch(StackBranch.ENGINE),
     ]
 
 

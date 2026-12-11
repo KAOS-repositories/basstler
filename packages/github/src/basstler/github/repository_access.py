@@ -17,10 +17,11 @@ from dataclasses import dataclass
 from enum import Enum, StrEnum
 from typing import Any
 
+from basstler.git.branch import Branch
 from basstler.github.client import GitHubClient, GitHubPath, GitHubRestClient
 from basstler.github.issue import ClosingReason, IssueClosing, IssueComment
-from basstler.github.post import GitHubPost
 from basstler.github.label import LabelReplacement, NewLabel, RepositoryLabel
+from basstler.github.post import GitHubPost
 from basstler.github.pull_request import PullRequestDescription
 from basstler.github.pull_request_ends import PullRequestEnds
 from basstler.github.pull_request_models import CheckStatus
@@ -29,13 +30,12 @@ from basstler.github.pull_request_record import (
     CommitChecks,
     PullRequestRecord,
 )
-from basstler.github.pull_request_state import PullRequestState
 from basstler.github.repository import HasRepository, Repository
 from basstler.github.rest_models import (
     RestCheckRunPage,
     RestCombinedStatusPage,
 )
-from basstler.github.states import CombinedCheckState
+from basstler.github.states import CombinedCheckState, RestPullRequestState
 from basstler.github.tooling_labels import GitHubLabel
 from basstler.github.web_url import HasWebUrl
 
@@ -202,7 +202,7 @@ class ListingParameter(StrEnum):
 class PullRequestListingSpecification:
     """
     One filter the pull request list API takes: what it is asked for by, and which
-    :class:`PullRequestState` values it lets through.
+    :class:`RestPullRequestState` values it lets through.
     """
 
     query: str
@@ -210,7 +210,7 @@ class PullRequestListingSpecification:
     The value the list API's ``state`` parameter takes for this filter.
     """
 
-    states: tuple[PullRequestState, ...]
+    states: tuple[RestPullRequestState, ...]
     """
     The pull request states this filter lets through.
     """
@@ -237,6 +237,25 @@ class PullRequestListingSpecification:
             },
         )
 
+    def path_from(self, head: Branch[Repository]) -> str:
+        """
+        :param head: A branch.
+        :return: The REST path listing the pull requests opened from *head* on its own
+            repository this filter lets through.
+        """
+        return self._path(
+            head.repository,
+            {ListingParameter.HEAD: head.repository.branch_label(head)},
+        )
+
+    def path_onto(self, base: Branch[Repository]) -> str:
+        """
+        :param base: A branch.
+        :return: The REST path listing the pull requests merging into *base* this filter
+            lets through.
+        """
+        return self._path(base.repository, {ListingParameter.BASE: base.name})
+
     def _path(
         self, repository: Repository, filters: Mapping[ListingParameter, str]
     ) -> str:
@@ -258,7 +277,7 @@ class PullRequestListingSpecification:
 
 class PullRequestListState(PullRequestListingSpecification, Enum):
     """
-    The pull request states the list API filters on: each :class:`PullRequestState` a
+    The pull request states the list API filters on: each :class:`RestPullRequestState` a
     pull request reports, plus every state at once.
 
     Each member *is* a :class:`PullRequestListingSpecification`, written as its fields
@@ -266,21 +285,21 @@ class PullRequestListState(PullRequestListingSpecification, Enum):
     the dataclass.
     """
 
-    OPEN = PullRequestState.OPEN.value, (PullRequestState.OPEN,)
+    OPEN = RestPullRequestState.OPEN.value, (RestPullRequestState.OPEN,)
     """
-    Pull requests whose state is :attr:`PullRequestState.OPEN`: drafts and those ready
+    Pull requests whose state is :attr:`RestPullRequestState.OPEN`: drafts and those ready
     for review alike.
     """
 
-    CLOSED = PullRequestState.CLOSED.value, (PullRequestState.CLOSED,)
+    CLOSED = RestPullRequestState.CLOSED.value, (RestPullRequestState.CLOSED,)
     """
-    Pull requests whose state is :attr:`PullRequestState.CLOSED`: merged and closed
+    Pull requests whose state is :attr:`RestPullRequestState.CLOSED`: merged and closed
     unmerged alike.
     """
 
-    ALL = "all", tuple(PullRequestState)
+    ALL = "all", tuple(RestPullRequestState)
     """
-    Every pull request, whatever its :class:`PullRequestState`.
+    Every pull request, whatever its :class:`RestPullRequestState`.
     """
 
 

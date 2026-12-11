@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import pytest
 
+from basstler.git.commit import GitCommit
+from basstler.github.repository import PullRequestReference
 from basstler.pull_request_stack.exceptions import (
     BranchWithoutOpenPullRequestError,
     CyclicBasesError,
@@ -17,6 +19,7 @@ from .listed_pull_requests import (
     OTHER_REPOSITORY,
     STACK_REPOSITORY,
     ListedPullRequests,
+    stack_branch,
 )
 
 RELEASE_BRANCH = "release"
@@ -34,10 +37,10 @@ def branches_and_parents(listed: ListedPullRequests, branch: str) -> list[tuple]
     :return: Each pull request of the stack read as its branch and parent, in order.
     """
     stack = PullRequestStackReader(listed.client(), STACK_REPOSITORY).read_from_branch(
-        branch
+        stack_branch(branch)
     )
     return [
-        (pull_request.branch, pull_request.parent)
+        (pull_request.role_taker.head.name, pull_request.parent.name)
         for pull_request in stack.pull_requests
     ]
 
@@ -67,10 +70,10 @@ def test_the_root_is_the_base_the_bottom_pull_request_builds_on():
     listed.open(StackBranch.ENGINE_UI, StackBranch.ENGINE)
 
     stack = PullRequestStackReader(listed.client(), STACK_REPOSITORY).read_from_branch(
-        StackBranch.ENGINE_UI
+        stack_branch(StackBranch.ENGINE_UI)
     )
 
-    assert stack.root == StackBranch.BASE
+    assert stack.root.name == StackBranch.BASE
 
 
 def test_the_whole_tree_on_the_bottom_pull_request_is_one_stack():
@@ -115,14 +118,14 @@ def test_a_base_that_merged_into_the_root_leaves_its_child_building_on_the_root(
     listed.open(StackBranch.ENGINE_UI, StackBranch.ENGINE)
 
     stack = PullRequestStackReader(listed.client(), STACK_REPOSITORY).read_from_branch(
-        StackBranch.ENGINE_UI
+        stack_branch(StackBranch.ENGINE_UI)
     )
 
     assert (
-        stack.root,
-        stack.pull_requests[0].parent,
+        stack.root.name,
+        stack.pull_requests[0].parent.name,
         stack.pull_requests[0].work_start,
-    ) == (StackBranch.BASE, StackBranch.BASE, landed.head.commit)
+    ) == (StackBranch.BASE, StackBranch.BASE, GitCommit(landed.head.commit))
 
 
 def test_a_base_that_merged_into_an_open_branch_leaves_its_child_on_that_branch():
@@ -137,15 +140,19 @@ def test_a_base_that_merged_into_an_open_branch_leaves_its_child_on_that_branch(
     listed.open(StackBranch.ENGINE_DOCS, StackBranch.ENGINE_UI)
 
     stack = PullRequestStackReader(listed.client(), STACK_REPOSITORY).read_from_branch(
-        StackBranch.ENGINE
+        stack_branch(StackBranch.ENGINE)
     )
 
     assert [
-        (pull_request.branch, pull_request.parent, pull_request.work_start)
+        (
+            pull_request.role_taker.head.name,
+            pull_request.parent.name,
+            pull_request.work_start,
+        )
         for pull_request in stack.pull_requests
     ] == [
         (StackBranch.ENGINE, StackBranch.BASE, None),
-        (StackBranch.ENGINE_DOCS, StackBranch.ENGINE, landed.head.commit),
+        (StackBranch.ENGINE_DOCS, StackBranch.ENGINE, GitCommit(landed.head.commit)),
     ]
 
 
@@ -163,11 +170,11 @@ def test_a_pull_request_from_another_repository_is_listed_apart_and_not_followed
     )
 
     stack = PullRequestStackReader(listed.client(), STACK_REPOSITORY).read_from_branch(
-        StackBranch.ENGINE
+        stack_branch(StackBranch.ENGINE)
     )
 
     assert (
-        [pull_request.branch for pull_request in stack.pull_requests],
+        [pull_request.role_taker.head.name for pull_request in stack.pull_requests],
         [pull_request.number for pull_request in stack.other_repository_pull_requests],
     ) == ([StackBranch.ENGINE], [foreign.number])
 
@@ -184,8 +191,11 @@ def test_a_stack_read_from_a_pull_request_is_the_stack_read_from_its_branch():
     child = listed.open(StackBranch.ENGINE_UI, StackBranch.ENGINE)
     reader = PullRequestStackReader(listed.client(), STACK_REPOSITORY)
 
-    assert reader.read_from_pull_request(child.number) == reader.read_from_branch(
-        StackBranch.ENGINE_UI
+    assert (
+        reader.read_from_pull_request(
+            PullRequestReference(STACK_REPOSITORY, child.number)
+        ).to_json()
+        == reader.read_from_branch(stack_branch(StackBranch.ENGINE_UI)).to_json()
     )
 
 
@@ -199,7 +209,7 @@ def test_a_branch_no_open_pull_request_is_opened_from_names_no_stack():
     with pytest.raises(BranchWithoutOpenPullRequestError):
         PullRequestStackReader(
             listed.client(StackBranch.PARSER), STACK_REPOSITORY
-        ).read_from_branch(StackBranch.PARSER)
+        ).read_from_branch(stack_branch(StackBranch.PARSER))
 
 
 def test_bases_leading_back_to_a_branch_are_refused():
@@ -212,7 +222,7 @@ def test_bases_leading_back_to_a_branch_are_refused():
 
     with pytest.raises(CyclicBasesError):
         PullRequestStackReader(listed.client(), STACK_REPOSITORY).read_from_branch(
-            StackBranch.ENGINE
+            stack_branch(StackBranch.ENGINE)
         )
 
 
@@ -227,10 +237,13 @@ def test_a_branch_that_lives_on_after_its_pull_request_merged_has_not_landed():
     listed.open(StackBranch.ENGINE, StackBranch.BASE)
 
     stack = PullRequestStackReader(listed.client(), STACK_REPOSITORY).read_from_branch(
-        StackBranch.ENGINE
+        stack_branch(StackBranch.ENGINE)
     )
 
-    assert (stack.root, stack.pull_requests[0].landed_bases) == (StackBranch.BASE, ())
+    assert (stack.root.name, stack.pull_requests[0].landed_bases) == (
+        StackBranch.BASE,
+        (),
+    )
 
 
 def test_a_kept_branch_still_at_its_merged_head_has_landed():
@@ -244,7 +257,7 @@ def test_a_kept_branch_still_at_its_merged_head_has_landed():
     listed.open(StackBranch.ENGINE_UI, StackBranch.ENGINE)
 
     stack = PullRequestStackReader(listed.client(), STACK_REPOSITORY).read_from_branch(
-        StackBranch.ENGINE_UI
+        stack_branch(StackBranch.ENGINE_UI)
     )
 
     assert stack.pull_requests[0].landed_bases == (landed,)

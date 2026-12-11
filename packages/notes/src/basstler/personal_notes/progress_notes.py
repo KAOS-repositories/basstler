@@ -21,9 +21,9 @@ from basstler.github.pull_request_record import (
     PullRequestHeadKey,
     PullRequestRecord,
 )
-from basstler.github.pull_request_state import PullRequestState
 from basstler.github.repository import Repository
 from basstler.github.repository_access import GitHubRepository
+from basstler.github.states import RestPullRequestState
 from basstler.locations import FileSuffix
 from basstler.standard_streams import StandardStreamHandler
 
@@ -72,7 +72,7 @@ class BranchPullRequests:
                 continue
             branch = head[PullRequestHeadKey.REFERENCE]
             branches_with_pull_requests.add(branch)
-            if pull_request[PullRequestField.STATE.key] == PullRequestState.OPEN:
+            if pull_request[PullRequestField.STATE.key] == RestPullRequestState.OPEN:
                 open_branches.add(branch)
         return cls(
             open_branches=frozenset(open_branches),

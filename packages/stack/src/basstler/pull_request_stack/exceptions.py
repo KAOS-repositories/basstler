@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from basstler.class_property import classproperty
 from basstler.exit_codes import StackExitCode
+from basstler.git.branch import Branch
 from basstler.github.repository import Repository
 from basstler.stack.exceptions import StackError
 
@@ -24,17 +25,16 @@ class BranchWithoutOpenPullRequestError(StackError, LookupError):
     def exit_code(cls) -> StackExitCode:
         return StackExitCode.USAGE
 
-    repository: Repository
+    branch: Branch[Repository]
     """
-    The repository searched.
-    """
-    branch: str
-    """
-    The branch asked for.
+    The branch asked for, of the repository searched.
     """
 
     def error_message(self) -> str:
-        return f"no open pull request of {self.repository} is opened from {self.branch}"
+        return (
+            f"no open pull request of {self.branch.repository} is opened from "
+            f"{self.branch.name}"
+        )
 
     def suggest_correction(self) -> str:
         return (
@@ -46,26 +46,23 @@ class BranchWithoutOpenPullRequestError(StackError, LookupError):
 @dataclass
 class CyclicBasesError(StackError, ValueError):
     """
-    Raised when following pull request bases down from a branch reaches it again.
+    Raised when following pull request bases down from a branch reaches one branch
+    twice.
     """
 
     @classproperty
     def exit_code(cls) -> StackExitCode:
         return StackExitCode.USAGE
 
-    repository: Repository
+    branch: Branch[Repository]
     """
-    The repository whose pull requests form the cycle.
-    """
-    branch: str
-    """
-    The branch reached twice.
+    The branch reached twice, of the repository whose pull requests form the cycle.
     """
 
     def error_message(self) -> str:
         return (
-            f"the bases of {self.repository}'s pull requests lead from {self.branch} "
-            f"back to it"
+            f"the bases of {self.branch.repository}'s pull requests lead from "
+            f"{self.branch.name} back to it"
         )
 
     def suggest_correction(self) -> str:

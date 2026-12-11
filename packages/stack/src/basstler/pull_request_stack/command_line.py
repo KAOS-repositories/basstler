@@ -6,7 +6,7 @@ and restacking it.
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
 
@@ -14,9 +14,11 @@ from cyclopts import App, Group, Parameter
 from cyclopts.validators import LimitedChoice
 
 from basstler.exit_codes import StackExitCode
+from basstler.git.branch import Branch
 from basstler.git.commands import GitCommandRunner
-from basstler.github.client import GitHubRestClient
-from basstler.github.repository import Repository
+from basstler.git.remote import Remote
+from basstler.github.client import GitHubReader, GitHubRestClient
+from basstler.github.repository import PullRequestReference, Repository
 from basstler.pull_request_stack.command_names import StackCommand
 from basstler.pull_request_stack.model import PullRequestStack
 from basstler.pull_request_stack.reader import PullRequestStackReader
@@ -44,49 +46,53 @@ The parameters a stack is named by, exactly one of which is given.
 @dataclass(frozen=True)
 class StackRequest:
     """
-    The stack a command is asked about, and the checkout it is asked from.
+    The stack a command is asked about, named by one of its branches or pull requests,
+    and the remote of the current checkout holding its branches.
     """
 
-    branch: str | None
+    remote: Remote
     """
-    A branch of the stack, ``None`` when :attr:`pull_request` names it.
-    """
-
-    pull_request: int | None
-    """
-    A pull request of the stack, ``None`` when :attr:`branch` names it.
+    The remote holding the stack's branches, reached from the current checkout.
     """
 
-    repository: str | None
+    member: Branch[Repository] | PullRequestReference
     """
-    The stack's repository as ``owner/name``, the repository of :attr:`remote` when
-    ``None``.
-    """
-
-    remote: str
-    """
-    The remote of the current checkout holding the stack's branches.
+    The branch or open pull request of the stack it is named by.
     """
 
-    @property
-    def git(self) -> GitCommandRunner:
+    @classmethod
+    def from_command_line(
+        cls,
+        branch_name: str | None,
+        pull_request_number: int | None,
+        repository_name: str | None,
+        remote_name: str,
+    ) -> StackRequest:
         """
-        :return: The current checkout.
+        :param branch_name: A branch of the stack, ``None`` when a pull request names it.
+        :param pull_request_number: A pull request of the stack, ``None`` when a branch
+            names it.
+        :param repository_name: The stack's repository as ``owner/name``, the repository
+            of *remote_name* when ``None``.
+        :param remote_name: The remote of the current checkout holding the branches.
+        :return: The request.
         """
-        return GitCommandRunner(Path.cwd())
+        git = GitCommandRunner(Path.cwd())
+        remote = Remote(git, remote_name)
+        repository = Repository.from_name_or_remote(repository_name, git, remote_name)
+        if branch_name is not None:
+            return cls(remote, Branch(repository, branch_name))
+        return cls(remote, PullRequestReference(repository, pull_request_number))
 
-    def read(self, client: GitHubRestClient) -> PullRequestStack:
+    def read(self, client: GitHubReader) -> PullRequestStack:
         """
         :param client: The client the stack is read through.
         :return: The stack.
         """
-        reader = PullRequestStackReader(
-            client,
-            Repository.from_name_or_remote(self.repository, self.git, self.remote),
-        )
-        if self.pull_request is not None:
-            return reader.read_from_pull_request(self.pull_request)
-        return reader.read_from_branch(self.branch or "")
+        reader = PullRequestStackReader(client, self.member.repository)
+        if isinstance(self.member, PullRequestReference):
+            return reader.read_from_pull_request(self.member)
+        return reader.read_from_branch(self.member)
 
 
 # %% the commands
@@ -102,52 +108,65 @@ The ``stack`` command group.
 
 @stack_app.command(name=StackCommand.SHOW)
 def show(
-    branch: Annotated[str | None, Parameter(group=stack_name)] = None,
+    branch_name: Annotated[
+        str | None, Parameter(name="BRANCH", group=stack_name)
+    ] = None,
     *,
-    pull_request: Annotated[int | None, Parameter(group=stack_name)] = None,
-    repository: str | None = None,
-    remote: str = "origin",
+    pull_request_number: Annotated[
+        int | None, Parameter(name="--pull-request", group=stack_name)
+    ] = None,
+    repository_name: Annotated[str | None, Parameter(name="--repository")] = None,
+    remote_name: Annotated[str, Parameter(name="--remote")] = "origin",
 ) -> StackExitCode:
     """
     Print the stack a branch or pull request belongs to, as JSON.
 
-    :param branch: A branch an open pull request of the stack is opened from.
-    :param pull_request: An open pull request of the stack.
-    :param repository: The stack's repository as ``owner/name``; the remote's by
+    :param branch_name: A branch an open pull request of the stack is opened from.
+    :param pull_request_number: An open pull request of the stack.
+    :param repository_name: The stack's repository as ``owner/name``; the remote's by
         default.
-    :param remote: The remote naming the stack's repository when none is given.
+    :param remote_name: The remote naming the stack's repository when none is given.
     :return: :attr:`StackExitCode.SUCCESS`; a failure raises instead.
     """
-    request = StackRequest(branch, pull_request, repository, remote)
+    request = StackRequest.from_command_line(
+        branch_name, pull_request_number, repository_name, remote_name
+    )
     stack = request.read(GitHubRestClient())
-    logger.info(json.dumps(asdict(stack.overview()), indent=2))
+    logger.info(json.dumps(stack.to_json(), indent=2))
     return StackExitCode.SUCCESS
 
 
 @stack_app.command(name=StackCommand.RESTACK)
 def restack(
-    branch: Annotated[str | None, Parameter(group=stack_name)] = None,
+    branch_name: Annotated[
+        str | None, Parameter(name="BRANCH", group=stack_name)
+    ] = None,
     *,
-    pull_request: Annotated[int | None, Parameter(group=stack_name)] = None,
-    repository: str | None = None,
-    remote: str = "origin",
+    pull_request_number: Annotated[
+        int | None, Parameter(name="--pull-request", group=stack_name)
+    ] = None,
+    repository_name: Annotated[str | None, Parameter(name="--repository")] = None,
+    remote_name: Annotated[str, Parameter(name="--remote")] = "origin",
 ) -> StackExitCode:
     """
     Rebase every branch of the stack a branch or pull request belongs to onto what it
     builds on, publish the branches that moved, and print what became of each as JSON.
 
-    :param branch: A branch an open pull request of the stack is opened from.
-    :param pull_request: An open pull request of the stack.
-    :param repository: The stack's repository as ``owner/name``; the remote's by
+    :param branch_name: A branch an open pull request of the stack is opened from.
+    :param pull_request_number: An open pull request of the stack.
+    :param repository_name: The stack's repository as ``owner/name``; the remote's by
         default.
-    :param remote: The remote of the current checkout holding the stack's branches.
+    :param remote_name: The remote of the current checkout holding the stack's
+        branches.
     :return: :attr:`StackExitCode.BRANCH_NEEDS_ATTENTION` when a branch was left
         behind what it builds on, :attr:`StackExitCode.SUCCESS` otherwise.
     """
-    request = StackRequest(branch, pull_request, repository, remote)
+    request = StackRequest.from_command_line(
+        branch_name, pull_request_number, repository_name, remote_name
+    )
     client = GitHubRestClient()
-    report = StackRestack(request.read(client), request.git, remote, client).run()
-    logger.info(json.dumps(asdict(report), indent=2))
+    report = StackRestack(request.read(client), request.remote, client).run()
+    logger.info(json.dumps(report.to_json(), indent=2))
     if report.needs_attention:
         return StackExitCode.BRANCH_NEEDS_ATTENTION
     return StackExitCode.SUCCESS

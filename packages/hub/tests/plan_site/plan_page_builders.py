@@ -10,8 +10,8 @@ from basstler.github.pull_request_state import (
     LivePullRequests,
     PullRequestRecord,
     PullRequestsByRepository,
-    PullRequestState,
 )
+from basstler.github.states import RestPullRequestState
 from basstler.plan.dependencies import (
     PlanDirectory,
 )
@@ -19,7 +19,6 @@ from basstler.plan.model import ItemStatus, ReferenceSource
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.structure import Item, Plan, Track, Wave
 from basstler.plan_site.plan_page import PlanPage
-
 from basstler_testing.constants.paths import (
     DatasetLocation,
     RepositoryLocation,
@@ -133,10 +132,10 @@ FOREIGN_PULL_REQUESTS: PullRequestsByRepository = {
     fixture_repository(FixturePlanId.OTHER): {
         fixture_pull_request_number(
             FixturePlanId.OTHER, ForeignItemId.READY
-        ): PullRequestRecord(state=PullRequestState.OPEN, draft=False),
+        ): PullRequestRecord(state=RestPullRequestState.OPEN, draft=False),
         fixture_pull_request_number(
             FixturePlanId.OTHER, ForeignItemId.DRAFT
-        ): PullRequestRecord(state=PullRequestState.OPEN, draft=True),
+        ): PullRequestRecord(state=RestPullRequestState.OPEN, draft=True),
     }
 }
 """

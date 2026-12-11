@@ -58,6 +58,13 @@ class PullRequestEnd(Branch[Repository]):
     The hash of the commit the branch pointed at.
     """
 
+    @property
+    def branch(self) -> Branch[Repository]:
+        """
+        :return: The branch itself, apart from the commit it was read at.
+        """
+        return Branch(self.repository, self.name)
+
 
 class PullRequestEndForm(WireForm[PullRequestEnd], ObjectReader):
     """

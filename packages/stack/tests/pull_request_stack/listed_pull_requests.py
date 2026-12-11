@@ -6,12 +6,13 @@ stack's reader and restack to read.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import StrEnum
 from itertools import count
+from typing import Any
 
 from basstler.git.branch import Branch
 from basstler.github.git_objects import GitObject, GitReference
 from basstler.github.repository import Repository
+from basstler.github.repository_access import PullRequestListState
 from basstler.github.rest_models import PullRequestEnd, RestPullRequestSummary
 from basstler.github.states import RestPullRequestState
 
@@ -34,31 +35,23 @@ MERGE_TIME = "2026-12-01T12:00:00Z"
 When a merged pull request merged.
 """
 
+
+def stack_branch(name: str) -> Branch[Repository]:
+    """
+    :param name: A branch name.
+    :return: That branch of :data:`STACK_REPOSITORY`.
+    """
+    return Branch(STACK_REPOSITORY, name)
+
+
 # %% the listings
-
-
-class ListingFilter(StrEnum):
-    """
-    The end of a pull request a listing filters on, named as
-    :meth:`Repository.pull_request_listing_path` takes it.
-    """
-
-    HEAD = "head"
-    """
-    The branch it is opened from.
-    """
-
-    BASE = "base"
-    """
-    The branch it merges into.
-    """
 
 
 @dataclass
 class ListedPullRequests:
     """
-    The pull requests of :data:`STACK_REPOSITORY`, answered for every listing by head
-    or base branch the stack's reader asks for.
+    The pull requests of :data:`STACK_REPOSITORY`, answered for every listing by head or
+    base branch the stack's reader asks for.
     """
 
     pull_requests: list[RestPullRequestSummary] = field(default_factory=list)
@@ -118,7 +111,7 @@ class ListedPullRequests:
         number = next(self.numbers)
         pull_request = RestPullRequestSummary(
             number=number,
-            page_url=STACK_REPOSITORY.pull_request_url(number),
+            web_url=STACK_REPOSITORY.pull_request_url(number),
             head=PullRequestEnd(head_repository, head, head_commit),
             base=PullRequestEnd(STACK_REPOSITORY, base, "0" * 40),
             title=f"Work on {head}",
@@ -139,28 +132,22 @@ class ListedPullRequests:
             for pull_request in self.pull_requests
             for end in (pull_request.head, pull_request.base)
         } | set(unnamed_branches)
-        pages = {
-            STACK_REPOSITORY.pull_request_listing_path(state, **{side: branch}): [
-                [
-                    pull_request.to_json()
-                    for pull_request in self.pull_requests
-                    if pull_request.state is state
-                    and self._names(pull_request, side, branch)
-                ]
-            ]
-            for branch in branches
-            for state in RestPullRequestState
-            for side in ListingFilter
-        }
-        for branch in branches:
+        pages = {}
+        for name in branches:
+            branch = Branch(STACK_REPOSITORY, name)
+            for listing in (PullRequestListState.OPEN, PullRequestListState.CLOSED):
+                pages[listing.path_from(branch)] = [self._listed_from(listing, branch)]
+                pages[listing.path_onto(branch)] = [self._listed_onto(listing, branch)]
+        for name in branches:
+            branch = Branch(STACK_REPOSITORY, name)
             pages[STACK_REPOSITORY.matching_branch_references_path(branch)] = [
                 [
                     GitReference(
-                        name=Branch(STACK_REPOSITORY, branch).reference,
-                        target=GitObject(object_hash=self.branch_tips[branch]),
+                        name=branch.reference,
+                        target=GitObject(object_hash=self.branch_tips[name]),
                     ).to_json()
                 ]
-                if branch in self.branch_tips
+                if name in self.branch_tips
                 else []
             ]
         responses = {
@@ -171,17 +158,30 @@ class ListedPullRequests:
         }
         return RecordedGitHubClient(responses=responses, pages=pages)
 
-    @staticmethod
-    def _names(
-        pull_request: RestPullRequestSummary, side: ListingFilter, branch: str
-    ) -> bool:
+    def _listed_from(
+        self, listing: PullRequestListState, branch: Branch[Repository]
+    ) -> list[dict[str, Any]]:
         """
-        :return: Whether GitHub's listing filtered on *side* lists the pull request:
-            a head filter matches only heads of :data:`STACK_REPOSITORY`.
+        :return: The pull requests in *listing*'s states opened from *branch*, as
+            GitHub's listing answers with them.
         """
-        if side is ListingFilter.BASE:
-            return pull_request.base.name == branch
-        return (
-            pull_request.head.name == branch
-            and pull_request.head.repository == STACK_REPOSITORY
-        )
+        return [
+            pull_request.to_json()
+            for pull_request in self.pull_requests
+            if pull_request.state in listing.states
+            and pull_request.head.branch == branch
+        ]
+
+    def _listed_onto(
+        self, listing: PullRequestListState, branch: Branch[Repository]
+    ) -> list[dict[str, Any]]:
+        """
+        :return: The pull requests in *listing*'s states merging into *branch*, as
+            GitHub's listing answers with them.
+        """
+        return [
+            pull_request.to_json()
+            for pull_request in self.pull_requests
+            if pull_request.state in listing.states
+            and pull_request.base.branch == branch
+        ]

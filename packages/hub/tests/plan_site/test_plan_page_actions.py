@@ -10,16 +10,16 @@ import pytest
 from basstler.github.pull_request_state import (
     LivePullRequests,
     PullRequestRecord,
-    PullRequestState,
 )
+from basstler.github.states import RestPullRequestState
 from basstler.plan.model import ItemStatus
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.structure import Plan, Track, Wave
 from basstler.plan_site.plan_page import PlanPage
-
 from basstler_testing.fixture_plans import (
     PLAN_UNDER_TEST_ID,
 )
+
 from .plan_page_builders import (
     STYLESHEET_URL,
     item,
@@ -73,7 +73,9 @@ def test_action_set_when_dependency_is_open_and_ready_for_review():
     A dependency whose pull request is ready for review lets its dependent start.
     """
     pull_requests_by_repository = {
-        "owner/repo": {"1": PullRequestRecord(state=PullRequestState.OPEN, draft=False)}
+        "owner/repo": {
+            "1": PullRequestRecord(state=RestPullRequestState.OPEN, draft=False)
+        }
     }
     items = [
         item("a", ItemStatus.IN_PROGRESS, pull_request_number=1),
@@ -91,7 +93,9 @@ def test_action_none_for_a_not_started_item_when_dependency_is_still_a_draft():
     A dependency whose pull request is a draft holds its dependent's button back.
     """
     pull_requests_by_repository = {
-        "owner/repo": {"1": PullRequestRecord(state=PullRequestState.OPEN, draft=True)}
+        "owner/repo": {
+            "1": PullRequestRecord(state=RestPullRequestState.OPEN, draft=True)
+        }
     }
     items = [
         item("a", ItemStatus.IN_PROGRESS, pull_request_number=1),

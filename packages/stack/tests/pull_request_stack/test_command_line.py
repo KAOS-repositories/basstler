@@ -5,8 +5,6 @@ Tests for the ``basstler stack`` commands.
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
-
 import pytest
 from cyclopts import CycloptsError
 
@@ -14,14 +12,13 @@ import basstler.pull_request_stack.command_line
 from basstler.exit_codes import StackExitCode
 from basstler.pull_request_stack.command_line import stack_app
 from basstler.pull_request_stack.command_names import StackCommand
-from basstler.pull_request_stack.model import StackOverview
 from basstler.pull_request_stack.reader import PullRequestStackReader
 
 from basstler_testing.constants.stack import StackBranch
 from basstler_testing.fork_checkout import ForkCheckout
 from basstler_testing.github.recorded_client import RecordedGitHubClient
 
-from .listed_pull_requests import STACK_REPOSITORY, ListedPullRequests
+from .listed_pull_requests import STACK_REPOSITORY, ListedPullRequests, stack_branch
 
 # %% running a command against recorded pull requests
 
@@ -41,14 +38,6 @@ def run_command(
         basstler.pull_request_stack.command_line, "GitHubRestClient", lambda: client
     )
     return stack_app(list(tokens), result_action="return_value", exit_on_error=False)
-
-
-def as_printed(overview: StackOverview) -> object:
-    """
-    :param overview: A stack's overview.
-    :return: It as JSON reads back, every sequence a list.
-    """
-    return json.loads(json.dumps(asdict(overview)))
 
 
 def a_chain() -> ListedPullRequests:
@@ -80,8 +69,9 @@ def test_show_prints_the_stack_a_branch_belongs_to(monkeypatch, capsys):
         STACK_REPOSITORY.full_name,
     )
 
-    assert json.loads(capsys.readouterr().out) == as_printed(
-        expected.read_from_branch(StackBranch.ENGINE_UI).overview()
+    assert (
+        json.loads(capsys.readouterr().out)
+        == expected.read_from_branch(stack_branch(StackBranch.ENGINE_UI)).to_json()
     )
 
 
@@ -102,8 +92,9 @@ def test_show_reads_the_stack_a_pull_request_belongs_to(monkeypatch, capsys):
         STACK_REPOSITORY.full_name,
     )
 
-    assert json.loads(capsys.readouterr().out) == as_printed(
-        expected.read_from_branch(StackBranch.ENGINE).overview()
+    assert (
+        json.loads(capsys.readouterr().out)
+        == expected.read_from_branch(stack_branch(StackBranch.ENGINE)).to_json()
     )
 
 

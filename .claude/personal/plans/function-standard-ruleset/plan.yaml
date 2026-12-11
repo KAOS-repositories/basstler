@@ -63,6 +63,7 @@ items:
 - id: guard-shape-fixes
   title: 'Fixable checkers for the guard shapes: split or, conditional return, repeated guard, cache guard, trailing if'
   track: mechanical
+  difficulty: intricate
   depends_on: [opt-in-ruleset, statement-run-fix]
   status: not started
   kind: feature

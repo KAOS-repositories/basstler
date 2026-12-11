@@ -191,7 +191,7 @@ items:
   track: measurements
   branch: review-triage-inference-experiments
   pull_request_number: 238
-  difficulty: routine
+  difficulty: mechanical
   depends_on:
   - review-triage/keyword-argument-triage
   status: in progress

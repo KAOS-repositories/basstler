@@ -137,6 +137,7 @@ items:
   title: "One base for a name written as prefix, separator and name"
   branch: null
   track: basstler-imports-krrood
+  difficulty: design
   depends_on: []
   status: not started
   recommended_model: opus

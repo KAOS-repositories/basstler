@@ -33,7 +33,7 @@ items:
   size: L
   title: basstler.upstream_reviews' command lines run on cyclopts
   track: packages
-  difficulty: routine
+  difficulty: mechanical
   depends_on: []
   status: not started
   recommended_model: sonnet

@@ -42,7 +42,7 @@ items:
   branch: null
   pull_request_number: null
   track: stacks
-  difficulty: routine
+  difficulty: intricate
   depends_on: []
   status: deferred
   recommended_model: sonnet

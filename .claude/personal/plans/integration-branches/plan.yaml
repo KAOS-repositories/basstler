@@ -110,7 +110,7 @@ items:
   branch: null
   pull_request_number: null
   track: adoption
-  difficulty: mechanical
+  difficulty: routine
   depends_on:
   - merge-on-push
   status: not started

@@ -279,7 +279,7 @@ items:
   title: 'Refactor reached code to the function-shape standard: an extract-function action, a gate and
     trace equivalence'
   track: rules
-  difficulty: design
+  difficulty: intricate
   depends_on:
   - flow-shape-rules
   - flow-tracer

@@ -129,6 +129,7 @@ items:
   title: flow_review takes its findings from the ruleset and drops its own checker
   repository: KAOS-repositories/flow_review
   track: adoption
+  difficulty: routine
   depends_on: [guard-shape-fixes, loop-shape-fixes, check-only-rules]
   status: not started
   kind: maintenance

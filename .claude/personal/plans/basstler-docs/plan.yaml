@@ -126,7 +126,7 @@ items:
   size: M
   title: 'Why basstler: the story from big agent pull requests to reviewable work'
   track: overview
-  difficulty: routine
+  difficulty: design
   depends_on:
   - documentation-rules
   status: not started

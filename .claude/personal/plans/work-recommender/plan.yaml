@@ -126,7 +126,11 @@ items:
     to done rank above new ones. The decide slot takes the oldest stalled item: finish, close
     or postpone. A debt meter compares items added with items finished or closed each week,
     aiming at no growth. A 15-minute weekly review lists what has stalled longest. Leverage
-    comes from the problems items address (problems/item-addresses) where they name any.'
+    comes from the problems items address (problems/item-addresses) where they name any.
+
+
+    From #422''s review: a day that finishes more started work than it starts, two per new start
+    (light: by the day''s end); the ratio in _priorities.yaml.'
 - id: local-site-actions
   size: L
   title: The locally served site carries out decisions and feedback with one click
@@ -142,9 +146,13 @@ items:
   kind: feature
   notes: 'On the local site (local_server.py), run as the user with their gh: Decide (finish,
     close as not needed, postpone with its condition), move a problem''s stage, ''not now''
-    and ''wrong rank'' on a recommendation (recorded for habit-statistics), and accepting
-    a proposed priority change. The Pages site keeps links and copied commands; hosted editing
-    from any device is BasstlerHub''s.'
+    and ''wrong rank'' on a recommendation (recorded for habit-statistics), and accepting a
+    proposed priority change. The Pages site keeps links and copied commands; hosted editing
+    from any device is BasstlerHub''s.
+
+
+    From #422''s review: a cheaper Refresh that re-ranks first and rebuilds the pages after,
+    and weekly_targets shares set from the site, re-ranked at once.'
 - id: habit-statistics
   size: L
   title: Learn the owner's working habits and propose priority changes from them
@@ -205,7 +213,11 @@ items:
   notes: 'From the owner''s review of #388: SizeBucket.name, Topic.name and FocusArea.name,
     and NamedPolicyEntry''s distinguishing_name, become krrood.patterns.identifier_and_name.HasName[str].
     krrood-core 26.11.0''s SubClassSafeGeneric makes every subclass a non-frozen dataclass,
-    so a frozen ValidatedJSONModel cannot inherit it (TypeError at import).'
+    so a frozen ValidatedJSONModel cannot inherit it (TypeError at import).
+
+
+    From #422''s review: also krrood''s HasID, generic over its identifier''s type and allowing
+    a derived one, for the hub''s DayQueue.identifier.'
   blockers:
   - 'Waits for a krrood-core release whose SubClassSafeGeneric keeps a frozen subclass frozen:
     cognitive_robot_abstract_machine plan krrood-patterns, item frozen-subclass-safe-generic.'

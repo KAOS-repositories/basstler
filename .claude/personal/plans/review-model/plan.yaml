@@ -130,7 +130,7 @@ items:
   size: L
   title: "A typed, schema-versioned review graph whose every link carries its basis"
   track: document
-  difficulty: design
+  difficulty: routine
   depends_on:
   - entity-changes
   - plan-graph/graph-model

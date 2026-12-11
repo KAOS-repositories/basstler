@@ -272,7 +272,8 @@ items:
     they hold. Every git field takes HasGitCommandRunner; GitCommandRunner returns GitCommit,
     PurePosixPath and a typed reference, not str. Also: a HasGitHubClient mixin for client
     holders; the notes package's ScratchWorktree joins basstler.git.worktree;
-    BranchPullRequest holds a pull request. Owner, 2026-12-11.
+    BranchPullRequest holds a pull request; every REST listing's query string is a dataclass
+    like IssueListing, sharing one base, never built by hand. Owner, 2026-12-11.
 landed_item_count: 10
 
 focus: [tooling, startup]

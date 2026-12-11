@@ -195,7 +195,7 @@ items:
   size: M
   title: 'basstler-git: git commands and branches'
   track: foundation
-  difficulty: mechanical
+  difficulty: routine
   depends_on:
   - basstler-docs/documentation-rules
   - basstler-docs/distribution-facts

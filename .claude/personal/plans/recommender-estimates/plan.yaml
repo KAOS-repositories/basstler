@@ -93,7 +93,7 @@ items:
   branch: null
   pull_request_number: null
   track: estimates
-  difficulty: intricate
+  difficulty: routine
   depends_on:
   - item-deadlines
   status: not started

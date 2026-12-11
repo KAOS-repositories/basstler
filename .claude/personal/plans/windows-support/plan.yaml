@@ -40,7 +40,7 @@ items:
   recommended_model: sonnet
   kind: bug
   track: fixes
-  difficulty: intricate
+  difficulty: design
   depends_on: []
   notes: 'Found 2026-11-22 from PowerShell with the environment''s python.exe: it raised PluginRootUnsetError
     (the README''s command names no plugin root), and once BASSTLER_PLUGIN_ROOT was set, check-setup.sh

@@ -60,7 +60,7 @@ items:
   size: M
   title: Refuse removing an item another plan or a goal still names
   track: strays
-  difficulty: routine
+  difficulty: mechanical
   depends_on:
   - goal-path
   status: not started

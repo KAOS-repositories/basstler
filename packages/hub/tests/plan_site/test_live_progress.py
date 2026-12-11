@@ -20,12 +20,12 @@ from basstler.github.client import PageParameter
 from basstler.github.pull_request_record import (
     PullRequestField,
 )
-from basstler.github.pull_request_state import LiveState, PullRequestState
+from basstler.github.pull_request_state import LiveState
 from basstler.github.repository import PullRequestReference, Repository
-from basstler.plan_site.locations import SiteTemplate
+from basstler.github.states import RestPullRequestState
 from basstler.plan.model import ItemStatus
+from basstler.plan.structure import ProgressStage
 from basstler.plan_site.__main__ import HubSite, SiteFile
-from basstler.plan_site.publication_scope import EveryRepository
 from basstler.plan_site.hub import PlanHub, SiteAddress
 from basstler.plan_site.hub_page import (
     MAXIMUM_PULL_REQUESTS_PER_PAGE,
@@ -36,20 +36,21 @@ from basstler.plan_site.hub_page import (
     StageShare,
 )
 from basstler.plan_site.live_state_display import LiveStateDisplay
-from basstler.plan.structure import ProgressStage
+from basstler.plan_site.locations import SiteTemplate
+from basstler.plan_site.publication_scope import EveryRepository
 from basstler.render_common import TemplatePage
-
 from basstler_testing.constants.site import SitePlan, SiteSampleText
 from basstler_testing.github.pull_request_api import api_pull_request
-from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
 from basstler_testing.plan.first_plan import (
     ELSEWHERE_PULL_REQUEST,
     OPEN_PULL_REQUEST,
 )
+from basstler_testing.recorded_pull_requests import RecordedPullRequestSource
+
 from .test_build_site import NOTES_REPOSITORY
 
 MERGED_NOW = {
-    PullRequestField.STATE: PullRequestState.CLOSED.value,
+    PullRequestField.STATE: RestPullRequestState.CLOSED.value,
     PullRequestField.MERGED_AT: "2026-11-05T10:00:00Z",
 }
 """

@@ -13,15 +13,14 @@ from basstler.github.issue import AuthoredIssue
 from basstler.github.pull_request_state import (
     LiveState,
     PullRequestRecord,
-    PullRequestState,
 )
 from basstler.github.repository import PullRequestReference, Repository
+from basstler.github.states import RestPullRequestState
 from basstler.plan.dependencies import DependencyResolver, PlanDirectory
 from basstler.plan.structure import Item, Plan
 from basstler.recommender.priority_policy import PriorityPolicy
 from basstler.recommender.task_source import RepositoryWork
 from basstler.text_file import TextFile
-
 from basstler_testing.constants.paths import (
     PriorityPolicyFile,
     RecordedRankedWorkAnswer,
@@ -81,7 +80,7 @@ def open_pull_request_on(item: Item, **record_fields: Any) -> PullRequestRecord:
     :param record_fields: The fields of the pull request's record besides its state.
     :return: The pull request's record.
     """
-    record = PullRequestRecord(state=PullRequestState.OPEN, **record_fields)
+    record = PullRequestRecord(state=RestPullRequestState.OPEN, **record_fields)
     item.live_state = LiveState.OPEN_DRAFT if record.draft else LiveState.OPEN_READY
     item.pull_request_record = record
     item.pull_request_reference = PullRequestReference(

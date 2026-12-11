@@ -8,12 +8,9 @@ so that switching branches never takes the pass's own tooling away from it.
 
 from __future__ import annotations
 
-import tempfile
 from dataclasses import dataclass
-from pathlib import Path
-from typing import TYPE_CHECKING
-
 from basstler.git.commands import GitCommandRunner
+from basstler.git.worktree import DetachedCheckout, ScratchWorktree
 from basstler.github.repository_access import ForkPullRequests
 from basstler.maintenance.restack_steps import (
     BranchOutcome,
@@ -31,9 +28,6 @@ from basstler.maintenance.restack_steps import (
 )
 from basstler.stack.commit_move import BranchAncestry, CommitMoveChecks
 from basstler.stack.model import Stack
-
-if TYPE_CHECKING:
-    from types import TracebackType
 
 
 # %% the order that is the procedure
@@ -78,117 +72,6 @@ class RestackConcludedNothingError(RuntimeError):
         return f"no restack step concluded '{self.branch}'"
 
 
-# %% where the branch switching happens
-
-
-@dataclass(frozen=True)
-class DetachedCheckout:
-    """
-    The invoking checkout, detached so its branch can be restacked elsewhere.
-
-    git refuses to check one branch out in two worktrees at once, and the caller of a
-    pass is usually sitting on a branch of the stack. Detaching releases the name while
-    changing nothing else - same commit, same files, same work in progress - and the
-    branch is checked out again afterwards, which is also how the caller picks up a
-    restack of their own branch.
-    """
-
-    git: GitCommandRunner
-    """
-    The invoking checkout.
-    """
-
-    branch: str
-    """
-    The branch it was on, empty when it was already detached.
-    """
-
-    @classmethod
-    def of(cls, git: GitCommandRunner) -> DetachedCheckout:
-        """:param git: The checkout to detach.
-        :return: The detachment, to be used as a context manager so it is undone."""
-        return cls(git, git.checked_out_branch())
-
-    def __enter__(self) -> DetachedCheckout:
-        """:return: This detachment, once the checkout is off its branch."""
-        if self.branch:
-            self.git.run("checkout", "--quiet", "--detach")
-        return self
-
-    def __exit__(
-        self,
-        exception_type: type[BaseException] | None,
-        exception: BaseException | None,
-        traceback: TracebackType | None,
-    ) -> None:
-        """
-        Put the checkout back on the branch it was on.
-
-        Attempted rather than depended on, so failing to restore never replaces the
-        exception on its way out; the checkout is then left detached at the commit it
-        started from, with everything it was carrying.
-        """
-        if self.branch:
-            self.git.attempt("checkout", "--quiet", self.branch)
-
-
-@dataclass(frozen=True)
-class RestackWorktree:
-    """
-    A checkout of its own for the branch switching a restack does.
-
-    Every step of the pass shells out to this file, which is tracked content in the
-    checkout the pass is invoked from. Most branches in a stack were cut before that
-    tooling landed, so checking one out there deletes the tooling the rest of the pass
-    needs and leaves the caller on a branch that is not theirs. This worktree is added
-    outside the project instead, out of reach of the branches a restack switches to.
-
-    Its refs are the same refs, so a branch it moves is moved for the whole repository.
-    """
-
-    git: GitCommandRunner
-    """
-    The runner every branch switch of a restack goes through.
-    """
-
-    origin: GitCommandRunner
-    """
-    The invoking checkout, which the worktree is added to and removed from.
-    """
-
-    @classmethod
-    def added_to(cls, origin: GitCommandRunner) -> RestackWorktree:
-        """
-        Add a worktree, detached at whatever the invoking checkout has.
-
-        :param origin: The checkout to add it to.
-        :return: The worktree, to be used as a context manager so it is removed again.
-        """
-        path = Path(tempfile.mkdtemp(prefix="stack-restack-"))
-        origin.run("worktree", "add", "--quiet", "--detach", str(path), "HEAD")
-        return cls(GitCommandRunner(working_directory=path), origin)
-
-    def __enter__(self) -> GitCommandRunner:
-        """:return: The runner to restack through."""
-        return self.git
-
-    def __exit__(
-        self,
-        exception_type: type[BaseException] | None,
-        exception: BaseException | None,
-        traceback: TracebackType | None,
-    ) -> None:
-        """
-        Remove the worktree, whether the restack finished or was abandoned.
-
-        Removal is attempted rather than depended on, so a failure to tidy up never
-        replaces the exception that is on its way out.
-        """
-        self.origin.attempt(
-            "worktree", "remove", "--force", str(self.git.working_directory)
-        )
-
-
 # %% the restack itself
 
 
@@ -199,31 +82,20 @@ def restack(
     stacked_on: str | None = None,
 ) -> list[BranchOutcome]:
     """
-    Put every branch whose parent moved through :func:`restack_steps`, bottom up.
-
-    A branch above one whose outcome :attr:`RestackOutcome.blocks_branches_above` is not
-    attempted: its parent does not hold what the pass meant it to, so it is reported
-    blocked by that branch.
-
-    The steps run in a :class:`RestackWorktree` rather than in the invoking checkout,
-    which lends its branch through a :class:`DetachedCheckout` and gets it back with its
-    own files still in place. The worktree goes first so it is gone before the branch is
-    wanted again.
-
-    Naming a branch in *stacked_on* carries whatever that branch now holds into the
-    branches stacked on it, and leaves the rest of the board alone. It also decides who
-    answers a collision: naming a subtree says the caller is present and will judge it,
-    where a whole-board pass has to tell each branch's owner - see
-    :class:`basstler.maintenance.restack_steps.ConflictResponse`.
+    Put every branch whose parent moved through :func:`restack_steps`, bottom up, in a
+    :class:`~basstler.git.worktree.ScratchWorktree` while the invoking checkout is
+    detached. A branch above one whose outcome blocks the branches above is reported
+    blocked by it; *stacked_on* limits the restack to that branch's subtree.
 
     :param stack: The derived stack, whose plan this executes.
     :param git: The runner naming the checkout to add the worktree to.
     :param fork: The fork, read for conflict state and written to when reporting.
-    :param stacked_on: The branch whose subtree to restack, or ``None`` for every branch.
+    :param stacked_on: The branch whose subtree to restack, or ``None`` for every
+        branch.
     :return: One outcome per branch in the plan, parent before child.
     """
     conflict_response = ConflictResponse.chosen_for(stacked_on)
-    with DetachedCheckout.of(git), RestackWorktree.added_to(git) as switching:
+    with DetachedCheckout.detaching(git), ScratchWorktree.added_to(git) as switching:
         checks = CommitMoveChecks(
             stack=stack,
             checked_out_branch="",

@@ -8,15 +8,15 @@ from __future__ import annotations
 from basstler.github.pull_request_state import (
     LiveState,
     PullRequestRecord,
-    PullRequestState,
 )
+from basstler.github.states import RestPullRequestState
 from basstler.plan.model import ItemStatus
-
 from basstler_testing.fixture_plans import (
     FixturePlanId,
     ForeignItemId,
     foreign_reference,
 )
+
 from .plan_page_builders import (
     FOREIGN_PULL_REQUESTS,
     item,
@@ -124,7 +124,7 @@ def test_item_is_ready_to_review_once_a_foreign_dependency_has_a_pull_request():
         {
             **FOREIGN_PULL_REQUESTS,
             "owner/repo": {
-                "1": PullRequestRecord(state=PullRequestState.OPEN, draft=True)
+                "1": PullRequestRecord(state=RestPullRequestState.OPEN, draft=True)
             },
         },
     )
@@ -144,7 +144,7 @@ def test_item_is_not_ready_to_review_while_a_foreign_dependency_has_no_pull_requ
         ],
         {
             "owner/repo": {
-                "1": PullRequestRecord(state=PullRequestState.OPEN, draft=True)
+                "1": PullRequestRecord(state=RestPullRequestState.OPEN, draft=True)
             }
         },
     )

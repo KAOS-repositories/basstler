@@ -12,24 +12,23 @@ import pytest
 
 from basstler.git.branch import Branch
 from basstler.github.constants import MergeableState
-from basstler.github.states import CombinedCheckState
+from basstler.github.pull_request_state import (
+    ForkLineage,
+    LivePullRequests,
+    PullRequestRecord,
+)
+from basstler.github.repository import Repository
+from basstler.github.states import CombinedCheckState, RestPullRequestState
 from basstler.maintenance.promotion import PromotionSummary
 from basstler.plan.model import ItemStatus
 from basstler.plan.structure import Item, Plan, Track, Wave
 from basstler.plan_site.cards import PromotionAttribute
 from basstler.plan_site.plan_page import PlanPage
-from basstler.github.pull_request_state import (
-    ForkLineage,
-    LivePullRequests,
-    PullRequestRecord,
-    PullRequestState,
-)
-from basstler.github.repository import Repository
 from basstler.stack.promotability import PromotionBlocker
 from basstler.stack.promotion_link import PromotionLink, PromotionTarget
-
 from basstler_testing.constants.stack import StackLabel
 from basstler_testing.fixture_plans import PLAN_UNDER_TEST_ID
+
 from .plan_page_builders import STYLESHEET_URL, item
 
 # %% a fork with one item
@@ -62,7 +61,7 @@ def a_ready_record(**changes) -> PullRequestRecord:
         passing checks.
     """
     fields = {
-        "state": PullRequestState.OPEN,
+        "state": RestPullRequestState.OPEN,
         "draft": False,
         "base": LINEAGE.fork_default_branch,
         "title": "A title",
@@ -162,7 +161,9 @@ def test_a_pull_request_stacked_on_a_merged_item_is_promotable():
     items[1].branch = PARENT_BRANCH
     page = a_page(a_ready_record(base=PARENT_BRANCH), items)
     page.live_pull_requests.pull_requests_by_repository[str(FORK)]["2"] = (
-        a_ready_record(state=PullRequestState.CLOSED, merged_at=datetime(2026, 1, 1))
+        a_ready_record(
+            state=RestPullRequestState.CLOSED, merged_at=datetime(2026, 1, 1)
+        )
     )
     assert promotion_of_first_item(page).blockers == []
 

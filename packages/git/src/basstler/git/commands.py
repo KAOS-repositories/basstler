@@ -499,6 +499,18 @@ class GitCommandRunner:
 
 
 @dataclass(frozen=True)
+class HasGitCommandRunner:
+    """
+    Something that runs git in one checkout.
+    """
+
+    git: GitCommandRunner
+    """
+    The checkout it runs git in.
+    """
+
+
+@dataclass(frozen=True)
 class TransientGitSetting:
     """
     A git config setting in force for the processes given it, written to no config file

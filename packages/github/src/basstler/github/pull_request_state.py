@@ -29,7 +29,7 @@ from basstler.github.pull_request_record import (
     PullRequestRecord as PullRequestAPIRecord,
 )
 from basstler.github.repository import Repository
-from basstler.github.states import CombinedCheckState
+from basstler.github.states import CombinedCheckState, RestPullRequestState
 from basstler.github.tooling_labels import GitHubLabel
 
 # %% classified state
@@ -104,20 +104,11 @@ class LiveState(StrEnum):
             return LiveState.NOT_FOUND
         if pull_request.was_merged:
             return LiveState.MERGED
-        if pull_request.state is PullRequestState.CLOSED:
+        if pull_request.state is RestPullRequestState.CLOSED:
             return LiveState.CLOSED_UNMERGED
         if pull_request.draft:
             return LiveState.OPEN_DRAFT
         return LiveState.OPEN_READY
-
-
-class PullRequestState(StrEnum):
-    """
-    GitHub's own coarse-grained pull request state, as returned by its API.
-    """
-
-    OPEN = "open"
-    CLOSED = "closed"
 
 
 # %% pr_data.json records
@@ -137,7 +128,7 @@ class PullRequestRecord:
     The live GitHub state of one pull request, as gathered by the skill.
     """
 
-    state: PullRequestState
+    state: RestPullRequestState
     """
     GitHub's own coarse-grained state.
     """
@@ -265,9 +256,9 @@ class PullRequestRecord:
 
         :raises MissingMergeTimestampError: If a closed entry omits ``merged_at``.
         """
-        state = PullRequestState(data[PullRequestField.STATE.key])
+        state = RestPullRequestState(data[PullRequestField.STATE.key])
         if (
-            state is PullRequestState.CLOSED
+            state is RestPullRequestState.CLOSED
             and PullRequestField.MERGED_AT.key not in data
         ):
             raise MissingMergeTimestampError(
@@ -334,7 +325,7 @@ class PullRequestRecord:
         Whether the pull request is open at a known commit whose checks were not read.
         """
         return (
-            self.state is PullRequestState.OPEN
+            self.state is RestPullRequestState.OPEN
             and self.head_commit is not None
             and self.check_state is None
         )
@@ -346,7 +337,7 @@ class PullRequestRecord:
         read.
         """
         return (
-            self.state is PullRequestState.OPEN
+            self.state is RestPullRequestState.OPEN
             and not self.draft
             and self.mergeable_state is None
         )
@@ -366,7 +357,7 @@ class PullRequestRecord:
         """
         Whether the pull request is open, as a draft or out of draft.
         """
-        return self.state is PullRequestState.OPEN
+        return self.state is RestPullRequestState.OPEN
 
     @property
     def was_merged(self) -> bool:

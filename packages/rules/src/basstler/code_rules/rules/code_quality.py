@@ -316,6 +316,12 @@ class NamingRules(Section):
         "passes this test"
     )
 
+    NAME_SAYS_THE_PRIMITIVE_IT_HOLDS = (
+        "A name that holds a primitive standing for a richer concept says so: "
+        "`pull_request_number` for the `int`, `branch_name` for the `str`. A bare "
+        "`pull_request`, `branch`, `head` or `base` promises the concept's own type"
+    )
+
     NO_AMBIGUOUS_NAMES = (
         "A name is unambiguous: a word that also names something else a reader may "
         "know - a wheel, a release, a package - carries the word that says which, as "
@@ -734,6 +740,13 @@ class TypeHintsRules(Section):
         "correct for its meaning and every one of its uses - a `Branch`, not the "
         "`str` of its name; a `Path`, not a `str` - and a payload converts it to and "
         "from its wire form at the boundary"
+    )
+
+    DOMAIN_TYPE_OVER_PRIMITIVE = (
+        "Never use a primitive where a type for the concept exists or should exist: "
+        "a commit is a `GitCommit`, a pull request a `PullRequestReference`, a remote "
+        "a `Remote`, a file in a repository a `PurePosixPath`. When no type models "
+        "the concept yet, create one instead of passing its `str` or `int`"
     )
 
     BOUND_GENERIC_PARAMETERS = (

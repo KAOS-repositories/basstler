@@ -33,7 +33,6 @@ from basstler.github.pull_request_state import (
     ForkLineage,
     LivePullRequests,
     PullRequestRecord,
-    PullRequestState,
 )
 from basstler.github.query_documents import GraphQLDocument, QueryVariable
 from basstler.github.repository import (
@@ -43,6 +42,7 @@ from basstler.github.repository import (
 )
 from basstler.github.repository_access import GitHubPath, GitHubRepository
 from basstler.github.repository_details import RepositoryDetailsRead
+from basstler.github.states import RestPullRequestState
 from basstler.standard_streams import StandardStreamHandler
 
 logger = StandardStreamHandler.logger_for(__name__)
@@ -433,7 +433,7 @@ class GitHubPullRequestSource(PullRequestSource):
         lineage = self.fork_lineage_of(repository)
         if (
             lineage is None
-            or record.state is not PullRequestState.OPEN
+            or record.state is not RestPullRequestState.OPEN
             or record.head_commit is None
             or record.base is None
         ):

@@ -14,9 +14,9 @@ from basstler.github.pull_request_state import (
     LivePullRequests,
     LiveState,
     PullRequestRecord,
-    PullRequestState,
 )
 from basstler.github.repository import Repository
+from basstler.github.states import RestPullRequestState
 from basstler.plan.check_dependency_readiness import (
     DependencyReadiness,
     ReadinessField,
@@ -25,7 +25,6 @@ from basstler.plan.check_dependency_readiness import (
 from basstler.plan.dependencies import PlanDirectory
 from basstler.plan.model import ItemStatus, ManifestKey
 from basstler.plan.structure import Item, Plan, Track, Wave
-
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.fixture_plans import (
     PLAN_UNDER_TEST_ID,
@@ -127,7 +126,9 @@ def test_done_dependency_is_ready():
 
 def test_open_ready_dependency_is_ready():
     pull_requests_by_repository = {
-        "owner/repo": {"1": PullRequestRecord(state=PullRequestState.OPEN, draft=False)}
+        "owner/repo": {
+            "1": PullRequestRecord(state=RestPullRequestState.OPEN, draft=False)
+        }
     }
     plan = make_plan(
         [
@@ -175,7 +176,9 @@ def test_dependency_on_a_repository_not_read_is_reported_unreadable_and_not_read
 
 def test_open_draft_dependency_is_not_ready():
     pull_requests_by_repository = {
-        "owner/repo": {"1": PullRequestRecord(state=PullRequestState.OPEN, draft=True)}
+        "owner/repo": {
+            "1": PullRequestRecord(state=RestPullRequestState.OPEN, draft=True)
+        }
     }
     plan = make_plan(
         [
@@ -236,7 +239,7 @@ def test_foreign_dependency_is_read_against_its_own_plans_repository():
                 fixture_repository(FixturePlanId.OTHER): {
                     fixture_pull_request_number(
                         FixturePlanId.OTHER, ForeignItemId.READY
-                    ): PullRequestRecord(state=PullRequestState.OPEN, draft=False)
+                    ): PullRequestRecord(state=RestPullRequestState.OPEN, draft=False)
                 }
             }
         ),

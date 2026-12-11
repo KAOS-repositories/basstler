@@ -16,6 +16,7 @@ from basstler.plan_site.cards import ExperimentLabel
 from basstler_testing.fixture_plans import (
     FixturePlanId,
     ForeignItemId,
+    experiment_plan_questions,
     foreign_reference,
     whole_plan_reference,
 )
@@ -336,9 +337,17 @@ def test_chip_tooltip_of_a_whole_plan_carries_its_title():
 
 def test_render_labels_an_item_marked_as_an_experiment():
     experiment_item = item("a", ItemStatus.NOT_STARTED)
-    experiment_item.is_experiment = True
+    experiment_item.experiment_questions = experiment_plan_questions()
     output = renderer_with_cards([experiment_item]).render().html
     assert f">{ExperimentLabel.EXPERIMENT}</span>" in output
+
+
+def test_render_shows_an_experiment_item_questions_on_its_label():
+    experiment_item = item("a", ItemStatus.NOT_STARTED)
+    experiment_item.experiment_questions = experiment_plan_questions()
+    output = renderer_with_cards([experiment_item]).render().html
+    (question,) = experiment_item.experiment_questions
+    assert f'title="{question}">{ExperimentLabel.EXPERIMENT}</span>' in output
 
 
 def test_render_labels_an_item_marked_as_a_verdict():
@@ -355,6 +364,10 @@ def test_render_labels_no_item_that_is_neither():
 
 def test_render_labels_a_plan_marked_as_an_experiment():
     renderer = renderer_with_cards([item("a", ItemStatus.NOT_STARTED)])
-    renderer.plan.is_experiment = True
+    renderer.plan.experiment_questions = experiment_plan_questions()
     output = renderer.render().html
-    assert f'<p class="eyebrow">Plan · {ExperimentLabel.EXPERIMENT}</p>' in output
+    (question,) = renderer.plan.experiment_questions
+    assert (
+        f'<p class="eyebrow">Plan · <span title="{question}">'
+        f"{ExperimentLabel.EXPERIMENT}</span></p>"
+    ) in output

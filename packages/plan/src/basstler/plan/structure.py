@@ -12,7 +12,11 @@ from functools import cached_property
 from typing import Any
 
 from basstler.github.pull_request_state import LiveState, PullRequestRecord
-from basstler.github.repository import GitHubAddress, PullRequestReference
+from basstler.github.repository import (
+    GitHubAddress,
+    PullRequestReference,
+    Repository,
+)
 from basstler.plan.model import (
     ExternalDependency,
     ItemStatus,
@@ -94,13 +98,13 @@ class Track:
         )
 
 
-# %% what an item can depend on
+# %% planned work
 
 
 @dataclass
-class DependencyTarget(ABC):
+class PlannedWork(ABC):
     """
-    What a ``depends_on`` entry names: one item, or every item of a plan.
+    A plan or one of its items: work tracked under a title, which may be an experiment.
     """
 
     title: str
@@ -108,21 +112,31 @@ class DependencyTarget(ABC):
     The display title.
     """
 
-    is_experiment: bool = field(default=False, kw_only=True)
+    experiment_questions: list[str] = field(default_factory=list, kw_only=True)
     """
-    Whether the work tests an idea that a verdict item decides on.
+    The questions this work is an experiment to answer, which a verdict item decides
+    on; empty when it is no experiment.
     """
+
+    @property
+    def is_experiment(self) -> bool:
+        """
+        Whether the work is an experiment.
+        """
+        return bool(self.experiment_questions)
 
     @abstractmethod
     def is_ready_to_unblock_dependents(self) -> bool:
         """
-        Whether a dependent item can safely start stacking its own branch on this.
+        Whether an item depending on this work can safely start stacking its own branch
+        on it.
         """
 
     @abstractmethod
     def is_ready_for_dependent_review(self) -> bool:
         """
-        Whether a dependent item's own pull request is worth reviewing behind this.
+        Whether the pull request of an item depending on this work is worth reviewing
+        behind it.
         """
 
 
@@ -152,7 +166,7 @@ class ProgressStage(StrEnum):
 
 
 @dataclass
-class Item(DependencyTarget):
+class Item(PlannedWork):
     """
     One tracked unit of work (typically one branch/pull request) within a plan.
     """
@@ -403,7 +417,7 @@ class Item(DependencyTarget):
                 ReferenceSource.from_json(entry)
                 for entry in data.get(ManifestKey.SOURCES.key) or []
             ],
-            is_experiment=bool(data.get(ManifestKey.EXPERIMENT.key)),
+            experiment_questions=list(data.get(ManifestKey.EXPERIMENT.key) or []),
             is_verdict=bool(data.get(ManifestKey.VERDICT.key)),
         )
 
@@ -441,7 +455,7 @@ class Item(DependencyTarget):
 
 
 @dataclass
-class Plan(DependencyTarget):
+class Plan(PlannedWork):
     """
     A full initiative spanning multiple pull requests and sessions, as read from
     plan.yaml.
@@ -521,13 +535,13 @@ class Plan(DependencyTarget):
             item.is_ready_for_dependent_review() for item in self.items
         )
 
-    def repository_of(self, item: Item) -> str:
+    def repository_of(self, item: Item) -> Repository:
         """
         :param item: An item of this plan.
-        :return: The ``"owner/repo"`` the item's pull request lives in: its own
-            override, else the plan's default.
+        :return: The repository the item's pull request lives in: its own override,
+            else the plan's default.
         """
-        return item.repository or self.default_repository
+        return Repository.parse(item.repository or self.default_repository)
 
     @property
     def drifted_items(self) -> list[Item]:
@@ -567,5 +581,5 @@ class Plan(DependencyTarget):
             tracking_issue=data.get(ManifestKey.TRACKING_ISSUE.key),
             landed_item_count=data.get(ManifestKey.LANDED_ITEM_COUNT.key, 0),
             focus=focus,
-            is_experiment=bool(data.get(ManifestKey.EXPERIMENT.key)),
+            experiment_questions=list(data.get(ManifestKey.EXPERIMENT.key) or []),
         )

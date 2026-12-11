@@ -326,10 +326,10 @@ class PlanValidator:
 
     def plan_experiment_problems(self) -> list[ValidationProblem]:
         """
-        :return: A problem for a plan ``experiment`` mark that is no boolean.
+        :return: A problem for a plan ``experiment`` that lists no questions.
         """
         experiment = self.manifest.get(ManifestKey.EXPERIMENT.key)
-        if experiment is None or isinstance(experiment, bool):
+        if experiment is None or ExperimentMarkCheck.accepts(experiment):
             return []
         return [UnknownManifestValue(ManifestKey.EXPERIMENT, experiment, None)]
 
@@ -342,7 +342,7 @@ class PlanValidator:
         if not reference.names_another_plan:
             return any(
                 self.identifier_of(item) == entry
-                and item.get(ManifestKey.EXPERIMENT.key) is True
+                and ExperimentMarkCheck.accepts(item.get(ManifestKey.EXPERIMENT.key))
                 for item in self.items
             )
         if self.plan_directory is None:

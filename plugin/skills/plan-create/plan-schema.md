@@ -91,7 +91,7 @@ items:                         # the actual trackable units of work - flat,
                                                # difficulty; see "Choosing the recommended model"
     kind: bug | maintenance | feature  # required on new items by default: what the item does to the code
     focus: <area>  # optional: the one area the item serves, replacing the plan's focus
-    experiment: true  # optional; verdict too: experiments.md
+    experiment: [question]  # optional, verdict too: experiments.md
     size: <bucket>  # optional: a policy size bucket
     session: <url or omitted>
     notes: "short, freeform"
@@ -179,7 +179,7 @@ and drops them.
 
 A `depends_on` entry is a bare `<item-id>` when it names an item of the same
 plan, `<plan-id>/<item-id>` for one in another plan, and `<plan-id>/*` for all
-of one (`experiments.md`). No kebab-case id has a `/`, so the forms never collide.
+of one (`experiments.md`). No kebab-case id has a `/`, so they never collide.
 
 A precondition that lives in another plan used to have nowhere to go but a
 freeform `blockers` sentence, which nothing resolves, re-checks or renders. A

@@ -3,7 +3,8 @@ id: experiment-plan
 title: The Experiment Plan
 description: A plan marked as an experiment, so a verdict has a whole plan to depend on.
 default_repository: other/owner-repo
-experiment: true
+experiment:
+- Does stacking a verdict on a whole plan read better than on its items?
 waves:
 - id: wave-1
   name: Wave One
@@ -18,7 +19,8 @@ items:
   track: track-1
   status: done
   recommended_model: sonnet
-  experiment: true
+  experiment:
+  - Does the landed trial show what the plan expected?
 - id: trial-not-started
   title: A trial nobody has begun
   branch: trial-not-started

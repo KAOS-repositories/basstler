@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import pytest
 
+from basstler.github.repository import Repository
 from basstler.github.pull_request_state import (
     LiveState,
 )
@@ -14,6 +15,7 @@ from basstler.plan.model import ItemStatus, ManifestKey
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.structure import Item, Plan
 
+from basstler_testing.fixture_plans import experiment_plan_questions
 from basstler_testing.manifest_builders import ITEM_SOURCE, manifest_item, minimal_plan
 
 # %% plan items by identifier
@@ -291,18 +293,21 @@ def test_an_item_whose_pull_request_never_left_draft_is_not_reviewed(
 # %% experiments and verdicts
 
 
-def test_plan_from_mapping_reads_whether_the_plan_is_an_experiment():
-    assert Plan.from_mapping(
-        minimal_plan(**{ManifestKey.EXPERIMENT.key: True})
-    ).is_experiment
+def test_plan_from_mapping_reads_the_questions_the_plan_is_an_experiment_on():
+    questions = experiment_plan_questions()
+    plan = Plan.from_mapping(minimal_plan(**{ManifestKey.EXPERIMENT.key: questions}))
+    assert (plan.experiment_questions, plan.is_experiment) == (questions, True)
 
 
 def test_plan_from_mapping_is_no_experiment_unless_the_manifest_marks_it():
-    assert not Plan.from_mapping(minimal_plan()).is_experiment
+    plan = Plan.from_mapping(minimal_plan())
+    assert (plan.experiment_questions, plan.is_experiment) == ([], False)
 
 
-def test_item_from_mapping_reads_whether_the_item_is_an_experiment():
-    assert Item.from_mapping(manifest_item("a", experiment=True)).is_experiment
+def test_item_from_mapping_reads_the_questions_the_item_is_an_experiment_on():
+    questions = experiment_plan_questions()
+    item = Item.from_mapping(manifest_item("a", experiment=questions))
+    assert (item.experiment_questions, item.is_experiment) == (questions, True)
 
 
 def test_item_from_mapping_reads_whether_the_item_is_a_verdict():
@@ -312,6 +317,23 @@ def test_item_from_mapping_reads_whether_the_item_is_a_verdict():
 def test_item_from_mapping_is_neither_experiment_nor_verdict_unless_marked():
     plain_item = Item.from_mapping(manifest_item("a"))
     assert (plain_item.is_experiment, plain_item.is_verdict) == (False, False)
+
+
+# %% where an item's pull request lives
+
+
+def test_an_item_without_its_own_repository_lives_in_the_plan_default():
+    plan = plan_holding([item_in_live_state("a", LiveState.NO_PULL_REQUEST)])
+    assert plan.repository_of(plan.items[0]) == Repository.parse(
+        plan.default_repository
+    )
+
+
+def test_an_item_naming_its_own_repository_lives_there():
+    own_item = item_in_live_state("a", LiveState.NO_PULL_REQUEST)
+    own_item.repository = "elsewhere/repo"
+    plan = plan_holding([own_item])
+    assert plan.repository_of(own_item) == Repository.parse(own_item.repository)
 
 
 # %% a whole plan as a dependency

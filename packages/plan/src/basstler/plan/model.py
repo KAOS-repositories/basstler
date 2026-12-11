@@ -400,9 +400,10 @@ class ManifestKey(KeySpecification, Enum):
     What the item does to the code - see :class:`WorkKind`.
     """
 
-    EXPERIMENT = ("experiment",)
+    EXPERIMENT = ("experiment", ValueStyle.SEQUENCE)
     """
-    Whether a plan or an item tests an idea that a verdict item decides on.
+    The questions a plan or an item is an experiment to answer, which a verdict item
+    decides on.
     """
 
     VERDICT = ("verdict",)

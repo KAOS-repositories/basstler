@@ -115,6 +115,14 @@ def whole_plan_reference(plan_id: str = FixturePlanId.EXPERIMENT) -> str:
     return PlanReference(plan_id=plan_id).text
 
 
+def experiment_plan_questions() -> list[str]:
+    """
+    The questions the fixture experiment plan sets out to answer, as its manifest writes
+    them.
+    """
+    return fixture_manifest(FixturePlanId.EXPERIMENT)[ManifestKey.EXPERIMENT.key]
+
+
 def fixture_manifest(plan_id: str) -> dict[str, Any]:
     """
     One fixture plan's manifest, exactly as the file writes it.

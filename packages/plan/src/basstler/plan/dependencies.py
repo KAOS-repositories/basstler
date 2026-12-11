@@ -17,7 +17,7 @@ from basstler.class_property import classproperty
 from basstler.github.pull_request_state import LivePullRequests, LiveState
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.plan.model import PlanDocument, PlanItem, PlanManifest
-from basstler.plan.structure import DependencyTarget, Item, Plan
+from basstler.plan.structure import Item, Plan, PlannedWork
 from basstler.text_file import TextFile
 
 # %% references
@@ -212,14 +212,11 @@ class PlanReference(DependencyReference):
 
 @dataclass(frozen=True)
 class Dependency(ABC):
-    """One ``depends_on`` entry, seen from the side that reads it - what
-    every reader of ``depends_on`` works from, so the readiness rule, the
-    chips and the sidebar lists cannot disagree about what an entry means.
+    """
+    The role a plan or an item plays for the item whose ``depends_on`` entry names it.
 
-    An entry that names nothing is a :class:`UnresolvedDependency` rather
-    than a missing one, so a caller always gets one dependency per entry and
-    can never skip past a mistyped entry as if the item had one dependency
-    fewer.
+    Every entry yields one dependency: one that names nothing is an
+    :class:`UnresolvedDependency`.
     """
 
     reference: DependencyReference
@@ -229,9 +226,9 @@ class Dependency(ABC):
 
     @property
     @abstractmethod
-    def target(self) -> DependencyTarget | None:
+    def target(self) -> PlannedWork | None:
         """
-        What the entry names, or ``None`` when nothing resolves it.
+        The planned work the entry names, or ``None`` when nothing resolves it.
         """
 
     @property
@@ -332,7 +329,7 @@ class ItemDependency(Dependency):
         return self.item
 
     @property
-    def repository(self) -> str:
+    def repository(self) -> Repository:
         """
         The repository this dependency's pull request lives in.
         """
@@ -357,11 +354,7 @@ class ItemDependency(Dependency):
     def pull_request_references(self) -> list[PullRequestReference]:
         if self.item.pull_request_number is None:
             return []
-        return [
-            PullRequestReference(
-                Repository.parse(self.repository), self.item.pull_request_number
-            )
-        ]
+        return [PullRequestReference(self.repository, self.item.pull_request_number)]
 
     @property
     def draft_pull_request(self) -> PullRequestReference | None:
@@ -374,16 +367,16 @@ class ItemDependency(Dependency):
             or self.item.is_effectively_done()
         ):
             return None
-        return PullRequestReference(
-            Repository.parse(self.repository), self.item.pull_request_number
-        )
+        return PullRequestReference(self.repository, self.item.pull_request_number)
 
     def classify_live_state(
         self,
         live_pull_requests: LivePullRequests,
     ) -> None:
         self.item.live_state = LiveState.classify(
-            self.item.pull_request_number, self.repository, live_pull_requests
+            self.item.pull_request_number,
+            self.repository.full_name,
+            live_pull_requests,
         )
 
 

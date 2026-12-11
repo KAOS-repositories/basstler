@@ -120,7 +120,9 @@ def test_plan_directory_resolves_an_item_by_reference():
     )
     assert resolved.item.identifier == ForeignItemId.READY
     assert resolved.plan.id == FixturePlanId.OTHER
-    assert resolved.repository == fixture_repository(FixturePlanId.OTHER)
+    assert resolved.repository == Repository.parse(
+        fixture_repository(FixturePlanId.OTHER)
+    )
 
 
 @pytest.mark.parametrize(

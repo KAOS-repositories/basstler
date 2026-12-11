@@ -57,6 +57,7 @@ from basstler_testing.fixture_plans import (
     PLAN_UNDER_TEST_ID,
     FixturePlanId,
     ForeignItemId,
+    experiment_plan_questions,
     fixture_item,
     fixture_manifest,
     foreign_reference,
@@ -546,7 +547,7 @@ def test_validation_rejects_a_cycle_that_runs_through_a_whole_plan():
 def test_validation_accepts_a_verdict_on_an_experiment_item_of_its_own_plan():
     plan = minimal_plan(
         items=[
-            manifest_item("trial", experiment=True),
+            manifest_item("trial", experiment=experiment_plan_questions()),
             manifest_item("decision", verdict=True, depends_on=["trial"]),
         ]
     )
@@ -623,20 +624,46 @@ def test_validation_rejects_a_verdict_depending_on_a_plan_that_is_no_experiment(
     assert error.value.problems == [VerdictWithoutExperiment("a")]
 
 
-@pytest.mark.parametrize("key", [ManifestKey.EXPERIMENT, ManifestKey.VERDICT])
-def test_validation_rejects_an_item_mark_that_is_no_boolean(key: ManifestKey):
+def test_validation_rejects_an_item_verdict_mark_that_is_no_boolean():
     with pytest.raises(PlanValidationError) as error:
         PlanValidator(
-            minimal_plan(items=[manifest_item("a", **{key.key: "yes"})])
+            minimal_plan(items=[manifest_item("a", verdict="yes")])
         ).validate()
-    assert error.value.problems == [UnknownManifestValue(key, "yes", "a")]
-
-
-def test_validation_rejects_a_plan_experiment_mark_that_is_no_boolean():
-    with pytest.raises(PlanValidationError) as error:
-        PlanValidator(minimal_plan(**{ManifestKey.EXPERIMENT.key: "yes"})).validate()
     assert error.value.problems == [
-        UnknownManifestValue(ManifestKey.EXPERIMENT, "yes", None)
+        UnknownManifestValue(ManifestKey.VERDICT, "yes", "a")
+    ]
+
+
+EXPERIMENTS_THAT_ASK_NOTHING = (True, "Does it work?", [], [""], [1])
+"""
+``experiment`` values that are no list of questions: a boolean, a bare string, an empty
+list, an empty question, and a question that is no text.
+"""
+
+
+@pytest.mark.parametrize("experiment", EXPERIMENTS_THAT_ASK_NOTHING)
+def test_validation_rejects_an_item_experiment_that_is_no_list_of_questions(
+    experiment: Any,
+):
+    with pytest.raises(PlanValidationError) as error:
+        PlanValidator(
+            minimal_plan(items=[manifest_item("a", experiment=experiment)])
+        ).validate()
+    assert error.value.problems == [
+        UnknownManifestValue(ManifestKey.EXPERIMENT, experiment, "a")
+    ]
+
+
+@pytest.mark.parametrize("experiment", EXPERIMENTS_THAT_ASK_NOTHING)
+def test_validation_rejects_a_plan_experiment_that_is_no_list_of_questions(
+    experiment: Any,
+):
+    with pytest.raises(PlanValidationError) as error:
+        PlanValidator(
+            minimal_plan(**{ManifestKey.EXPERIMENT.key: experiment})
+        ).validate()
+    assert error.value.problems == [
+        UnknownManifestValue(ManifestKey.EXPERIMENT, experiment, None)
     ]
 
 

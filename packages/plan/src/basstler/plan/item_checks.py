@@ -256,7 +256,7 @@ class SourcesCheck(ItemCheck):
 @dataclass(frozen=True)
 class MarkCheck(ItemCheck, ABC):
     """
-    An item's mark, when it has one, is a boolean.
+    An item's mark, when it has one, holds a value of the mark's shape.
     """
 
     @classproperty
@@ -266,11 +266,19 @@ class MarkCheck(ItemCheck, ABC):
         The key holding the mark.
         """
 
+    @classmethod
+    @abstractmethod
+    def accepts(cls, mark: Any) -> bool:
+        """
+        :param mark: The value the manifest gives the mark.
+        :return: Whether the value has the mark's shape.
+        """
+
     def problems(
         self, item: dict[str, Any], item_identifier: str
     ) -> list[ValidationProblem]:
         mark = item.get(self.key.key)
-        if mark is None or isinstance(mark, bool):
+        if mark is None or self.accepts(mark):
             return []
         return [UnknownManifestValue(self.key, mark, item_identifier)]
 
@@ -278,12 +286,20 @@ class MarkCheck(ItemCheck, ABC):
 @dataclass(frozen=True)
 class ExperimentMarkCheck(MarkCheck):
     """
-    An item's ``experiment``, when it has one, is a boolean.
+    An ``experiment``, when given, lists the questions the experiment is to answer.
     """
 
     @classproperty
     def key(cls) -> ManifestKey:
         return ManifestKey.EXPERIMENT
+
+    @classmethod
+    def accepts(cls, mark: Any) -> bool:
+        return (
+            isinstance(mark, list)
+            and bool(mark)
+            and all(isinstance(question, str) and question for question in mark)
+        )
 
 
 @dataclass(frozen=True)
@@ -295,6 +311,10 @@ class VerdictMarkCheck(MarkCheck):
     @classproperty
     def key(cls) -> ManifestKey:
         return ManifestKey.VERDICT
+
+    @classmethod
+    def accepts(cls, mark: Any) -> bool:
+        return isinstance(mark, bool)
 
 
 @dataclass(frozen=True)

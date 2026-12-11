@@ -119,7 +119,7 @@ items:
   branch: null
   pull_request_number: null
   track: record
-  difficulty: routine
+  difficulty: design
   depends_on:
   - experiment-record
   status: not started

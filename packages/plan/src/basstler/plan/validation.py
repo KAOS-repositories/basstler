@@ -21,6 +21,7 @@ from basstler.plan.dependencies import (
 from basstler.plan.dependency_graph import DependencyGraph
 from basstler.plan.exceptions import (
     DependencyCycle,
+    ExperimentFault,
     DuplicateItemId,
     InvalidFocus,
     InvalidLandedItemCount,
@@ -28,6 +29,7 @@ from basstler.plan.exceptions import (
     InvalidSchemaVersion,
     ItemDependsOnOwnPlan,
     MalformedDependencyReference,
+    MalformedExperiment,
     MissingPlanDirectory,
     PlanInAnotherRepository,
     PlanValidationError,
@@ -36,14 +38,13 @@ from basstler.plan.exceptions import (
     SharedBranch,
     UnknownDependency,
     UnknownDependencyPlan,
-    UnknownManifestValue,
     UnknownWave,
     ValidationProblem,
 )
 from basstler.plan.item_checks import (
     BlockersCheck,
     DependsOnCheck,
-    ExperimentMarkCheck,
+    ExperimentCheck,
     ExternalDependenciesCheck,
     ItemCheck,
     ItemFocusCheck,
@@ -123,7 +124,7 @@ class PlanValidator:
                 ExternalDependenciesCheck,
                 BlockersCheck,
                 SourcesCheck,
-                ExperimentMarkCheck,
+                ExperimentCheck,
                 VerdictMarkCheck,
                 VerdictCheck,
             )
@@ -329,9 +330,12 @@ class PlanValidator:
         :return: A problem for a plan ``experiment`` that lists no questions.
         """
         experiment = self.manifest.get(ManifestKey.EXPERIMENT.key)
-        if experiment is None or ExperimentMarkCheck.accepts(experiment):
+        if experiment is None:
             return []
-        return [UnknownManifestValue(ManifestKey.EXPERIMENT, experiment, None)]
+        fault = ExperimentFault.of(experiment)
+        if fault is None:
+            return []
+        return [MalformedExperiment(fault, experiment, None)]
 
     def names_experiment(self, entry: str) -> bool:
         """
@@ -342,7 +346,7 @@ class PlanValidator:
         if not reference.names_another_plan:
             return any(
                 self.identifier_of(item) == entry
-                and ExperimentMarkCheck.accepts(item.get(ManifestKey.EXPERIMENT.key))
+                and ExperimentFault.of(item.get(ManifestKey.EXPERIMENT.key)) is None
                 for item in self.items
             )
         if self.plan_directory is None:

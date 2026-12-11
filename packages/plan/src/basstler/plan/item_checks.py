@@ -8,14 +8,15 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from basstler.class_property import classproperty
 from basstler.plan.exceptions import (
+    ExperimentFault,
     InvalidBlockers,
     InvalidDependsOn,
     InvalidExternalDependencies,
     InvalidFocus,
     InvalidSources,
     ItemServesSeveralAreas,
+    MalformedExperiment,
     MissingRecommendedModel,
     MissingRequiredKey,
     UnknownManifestValue,
@@ -254,67 +255,36 @@ class SourcesCheck(ItemCheck):
 
 
 @dataclass(frozen=True)
-class MarkCheck(ItemCheck, ABC):
+class ExperimentCheck(ItemCheck):
     """
-    An item's mark, when it has one, holds a value of the mark's shape.
+    An item's ``experiment``, when it has one, lists the questions it answers.
     """
-
-    @classproperty
-    @abstractmethod
-    def key(cls) -> ManifestKey:
-        """
-        The key holding the mark.
-        """
-
-    @classmethod
-    @abstractmethod
-    def accepts(cls, mark: Any) -> bool:
-        """
-        :param mark: The value the manifest gives the mark.
-        :return: Whether the value has the mark's shape.
-        """
 
     def problems(
         self, item: dict[str, Any], item_identifier: str
     ) -> list[ValidationProblem]:
-        mark = item.get(self.key.key)
-        if mark is None or self.accepts(mark):
+        experiment = item.get(ManifestKey.EXPERIMENT.key)
+        if experiment is None:
             return []
-        return [UnknownManifestValue(self.key, mark, item_identifier)]
+        fault = ExperimentFault.of(experiment)
+        if fault is None:
+            return []
+        return [MalformedExperiment(fault, experiment, item_identifier)]
 
 
 @dataclass(frozen=True)
-class ExperimentMarkCheck(MarkCheck):
-    """
-    An ``experiment``, when given, lists the questions the experiment is to answer.
-    """
-
-    @classproperty
-    def key(cls) -> ManifestKey:
-        return ManifestKey.EXPERIMENT
-
-    @classmethod
-    def accepts(cls, mark: Any) -> bool:
-        return (
-            isinstance(mark, list)
-            and bool(mark)
-            and all(isinstance(question, str) and question for question in mark)
-        )
-
-
-@dataclass(frozen=True)
-class VerdictMarkCheck(MarkCheck):
+class VerdictMarkCheck(ItemCheck):
     """
     An item's ``verdict``, when it has one, is a boolean.
     """
 
-    @classproperty
-    def key(cls) -> ManifestKey:
-        return ManifestKey.VERDICT
-
-    @classmethod
-    def accepts(cls, mark: Any) -> bool:
-        return isinstance(mark, bool)
+    def problems(
+        self, item: dict[str, Any], item_identifier: str
+    ) -> list[ValidationProblem]:
+        verdict = item.get(ManifestKey.VERDICT.key)
+        if verdict is None or isinstance(verdict, bool):
+            return []
+        return [UnknownManifestValue(ManifestKey.VERDICT, verdict, item_identifier)]
 
 
 @dataclass(frozen=True)

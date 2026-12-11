@@ -6,6 +6,7 @@ the plan changed since the session read it.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 from krrood.exceptions import DataclassException
@@ -396,8 +397,8 @@ class UnknownRecommendedModel(ValidationProblem):
 @dataclass
 class UnknownManifestValue(ValidationProblem):
     """
-    A ``kind``, ``focus``, ``size``, ``experiment`` or ``verdict`` holds a value outside
-    those it accepts.
+    A ``kind``, ``focus``, ``size`` or ``verdict`` holds a value outside those it
+    accepts.
     """
 
     key: ManifestKey
@@ -706,6 +707,94 @@ class ItemDependsOnOwnPlan(ValidationProblem):
         return f"item {self.item_identifier!r} depends_on {self.dependency_identifier!r}, which is the plan holding it - an item can depend on every item of another plan only"
 
 
+class ExperimentFault(StrEnum):
+    """
+    Why an ``experiment`` lists no questions; each value says what is wrong.
+    """
+
+    NOT_A_LIST = "is not a list of questions"
+    """
+    The value is a single value, such as ``true`` or one bare question.
+    """
+
+    NO_QUESTION = "lists no question"
+    """
+    The list is empty.
+    """
+
+    EMPTY_QUESTION = "holds an empty question"
+    """
+    An entry is empty text.
+    """
+
+    QUESTION_NOT_TEXT = "holds a question that is not text"
+    """
+    An entry is a number, a list or a mapping.
+    """
+
+    @classmethod
+    def of(cls, experiment: Any) -> ExperimentFault | None:
+        """
+        :param experiment: The value a manifest gives ``experiment``.
+        :return: What is wrong with it, or ``None`` when it lists its questions.
+        """
+        if not isinstance(experiment, list):
+            return cls.NOT_A_LIST
+        if not experiment:
+            return cls.NO_QUESTION
+        if not all(isinstance(question, str) for question in experiment):
+            return cls.QUESTION_NOT_TEXT
+        if not all(experiment):
+            return cls.EMPTY_QUESTION
+        return None
+
+    @property
+    def correction(self) -> str:
+        """
+        How to rewrite the value.
+        """
+        match self:
+            case ExperimentFault.NOT_A_LIST:
+                return "write each question the experiment answers as one '- ' entry beneath experiment:"
+            case ExperimentFault.NO_QUESTION:
+                return "add the question the experiment answers as a '- ' entry, or remove experiment:"
+            case ExperimentFault.EMPTY_QUESTION | ExperimentFault.QUESTION_NOT_TEXT:
+                return (
+                    "write every entry beneath experiment: as the text of one question"
+                )
+
+
+@dataclass
+class MalformedExperiment(ValidationProblem):
+    """
+    A plan's or an item's ``experiment`` does not list the questions it answers.
+    """
+
+    fault: ExperimentFault
+    """
+    What is wrong with the value.
+    """
+
+    value: Any
+    """
+    Whatever ``experiment`` actually held.
+    """
+
+    item_identifier: str | None
+    """
+    The offending item's effective id, or ``None`` when the plan itself holds it.
+    """
+
+    def error_message(self) -> str:
+        owner = (
+            "the plan" if self.item_identifier is None else repr(self.item_identifier)
+        )
+        return f"the experiment of {owner}, {self.value!r}, {self.fault}"
+
+    def suggest_correction(self) -> str:
+        return self.fault.correction
+
+
 @dataclass
 class VerdictWithoutExperiment(ValidationProblem):
     """
@@ -884,7 +973,13 @@ class PlanValidationError(CommandFailure, DataclassException):
         return "; ".join(problem.error_message() for problem in self.problems)
 
     def suggest_correction(self) -> str:
-        return ""
+        return "; ".join(
+            correction
+            for correction in (
+                problem.suggest_correction() for problem in self.problems
+            )
+            if correction
+        )
 
 
 # %% handing plans over

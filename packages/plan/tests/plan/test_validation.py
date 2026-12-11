@@ -19,8 +19,10 @@ from basstler.plan.exceptions import (
     InvalidManifestRoot,
     InvalidSchemaVersion,
     InvalidSources,
+    ExperimentFault,
     ItemDependsOnOwnPlan,
     MalformedDependencyReference,
+    MalformedExperiment,
     MissingPlanDirectory,
     MissingRecommendedModel,
     PlanInAnotherRepository,
@@ -634,37 +636,55 @@ def test_validation_rejects_an_item_verdict_mark_that_is_no_boolean():
     ]
 
 
-EXPERIMENTS_THAT_ASK_NOTHING = (True, "Does it work?", [], [""], [1])
+MALFORMED_EXPERIMENTS = [
+    pytest.param(True, ExperimentFault.NOT_A_LIST, id="a boolean"),
+    pytest.param("Does it work?", ExperimentFault.NOT_A_LIST, id="a bare question"),
+    pytest.param([], ExperimentFault.NO_QUESTION, id="an empty list"),
+    pytest.param([""], ExperimentFault.EMPTY_QUESTION, id="an empty question"),
+    pytest.param(
+        [1], ExperimentFault.QUESTION_NOT_TEXT, id="a question that is no text"
+    ),
+]
 """
-``experiment`` values that are no list of questions: a boolean, a bare string, an empty
-list, an empty question, and a question that is no text.
+Each ``experiment`` value that lists no questions, beside the fault it is reported as.
 """
 
 
-@pytest.mark.parametrize("experiment", EXPERIMENTS_THAT_ASK_NOTHING)
-def test_validation_rejects_an_item_experiment_that_is_no_list_of_questions(
-    experiment: Any,
+@pytest.mark.parametrize(("experiment", "fault"), MALFORMED_EXPERIMENTS)
+def test_validation_names_what_is_wrong_with_an_item_experiment(
+    experiment: Any, fault: ExperimentFault
 ):
     with pytest.raises(PlanValidationError) as error:
         PlanValidator(
             minimal_plan(items=[manifest_item("a", experiment=experiment)])
         ).validate()
-    assert error.value.problems == [
-        UnknownManifestValue(ManifestKey.EXPERIMENT, experiment, "a")
-    ]
+    assert error.value.problems == [MalformedExperiment(fault, experiment, "a")]
 
 
-@pytest.mark.parametrize("experiment", EXPERIMENTS_THAT_ASK_NOTHING)
-def test_validation_rejects_a_plan_experiment_that_is_no_list_of_questions(
-    experiment: Any,
+@pytest.mark.parametrize(("experiment", "fault"), MALFORMED_EXPERIMENTS)
+def test_validation_names_what_is_wrong_with_a_plan_experiment(
+    experiment: Any, fault: ExperimentFault
 ):
     with pytest.raises(PlanValidationError) as error:
         PlanValidator(
             minimal_plan(**{ManifestKey.EXPERIMENT.key: experiment})
         ).validate()
-    assert error.value.problems == [
-        UnknownManifestValue(ManifestKey.EXPERIMENT, experiment, None)
-    ]
+    assert error.value.problems == [MalformedExperiment(fault, experiment, None)]
+
+
+def test_a_validation_error_suggests_how_to_fix_each_of_its_problems():
+    with pytest.raises(PlanValidationError) as error:
+        PlanValidator(
+            minimal_plan(
+                items=[
+                    manifest_item("a", experiment=True),
+                    manifest_item("b", experiment=[]),
+                ]
+            )
+        ).validate()
+    assert error.value.suggest_correction() == "; ".join(
+        problem.suggest_correction() for problem in error.value.problems
+    )
 
 
 # %% the repository whose checkout saves the plan

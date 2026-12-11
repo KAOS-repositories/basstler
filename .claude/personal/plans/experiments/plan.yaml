@@ -85,7 +85,7 @@ items:
   branch: null
   pull_request_number: null
   track: finishing
-  difficulty: design
+  difficulty: intricate
   depends_on:
   - experiment-skill
   status: not started

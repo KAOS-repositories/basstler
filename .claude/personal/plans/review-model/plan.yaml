@@ -163,7 +163,7 @@ items:
   size: L
   title: "Class relations at base and head, scoped to a flow or to a pull request"
   track: document
-  difficulty: routine
+  difficulty: intricate
   depends_on:
   - shared-definition-catalogue
   - review-graph-model

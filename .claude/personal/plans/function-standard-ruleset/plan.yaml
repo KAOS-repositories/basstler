@@ -48,6 +48,7 @@ items:
 - id: statement-run-fix
   title: A fix that replaces a run of statements in one block by other statements
   track: foundation
+  difficulty: intricate
   depends_on: []
   status: not started
   kind: feature

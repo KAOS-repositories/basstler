@@ -266,7 +266,7 @@ def test_a_stage_of_an_item_whose_status_still_says_not_started_gives_the_resolv
         ResolveLabel.RESOLVE,
         SitePlan.FIRST,
         OPEN_ITEM.identifier,
-        OPEN_ITEM.difficulty,
+        difficulty=OPEN_ITEM.difficulty,
     )
     assert (task.action_label, task.command) == (action.label, action.command)
 

@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from basstler.class_property import classproperty
 from basstler.github.repository import Repository
 from basstler.plan.dependencies import UnresolvedDependency
-from basstler.plan.difficulty import ItemDifficulty
+from basstler.plan.difficulty import HasDifficulty
 from basstler.stack.promotability import PromotionBlocker
 
 if TYPE_CHECKING:
@@ -247,7 +247,7 @@ class DependencyChip:
 
 
 @dataclass(frozen=True)
-class PlanItemAction(ABC):
+class PlanItemAction(HasDifficulty, ABC):
     """One not-done item's actionable button - see
     :attr:`ItemCard.action`. The label matches what the status actually calls
     for (starting fresh work reads differently from resolving a blocker),
@@ -267,10 +267,6 @@ class PlanItemAction(ABC):
 
     item_identifier: str
     """The item this action's command targets."""
-
-    difficulty: ItemDifficulty | None = None
-    """How hard the item is, which the button's picker chooses a model for; ``None``
-    offers no picker."""
 
     @classproperty
     @abstractmethod

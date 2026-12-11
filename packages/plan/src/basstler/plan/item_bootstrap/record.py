@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from basstler.plan.difficulty import ItemDifficulty
+from basstler.plan.difficulty import HasDifficulty
 from basstler.plan.item_bootstrap.documents import PlanDocuments
 from basstler.plan.item_bootstrap.exceptions import IncompleteNewItemError
 from basstler.plan.item_bootstrap.manifest_text import ManifestText
@@ -25,7 +25,7 @@ from basstler.plan.work_classification import WorkKind
 
 
 @dataclass(frozen=True)
-class ItemRecordRequest(HasSourcesToAdd):
+class ItemRecordRequest(HasSourcesToAdd, HasDifficulty):
     """
     What recording one item needs: where it goes, what it is, and what to say about it.
     """
@@ -53,12 +53,6 @@ class ItemRecordRequest(HasSourcesToAdd):
     track: str | None = None
     """
     The track the item belongs to, required only when the entry does not exist yet.
-    """
-
-    difficulty: ItemDifficulty | None = None
-    """
-    How hard the item is, required only when the entry does not exist yet; ``None``
-    leaves an existing item's as it is.
     """
 
     kind: WorkKind | None = None

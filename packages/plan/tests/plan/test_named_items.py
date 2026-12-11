@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-from basstler.plan.dependencies import DependencyReference, PlanDirectory
+from basstler.plan.dependencies import ItemReference, PlanDirectory
 from basstler.plan.exceptions import RemovedItemStillNamed
 from basstler.plan.model import ManifestKey, PlanDocument
 from basstler.plan.validation import PlanValidator
@@ -46,9 +46,7 @@ def removed_reference() -> str:
     """
     :return: The entry naming :data:`REMOVED_ITEM` from another plan.
     """
-    return DependencyReference(
-        item_identifier=REMOVED_ITEM, plan_id=PLAN_UNDER_TEST_ID
-    ).text
+    return ItemReference(item_identifier=REMOVED_ITEM, plan_id=PLAN_UNDER_TEST_ID).text
 
 
 def write_manifest(plans_directory: Path, manifest: dict) -> None:
@@ -104,7 +102,11 @@ class TestRemovingANamedItem:
         assert save_problems(tmp_path) == [
             RemovedItemStillNamed(
                 removed_reference(),
-                [DependencyReference(DEPENDENT_ITEM, DEPENDENT_PLAN).text],
+                [
+                    ItemReference(
+                        item_identifier=DEPENDENT_ITEM, plan_id=DEPENDENT_PLAN
+                    ).text
+                ],
             )
         ]
 

@@ -9,11 +9,7 @@ from typing import Any
 
 import rustworkx
 
-from basstler.plan.dependencies import (
-    DependencyReference,
-    PlanDirectory,
-    ResolvedDependency,
-)
+from basstler.plan.dependencies import DependencyReference, PlanDirectory
 
 # %% dependency cycles
 
@@ -23,10 +19,10 @@ class DependencyGraph:
     """
     The ``depends_on`` graph reachable from one plan's own items.
 
-    Each node holds its key, written the way a manifest names it: a bare id for an item
-    of that plan, ``<plan-id>/<item-id>`` for an item of another plan. Only what the
-    plan can reach is walked, so a cycle wholly inside some other plan is that plan's
-    own to report.
+    Each node holds its key, written the way that plan's manifest names it: a bare id
+    for an item of that plan, ``<plan-id>/<item-id>`` for an item of another plan, and
+    ``<plan-id>/*`` for every item of a plan. Only what the plan can reach is walked, so
+    a cycle wholly inside some other plan is that plan's own to report.
     """
 
     plan_id: Any
@@ -62,7 +58,8 @@ class DependencyGraph:
         plan_directory: PlanDirectory | None,
     ) -> DependencyGraph:
         """
-        Build the graph one plan's own items reach.
+        Build the graph one plan's own items reach, the plan's items as given rather
+        than as saved.
 
         :param plan_id: The validated plan's own id.
         :param references_by_identifier: Each of its items' parsed ``depends_on``.
@@ -70,8 +67,14 @@ class DependencyGraph:
         :return: The built graph.
         """
         graph = cls(plan_id=plan_id, plan_directory=plan_directory)
-        for identifier, references in references_by_identifier.items():
-            graph.add_node(identifier, None, references)
+        located = {
+            identifier: [reference.qualified_in(plan_id) for reference in references]
+            for identifier, references in references_by_identifier.items()
+        }
+        for identifier, references in located.items():
+            graph.record_node(identifier, references)
+        for references in located.values():
+            graph.walk_onward(references)
         return graph
 
     def find_cycle(self) -> list[str] | None:
@@ -89,29 +92,34 @@ class DependencyGraph:
         node_indices = [*cycle[start:], *cycle[:start], cycle[start]]
         return [self.graph[node_index] for node_index in node_indices]
 
-    def add_node(
-        self,
-        node_key: str,
-        holding_plan_id: str | None,
-        references: list[DependencyReference],
-    ) -> None:
+    def record_node(self, node_key: str, references: list[DependencyReference]) -> None:
         """
-        Record one node's edges, then walk the foreign items it names.
+        Record one node's edges.
 
         :param node_key: This node's key in the graph.
-        :param holding_plan_id: The plan whose manifest wrote *references*, or ``None``
-            for the validated plan itself.
-        :param references: That node's own parsed ``depends_on``.
+        :param references: What the node depends on, each reference naming its plan.
         """
-        if node_key in self.walked_keys:
-            return
         self.walked_keys.add(node_key)
         node_index = self.index_of(node_key)
         for reference in references:
-            target_index = self.index_of(self.key_of(reference, holding_plan_id))
-            self.graph.add_edge(node_index, target_index, None)
+            target_key = reference.written_in(self.plan_id).text
+            self.graph.add_edge(node_index, self.index_of(target_key), None)
+
+    def walk_onward(self, references: list[DependencyReference]) -> None:
+        """
+        Record what each reference not walked yet names, and walk on from there.
+
+        :param references: References naming their plan.
+        """
+        if self.plan_directory is None:
+            return
         for reference in references:
-            self._add_node_in_another_plan(reference, holding_plan_id)
+            node_key = reference.written_in(self.plan_id).text
+            if node_key in self.walked_keys:
+                continue
+            onward = self.plan_directory.resolve(reference).onward_references
+            self.record_node(node_key, onward)
+            self.walk_onward(onward)
 
     def index_of(self, node_key: str) -> int:
         """
@@ -123,70 +131,3 @@ class DependencyGraph:
         if node_key not in self.node_indices_by_key:
             self.node_indices_by_key[node_key] = self.graph.add_node(node_key)
         return self.node_indices_by_key[node_key]
-
-    def key_of(
-        self, reference: DependencyReference, holding_plan_id: str | None
-    ) -> str:
-        """
-        The graph key for one reference.
-
-        :param reference: The reference to key.
-        :param holding_plan_id: The plan whose manifest wrote it, or ``None`` for the
-            validated plan itself.
-        :return: A bare id for an item of the validated plan, the full ``<plan-
-            id>/<item-id>`` reference otherwise.
-        """
-        target_plan_id = self._plan_holding(reference, holding_plan_id)
-        if target_plan_id is None:
-            return reference.item_identifier
-        return DependencyReference(
-            item_identifier=reference.item_identifier, plan_id=target_plan_id
-        ).text
-
-    def _add_node_in_another_plan(
-        self, reference: DependencyReference, holding_plan_id: str | None
-    ) -> None:
-        """
-        Walk one reference onwards, if it names an item of another plan.
-
-        :param reference: One parsed ``depends_on`` entry.
-        :param holding_plan_id: The plan whose manifest wrote it, or ``None`` for the
-            validated plan itself.
-        """
-        if self.plan_directory is None:
-            return
-        target_plan_id = self._plan_holding(reference, holding_plan_id)
-        if target_plan_id is None:
-            return
-        dependency = self.plan_directory.resolve(
-            DependencyReference(
-                item_identifier=reference.item_identifier, plan_id=target_plan_id
-            )
-        )
-        if not isinstance(dependency, ResolvedDependency):
-            return
-        self.add_node(
-            self.key_of(reference, holding_plan_id),
-            target_plan_id,
-            [
-                DependencyReference.from_text(entry)
-                for entry in dependency.item.depends_on
-            ],
-        )
-
-    def _plan_holding(
-        self, reference: DependencyReference, holding_plan_id: str | None
-    ) -> str | None:
-        """
-        Which other plan holds the item one reference names.
-
-        :param reference: The reference to place.
-        :param holding_plan_id: The plan whose manifest wrote it, or ``None`` for the
-            validated plan itself.
-        :return: That plan's id, or ``None`` when the item belongs to the plan being
-            validated.
-        """
-        target_plan_id = reference.plan_id or holding_plan_id
-        if target_plan_id == self.plan_id:
-            return None
-        return target_plan_id

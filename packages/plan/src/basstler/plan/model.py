@@ -400,6 +400,17 @@ class ManifestKey(KeySpecification, Enum):
     What the item does to the code - see :class:`WorkKind`.
     """
 
+    EXPERIMENT = ("experiment", ValueStyle.SEQUENCE)
+    """
+    The questions a plan or an item is an experiment to answer, which a verdict item
+    decides on.
+    """
+
+    VERDICT = ("verdict",)
+    """
+    Whether an item decides on the experiments it depends on.
+    """
+
     FOCUS = ("focus", ValueStyle.SEQUENCE)
     """
     The areas of work a plan serves, or the one area an item serves.
@@ -930,21 +941,21 @@ class PlanItem:
         ]
 
     def with_dependencies_made_external(
-        self, external: Mapping[str, ExternalDependency]
+        self, external: Mapping[str, list[ExternalDependency]]
     ) -> PlanItem:
         """
-        :param external: The items of plans no longer kept alongside this one, by their
-            ``<plan-id>/<item-id>``.
+        :param external: The items of plans no longer kept alongside this one, by the
+            ``depends_on`` entry naming them.
         :return: This item with every dependency on one of them moved from its
             dependencies to its external dependencies.
         """
-        moved = [
-            external[dependency]
-            for dependency in self.dependencies
-            if dependency in external
-        ]
-        if not moved:
+        if not set(external) & set(self.dependencies):
             return self
+        moved = [
+            named
+            for dependency in self.dependencies
+            for named in external.get(dependency, [])
+        ]
         return PlanItem(
             {
                 **self.without_dependencies(set(external)).content,

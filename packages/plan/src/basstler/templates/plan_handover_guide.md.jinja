@@ -40,7 +40,7 @@ instead.
 
 {% for plan in handover.plans_in_saving_order %}
 {% set manifest = plan.manifest %}
-<a id="plan-{{ plan.identifier }}"></a>
+<a id="{{ plan.anchor }}"></a>
 ## Plan `{{ plan.identifier }}`: {{ manifest.content.title }}
 
 {{ manifest.description }}
@@ -79,7 +79,7 @@ None.
 - **Progress note:** [`{{ location.PULL_REQUEST_PROGRESS }}/{{ handover.progress_note_path(item.branch) }}`]({{ location.PULL_REQUEST_PROGRESS }}/{{ handover.progress_note_path(item.branch) }})
 {% endif %}
 {% if item.dependencies %}
-- **Depends on:** {% for dependency in item.dependencies %}[`{{ dependency }}`](#{{ plan.item_anchor(reference_text=dependency) }}){{ ", " if not loop.last }}{% endfor %}
+- **Depends on:** {% for dependency in item.dependencies %}[`{{ dependency }}`](#{{ plan.dependency_anchor(reference_text=dependency) }}){{ ", " if not loop.last }}{% endfor %}
 
 {% else %}
 - **Depends on:** nothing

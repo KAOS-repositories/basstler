@@ -8,7 +8,7 @@ from __future__ import annotations
 from enum import StrEnum
 from pathlib import Path
 
-from basstler.plan.dependencies import DependencyReference, PlanDirectory
+from basstler.plan.dependencies import ItemReference, PlanDirectory
 from basstler.plan.model import PlanDocument
 from basstler.plan.structure import Plan
 
@@ -85,12 +85,12 @@ class DeferredDependencyPlan(StrEnum):
     The plan holding :class:`WaitingPlanItem`.
     """
 
-    def reference(self, item_identifier: str) -> DependencyReference:
+    def reference(self, item_identifier: str) -> ItemReference:
         """
         :param item_identifier: An item of this plan.
         :return: That item, as ``<plan-id>/<item-id>``.
         """
-        return DependencyReference(item_identifier, self.value)
+        return ItemReference(item_identifier=item_identifier, plan_id=self.value)
 
     @property
     def plan(self) -> Plan:

@@ -20,7 +20,11 @@ from basstler.locations import ProjectLocation
 from basstler.plan.locations import PlanProjectLocation, PlanHandoverLocation
 from basstler.personal_notes.branch import NotesBranchWriter, NotesFileChanges
 from basstler.locations import FileSuffix
-from basstler.plan.dependencies import DependencyReference
+from basstler.plan.dependencies import (
+    DependencyReference,
+    ItemReference,
+    PlanReference,
+)
 from basstler.plan.exceptions import (
     HandoverPlanCycleError,
     PlanAlreadyTrackedError,
@@ -114,15 +118,14 @@ class HandoverPlan:
         items = [
             item.with_dependencies_made_external(
                 {
-                    dependency: ExternalDependency.from_item(
-                        plan=left_out_plans[reference.plan_id],
-                        item=left_out_plans[reference.plan_id].item_named(
-                            reference.item_identifier
-                        ),
-                    )
+                    dependency: [
+                        ExternalDependency.from_item(plan=plan, item=named_item)
+                        for named_item in reference.named_items(plan)
+                    ]
                     for dependency in item.dependencies
                     for reference in [DependencyReference.from_text(dependency)]
                     if reference.plan_id in left_out_plans
+                    for plan in [left_out_plans[reference.plan_id]]
                 }
             ).content
             for item in self.manifest.items
@@ -214,6 +217,31 @@ class HandoverPlan:
             ),
             roadmap_text=self.roadmap_text,
         )
+
+    @property
+    def anchor(self) -> str:
+        """
+        The anchor of this plan's section in the guide.
+        """
+        return self.anchor_of(self.identifier)
+
+    @staticmethod
+    def anchor_of(plan_identifier: str) -> str:
+        """
+        :param plan_identifier: A plan's id.
+        :return: The :attr:`anchor` of that plan's section.
+        """
+        return f"plan-{plan_identifier}"
+
+    def dependency_anchor(self, *, reference_text: str) -> str:
+        """
+        :param reference_text: A ``depends_on`` entry of this plan.
+        :return: The anchor of the section in the guide of what the entry names.
+        """
+        reference = DependencyReference.from_text(reference_text)
+        if isinstance(reference, PlanReference):
+            return self.anchor_of(reference.plan_id)
+        return self.item_anchor(reference_text=reference_text)
 
     def item_anchor(self, *, reference_text: str) -> str:
         """
@@ -528,7 +556,9 @@ class PlanHandover:
         ]
         for plan in self.plans:
             named_by = tuple(
-                DependencyReference(item.identifier, manifest.identifier).text
+                ItemReference(
+                    item_identifier=item.identifier, plan_id=manifest.identifier
+                ).text
                 for manifest in staying
                 for item in manifest.items
                 if any(

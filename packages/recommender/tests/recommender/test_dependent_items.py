@@ -17,6 +17,7 @@ from basstler_testing.fixture_plans import (
     FixturePlanId,
     ForeignItemId,
     foreign_reference,
+    whole_plan_reference,
 )
 from basstler_testing.manifest_builders import manifest_item
 
@@ -104,4 +105,29 @@ def test_an_item_of_another_plan_counts_as_waiting():
     depended_on = other_plan.plan.items_by_identifier[ForeignItemId.NOT_STARTED]
     assert (
         dependents.count_committed_items_waiting_on(other_plan.plan, depended_on) == 1
+    )
+
+
+@pytest.mark.parametrize(
+    "item_identifier", [ForeignItemId.TRIAL_DONE, ForeignItemId.TRIAL_NOT_STARTED]
+)
+def test_an_item_depending_on_a_whole_plan_waits_on_every_item_of_it(
+    item_identifier: ForeignItemId,
+):
+    """
+    The plan under test's item depends on the whole of the fixture's experiment plan.
+    """
+    plan_directory = PlanDirectory(DatasetLocation.PLANS.value)
+    experiment_plan = DependencyResolver(
+        plan_directory.plan(FixturePlanId.EXPERIMENT), plan_directory
+    )
+    depending_plan = resolved_plan(
+        manifest_item("a", depends_on=[whole_plan_reference()]),
+        plan_directory=plan_directory,
+    )
+    dependents = DependentItems.from_plans([experiment_plan, depending_plan])
+    depended_on = experiment_plan.plan.items_by_identifier[item_identifier]
+    assert (
+        dependents.count_committed_items_waiting_on(experiment_plan.plan, depended_on)
+        == 1
     )

@@ -11,10 +11,14 @@ from basstler.github.pull_request_state import (
 )
 from basstler.github.states import RestPullRequestState
 from basstler.plan.model import ItemStatus
+from basstler.plan_site.cards import ExperimentLabel
+
 from basstler_testing.fixture_plans import (
     FixturePlanId,
     ForeignItemId,
+    experiment_plan_questions,
     foreign_reference,
+    whole_plan_reference,
 )
 
 from .plan_page_builders import (
@@ -292,3 +296,79 @@ def test_render_highlights_a_same_plan_dependency_chips_card_on_click():
         f'href="{chip.card_url}" data-item-identifier="{chip.dependency.reference.text}" '
         'onclick="planPageHighlightItem(event, this)"' in output
     )
+
+
+# %% depending on every item of another plan
+
+
+def test_item_is_not_ready_to_start_while_one_item_of_a_plan_depended_on_is_not():
+    """
+    The experiment plan holds an item nobody has begun, so a verdict on it waits.
+    """
+    renderer = make_renderer_over_plan_directory(
+        [item("a", ItemStatus.NOT_STARTED, depends_on=[whole_plan_reference()])]
+    )
+    page = renderer.render()
+    assert page.overview.ready_to_start == []
+    assert page.cards_by_identifier["a"].action is None
+
+
+def test_chip_for_a_whole_plan_reads_its_reference_and_links_to_its_page():
+    reference = whole_plan_reference()
+    renderer = make_renderer_over_plan_directory(
+        [item("a", ItemStatus.NOT_STARTED, depends_on=[reference])],
+        locate_plan_page=site_plan_url,
+    )
+    chip = renderer.render().cards_by_identifier["a"].dependency_chips[0]
+    assert chip.dependency.reference.text == reference
+    assert chip.card_url == site_plan_url(FixturePlanId.EXPERIMENT)
+
+
+def test_chip_tooltip_of_a_whole_plan_carries_its_title():
+    reference = whole_plan_reference()
+    renderer = make_renderer_over_plan_directory(
+        [item("a", ItemStatus.NOT_STARTED, depends_on=[reference])]
+    )
+    chip = renderer.render().cards_by_identifier["a"].dependency_chips[0]
+    assert chip.tooltip == renderer.dependencies.resolve(reference).plan.title
+
+
+# %% experiments and verdicts
+
+
+def test_render_labels_an_item_marked_as_an_experiment():
+    experiment_item = item("a", ItemStatus.NOT_STARTED)
+    experiment_item.experiment_questions = experiment_plan_questions()
+    output = renderer_with_cards([experiment_item]).render().html
+    assert f">{ExperimentLabel.EXPERIMENT}</span>" in output
+
+
+def test_render_shows_an_experiment_item_questions_on_its_label():
+    experiment_item = item("a", ItemStatus.NOT_STARTED)
+    experiment_item.experiment_questions = experiment_plan_questions()
+    output = renderer_with_cards([experiment_item]).render().html
+    (question,) = experiment_item.experiment_questions
+    assert f'title="{question}">{ExperimentLabel.EXPERIMENT}</span>' in output
+
+
+def test_render_labels_an_item_marked_as_a_verdict():
+    verdict_item = item("a", ItemStatus.NOT_STARTED)
+    verdict_item.is_verdict = True
+    output = renderer_with_cards([verdict_item]).render().html
+    assert f">{ExperimentLabel.VERDICT}</span>" in output
+
+
+def test_render_labels_no_item_that_is_neither():
+    output = renderer_with_cards([item("a", ItemStatus.NOT_STARTED)]).render().html
+    assert all(f">{label}</span>" not in output for label in ExperimentLabel)
+
+
+def test_render_labels_a_plan_marked_as_an_experiment():
+    renderer = renderer_with_cards([item("a", ItemStatus.NOT_STARTED)])
+    renderer.plan.experiment_questions = experiment_plan_questions()
+    output = renderer.render().html
+    (question,) = renderer.plan.experiment_questions
+    assert (
+        f'<p class="eyebrow">Plan · <span title="{question}">'
+        f"{ExperimentLabel.EXPERIMENT}</span></p>"
+    ) in output

@@ -5,12 +5,16 @@ on a deferred item.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from basstler.plan.deferred_dependencies import (
     DeferredDependency,
     DeferredDependencyReport,
 )
-from basstler.plan.dependencies import DependencyReference
+from basstler.plan.dependencies import ItemReference, PlanDirectory, PlanReference
+from basstler.plan.model import ItemStatus, ManifestKey, PlanDocument, PlanManifest
 
+from basstler_testing.manifest_builders import manifest_item
 from basstler_testing.plan.deferred_plans import (
     DeferredDependencyPlan,
     DeferringPlanItem,
@@ -98,6 +102,110 @@ def test_a_report_on_a_plan_whose_items_depend_on_nothing_deferred_names_nothing
     assert DeferredDependencyReport(plan).deferred_dependencies == []
 
 
+# %% a dependency on a whole plan
+
+
+WHOLE_PLAN_DEPENDENT = "waiting-on-the-whole-plan"
+"""
+An item of the waiting plan depending on every item of the deferring plan.
+"""
+
+
+def plan_directory_with_a_whole_plan_dependent(
+    directory: Path, defer_every_item: bool
+) -> PlanDirectory:
+    """
+    Copy both plans into *directory*, adding :data:`WHOLE_PLAN_DEPENDENT` to the waiting
+    plan.
+
+    :param directory: Where the copies go.
+    :param defer_every_item: Whether every item of the deferring plan is deferred.
+    :return: The copied plans.
+    """
+    for plan_id in DeferredDependencyPlan:
+        manifest = PlanManifest.from_file(plan_id.manifest)
+        items = manifest.content[ManifestKey.ITEMS.key]
+        if plan_id is WAITING:
+            items.append(
+                manifest_item(
+                    WHOLE_PLAN_DEPENDENT,
+                    depends_on=[PlanReference(plan_id=DEFERRING).text],
+                )
+            )
+        if plan_id is DEFERRING and defer_every_item:
+            for item in items:
+                item[ManifestKey.STATUS.key] = ItemStatus.DEFERRED.value
+        (directory / plan_id).mkdir()
+        manifest.write(directory / plan_id / PlanDocument.MANIFEST)
+    return PlanDirectory(directory)
+
+
+def test_a_report_leaves_out_an_item_depending_on_a_plan_not_wholly_deferred(
+    tmp_path,
+):
+    """
+    A plan whose items are not all deferred still lands, so depending on it waits on
+    nothing deferred.
+    """
+    directory = plan_directory_with_a_whole_plan_dependent(tmp_path, False)
+    waiting = directory.plan(WAITING)
+    waiting.items = [waiting.items_by_identifier[WHOLE_PLAN_DEPENDENT]]
+
+    assert DeferredDependencyReport(waiting, directory).dependents_in_plan == []
+
+
+def test_a_report_on_a_plan_not_wholly_deferred_leaves_out_its_whole_plan_dependents(
+    tmp_path,
+):
+    """
+    Of the other plans' items, only those naming a deferred item of the plan wait on it.
+    """
+    directory = plan_directory_with_a_whole_plan_dependent(tmp_path, False)
+    report = DeferredDependencyReport(directory.plan(DEFERRING), directory)
+
+    assert [pair.dependent for pair in report.dependents_in_other_plans] == [
+        WAITING.reference(WaitingPlanItem.WAITING_THERE)
+    ]
+
+
+def test_a_report_names_an_item_depending_on_a_deferred_plan(tmp_path):
+    """
+    Depending on a plan whose every item is deferred is depending on each of them.
+    """
+    directory = plan_directory_with_a_whole_plan_dependent(tmp_path, True)
+    deferred_plan = directory.plan(DEFERRING)
+    waiting = directory.plan(WAITING)
+    waiting.items = [waiting.items_by_identifier[WHOLE_PLAN_DEPENDENT]]
+
+    assert DeferredDependencyReport(waiting, directory).dependents_in_plan == [
+        DeferredDependency.from_deferred_item(
+            WAITING.reference(WHOLE_PLAN_DEPENDENT), item, deferred_plan
+        )
+        for item in deferred_plan.items
+    ]
+
+
+def test_a_report_names_another_plan_s_item_depending_on_the_deferred_plan(
+    tmp_path,
+):
+    """
+    Another plan's item depending on every item of a deferred plan depends on each of
+    them.
+    """
+    directory = plan_directory_with_a_whole_plan_dependent(tmp_path, True)
+    deferred_plan = directory.plan(DEFERRING)
+    report = DeferredDependencyReport(deferred_plan, directory)
+
+    assert [
+        (pair.dependent, pair.deferred)
+        for pair in report.dependents_in_other_plans
+        if pair.dependent == WAITING.reference(WHOLE_PLAN_DEPENDENT)
+    ] == [
+        (WAITING.reference(WHOLE_PLAN_DEPENDENT), DEFERRING.reference(item.identifier))
+        for item in deferred_plan.items
+    ]
+
+
 # %% how a pair reads
 
 
@@ -144,8 +252,8 @@ def test_a_reference_into_the_writing_plan_is_written_bare():
     """
     reference = DEFERRING.reference(DeferringPlanItem.PARKED)
 
-    assert reference.written_in(DEFERRING) == DependencyReference(
-        DeferringPlanItem.PARKED
+    assert reference.written_in(DEFERRING) == ItemReference(
+        item_identifier=DeferringPlanItem.PARKED
     )
 
 
@@ -162,7 +270,7 @@ def test_a_bare_reference_is_placed_in_the_plan_that_wrote_it():
     """
     A bare entry names an item of the plan whose manifest wrote it.
     """
-    reference = DependencyReference(DeferringPlanItem.PARKED)
+    reference = ItemReference(item_identifier=DeferringPlanItem.PARKED)
 
     assert reference.qualified_in(DEFERRING) == DEFERRING.reference(
         DeferringPlanItem.PARKED

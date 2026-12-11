@@ -16,7 +16,7 @@ from cyclopts import App
 from basstler.class_property import classproperty
 from basstler.directory_tree import DirectoryTree
 from basstler.exit_codes import CommandFailure, ExitCode, SizeLimitExitCode
-from basstler.plan.dependencies import DependencyReference
+from basstler.plan.dependencies import ItemReference
 from basstler.plan.model import ItemSummaryKey, PlanDocument, PlanItem, PlanManifest
 from basstler.regular_expression import Anchor, CharacterClass, RegularExpression
 from basstler.standard_streams import StandardStreamHandler
@@ -764,9 +764,7 @@ class PlanFiles:
             other plans.
         """
         landed_references = {
-            DependencyReference(
-                item_identifier=identifier, plan_id=plan.identifier
-            ).text
+            ItemReference(item_identifier=identifier, plan_id=plan.identifier).text
             for identifier in plan.landed_identifiers
         }
         plans_directory = destination.manifest.parent.parent

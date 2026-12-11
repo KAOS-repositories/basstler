@@ -91,6 +91,7 @@ items:                         # the actual trackable units of work - flat,
                                                # difficulty; see "Choosing the recommended model"
     kind: bug | maintenance | feature  # required on new items by default: what the item does to the code
     focus: <area>  # optional: the one area the item serves, replacing the plan's focus
+    experiment: [question]  # optional, verdict too: experiments.md
     size: <bucket>  # optional: a policy size bucket
     session: <url or omitted>
     notes: "short, freeform"
@@ -177,9 +178,8 @@ and drops them.
 ### Depending on an item in another plan
 
 A `depends_on` entry is a bare `<item-id>` when it names an item of the same
-plan, and `<plan-id>/<item-id>` when it names one in another plan. Neither
-kebab-case id can contain a `/`, so the two forms never collide, and a plan
-that depends on nothing outside itself never has to know the form exists.
+plan, `<plan-id>/<item-id>` for one in another plan, and `<plan-id>/*` for all
+of one (`experiments.md`). No kebab-case id has a `/`, so they never collide.
 
 A reference is checked and shown like any other dependency: the plan site
 resolves it against the referenced plan's own manifest, renders it as a chip

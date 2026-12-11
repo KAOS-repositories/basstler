@@ -68,7 +68,7 @@ class DependencyGraph:
         """
         graph = cls(plan_id=plan_id, plan_directory=plan_directory)
         located = {
-            identifier: [reference.located_in(plan_id) for reference in references]
+            identifier: [reference.qualified_in(plan_id) for reference in references]
             for identifier, references in references_by_identifier.items()
         }
         for identifier, references in located.items():
@@ -102,7 +102,7 @@ class DependencyGraph:
         self.walked_keys.add(node_key)
         node_index = self.index_of(node_key)
         for reference in references:
-            target_key = reference.text_within(self.plan_id)
+            target_key = reference.written_in(self.plan_id).text
             self.graph.add_edge(node_index, self.index_of(target_key), None)
 
     def walk_onward(self, references: list[DependencyReference]) -> None:
@@ -114,7 +114,7 @@ class DependencyGraph:
         if self.plan_directory is None:
             return
         for reference in references:
-            node_key = reference.text_within(self.plan_id)
+            node_key = reference.written_in(self.plan_id).text
             if node_key in self.walked_keys:
                 continue
             onward = self.plan_directory.resolve(reference).onward_references

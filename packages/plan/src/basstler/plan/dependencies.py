@@ -77,17 +77,18 @@ class DependencyReference(ABC):
         }
 
     @property
+    @abstractmethod
     def text(self) -> str:
         """
         The entry as a manifest writes it.
         """
-        return self.text_within(None)
 
     @abstractmethod
-    def text_within(self, plan_id: str | None) -> str:
+    def written_in(self, plan_id: str | None) -> DependencyReference:
         """
-        :param plan_id: The plan whose manifest writes the entry, or ``None`` for none.
-        :return: The entry as that plan's manifest writes it.
+        :param plan_id: The plan whose manifest is to write this reference.
+        :return: This reference as that manifest writes it: a bare id for an item of
+            that plan.
         """
 
     @property
@@ -113,9 +114,9 @@ class DependencyReference(ABC):
         """
 
     @abstractmethod
-    def located_in(self, plan_id: str) -> DependencyReference:
+    def qualified_in(self, plan_id: str) -> DependencyReference:
         """
-        :param plan_id: The plan whose manifest wrote the entry.
+        :param plan_id: The plan whose manifest wrote this reference.
         :return: This reference naming the plan it reaches into.
         """
 
@@ -146,10 +147,16 @@ class ItemReference(DependencyReference):
     The referenced item's own id.
     """
 
-    def text_within(self, plan_id: str | None) -> str:
-        if self.plan_id is None or self.plan_id == plan_id:
+    @property
+    def text(self) -> str:
+        if self.plan_id is None:
             return self.item_identifier
         return f"{self.plan_id}{self.separator}{self.item_identifier}"
+
+    def written_in(self, plan_id: str | None) -> ItemReference:
+        if self.plan_id != plan_id:
+            return self
+        return ItemReference(item_identifier=self.item_identifier)
 
     @property
     def named_parts(self) -> list[str]:
@@ -157,7 +164,7 @@ class ItemReference(DependencyReference):
             return [self.item_identifier]
         return [self.plan_id, self.item_identifier]
 
-    def located_in(self, plan_id: str) -> ItemReference:
+    def qualified_in(self, plan_id: str) -> ItemReference:
         if self.plan_id is not None:
             return self
         return ItemReference(item_identifier=self.item_identifier, plan_id=plan_id)
@@ -190,14 +197,18 @@ class PlanReference(DependencyReference):
         """
         return "*"
 
-    def text_within(self, plan_id: str | None) -> str:
+    @property
+    def text(self) -> str:
         return f"{self.plan_id}{self.separator}{self.every_item}"
+
+    def written_in(self, plan_id: str | None) -> PlanReference:
+        return self
 
     @property
     def named_parts(self) -> list[str]:
         return [self.plan_id]
 
-    def located_in(self, plan_id: str) -> PlanReference:
+    def qualified_in(self, plan_id: str) -> PlanReference:
         return self
 
     def resolve_in(self, plan: Plan) -> Dependency:
@@ -281,6 +292,13 @@ class Dependency(ABC):
         The pull request of every item the entry names that has one.
         """
 
+    @property
+    def is_deferred(self) -> bool:
+        """
+        Whether what the entry names is deferred, and so never unblocks its dependents.
+        """
+        return self.target is not None and self.target.is_deferred
+
     def is_ready_to_unblock_dependents(self) -> bool:
         """
         Whether a dependent item can safely start stacking its own branch on this
@@ -346,7 +364,7 @@ class ItemDependency(Dependency):
     @property
     def onward_references(self) -> list[DependencyReference]:
         return [
-            DependencyReference.from_text(entry).located_in(self.plan.id)
+            DependencyReference.from_text(entry).qualified_in(self.plan.id)
             for entry in self.item.depends_on
         ]
 
@@ -537,7 +555,7 @@ class PlanDirectory:
 
     def items_naming(self, reference_text: str) -> list[str]:
         """
-        :param reference_text: An item, as ``<plan-id>/<item-id>``.
+        :param reference_text: An entry naming another plan, as a manifest writes it.
         :return: Every item of a plan in the directory whose ``depends_on`` holds it, as
             ``<plan-id>/<item-id>``.
         """

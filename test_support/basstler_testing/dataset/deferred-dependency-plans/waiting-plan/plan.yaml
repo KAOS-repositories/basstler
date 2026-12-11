@@ -1,0 +1,33 @@
+schema_version: 1
+id: waiting-plan
+title: The Waiting Plan
+description: A plan with an item waiting on the deferring plan's deferred item, and a deferred item of its own.
+default_repository: owner/repo
+waves:
+- id: wave-1
+  name: Wave One
+tracks:
+- id: track-1
+  name: Track One
+  wave: wave-1
+items:
+- id: shared-base
+  title: Work both plans build on
+  track: track-1
+  status: in progress
+  recommended_model: sonnet
+  kind: feature
+- id: waiting-there
+  title: An item of another plan waiting on the deferred item
+  track: track-1
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  depends_on:
+  - deferring-plan/parked
+- id: elsewhere-parked
+  title: A deferred item that depends on nothing
+  track: track-1
+  status: deferred
+  recommended_model: sonnet
+  kind: feature

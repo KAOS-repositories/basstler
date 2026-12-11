@@ -125,6 +125,13 @@ class PlannedWork(ABC):
         """
         return bool(self.experiment_questions)
 
+    @property
+    @abstractmethod
+    def is_deferred(self) -> bool:
+        """
+        Whether the work is put off, and so never unblocks the items depending on it.
+        """
+
     @abstractmethod
     def is_ready_to_unblock_dependents(self) -> bool:
         """
@@ -427,6 +434,10 @@ class Item(PlannedWork):
         """
         return self.status is ItemStatus.DONE or self.live_state is LiveState.MERGED
 
+    @property
+    def is_deferred(self) -> bool:
+        return self.status is ItemStatus.DEFERRED
+
     def is_ready_to_unblock_dependents(self) -> bool:
         """Whether a dependent item can safely start stacking its own branch
         on this one: done, merged, or its pull request is open and out of draft (ready
@@ -518,6 +529,13 @@ class Plan(PlannedWork):
         Whether the plan holds an item, or held one that landed.
         """
         return bool(self.items) or self.landed_item_count > 0
+
+    @property
+    def is_deferred(self) -> bool:
+        """
+        A plan holding a deferred item is deferred.
+        """
+        return any(item.is_deferred for item in self.items)
 
     def is_ready_to_unblock_dependents(self) -> bool:
         """

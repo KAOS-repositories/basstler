@@ -15,6 +15,7 @@ from basstler.github.exceptions import GitHubUnreachableError
 from basstler.github.pull_request_source import PullRequestSource
 from basstler.github.repository import Repository
 from basstler.locations import ProjectLocation
+from basstler.plan.deferred_dependencies import DeferredDependencyReport
 from basstler.plan.exceptions import PlanValidationError
 from basstler.plan.manifest_tools import BranchIndex
 from basstler.plan.model import ItemStatus, ManifestKey, PlanDocument, PlanManifest
@@ -23,6 +24,10 @@ from basstler.plan.size_limits import StagedPlan
 from basstler.text_file import TextFile
 
 from basstler_testing.constants.paths import DatasetLocation
+from basstler_testing.plan.deferred_plans import (
+    DeferredDependencyPlan,
+    deferred_dependency_plan_directory,
+)
 from basstler_testing.plan_dataset import LandedItemsPlan
 from basstler_testing.recorded_pull_requests import (
     MERGED,
@@ -205,3 +210,30 @@ def test_a_save_from_a_checkout_of_another_repository_writes_nothing(
         save.stage()
 
     assert not saved_manifest(save).exists()
+
+
+# %% the items left depending on a deferred item
+
+
+def test_a_save_reports_the_items_left_depending_on_a_deferred_item(tmp_path: Path):
+    """
+    The report reads the saved plan and the other plans as the checkout holds them.
+    """
+    deferring = DeferredDependencyPlan.DEFERRING
+    waiting = DeferredDependencyPlan.WAITING
+    save = save_of(
+        PlanManifest.from_file(deferring.manifest),
+        tmp_path,
+        RecordedPullRequestSource(),
+    )
+    waiting_destination = save.plans_directory / waiting / PlanDocument.MANIFEST
+    waiting_destination.parent.mkdir(parents=True)
+    shutil.copyfile(waiting.manifest, waiting_destination)
+
+    save.stage()
+
+    assert save.deferred_dependency_report.deferred_dependencies == (
+        DeferredDependencyReport(
+            deferring.plan, deferred_dependency_plan_directory()
+        ).deferred_dependencies
+    )

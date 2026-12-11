@@ -38,6 +38,9 @@
           {% endfor %}
         </div>
         {% endif %}
+        {% if card.deferred_dependency_chips %}
+        <div class="deferred-dependency">⏸ blocked by deferred {{ card.deferred_dependency_chips | map(attribute='dependency.reference.text') | join(', ') }}</div>
+        {% endif %}
         {% if item.access_warning %}
         <div class="access-warning">⚠ {{ item.access_warning }}</div>
         {% endif %}

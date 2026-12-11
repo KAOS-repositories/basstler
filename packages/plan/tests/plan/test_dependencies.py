@@ -28,6 +28,10 @@ from basstler_testing.fixture_plans import (
     foreign_reference,
     whole_plan_reference,
 )
+from basstler_testing.plan.deferred_plans import (
+    DeferredDependencyPlan,
+    DeferringPlanItem,
+)
 from basstler_testing.plan.first_plan import (
     ELSEWHERE_PULL_REQUEST,
     FIRST_PLAN,
@@ -225,3 +229,36 @@ def test_the_resolver_names_the_pull_request_of_every_item_of_a_plan_depended_on
         for item in other_manifest.items
         if item.pull_request_number is not None
     ]
+
+
+# %% deferred dependencies
+
+
+@pytest.mark.parametrize(
+    ("item_identifier", "is_deferred"),
+    [
+        (DeferringPlanItem.PARKED, True),
+        (DeferringPlanItem.GROUNDWORK, False),
+    ],
+)
+def test_a_dependency_is_deferred_when_the_item_it_names_is(
+    item_identifier: str, is_deferred: bool
+):
+    """
+    A dependency is deferred exactly when the item it resolves to is.
+    """
+    resolver = DependencyResolver(DeferredDependencyPlan.DEFERRING.plan)
+
+    assert resolver.resolve(item_identifier).is_deferred is is_deferred
+
+
+def test_an_unresolved_dependency_is_not_deferred():
+    """
+    An entry naming no item names no deferred item either.
+    """
+    assert (
+        UnresolvedDependency(
+            reference=ItemReference(item_identifier=ForeignItemId.ABSENT)
+        ).is_deferred
+        is False
+    )

@@ -420,3 +420,24 @@ def test_a_plan_is_not_ready_for_dependent_review_while_one_item_has_no_pull_req
         ]
     )
     assert not plan.is_ready_for_dependent_review()
+
+
+# %% deferred work
+
+
+def test_an_item_is_deferred_when_its_status_says_so():
+    deferred_item = item_in_live_state("a", LiveState.NO_PULL_REQUEST)
+    deferred_item.status = ItemStatus.DEFERRED
+    assert deferred_item.is_deferred
+
+
+def test_a_plan_holding_a_deferred_item_is_deferred():
+    deferred_item = item_in_live_state("a", LiveState.NO_PULL_REQUEST)
+    deferred_item.status = ItemStatus.DEFERRED
+    plan = plan_holding([deferred_item, item_in_live_state("b", LiveState.MERGED)])
+    assert plan.is_deferred
+
+
+def test_a_plan_holding_no_deferred_item_is_not_deferred():
+    plan = plan_holding([item_in_live_state("a", LiveState.OPEN_DRAFT)])
+    assert not plan.is_deferred

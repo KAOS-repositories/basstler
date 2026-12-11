@@ -24,6 +24,7 @@ from basstler.plan.locations import PlanPluginLocation
 from basstler.plan_site.locations import SiteProjectLocation
 from basstler.personal_notes import access
 from basstler.plan.item_bootstrap.vocabulary import PlanSavingOption
+from basstler.plan.deferred_dependencies import DeferredDependencyReport
 from basstler.plan.merge import PlanVersion
 import basstler.github
 from basstler.plan.model import ItemStatus, ManifestKey, PlanDocument, PlanManifest
@@ -61,6 +62,10 @@ from basstler_testing.plan.concurrent_edits import (
     blocked,
     deferred,
     read_version,
+)
+from basstler_testing.plan.deferred_plans import (
+    DeferredDependencyPlan,
+    deferred_dependency_plan_directory,
 )
 from basstler_testing.plan_dataset import LandedItemsPlan
 from basstler_testing.project_declaration import ProjectDeclaration
@@ -623,6 +628,36 @@ def test_a_save_prints_the_plan_s_page_on_the_plan_site(
         SiteRepository.NOTES.value, DatasetPlan.IDENTIFIER
     )
     assert result.stdout.splitlines()[-1].endswith(page_url)
+
+
+# %% naming the items a deferred item never unblocks
+
+
+def test_a_save_names_the_items_depending_on_a_deferred_item(
+    save_plan_repository: ScratchRepository,
+):
+    """
+    A save names the plan's own items and other plans' items that depend on a deferred
+    item, as the plans stand on the notes branch once saved.
+    """
+    waiting = DeferredDependencyPlan.WAITING
+    save_plan_repository.update_notes_branch_file(
+        ProjectLocation.PLANS / waiting / PlanDocument.MANIFEST,
+        TextFile(waiting.manifest).read(),
+    )
+    deferring = DeferredDependencyPlan.DEFERRING
+
+    result = save_from_files(
+        save_plan_repository,
+        deferring.manifest,
+        DatasetLocation.ROADMAP_OF_STANDING_RULES,
+    )
+
+    assert result.returncode == 0, result.stderr
+    report = DeferredDependencyReport(
+        deferring.plan, deferred_dependency_plan_directory()
+    )
+    assert report.text in result.stdout
 
 
 def test_a_save_starts_the_plan_site_build(save_plan_repository: ScratchRepository):

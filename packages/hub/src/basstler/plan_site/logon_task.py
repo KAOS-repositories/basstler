@@ -19,6 +19,7 @@ from basstler.class_property import classproperty
 from basstler.environment import OperatingSystemVariable, UserDirectoryVariable
 from basstler.github.release_version import ReleaseVersion
 from basstler.json_model import ValidatedJSONModel
+from basstler.plan_site import hidden_console
 from basstler.plan_site.locations import LogonTaskLocation, SiteTemplate
 from basstler.plan_site.user_service import ServedCommand, UserService
 from basstler.program_call import ProgramCall
@@ -77,14 +78,18 @@ class QueriedTaskColumn(IntEnum):
     """
 
 
-class ConsoleHostWord(StrEnum):
+class WindowlessInterpreterWord(StrEnum):
     """
-    The words that run a console program with no window, so neither it nor the programs
-    it starts ever show one.
+    The words that start :mod:`basstler.plan_site.hidden_console` without a console, to
+    run the command in one that has no window.
     """
 
-    PROGRAM = "conhost.exe"
-    HEADLESS = "--headless"
+    PROGRAM = "pythonw.exe"
+    """
+    The interpreter that opens no console, beside the ``python.exe`` it pairs with.
+    """
+
+    MODULE = "-m"
 
 
 # %% the record of the installed task
@@ -219,10 +224,19 @@ class LogonTaskService(UserService):
     def render(self) -> str:
         """
         :return: The task's definition, in the Task Scheduler's schema and in ASCII
-            alone, which reads the same in whichever encoding the file is taken to be.
+            alone, which reads the same in whichever encoding the file is taken to be;
+            its action runs the command, a Python interpreter's, without a window and
+            ends with the command's exit code.
         """
         windowless = ProgramCall(
-            ConsoleHostWord.PROGRAM, (ConsoleHostWord.HEADLESS, *self.command.words)
+            str(
+                Path(self.command.program).with_name(WindowlessInterpreterWord.PROGRAM)
+            ),
+            (
+                WindowlessInterpreterWord.MODULE,
+                hidden_console.__name__,
+                *self.command.words,
+            ),
         )
         definition = TemplatePage.render_named_template(
             SiteTemplate.LOGON_TASK.name,

@@ -5,6 +5,8 @@ Tests for installing the local plan site as a Task Scheduler task on Windows.
 from __future__ import annotations
 
 import subprocess
+import sys
+import uuid
 from dataclasses import replace
 from pathlib import Path
 from xml.etree import ElementTree
@@ -17,9 +19,11 @@ from basstler.plan_site.exceptions import UserServiceInstallError
 from basstler.plan_site.logon_task import (
     ConsoleHostWord,
     LogonTaskService,
+    PowerShellWord,
     ScheduledTaskWord,
     WindowsAccount,
 )
+from basstler.plan_site.locations import SiteTemplate
 from basstler.program_call import ProgramCall
 from basstler.text_file import TextFile
 
@@ -115,23 +119,49 @@ def test_an_account_named_beyond_ascii_is_written_in_ascii_and_reads_back(
 
 
 @NEEDS_SCRIPT_AS_EXECUTABLE
-def test_installing_registers_the_definition_then_starts_the_task_anew(
+def test_installing_ends_the_running_task_then_registers_and_runs_it_anew(
     service: LogonTaskService, schtasks_log: Path
 ):
     """
-    Installing writes the definition, registers it over an earlier one, ends the running
-    task and runs it.
+    Installing writes the definition, ends the running task with every process it
+    started, registers the definition over the earlier one and runs it.
     """
     service.install()
 
     named = f"{ScheduledTaskWord.TASK_NAME} {service.task_name}"
     assert TextFile(service.definition_path).read().strip() == service.render()
     assert TextFile(schtasks_log).read().splitlines() == [
+        " ".join(service.ending_call().arguments),
         f"{ScheduledTaskWord.CREATE} {named} {ScheduledTaskWord.DEFINITION} "
         f"{service.definition_path} {ScheduledTaskWord.REPLACE_EXISTING}",
-        f"{ScheduledTaskWord.END} {named}",
         f"{ScheduledTaskWord.RUN} {named}",
     ]
+
+
+def test_ending_runs_the_shipped_script_on_the_task(service: LogonTaskService):
+    """
+    The task is ended by the shipped script, given the task's name.
+    """
+    arguments = service.ending_call().arguments
+
+    assert arguments[arguments.index(PowerShellWord.FILE) + 1] == str(
+        SiteTemplate.END_LOGON_TASK
+    )
+    assert arguments[arguments.index(PowerShellWord.TASK_NAME) + 1] == (
+        service.task_name
+    )
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="needs the Task Scheduler")
+def test_ending_a_task_that_is_not_registered_ends_nothing(
+    service: LogonTaskService,
+):
+    """
+    On a computer where the task was never registered, ending it succeeds.
+    """
+    unregistered = replace(service, task_name=f"basstler-test-{uuid.uuid4()}")
+
+    assert unregistered.ending_call().run().returncode == 0
 
 
 @NEEDS_SCRIPT_AS_EXECUTABLE

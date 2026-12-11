@@ -333,6 +333,32 @@ def test_a_logon_task_of_an_older_release_moves_to_this_one_keeping_its_settings
     )
 
 
+def test_a_port_held_while_the_service_does_not_run_stops_the_move_and_says_so(
+    windows_desktop: Desktop,
+    session_release: ReleaseVersion,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    """
+    A server the service does not run, such as one an earlier task left behind, holds
+    the port: the move is refused, so it is tried again once the port is free.
+    """
+    with socket.socket() as holder:
+        holder.bind((LocalSiteServer.loopback_address, 0))
+        holder.listen()
+        older = LogonTaskService.for_current_user(
+            ServeSettings(port=holder.getsockname()[1]).service_command(),
+            ReleaseVersion(4, 7, 0),
+        )
+        older.write_definition()
+        monkeypatch.setenv("PATH", str(tmp_path))
+
+        with pytest.raises(LocalSitePortTaken):
+            update_service()
+
+    assert LogonTaskService.installed_for_current_user() == older
+
+
 # %% the module run as a program
 
 

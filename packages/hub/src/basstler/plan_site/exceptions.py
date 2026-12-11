@@ -367,5 +367,6 @@ class LocalSitePortTaken(DataclassException):
     def suggest_correction(self) -> str:
         return (
             f"Stop that server, or choose a free port with --port; `ss -ltnp | grep "
-            f":{self.port}` names it."
+            f":{self.port}` names it, and on Windows `netstat -ano | findstr "
+            f":{self.port}` its process id."
         )

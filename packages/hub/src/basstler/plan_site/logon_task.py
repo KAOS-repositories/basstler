@@ -40,7 +40,6 @@ class ScheduledTaskWord(StrEnum):
     """
 
     CREATE = "/Create"
-    END = "/End"
     RUN = "/Run"
     QUERY = "/Query"
     TASK_NAME = "/TN"
@@ -50,6 +49,20 @@ class ScheduledTaskWord(StrEnum):
     COMMA_SEPARATED = "CSV"
     EVERY_PROPERTY = "/V"
     NO_HEADER = "/NH"
+
+
+class PowerShellWord(StrEnum):
+    """
+    The words :attr:`SiteTemplate.END_LOGON_TASK` is run with.
+    """
+
+    PROGRAM = "powershell"
+    NO_PROFILE = "-NoProfile"
+    NON_INTERACTIVE = "-NonInteractive"
+    EXECUTION_POLICY = "-ExecutionPolicy"
+    BYPASS = "Bypass"
+    FILE = "-File"
+    TASK_NAME = "-TaskName"
 
 
 class QueriedTaskColumn(IntEnum):
@@ -258,9 +271,29 @@ class LogonTaskService(UserService):
             json.dumps(InstalledLogonTask(self.command, release=self.release).to_json())
         )
 
+    def ending_call(self) -> ProgramCall:
+        """
+        :return: The call that ends every running instance of the task together with
+            every process it started, which ``schtasks /End`` leaves running.
+        """
+        return ProgramCall(
+            PowerShellWord.PROGRAM,
+            (
+                PowerShellWord.NO_PROFILE,
+                PowerShellWord.NON_INTERACTIVE,
+                PowerShellWord.EXECUTION_POLICY,
+                PowerShellWord.BYPASS,
+                PowerShellWord.FILE,
+                str(SiteTemplate.END_LOGON_TASK),
+                PowerShellWord.TASK_NAME,
+                self.task_name,
+            ),
+        )
+
     def starting_steps(self) -> tuple[ProgramCall, ...]:
         named = (ScheduledTaskWord.TASK_NAME, self.task_name)
         return (
+            self.ending_call(),
             self.controller_call(
                 ScheduledTaskWord.CREATE,
                 *named,
@@ -268,6 +301,5 @@ class LogonTaskService(UserService):
                 str(self.definition_path),
                 ScheduledTaskWord.REPLACE_EXISTING,
             ),
-            self.controller_call(ScheduledTaskWord.END, *named),
             self.controller_call(ScheduledTaskWord.RUN, *named),
         )

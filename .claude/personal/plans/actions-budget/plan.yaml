@@ -29,7 +29,7 @@ items:
   title: Pull request CI tests the libraries a change touches and their dependents
   branch: claude/changed-library-matrix
   track: manifest
-  difficulty: routine
+  difficulty: design
   depends_on: []
   status: in progress
   recommended_model: sonnet

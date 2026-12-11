@@ -60,7 +60,7 @@ items:
   size: L
   title: A failed interaction names who acts next, with options and a recommended one
   track: model
-  difficulty: design
+  difficulty: routine
   depends_on:
   - explanations
   status: not started

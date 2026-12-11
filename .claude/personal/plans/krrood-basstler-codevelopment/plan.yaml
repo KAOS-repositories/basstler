@@ -187,7 +187,7 @@ items:
   pull_request_number: null
   repository: cram2/cognitive_robot_abstract_machine
   track: krrood-fixes
-  difficulty: design
+  difficulty: open-ended
   depends_on: []
   status: not started
   recommended_model: opus

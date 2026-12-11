@@ -36,7 +36,7 @@ items:
   size: L
   title: A goal names target items in plans of other repositories
   track: sandbox
-  difficulty: intricate
+  difficulty: routine
   depends_on:
   - goal-paths-split/session-close-check
   status: not started

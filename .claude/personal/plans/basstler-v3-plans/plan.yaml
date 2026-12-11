@@ -17,24 +17,6 @@ tracks:
   name: Item briefs
   wave: core
 items:
-- id: deferred-dependency-report
-  title: The plan save names the items that depend on a deferred item
-  branch: claude/happy-wozniak-nsyucf
-  pull_request_number: 411
-  track: plans
-  session: https://claude.ai/code/session_018wfiv6EkBoxxHkirh2vrFj
-  difficulty: routine
-  depends_on: []
-  status: in progress
-  recommended_model: sonnet
-  kind: feature
-  notes: 'A deferred item never unblocks its dependents, and nothing rewires them. A save
-    that leaves an item depending on a deferred one names each such pair and the deferred
-    item''s own dependencies, so the owner decides whether to depend on those instead; the
-    save never rewires depends_on itself. The plan site marks those dependents blocked by
-    a deferred item. Asked for by the owner on 2026-12-05, when maintenance-action was deferred.
-
-    '
 - id: parallel-brief-reads
   size: M
   title: The brief runs its independent reads at the same time
@@ -51,6 +33,7 @@ items:
     so it decides how they run concurrently. Measured on live items on 2026-12-05 in #406.
 
     '
-landed_item_count: 1
-
-focus: [tooling, startup]
+landed_item_count: 2
+focus:
+- tooling
+- startup

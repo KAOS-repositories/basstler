@@ -41,7 +41,7 @@ items:
   size: M
   title: From round 2, review only what changed since the last review
   track: review-quality
-  difficulty: routine
+  difficulty: intricate
   depends_on:
   - agentic-loops/loop-end-to-end
   status: not started

@@ -35,6 +35,7 @@ items:
   title: "Every program basstler starts is a ProgramCall"
   branch: null
   track: conversion
+  difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: sonnet

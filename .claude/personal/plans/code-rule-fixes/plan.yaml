@@ -22,7 +22,7 @@ items:
   branch: claude/kind-bohr-db512e
   pull_request_number: 227
   session: https://claude.ai/code/session_018wfiv9JCt7E3PATWtKuv68
-  difficulty: routine
+  difficulty: intricate
   depends_on: []
   status: in progress
   recommended_model: sonnet

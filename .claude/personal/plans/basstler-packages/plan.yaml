@@ -254,6 +254,25 @@ items:
     a contribution adds to, a card''s chip row among them. A contribution only adds: it never
     changes or removes what another added. The recommender registers its page; a site without
     it builds unchanged.'
+
+- id: domain-type-sweep
+  size: L
+  title: Fields across the codebase take their domain type, or are named for the primitive they hold
+  track: rules
+  difficulty: routine
+  depends_on:
+  - krrood-basstler-codevelopment/association-modelling
+  - basstler-v3-stacks/stack-engine
+  status: not started
+  recommended_model: sonnet
+  kind: maintenance
+  notes: 'Applies the two rules #408 added everywhere else: a field, parameter or return value
+    takes the domain type (Branch, a pull request, Repository, Remote, GitCommit, PurePosixPath),
+    and one that cannot is named for what it holds (pull_request_number, branch_name). Every
+    class with its own git field takes HasGitCommandRunner, and GitCommandRunner returns
+    GitCommit instead of str. Asked for by the owner on 2026-12-11.
+
+    '
 landed_item_count: 10
 
 focus: [tooling, startup]

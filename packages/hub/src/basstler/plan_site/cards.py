@@ -451,6 +451,16 @@ class ItemCard:
     request is open in a fork.
     """
 
+    @property
+    def deferred_dependency_chips(self) -> list[DependencyChip]:
+        """
+        The chips of the item's deferred dependencies, which never unblock it; none once
+        the item is done.
+        """
+        if self.item.is_effectively_done():
+            return []
+        return [chip for chip in self.dependency_chips if chip.dependency.is_deferred]
+
 
 # %% track and wave sections
 

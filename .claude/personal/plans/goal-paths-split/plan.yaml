@@ -101,7 +101,7 @@ items:
   size: L
   title: Steps the owner performs, and what each pull request waits on the owner for
   track: parts
-  difficulty: intricate
+  difficulty: routine
   depends_on:
   - goal-page
   status: not started

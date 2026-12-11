@@ -113,7 +113,7 @@ items:
   size: L
   title: Dependencies that require a merge, or a pull request's pushes done
   track: parts
-  difficulty: routine
+  difficulty: mechanical
   depends_on:
   - owner-steps
   status: not started

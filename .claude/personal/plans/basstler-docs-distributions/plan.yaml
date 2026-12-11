@@ -151,7 +151,7 @@ items:
   size: M
   title: 'basstler-reviews: what upstream reviewers and CI said'
   track: review
-  difficulty: mechanical
+  difficulty: routine
   depends_on:
   - basstler-docs/documentation-rules
   - basstler-docs/distribution-facts

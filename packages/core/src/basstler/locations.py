@@ -502,6 +502,11 @@ class ProjectLocation(ProjectFile):
     The rules every plan of the repository follows, one entry per rule.
     """
 
+    MODEL_SCALE = PLANS / "_model-scale.yaml"
+    """
+    The scale the notes' owner picked for the models their plan items are recommended on.
+    """
+
     PERSONAL_STACK_CONFIGURATION = PERSONAL_NOTES / "stack.toml"
     """
     The per-user override of :attr:`PROJECT_STACK_CONFIGURATION`.

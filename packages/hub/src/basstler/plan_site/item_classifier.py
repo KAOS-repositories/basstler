@@ -229,7 +229,7 @@ class ItemClassifier:
             label=label,
             plan_id=self.plan.id,
             item_identifier=item.identifier,
-            recommended_model=item.recommended_model,
+            difficulty=item.difficulty,
         )
 
     def _start_action_for(self, item: Item) -> StartNowAction:
@@ -240,7 +240,7 @@ class ItemClassifier:
             label="Start now",
             plan_id=self.plan.id,
             item_identifier=item.identifier,
-            recommended_model=item.recommended_model,
+            difficulty=item.difficulty,
         )
 
     def _pending_start_action_for(self, card: ItemCard) -> StartNowAction | None:

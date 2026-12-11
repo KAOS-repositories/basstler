@@ -391,15 +391,14 @@ def test_an_unknown_subcommand_is_a_usage_error(monkeypatch):
     assert exited.value.code == ManifestToolsExitCode.USAGE
 
 
-# %% PlanManifest.saved_item_identifiers - a save requires a recommended model on a new item
+# %% PlanManifest.saved_item_identifiers - a save requires a difficulty on a new item
 
 
 def validate_as_save(manifest_path: Path, plans_directory: Path) -> None:
     """
     :param manifest_path: The manifest about to be saved.
     :param plans_directory: The plans, holding the manifest's saved copy if it has one.
-    :raises PlanValidationError: If the save would add an item without a recommended
-        model.
+    :raises PlanValidationError: If the save would add an item without a difficulty.
     """
     manifest = PlanManifest(manifest_path)
     manifest.validate(
@@ -411,18 +410,18 @@ def validate_as_save(manifest_path: Path, plans_directory: Path) -> None:
 def write_plan(path: Path, item_identifiers: list[str]) -> Path:
     """
     :param path: The manifest to write.
-    :param item_identifiers: The items it holds, none with a recommended model.
+    :param item_identifiers: The items it holds, none with a difficulty.
     :return: *path*.
     """
-    items = [manifest_item(item, recommended_model=None) for item in item_identifiers]
+    items = [manifest_item(item, difficulty=None) for item in item_identifiers]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(minimal_plan(items=items)), encoding="utf-8")
     return path
 
 
-def test_a_save_refuses_a_new_item_without_a_recommended_model(tmp_path):
+def test_a_save_refuses_a_new_item_without_a_difficulty(tmp_path):
     """
-    An item the saved copy lacks needs a recommended model to be saved.
+    An item the saved copy lacks needs a difficulty to be saved.
     """
     plan_identifier = minimal_plan()[ManifestKey.IDENTIFIER.key]
     plans = tmp_path / "plans"
@@ -435,7 +434,7 @@ def test_a_save_refuses_a_new_item_without_a_recommended_model(tmp_path):
 
 def test_a_save_accepts_items_the_saved_plan_already_holds(tmp_path):
     """
-    An item the saved copy already holds is saved without a recommended model.
+    An item the saved copy already holds is saved without a difficulty.
     """
     plan_identifier = minimal_plan()[ManifestKey.IDENTIFIER.key]
     plans = tmp_path / "plans"
@@ -445,9 +444,9 @@ def test_a_save_accepts_items_the_saved_plan_already_holds(tmp_path):
     validate_as_save(saving, plans)
 
 
-def test_a_save_of_a_new_plan_refuses_items_without_a_recommended_model(tmp_path):
+def test_a_save_of_a_new_plan_refuses_items_without_a_difficulty(tmp_path):
     """
-    Every item of a plan not saved before needs a recommended model.
+    Every item of a plan not saved before needs a difficulty.
     """
     saving = write_plan(tmp_path / PlanDocument.MANIFEST, ["new"])
     (tmp_path / "plans").mkdir()

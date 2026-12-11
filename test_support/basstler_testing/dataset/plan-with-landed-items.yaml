@@ -19,7 +19,7 @@ items:
     track: track-1
     depends_on: []
     status: done
-    recommended_model: sonnet
+    difficulty: routine
     kind: feature
     notes: >
       Merged; nothing here is needed again.
@@ -30,7 +30,7 @@ items:
     track: track-1
     depends_on: [landed]
     status: in_progress
-    recommended_model: sonnet
+    difficulty: routine
     kind: feature
     notes: >
       Builds on the landed item.
@@ -41,7 +41,7 @@ items:
     track: track-1
     depends_on: [landed, open]
     status: not_started
-    recommended_model: sonnet
+    difficulty: routine
     kind: feature
     notes: >
       Waits on the open item.

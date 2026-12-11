@@ -107,9 +107,12 @@ def test_from_directory_reads_the_roadmap():
     )
 
 
-def test_from_directory_leaves_an_item_without_a_recommended_model_without_one(
+def test_from_directory_leaves_an_item_without_a_difficulty_without_one(
     tmp_path: Path,
 ):
+    """
+    Reading a plan fills in no difficulty for an item that was never judged.
+    """
     manifest = PlanManifest.from_file(SitePlan.SECOND.directory / PlanDocument.MANIFEST)
     stripped = PlanManifest(
         {
@@ -118,7 +121,7 @@ def test_from_directory_leaves_an_item_without_a_recommended_model_without_one(
                 {
                     key: value
                     for key, value in item.content.items()
-                    if key != ManifestKey.RECOMMENDED_MODEL.key
+                    if key != ManifestKey.DIFFICULTY.key
                 }
                 for item in manifest.items
             ],

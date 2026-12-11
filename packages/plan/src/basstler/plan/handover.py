@@ -524,7 +524,7 @@ class PlanHandover:
             for branch, note in self.progress_notes.items()
         }
         if self.repository_rules.rules:
-            changes[store.rules_path] = (
+            changes[store.document_path] = (
                 store.read().with_rules(self.repository_rules).render()
             )
         NotesBranchWriter(store.branch).write(

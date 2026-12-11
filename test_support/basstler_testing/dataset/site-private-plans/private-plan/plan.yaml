@@ -16,4 +16,4 @@ items:
   branch: confidential-item
   track: track-1
   status: not started
-  recommended_model: sonnet
+  difficulty: routine

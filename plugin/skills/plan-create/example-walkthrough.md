@@ -144,16 +144,17 @@ A few things worth noticing in this one small example:
 ## 5. Kick off, resolve, or review a specific item
 
 Every not-done item's card has an action button, worded to match its status,
-plus a model dropdown next to it:
+plus a model picker next to it:
 
-![An item's "Resume" button with its model dropdown open](./example/screenshots/plan-page-action-buttons.png)
+![An item's "Resume" button with its model picker open](./example/screenshots/plan-page-action-buttons.png)
 
 Clicking a button **copies the command** to your clipboard (a web page
 can't start a session itself) — paste it into a fresh session to run it. The
 copied text is the skill command alone, because a pasted second line would be read as part
-of the first. The model you picked (the item's `recommended_model`, preselected) is
-shown on the button as "Copied - run /model sonnet first": run that in the session, then
-paste.
+of the first. The picker holds the model and effort your model scale chooses for the
+item's `difficulty`, and lists what every other scale chooses. What it holds is shown on
+the button as "Copied - run /model sonnet and /effort medium first": run both in the
+session, then paste.
 
 - **Kick off a not-started item** — `retry-metrics`'s "Start now"
   button copies `/plan-item-kickoff notification-retry-overhaul

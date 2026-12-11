@@ -29,6 +29,8 @@ from basstler.github.repository import Repository
 from basstler.json_model import ValidatedJSONModel
 from basstler.locations import ProjectLocation
 from basstler.plan.citation_type import CitationType
+from basstler.plan.difficulty import ItemDifficulty
+from basstler.plan.model_alias import ModelAlias
 from basstler.regular_expression import Anchor, RegularExpression, Separator, Wildcard
 from basstler.text_file import TextFile
 
@@ -390,9 +392,15 @@ class ManifestKey(KeySpecification, Enum):
     The session's own planning assessment - see :class:`ItemStatus`.
     """
 
+    DIFFICULTY = ("difficulty",)
+    """
+    How hard the item is to carry out - see :class:`ItemDifficulty`.
+    """
+
     RECOMMENDED_MODEL = ("recommended_model",)
     """
-    The Claude model suited to the item's difficulty - see :class:`ModelAlias`.
+    The model an item recorded before items recorded a :attr:`DIFFICULTY`, read as the
+    difficulty it stood for - see :class:`ModelAlias`.
     """
 
     KIND = ("kind",)
@@ -872,6 +880,20 @@ class PlanItem:
         return self.content.get(ManifestKey.SESSION.key)
 
     @property
+    def difficulty(self) -> ItemDifficulty | None:
+        """
+        :return: How hard the item is, read from the model it recorded when it records
+            no difficulty; ``None`` when it records neither.
+        """
+        difficulty = self.content.get(ManifestKey.DIFFICULTY.key)
+        if difficulty:
+            return ItemDifficulty(difficulty)
+        recommended_model = self.content.get(ManifestKey.RECOMMENDED_MODEL.key)
+        if recommended_model:
+            return ItemDifficulty.from_recommended_model(ModelAlias(recommended_model))
+        return None
+
+    @property
     def pull_request_number(self) -> int | None:
         """
         :return: The number of the item's pull request, or ``None`` when it has none yet.
@@ -1097,15 +1119,11 @@ class PlanManifest:
         ]
 
     @property
-    def items_without_recommended_model(self) -> list[PlanItem]:
+    def items_without_difficulty(self) -> list[PlanItem]:
         """
-        :return: The items that carry no ``recommended_model``, in manifest order.
+        :return: The items whose difficulty was never judged, in manifest order.
         """
-        return [
-            item
-            for item in self.items
-            if ManifestKey.RECOMMENDED_MODEL.key not in item.content
-        ]
+        return [item for item in self.items if item.difficulty is None]
 
     @property
     def landed_item_count(self) -> int:

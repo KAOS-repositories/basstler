@@ -87,8 +87,8 @@ items:                         # the actual trackable units of work - flat,
         status: ...                      # when handed over; never resolved. Also: plan_description,
                                          # branch, pull_request_url, notes
     status: not started | in progress | blocked | deferred | done  # underscores (not_started) still read
-    recommended_model: opus | sonnet | haiku  # required: the Claude Code alias suited to the item's
-                                               # difficulty; see "Choosing the recommended model"
+    difficulty: mechanical | routine | intricate | design | open-ended  # required on new items: how
+                                               # hard the item is; see difficulty.md
     kind: bug | maintenance | feature  # required on new items by default: what the item does to the code
     focus: <area>  # optional: the one area the item serves, replacing the plan's focus
     experiment: [question]  # optional, verdict too: experiments.md
@@ -109,25 +109,12 @@ schema on every plan site build and every `save-plan.sh`, and `/plan-create` dra
 same checks. If this document and that module ever disagree, the module is
 the authority.
 
-### Choosing the recommended model
+### Choosing the difficulty
 
-The skill that creates an item sets its `recommended_model` from how hard the task is,
-and the plan site preselects it on the item's action buttons. The values are the Claude
-Code aliases, which always resolve to the newest model of the family:
-
-- `haiku` - mechanical, well-specified edits that follow a pattern already in the code.
-- `sonnet` - ordinary implementation: a feature or fix whose design the item's `notes`
-  already settle.
-- `opus` - design-heavy, cross-cutting or ambiguous work, where the item must decide how
-  something should be built.
-
-Every new item carries one: `save-plan.sh` refuses an item the saved plan does not hold yet
-unless it has a `recommended_model`, `item_bootstrap record` refuses a new item without
-`--recommended-model`, and `/plan-create` and `/add-plan-item` set it from the task's
-difficulty. An item saved before the field existed may keep none, and nothing fills in a
-default for it. Session start names the branch's plan's items that have none (the
-`recommended models` line): judge each by difficulty and set it with `item_bootstrap update
---recommended-model`.
+[`difficulty.md`](../plan-recommend-models/difficulty.md) defines the five levels, the model
+scales that turn a level into a model and an effort, and what an item saved with a
+`recommended_model` reads as. Every new item carries a difficulty: `save-plan.sh` refuses
+an item the saved plan does not hold yet unless it has one.
 
 ### Kind and focus
 

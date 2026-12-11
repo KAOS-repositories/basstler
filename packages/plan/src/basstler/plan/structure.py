@@ -17,13 +17,14 @@ from basstler.github.repository import (
     PullRequestReference,
     Repository,
 )
+from basstler.plan.difficulty import ItemDifficulty
 from basstler.plan.model import (
     ExternalDependency,
     ItemStatus,
     ManifestKey,
+    PlanItem,
     ReferenceSource,
 )
-from basstler.plan.model_alias import ModelAlias
 from basstler.plan.work_classification import WorkKind
 from basstler.render_common import sanitize_http_url
 
@@ -213,10 +214,9 @@ class Item(PlannedWork):
     A link to the session that produced this item, if any.
     """
 
-    recommended_model: ModelAlias | None = None
+    difficulty: ItemDifficulty | None = None
     """
-    The Claude model suited to this item's difficulty, or ``None`` when none was
-    recommended.
+    How hard the item is to carry out, or ``None`` when it was never judged.
     """
 
     kind: WorkKind | None = None
@@ -395,7 +395,6 @@ class Item(PlannedWork):
         :param plan_focus: The focus the item serves when it names none.
         """
         notes = data.get(ManifestKey.NOTES.key)
-        recommended_model = data.get(ManifestKey.RECOMMENDED_MODEL.key)
         kind = data.get(ManifestKey.KIND.key)
         own_focus = data.get(ManifestKey.FOCUS.key)
         return cls(
@@ -407,9 +406,7 @@ class Item(PlannedWork):
             pull_request_number=data.get(ManifestKey.PULL_REQUEST_NUMBER.key),
             repository=data.get(ManifestKey.REPOSITORY.key),
             session=sanitize_http_url(data.get(ManifestKey.SESSION.key)),
-            recommended_model=(
-                ModelAlias(recommended_model) if recommended_model else None
-            ),
+            difficulty=PlanItem(data).difficulty,
             kind=WorkKind(kind) if kind else None,
             focus=[own_focus] if own_focus else list(plan_focus or []),
             size_estimate=data.get(ManifestKey.SIZE.key),

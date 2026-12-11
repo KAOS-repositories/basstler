@@ -22,7 +22,7 @@ items:
   track: a-track
   depends_on: []
   status: not started
-  recommended_model: sonnet
+  difficulty: routine
   notes: >
     A folded note whose wrapping must survive untouched, because a full YAML
     round trip re-flows it.
@@ -34,7 +34,7 @@ items:
   track: a-track
   depends_on: []
   status: in progress
-  recommended_model: sonnet
+  difficulty: routine
   session: https://example.invalid/session_second
 
 - id: a-stacked-item
@@ -45,7 +45,7 @@ items:
   depends_on:
   - an-existing-item
   status: in progress
-  recommended_model: sonnet
+  difficulty: routine
   session: https://example.invalid/session_stacked
 
 - id: a-literally-noted-item
@@ -55,7 +55,7 @@ items:
   track: a-track
   depends_on: []
   status: in progress
-  recommended_model: sonnet
+  difficulty: routine
   notes: |-
     The first paragraph, which its author
     wrapped by hand.

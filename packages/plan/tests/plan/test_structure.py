@@ -12,6 +12,7 @@ from basstler.github.pull_request_state import (
     LiveState,
 )
 from basstler.plan.model import ItemStatus, ManifestKey
+from basstler.plan.difficulty import ItemDifficulty
 from basstler.plan.model_alias import ModelAlias
 from basstler.plan.structure import Item, Plan
 
@@ -34,17 +35,45 @@ def test_item_from_mapping_accepts_an_item_with_no_branch():
     assert item_instance.identifier == "a"
 
 
+@pytest.mark.parametrize("difficulty", list(ItemDifficulty))
+def test_item_from_mapping_reads_the_difficulty(difficulty: ItemDifficulty):
+    """
+    Each of the five levels is read as itself.
+    """
+    item_instance = Item.from_mapping(manifest_item("a", difficulty=difficulty.value))
+    assert item_instance.difficulty is difficulty
+
+
 @pytest.mark.parametrize("alias", list(ModelAlias))
-def test_item_from_mapping_reads_the_recommended_model(alias: ModelAlias):
-    item_instance = Item.from_mapping(manifest_item("a", recommended_model=alias.value))
-    assert item_instance.recommended_model is alias
-
-
-def test_item_from_mapping_has_no_recommended_model_unless_the_manifest_names_one():
-    assert (
-        Item.from_mapping(manifest_item("a", recommended_model=None)).recommended_model
-        is None
+def test_item_from_mapping_reads_a_recorded_model_as_its_difficulty(alias: ModelAlias):
+    """
+    An item saved before items had a difficulty reads as the level its model stood for.
+    """
+    item_instance = Item.from_mapping(
+        manifest_item("a", difficulty=None, recommended_model=alias.value)
     )
+    assert item_instance.difficulty is ItemDifficulty.from_recommended_model(alias)
+
+
+def test_item_from_mapping_prefers_the_difficulty_to_a_recorded_model():
+    """
+    A judged difficulty replaces the reading of the model the item still holds.
+    """
+    item_instance = Item.from_mapping(
+        manifest_item(
+            "a",
+            difficulty=ItemDifficulty.INTRICATE.value,
+            recommended_model=ModelAlias.HAIKU.value,
+        )
+    )
+    assert item_instance.difficulty is ItemDifficulty.INTRICATE
+
+
+def test_item_from_mapping_has_no_difficulty_unless_the_manifest_names_one():
+    """
+    Nothing fills in a default for an item that was never judged.
+    """
+    assert Item.from_mapping(manifest_item("a", difficulty=None)).difficulty is None
 
 
 # %% Item - precomputed template values

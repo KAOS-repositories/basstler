@@ -43,6 +43,7 @@ from basstler.plan.exceptions import (
 from basstler.plan.item_checks import (
     BlockersCheck,
     DependsOnCheck,
+    DifficultyCheck,
     ExperimentCheck,
     ExternalDependenciesCheck,
     ItemCheck,
@@ -93,7 +94,7 @@ class PlanValidator:
     """
     The items the plan's saved copy holds when a save is being checked, else ``None``.
 
-    An item outside it is new and must carry a ``recommended_model``.
+    An item outside it is new and must carry a ``difficulty``.
     """
 
     configuration: ValidationConfiguration = field(
@@ -114,6 +115,7 @@ class PlanValidator:
             for check in (
                 TrackCheck,
                 StatusCheck,
+                DifficultyCheck,
                 RecommendedModelCheck,
                 KindCheck,
                 ItemFocusCheck,

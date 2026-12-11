@@ -55,10 +55,11 @@ below says, and run the check once more before reading either row as a fault.
 `mismatched`.
 List what was found (the remote, branch and path in play, that dependencies
 and `CLAUDE.local.md` are in place, and the `basstler_version` row), then check
-the labels as step 5 describes. If the `plan_site` row is `ok`, tell the user
-everything is set up and stop. Otherwise the plan site is not publishing: say
-so, run step 8, and never call the clone fully set up. Do not ask anything
-else. Do not re-verify by hand what the script just verified.
+the labels as step 5 describes. If the `plan_site` row recommends the local
+site, offer it as [`local-site.md`](./local-site.md) says. If the row is `ok`,
+tell the user everything is set up and stop. Otherwise the plan site is not
+publishing: say so, run step 8, and never call the clone fully set up. Do not
+ask anything else. Do not re-verify by hand what the script just verified.
 
 **A `mismatched` row** means the plugin's hooks and the package they call are
 not one release, so a hook can pass an option the package does not accept. Tell
@@ -246,7 +247,8 @@ credential may not read secrets, the row says so and judges by the runs alone.
 Pass on what the row says: whether the repository stores the token, how many of its
 dispatch runs failed, and the command it gives to store the token.
 
-A private repository: [`local-site.md`](./local-site.md).
+A private repository, this one or another on the site:
+[`local-site.md`](./local-site.md).
 
 Every other repository on the site has a `plan_site_repository` row of its own,
 always informational: mention one that stores no token, failed its latest run or

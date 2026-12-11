@@ -8,4 +8,4 @@
 
 ## Next
 - Answer the owner on the two open threads
-- Read CI at 0dc3f15b; record the rerun of the other suites
+- (CI and every local suite green at 0dc3f15b; hub browser tests not checked here)

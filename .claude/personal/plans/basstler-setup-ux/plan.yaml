@@ -33,7 +33,7 @@ items:
   size: M
   title: A successful run after the last config change counts as proof
   track: status
-  difficulty: intricate
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet

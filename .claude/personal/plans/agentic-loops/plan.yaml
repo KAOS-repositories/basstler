@@ -254,7 +254,7 @@ items:
   status: deferred
   recommended_model: opus
   kind: feature
-  notes: Deferred until the per-item loop has proven itself. One loop works through a plan's items in
+  notes: Designed and built as plan plan-run, started independently of the per-item loop (the user, 2026-12-11). One loop works through a plan's items in
     dependency order. A loop this large needs the user to set its goal, checks and limits, which is why
     the checkpoint items wait for it. Design it on the tracking issue first. It also waits for invariant
     checks and design findings, so the user's declared criteria judge it, not CI alone.

@@ -103,7 +103,7 @@ items:
   title: The local plan site starts at login and opens from the Start menu on Windows and
     macOS
   track: lifecycle
-  difficulty: routine
+  difficulty: intricate
   depends_on: []
   status: not started
   recommended_model: sonnet

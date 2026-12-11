@@ -51,7 +51,7 @@ items:
   size: L
   title: "Golden outputs of queries and rules: pinned results a change keeps or declares changed"
   track: kinds
-  difficulty: routine
+  difficulty: intricate
   depends_on:
   - invariant-model
   status: not started

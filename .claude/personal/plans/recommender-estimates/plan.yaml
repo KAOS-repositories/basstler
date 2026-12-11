@@ -56,7 +56,7 @@ items:
   branch: null
   pull_request_number: null
   track: estimates
-  difficulty: routine
+  difficulty: design
   depends_on: []
   status: not started
   recommended_model: sonnet

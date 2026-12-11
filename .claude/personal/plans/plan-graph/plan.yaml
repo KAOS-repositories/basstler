@@ -61,7 +61,7 @@ items:
   branch: null
   pull_request_number: null
   track: detection
-  difficulty: intricate
+  difficulty: routine
   depends_on:
   - graph-model
   status: not started

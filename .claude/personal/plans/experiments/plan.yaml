@@ -1,9 +1,10 @@
 schema_version: 1
 id: experiments
 title: 'Experiments: build an idea end to end, then choose how it lands'
-description: 'Build an idea end to end in a sandbox and iterate until it is liked; at every stage the
-  user picks the next move: keep iterating, drop it, split it into a plan the same session implements,
-  or open it upstream as one pull request. Experiments are listed on the hub with their next moves.
+description: 'Build an idea end to end in a sandbox and iterate until it is liked; at every
+  stage the user picks the next move: keep iterating, drop it, split it into a plan the same
+  session implements, or open it upstream as one pull request. Experiments are listed on the
+  hub with their next moves.
 
   '
 default_repository: KAOS-repositories/basstler
@@ -37,7 +38,12 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-  notes: "Owner's decision 2026-12-08 (plan-model-unification): no separate record. An experiment is a plan or item carrying experiment (its hypothesis); its sandbox is that item's branch, its verdict the item that decides on it, its session the item's. This item derives the stage (described, running, accepted, dropped, split, upstream) from the item's status and the verdict's decision, and declares each stage's allowed moves once, so the session's prompt and the hub's links read one source."
+  notes: 'Owner''s decision 2026-12-08 (plan-model-unification): no separate record. An experiment
+    is a plan or item carrying experiment (its hypothesis); its sandbox is that item''s branch,
+    its verdict the item that decides on it, its session the item''s. This item derives the
+    stage (described, running, accepted, dropped, split, upstream) from the item''s status
+    and the verdict''s decision, and declares each stage''s allowed moves once, so the session''s
+    prompt and the hub''s links read one source.'
 - id: experiment-skill
   size: L
   title: The session offers the moves at each stage, and /experiment runs one
@@ -50,11 +56,11 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: 'When a task is described, a rule in plugin/hooks/session-rules.md offers the described stage''s
-    moves with a recommended one, before the persistent-plan rule. /experiment (plugin/skills/experiment/SKILL.md)
-    opens the sandbox, records the entry and iterates until the user picks a move; at every stage it offers
-    that stage''s moves. Drop records the verdict and lists the sandbox''s cleanup steps. Worked example:
-    the github-native sandbox in the CRAM fork.'
+  notes: 'When a task is described, a rule in plugin/hooks/session-rules.md offers the described
+    stage''s moves with a recommended one, before the persistent-plan rule. /experiment (plugin/skills/experiment/SKILL.md)
+    opens the sandbox, records the entry and iterates until the user picks a move; at every
+    stage it offers that stage''s moves. Drop records the verdict and lists the sandbox''s
+    cleanup steps. Worked example: the github-native sandbox in the CRAM fork.'
 - id: hub-experiments
   size: L
   title: The hub lists experiments with their stage and next moves
@@ -67,11 +73,12 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: The hub page lists running and accepted experiments, each with its goal, sandbox link, stage,
-    verdict and one link per allowed move (Split into a plan, Open upstream, Drop, ...), read from the
-    same model as the session's prompt. Dropped and finished experiments sink into a collapsed section.
-    On the plan page an accepted experiment's chip offers its two finishing moves, Split into PRs and
-    Open in {upstream}, the latter reusing plan-site-ui/promote-button's link.
+  notes: The hub page lists running and accepted experiments, each with its goal, sandbox
+    link, stage, verdict and one link per allowed move (Split into a plan, Open upstream,
+    Drop, ...), read from the same model as the session's prompt. Dropped and finished experiments
+    sink into a collapsed section. On the plan page an accepted experiment's chip offers its
+    two finishing moves, Split into PRs and Open in {upstream}, the latter reusing plan-site-ui/promote-button's
+    link.
 - id: experiment-split
   size: L
   title: One session splits an accepted experiment into a plan and implements it
@@ -84,11 +91,12 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-  notes: From an accepted experiment, one session drafts a plan of independently testable items with tracks
-    and waves (through /plan-create, sandbox diff and conversation as source), then implements each item
-    from the sandbox's diff, opens the stacked draft PRs and records each one through plan.item_bootstrap
-    and the stack tooling. The entry moves to split and links the plan. Switch to plan first on a running
-    experiment uses the same path on what exists so far.
+  notes: From an accepted experiment, one session drafts a plan of independently testable
+    items with tracks and waves (through /plan-create, sandbox diff and conversation as source),
+    then implements each item from the sandbox's diff, opens the stacked draft PRs and records
+    each one through plan.item_bootstrap and the stack tooling. The entry moves to split and
+    links the plan. Switch to plan first on a running experiment uses the same path on what
+    exists so far.
 - id: experiment-upstream
   size: L
   title: An accepted experiment opens upstream as one pull request
@@ -101,11 +109,10 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: Opens the working result as one draft pull request from the fork to the upstream, never pushing
-    to the upstream, and records it on the entry, which moves to upstream. Keep as a fork-only PR opens
-    it on the fork instead. Shares the promotion path with basstler-v3-stacks/upstream-promotion once
-    that lands.
-
+  notes: Opens the working result as one draft pull request from the fork to the upstream,
+    never pushing to the upstream, and records it on the entry, which moves to upstream. Keep
+    as a fork-only PR opens it on the fork instead. Shares the promotion path with basstler-v3-stacks/upstream-promotion
+    once that lands.
 - id: sandbox-ownership
   size: L
   title: An experiment's sandbox is a plan item from the start, on a descriptive branch
@@ -118,12 +125,12 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: 'The sandbox branch is owned by an item from the first push and named experiment/<id> at the
-    start: renaming it later closes its pull request (goal-paths #232 became #235). Stage and verdict
-    are entry fields, not item notes, which hit the 600-character limit. The end is an owner step with
-    its own goal, so the session-start goals line and the site show the verdict as the owner''s move;
-    nothing else tells the owner an experiment is ready to decide.'
-
+  notes: 'The sandbox branch is owned by an item from the first push and named experiment/<id>
+    at the start: renaming it later closes its pull request (goal-paths #232 became #235).
+    Stage and verdict are entry fields, not item notes, which hit the 600-character limit.
+    The end is an owner step with its own goal, so the session-start goals line and the site
+    show the verdict as the owner''s move; nothing else tells the owner an experiment is ready
+    to decide.'
 - id: running-stage-rules
   size: L
   title: The running stage keeps the sandbox splittable, fresh and usable from other sessions
@@ -136,15 +143,16 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: 'One commit series per future item, never mixing two. Ask only on design decisions, not after
-    every iteration. Merge the default branch into the sandbox at every session start or resume of
-    the experiment; its conflicts become the next step. When the experiment changes the plan schema,
-    real plans are saved with the sandbox''s tooling, since the release refuses the new fields. Its
-    unreleased skills run from another session through the checkout''s plugin folder.'
-
+  notes: One commit series per future item, never mixing two. Ask only on design decisions,
+    not after every iteration. Merge the default branch into the sandbox at every session
+    start or resume of the experiment; its conflicts become the next step. When the experiment
+    changes the plan schema, real plans are saved with the sandbox's tooling, since the release
+    refuses the new fields. Its unreleased skills run from another session through the checkout's
+    plugin folder.
 - id: sandbox-site
   size: L
-  title: The plan site builds from a sandbox only while its experiment runs, and every push rebuilds it
+  title: The plan site builds from a sandbox only while its experiment runs, and every push
+    rebuilds it
   branch: null
   pull_request_number: null
   track: hub
@@ -154,13 +162,14 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: 'While the site repository''s basstler_branch_or_tag names the sandbox, each push to the sandbox
-    starts a build; today only plan saves do. The experiment''s moves set that setting to the sandbox
-    and back to main, never by hand: it broke when goal-paths'' branch was renamed.'
-
+  notes: 'While the site repository''s basstler_branch_or_tag names the sandbox, each push
+    to the sandbox starts a build; today only plan saves do. The experiment''s moves set that
+    setting to the sandbox and back to main, never by hand: it broke when goal-paths'' branch
+    was renamed.'
 - id: verdict-actions
   size: M
-  title: An owner's verdict step offers Accept & split, Keep iterating and Drop as copyable skill commands
+  title: An owner's verdict step offers Accept & split, Keep iterating and Drop as copyable
+    skill commands
   branch: ccr-a67cc403-e7bqv8
   pull_request_number: null
   track: finishing
@@ -170,13 +179,13 @@ items:
   recommended_model: sonnet
   kind: feature
   session: https://claude.ai/code/session_018wfiv9k6sCx5uYKVxX4fgM
-  notes: 'Feedback from using the goal-paths verdict step: its card only said what to tell a session. An
-    owner item with decision: experiment-verdict now shows a button per answer on the plan and goal
-    pages, each copying /plan-experiment-verdict <plan>/<item> accept|iterate|drop, with the owner''s
-    request appended; iterate refuses to copy without one. Built on experiment/goal-paths, no PR yet.
-    The options are fixed in code today; they should come from experiment-record''s declared stage
-    moves, as the hub''s links will. goal-paths/verdict does not declare the decision yet.'
-
+  notes: 'Feedback from using the goal-paths verdict step: its card only said what to tell
+    a session. An owner item with decision: experiment-verdict now shows a button per answer
+    on the plan and goal pages, each copying /plan-experiment-verdict <plan>/<item> accept|iterate|drop,
+    with the owner''s request appended; iterate refuses to copy without one. Built on experiment/goal-paths,
+    no PR yet. The options are fixed in code today; they should come from experiment-record''s
+    declared stage moves, as the hub''s links will. goal-paths/verdict does not declare the
+    decision yet.'
 - id: receiver-inference-experiment
   title: Compare the triage's receiver inference with mypy, pyright and Pyrefly
   track: measurements
@@ -189,22 +198,10 @@ items:
   recommended_model: sonnet
   kind: feature
   notes: 'Draft #238 at e20dbe0e on #214: the basstler.experiments package and its receiver-inference
-    experiment. On #967 basstler+Pyrefly leaves the same 12 files as basstler alone, for +7 % time;
-    no checker disputes basstler. Chose Pyrefly for #240. CI on the head not read. Next: review,
-    after #214.'
-
-- id: experiment-verdict-marks
-  title: "Plans and items marked as experiments, and a verdict item that depends on them"
-  branch: claude/practical-noether-0y1p78
-  track: record
-  pull_request_number: 423
-  session: https://claude.ai/code/session_018wfiv7auAj9xvnJnM2PPbz
-  notes: >
-    Draft #423 at e3a49f86, clean against main; review rounds 1-4 answered and resolved. Next: CI,
-    then the owner's review. Once verdict-actions lands: its decision: experiment-verdict on an
-    owner's step should imply verdict: true, or one key replaces the other.
-  depends_on: []
-  status: in progress
-  recommended_model: opus
-  kind: feature
-focus: [tooling, startup]
+    experiment. On #967 basstler+Pyrefly leaves the same 12 files as basstler alone, for +7
+    % time; no checker disputes basstler. Chose Pyrefly for #240. CI on the head not read.
+    Next: review, after #214.'
+focus:
+- tooling
+- startup
+landed_item_count: 1

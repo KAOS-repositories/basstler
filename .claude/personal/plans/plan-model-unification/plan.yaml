@@ -8,7 +8,9 @@ description: Focus, deadlines, experiments, demonstrations and deliverables are 
   or a goal, so a paper feeding a thesis or an experiment supporting a paper is an ordinary
   dependency.
 default_repository: KAOS-repositories/basstler
-focus: [tooling, startup]
+focus:
+- tooling
+- startup
 waves:
 - id: unification
   name: Unification
@@ -24,13 +26,13 @@ tracks:
 items:
 - id: goal-is-a-dependency-target
   size: L
-  title: A goal is a dependency target, and every dependency can name an item, a plan or a goal
+  title: A goal is a dependency target, and every dependency can name an item, a plan or a
+    goal
   branch: null
   pull_request_number: null
   track: targets
   difficulty: intricate
   depends_on:
-  - experiments/experiment-verdict-marks
   - goal-paths-split/goal-path
   status: not started
   recommended_model: opus
@@ -43,7 +45,8 @@ items:
     it in if so.'
 - id: focus-on-every-target
   size: M
-  title: Focus is declared once, a list on plan, item and goal, inherited from what holds or targets it
+  title: Focus is declared once, a list on plan, item and goal, inherited from what holds
+    or targets it
   branch: null
   pull_request_number: null
   track: targets
@@ -66,8 +69,7 @@ items:
   pull_request_number: null
   track: targets
   difficulty: design
-  depends_on:
-  - experiments/experiment-verdict-marks
+  depends_on: []
   status: not started
   recommended_model: opus
   kind: feature
@@ -85,19 +87,19 @@ items:
   track: experiments
   difficulty: intricate
   depends_on:
-  - experiments/experiment-verdict-marks
   - experiments/verdict-actions
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: >
-    verdict: true (#423) and decision: experiment-verdict (decision.py on #382 and #235) say the
-    same thing. Keep the decision; remove the verdict key; move its rule, that a verdict names its
-    experiment in depends_on, to the decision. A decision's options are the alternatives the
-    experiment compares (flow_review's G-STD-10: moderate or strict rule; receiver-inference: which
-    checker); Accept & split, Keep iterating and Drop are the options of a sandbox experiment, one
-    case of that. Assumed, not checked: experiments/verdict-actions is the item that lands
+  notes: 'verdict: true (#423) and decision: experiment-verdict (decision.py on #382 and #235)
+    say the same thing. Keep the decision; remove the verdict key; move its rule, that a verdict
+    names its experiment in depends_on, to the decision. A decision''s options are the alternatives
+    the experiment compares (flow_review''s G-STD-10: moderate or strict rule; receiver-inference:
+    which checker); Accept & split, Keep iterating and Drop are the options of a sandbox experiment,
+    one case of that. Assumed, not checked: experiments/verdict-actions is the item that lands
     decision.py on main.
+
+    '
 - id: measure-is-a-done-check
   size: M
   title: An experiment's measure is its verdict's done check, the owner's word or a measurement
@@ -112,12 +114,12 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: >
-    Agreed with the owner: the verdict is always the owner's decision, and an experiment's measures
-    are the evidence it reads: none, where the owner judges by use, or several, as flow_review's
-    experiments record defects found, false findings, tokens and time. The verdict item's done check
-    holds them: the owner's word, with the commands whose results are Measurements of
-    basstler.experiments (#238). No second measure model: invariants/invariant-model plans a
-    Measurement (unit, method, interval, keyed by commit) that must be the same class.
+  notes: 'Agreed with the owner: the verdict is always the owner''s decision, and an experiment''s
+    measures are the evidence it reads: none, where the owner judges by use, or several, as
+    flow_review''s experiments record defects found, false findings, tokens and time. The
+    verdict item''s done check holds them: the owner''s word, with the commands whose results
+    are Measurements of basstler.experiments (#238). No second measure model: invariants/invariant-model
+    plans a Measurement (unit, method, interval, keyed by commit) that must be the same class.
 
+    '
 tracking_issue: 424

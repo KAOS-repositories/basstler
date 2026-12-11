@@ -265,7 +265,7 @@ items:
   branch: null
   pull_request_number: null
   track: style-enforcement
-  difficulty: routine
+  difficulty: mechanical
   depends_on: []
   status: not started
   recommended_model: sonnet

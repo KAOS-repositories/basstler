@@ -73,7 +73,7 @@ items:
   size: M
   title: 'basstler-recommender: what to work on next'
   track: planning
-  difficulty: mechanical
+  difficulty: routine
   depends_on:
   - basstler-docs/documentation-rules
   - basstler-docs/distribution-facts

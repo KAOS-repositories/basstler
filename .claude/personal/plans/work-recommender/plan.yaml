@@ -200,7 +200,7 @@ items:
   title: Name the policy's size buckets and topics through krrood's HasName
   branch: null
   track: recommender
-  difficulty: routine
+  difficulty: mechanical
   depends_on: []
   notes: 'From the owner''s review of #388: SizeBucket.name, Topic.name and FocusArea.name,
     and NamedPolicyEntry''s distinguishing_name, become krrood.patterns.identifier_and_name.HasName[str].

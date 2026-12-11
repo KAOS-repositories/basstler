@@ -35,7 +35,9 @@ items:
   track: experiment
   branch: experiment/flows-as-code
   pull_request_number: 396
-  experiment: true
+  experiment:
+  - Does writing use cases and flows as executable Python make reviewing
+    business_consulting#238 top-down from the flow workable?
   session: local session b7173524-6499-4d3f-8502-c2a760b60749
   difficulty: open-ended
   depends_on: []

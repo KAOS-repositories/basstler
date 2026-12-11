@@ -183,11 +183,10 @@ class RecommendedTask(LinkedWork):
 
     @classmethod
     def from_ranked_task(
-        cls, ranked: RankedTask, rank: int, entry_point: TaskEntryPoint
+        cls, ranked: RankedTask, entry_point: TaskEntryPoint
     ) -> RecommendedTask:
         """
-        :param ranked: A task as the policy judges it.
-        :param rank: The task's place in the ranking, 1 for the first.
+        :param ranked: A task at its place in the ranking.
         :param entry_point: Where the task is taken up.
         :return: The task as published.
         """
@@ -196,7 +195,7 @@ class RecommendedTask(LinkedWork):
             repository=ranked.repository,
             title=ranked.title,
             page_url=entry_point.page_url,
-            rank=rank,
+            rank=ranked.rank,
             task_source_name=ranked.source_name,
             kind=ranked.kind,
             actionable_because=ranked.actionable_because,
@@ -308,9 +307,9 @@ class Recommendations(ValidatedJSONModel):
         queue = ranked_work.diverse_day
         published = tuple(
             RecommendedTask.from_ranked_task(
-                ranked, rank, locate_entry_point(ranked.role_taker)
+                ranked, locate_entry_point(ranked.root_persistent_entity)
             )
-            for rank, ranked in enumerate(ranked_work.tasks, start=1)
+            for ranked in ranked_work.tasks
         )
         return cls(
             built_at=built_at,

@@ -222,6 +222,17 @@ def test_equally_ranked_tasks_keep_their_plans_order():
 # %% a ranked task
 
 
+def test_each_ranked_task_holds_its_place_the_first_ranked_first():
+    ranked = ranker().rank(
+        [
+            repository_work(
+                resolved_plan(manifest_item("first"), manifest_item("second"))
+            )
+        ]
+    )
+    assert [task.rank for task in ranked.tasks] == [1, 2]
+
+
 def test_an_open_pull_request_is_sized_by_the_lines_it_changes():
     """
     A change of 120 lines falls in the policy's medium bucket, whatever the item's own
@@ -408,7 +419,7 @@ def test_waiting_work_is_listed_and_never_ranked():
     ranked = WorkRanker(ranking_policy()).rank(
         [repository_work(issues=(unassigned, assigned))]
     )
-    assert [entry.role_taker for entry in ranked.tasks] == [
+    assert [entry.root_persistent_entity for entry in ranked.tasks] == [
         IssueTask(REPOSITORY, unassigned)
     ]
     assert ranked.waiting == (
@@ -560,14 +571,15 @@ def test_a_task_the_budget_holds_is_no_finding():
 
 def test_a_ranked_startable_item_holds_the_policys_judgement():
     """
-    The ranked task is a role of the task, with its size bucket and findings.
+    The ranked task is a role of the task as the policy judges it, with its size bucket
+    and findings.
     """
     policy = ranking_policy()
     plan = resolved_plan(
         manifest_item("a", size="S"), focus=list(policy.focus_area_names)
     )
     (ranked,) = ranker().rank([repository_work(plan)]).tasks
-    assert ranked.role_taker == StartableItemTask(
+    assert ranked.root_persistent_entity == StartableItemTask(
         REPOSITORY, plan.plan, plan.plan.items[0]
     )
     assert ranked.size_bucket == policy.size_bucket_named("S")

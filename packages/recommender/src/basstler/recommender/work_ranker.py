@@ -78,9 +78,9 @@ class RankingCriteria:
 
 
 @dataclass(eq=False)
-class RankedTask(Role[WorkTask]):
+class JudgedTask(Role[WorkTask]):
     """
-    A task as the policy judges it.
+    A task as the policy judges it, before it is ranked among the others.
     """
 
     size_bucket: SizeBucket | None
@@ -94,22 +94,22 @@ class RankedTask(Role[WorkTask]):
     """
 
     @classmethod
-    def judged_by(cls, policy: PriorityPolicy, task: WorkTask) -> RankedTask:
+    def judged_by(cls, policy: PriorityPolicy, task: WorkTask) -> JudgedTask:
         """
         :param policy: The policy to judge by.
         :param task: Something the owner can do now.
         :return: The task with its size bucket and findings, one of them a size above
             the day's whole point budget.
         """
-        ranked = cls(
+        judged = cls(
             role_taker=task,
             size_bucket=task.size_bucket_in(policy),
             findings=task.findings_in(policy),
         )
         budget = policy.daily_queue.maximum_point_budget_for_the_day
-        if ranked.points > budget:
-            ranked.findings += (TaskExceedsPointBudgetOfTheDay(ranked.points, budget),)
-        return ranked
+        if judged.points > budget:
+            judged.findings += (TaskExceedsPointBudgetOfTheDay(judged.points, budget),)
+        return judged
 
     @property
     def points(self) -> int:
@@ -120,6 +120,18 @@ class RankedTask(Role[WorkTask]):
         if self.role_taker.takes_no_effort or self.size_bucket is None:
             return 0
         return self.size_bucket.points
+
+
+@dataclass(eq=False)
+class RankedTask(Role[JudgedTask]):
+    """
+    A judged task at its place in the ranking.
+    """
+
+    rank: int
+    """
+    The task's place in the ranking, 1 for the task ranked first.
+    """
 
 
 # %% the day's queue
@@ -444,16 +456,18 @@ class WorkRanker:
         :return: Their tasks ranked, their waiting work and the day's queue.
         """
         repositories = tuple(repositories)
+        judged = sorted(
+            (
+                JudgedTask.judged_by(self.policy, task)
+                for work in repositories
+                for source in self.sources
+                for task in source.tasks_in(work)
+            ),
+            key=self.criteria_of,
+        )
         tasks = tuple(
-            sorted(
-                (
-                    RankedTask.judged_by(self.policy, task)
-                    for work in repositories
-                    for source in self.sources
-                    for task in source.tasks_in(work)
-                ),
-                key=self.criteria_of,
-            )
+            RankedTask(role_taker=task, rank=rank)
+            for rank, task in enumerate(judged, start=1)
         )
         waiting = tuple(
             waiting_work
@@ -502,26 +516,26 @@ class WorkRanker:
                 queue.fill(slot, tasks)
         return queues
 
-    def criteria_of(self, ranked: RankedTask) -> RankingCriteria:
+    def criteria_of(self, judged: JudgedTask) -> RankingCriteria:
         """
-        :param ranked: A task with the size bucket the policy puts it in.
+        :param judged: A task with the size bucket the policy puts it in.
         :return: What the policy ranks it by.
         """
         kind_order = self.policy.kind_order
         size_buckets = self.policy.size_buckets
         return RankingCriteria(
-            takes_effort=not ranked.takes_no_effort,
+            takes_effort=not judged.takes_no_effort,
             kind_position=(
                 len(kind_order)
-                if ranked.kind is None
-                else kind_order.index(ranked.kind)
+                if judged.kind is None
+                else kind_order.index(judged.kind)
             ),
-            starts_new_work=ranked.starts_new_work,
-            never_reviewed=not ranked.was_reviewed,
-            negated_leverage=-ranked.leverage,
+            starts_new_work=judged.starts_new_work,
+            never_reviewed=not judged.was_reviewed,
+            negated_leverage=-judged.leverage,
             size_position=(
                 len(size_buckets)
-                if ranked.size_bucket is None
-                else size_buckets.index(ranked.size_bucket)
+                if judged.size_bucket is None
+                else size_buckets.index(judged.size_bucket)
             ),
         )

@@ -1,11 +1,11 @@
 ## Plan
-- Owner's review of 2026-12-10 on #408 is answered; wait for the next review round
+- Owner's reviews of 2026-12-10 and 2026-12-11 on #408 are answered; two threads wait on the owner
 
 ## Done
-- Merged main (d2282124); review changes in ac1c117b, pushed; 30 threads replied and resolved
-- Ontology thread left open for krrood-basstler-codevelopment/association-modelling; rule sweep is basstler-packages/domain-type-sweep
-- Description updated; release:minor label added; merge probe CLEAN against main 94d23677
+- Round 2 in 0dc3f15b (pushed): JSONSerializableDataclass replaces hand-written to_json; no role_taker reads; restack keyed by Branch; DetachedCheckout.detaching; state_parameter_value
+- Plan items: krrood-basstler-codevelopment/role-taker-access-checker and attribute-path-type-hints; query-string structure added to basstler-packages/domain-type-sweep
+- Open threads: pull request as a role of a branch (4885979663); derived properties in the JSON (4886062428)
 
 ## Next
-- Read CI at ac1c117b (pytest was still running)
-- Ask the owner whether to rename DetachedCheckout.of (bare preposition, API change)
+- Answer the owner on the two open threads
+- Read CI at 0dc3f15b; record the rerun of the other suites

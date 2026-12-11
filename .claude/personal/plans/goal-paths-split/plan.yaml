@@ -125,7 +125,7 @@ items:
   size: L
   title: Record a step as done by a check command or on its owner's word
   track: parts
-  difficulty: routine
+  difficulty: mechanical
   depends_on:
   - merged-dependencies
   status: not started

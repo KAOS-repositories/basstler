@@ -92,7 +92,7 @@ items:
   size: M
   title: Publishing's user steps are reactions for the user
   track: ports
-  difficulty: routine
+  difficulty: mechanical
   depends_on:
   - reactions
   status: not started

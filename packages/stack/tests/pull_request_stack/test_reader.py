@@ -40,7 +40,7 @@ def branches_and_parents(listed: ListedPullRequests, branch: str) -> list[tuple]
         stack_branch(branch)
     )
     return [
-        (pull_request.role_taker.head.name, pull_request.parent.name)
+        (pull_request.head.name, pull_request.parent.name)
         for pull_request in stack.pull_requests
     ]
 
@@ -145,7 +145,7 @@ def test_a_base_that_merged_into_an_open_branch_leaves_its_child_on_that_branch(
 
     assert [
         (
-            pull_request.role_taker.head.name,
+            pull_request.head.name,
             pull_request.parent.name,
             pull_request.work_start,
         )
@@ -174,7 +174,7 @@ def test_a_pull_request_from_another_repository_is_listed_apart_and_not_followed
     )
 
     assert (
-        [pull_request.role_taker.head.name for pull_request in stack.pull_requests],
+        [pull_request.head.name for pull_request in stack.pull_requests],
         [pull_request.number for pull_request in stack.other_repository_pull_requests],
     ) == ([StackBranch.ENGINE], [foreign.number])
 

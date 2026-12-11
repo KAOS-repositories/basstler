@@ -50,7 +50,7 @@ def fail_while_detached(checkout: ForkCheckout) -> None:
 
     :raises SwitchingBackFailed: Always.
     """
-    with DetachedCheckout.of(checkout.git):
+    with DetachedCheckout.detaching(checkout.git):
         move_branch_under_local_changes(checkout)
         raise SwitchingBackFailed()
 
@@ -62,7 +62,7 @@ def test_a_detachment_names_the_branch_of_the_checkout(fork_checkout: ForkChecko
     """
     A checkout on a branch is detached from that branch of its own repository.
     """
-    detachment = DetachedCheckout.of(fork_checkout.git)
+    detachment = DetachedCheckout.detaching(fork_checkout.git)
     assert detachment.branch == Branch(
         LocalRepository(fork_checkout.git), UPSTREAM_BASE
     )
@@ -73,14 +73,14 @@ def test_a_detached_checkout_has_no_branch_to_return_to(fork_checkout: ForkCheck
     A checkout already detached has no branch to put it back on.
     """
     fork_checkout.run_git("checkout", "--quiet", "--detach")
-    assert DetachedCheckout.of(fork_checkout.git).branch is None
+    assert DetachedCheckout.detaching(fork_checkout.git).branch is None
 
 
 def test_a_detachment_puts_the_checkout_back_on_its_branch(fork_checkout: ForkCheckout):
     """
     The checkout is off its branch inside the detachment and on it again afterwards.
     """
-    with DetachedCheckout.of(fork_checkout.git):
+    with DetachedCheckout.detaching(fork_checkout.git):
         inside = fork_checkout.git.checked_out_branch()
     assert (inside, fork_checkout.git.checked_out_branch()) == ("", UPSTREAM_BASE)
 
@@ -91,7 +91,7 @@ def test_switching_back_that_fails_is_raised(fork_checkout: ForkCheckout):
     detached without a word.
     """
     with pytest.raises(GitCommandFailed):
-        with DetachedCheckout.of(fork_checkout.git):
+        with DetachedCheckout.detaching(fork_checkout.git):
             move_branch_under_local_changes(fork_checkout)
 
 

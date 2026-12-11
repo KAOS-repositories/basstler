@@ -70,7 +70,7 @@ class PullRequestStackReader:
         stacked = [bottom]
         others = []
         for pull_request in stacked:
-            for child in self._building_on(pull_request.role_taker.head):
+            for child in self._building_on(pull_request.head):
                 if child.head.repository != self.repository:
                     others.append(child)
                 else:

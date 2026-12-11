@@ -63,7 +63,7 @@ def listing_path(
     :return: The path they are listed from.
     """
     return (
-        f"/{repository.api_path}/pulls?state={state.query}"
+        f"/{repository.api_path}/pulls?state={state.state_parameter_value}"
         f"&per_page={GitHubRepository.page_size}"
     )
 

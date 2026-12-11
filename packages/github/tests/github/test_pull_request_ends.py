@@ -53,7 +53,7 @@ def test_a_listing_on_a_repository_filters_only_on_the_state():
     query = parse_qs(urlsplit(PullRequestListState.OPEN.path_on(REPOSITORY)).query)
     assert (ListingParameter.HEAD in query, query[ListingParameter.STATE]) == (
         False,
-        [PullRequestListState.OPEN.query],
+        [PullRequestListState.OPEN.state_parameter_value],
     )
 
 
@@ -72,7 +72,7 @@ def test_the_listing_from_a_branch_filters_on_its_label_only():
     ) == (
         head.repository.pull_requests_path,
         [head.repository.branch_label(head)],
-        [PullRequestListState.CLOSED.query],
+        [PullRequestListState.CLOSED.state_parameter_value],
         False,
     )
 

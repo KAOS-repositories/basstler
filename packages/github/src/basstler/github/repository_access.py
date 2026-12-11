@@ -205,9 +205,9 @@ class PullRequestListingSpecification:
     :class:`RestPullRequestState` values it lets through.
     """
 
-    query: str
+    state_parameter_value: str
     """
-    The value the list API's ``state`` parameter takes for this filter.
+    The value the list API's ``state`` query parameter takes for this filter.
     """
 
     states: tuple[RestPullRequestState, ...]
@@ -266,7 +266,7 @@ class PullRequestListingSpecification:
         """
         query = urllib.parse.urlencode(
             {
-                ListingParameter.STATE: self.query,
+                ListingParameter.STATE: self.state_parameter_value,
                 ListingParameter.PAGE_SIZE: MAXIMUM_PULL_REQUESTS_PER_PAGE,
                 **filters,
             },
@@ -281,7 +281,7 @@ class PullRequestListState(PullRequestListingSpecification, Enum):
     pull request reports, plus every state at once.
 
     Each member *is* a :class:`PullRequestListingSpecification`, written as its fields
-    in declaration order - ``query``, then ``states`` - which the enum passes straight to
+    in declaration order - ``state_parameter_value``, then ``states`` - which the enum passes straight to
     the dataclass.
     """
 
@@ -357,7 +357,8 @@ class GitHubRepository(
         :return: Them, oldest page first.
         """
         return self._every_entry(
-            GitHubRepositoryPath.PULL_REQUESTS, {ListingParameter.STATE: state.query}
+            GitHubRepositoryPath.PULL_REQUESTS,
+            {ListingParameter.STATE: state.state_parameter_value},
         )
 
     def labels(self) -> set[str]:

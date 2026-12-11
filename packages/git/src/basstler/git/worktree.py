@@ -73,7 +73,7 @@ class DetachedCheckout(CheckoutChange):
     """
 
     @classmethod
-    def of(cls, git: GitCommandRunner) -> DetachedCheckout:
+    def detaching(cls, git: GitCommandRunner) -> DetachedCheckout:
         """
         :param git: The checkout to detach.
         :return: The detachment, to be used as a context manager so it is undone.

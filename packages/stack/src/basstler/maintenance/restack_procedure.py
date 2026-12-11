@@ -95,7 +95,7 @@ def restack(
     :return: One outcome per branch in the plan, parent before child.
     """
     conflict_response = ConflictResponse.chosen_for(stacked_on)
-    with DetachedCheckout.of(git), ScratchWorktree.added_to(git) as switching:
+    with DetachedCheckout.detaching(git), ScratchWorktree.added_to(git) as switching:
         checks = CommitMoveChecks(
             stack=stack,
             checked_out_branch="",

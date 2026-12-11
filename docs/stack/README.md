@@ -129,8 +129,9 @@ next to the workflow it describes, because it is read rather than run.
 local state. It sits beside the v2 tools above until the items replacing them remove them.
 
 - `basstler stack show <branch>` or `--pull-request N` prints the stack as JSON: the
-  root, and each pull request with its base and the branch it builds on. A base whose
-  pull request merged is followed to where it landed.
+  root, and each pull request as GitHub reports it with the merged pull requests between
+  it and the branch it builds on (`landed_bases`). A base whose pull request merged is
+  followed to where it landed.
 - `basstler stack restack <branch>` or `--pull-request N` rebases each chain of the stack
   with `git rebase --update-refs` in a worktree of its own. It pushes every moved branch
   in one atomic push, leased on the commit it fetched, and retargets each pull request

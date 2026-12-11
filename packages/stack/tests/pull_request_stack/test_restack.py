@@ -86,7 +86,7 @@ class RestackRun:
         :return: Each branch's outcome, by branch.
         """
         return {
-            branch.pull_request.role_taker.head.name: branch.outcome
+            branch.pull_request.head.name: branch.outcome
             for branch in self.report.branches
         }
 
@@ -214,7 +214,7 @@ def test_a_conflict_is_reported_on_the_branch_whose_commit_conflicts(
     conflict = next(
         branch
         for branch in run.report.branches
-        if branch.pull_request.role_taker.head.name == StackBranch.ENGINE_UI
+        if branch.pull_request.head.name == StackBranch.ENGINE_UI
     )
     assert (
         run.outcomes,

@@ -242,7 +242,7 @@ def test_a_single_state_list_filter_asks_for_that_state(
     list_state: PullRequestListState,
 ) -> None:
     (state,) = list_state.states
-    assert list_state.query == state.value
+    assert list_state.state_parameter_value == state.value
 
 
 def test_a_board_whose_upstream_the_fork_s_action_cannot_read_is_its_own_exit_status(

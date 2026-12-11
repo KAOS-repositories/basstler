@@ -146,7 +146,7 @@ items:
   size: L
   title: Each playbook command declares who may run it, and the guard enforces it
   track: guard
-  difficulty: intricate
+  difficulty: design
   depends_on:
   - action-guard
   - basstler-packages/playbook-settings

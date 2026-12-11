@@ -147,19 +147,18 @@ items:
   title: One way to model associations - Has<X> mixins or krrood property descriptors
   track: basstler-imports-krrood
   difficulty: intricate
-  depends_on: []
+  depends_on:
+  - pydantic-role
   status: not started
   recommended_model: opus
   kind: maintenance
-  notes: 'A short design note, decided with the owner, on how an association (source class,
-    edge name, target type) is declared once: a Has<X> mixin adds the edge and its target type
-    together, a krrood property descriptor makes the edge a class of its own with managed
-    get and set. It settles which one basstler uses where, and how a role (krrood Role) fits.
-    Raised on #408 (2026-12-11); the rule sweep follows it. It also settles whether a pull
-    request is a role a branch plays (asked on #408, 2026-12-11) or an association between
-    its head and base branches that outlives them.
-
-    '
+  notes: >-
+    A short design note, decided with the owner, on how an association (source class, edge
+    name, target type) is declared once: a Has<X> mixin, or a krrood property descriptor
+    making the edge a class with managed get and set; and how a krrood Role fits. Decided
+    on #408 (2026-12-11): a pull request is a role its head branch plays, founded on its
+    base; a stacked pull request is a role of that role. Moving the REST pull request to
+    Role[Branch] needs pydantic-role. The rule sweep follows it.
 
 - id: role-taker-access-checker
   size: S

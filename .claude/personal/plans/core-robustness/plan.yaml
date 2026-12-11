@@ -153,4 +153,12 @@ items:
     kickoff how the item is built while its plan is being parsed, and what a written item
     leaves out. Then remove the pairs of plan and item that travel together.'
 
+- id: frozen-item
+  title: "An item holds only what its manifest says, and is frozen"
+  branch: null
+  track: core
+  depends_on: []
+  status: not started
+  recommended_model: opus
+  kind: maintenance
 focus: [tooling, startup]

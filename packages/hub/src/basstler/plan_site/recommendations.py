@@ -212,23 +212,6 @@ class RecommendedTask(LinkedWork):
         )
 
 
-@dataclass(frozen=True)
-class TasksOfOneKind:
-    """
-    The ranked tasks whose work is of one kind, first ranked first.
-    """
-
-    kind: WorkKind | None
-    """
-    What the tasks' work does to the code, ``None`` for tasks that do not say.
-    """
-
-    tasks: tuple[RecommendedTask, ...]
-    """
-    The tasks, first ranked first.
-    """
-
-
 class DayQueue(ValidatedJSONModel):
     """
     One choice of how to spend the day, and the tasks its queue holds.
@@ -407,17 +390,16 @@ class Recommendations(ValidatedJSONModel):
         return self.awaiting_review_count > self.awaiting_review_limit
 
     @property
-    def tasks_by_kind(self) -> tuple[TasksOfOneKind, ...]:
+    def tasks_by_kind(self) -> dict[WorkKind | None, tuple[RecommendedTask, ...]]:
         """
-        :attr:`tasks` grouped by kind, each kind where its first task ranks.
+        :attr:`tasks` by kind, ``None`` for those of no kind, each kind where its first
+        task ranks and its tasks first ranked first.
         """
         kinds = dict.fromkeys(task.kind for task in self.tasks)
-        return tuple(
-            TasksOfOneKind(
-                kind, tuple(task for task in self.tasks if task.kind == kind)
-            )
+        return {
+            kind: tuple(task for task in self.tasks if task.kind == kind)
             for kind in kinds
-        )
+        }
 
 
 # %% the hub's panel

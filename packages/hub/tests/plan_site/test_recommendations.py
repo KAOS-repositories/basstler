@@ -47,7 +47,6 @@ from basstler.plan_site.recommendations import (
     RankingPanel,
     RankingPanelAttribute,
     Recommendations,
-    TasksOfOneKind,
 )
 from basstler.recommender.locations import RecommenderProjectLocation
 from basstler.recommender.priority_policy import PriorityPolicy
@@ -585,11 +584,11 @@ def test_the_tasks_are_grouped_by_kind_in_rank_order(
     ranking = dataclasses.replace(
         recommendations, tasks=(bug, no_kind, other_bug, feature)
     )
-    assert ranking.tasks_by_kind == (
-        TasksOfOneKind(WorkKind.BUG, (bug, other_bug)),
-        TasksOfOneKind(None, (no_kind,)),
-        TasksOfOneKind(WorkKind.FEATURE, (feature,)),
-    )
+    assert list(ranking.tasks_by_kind.items()) == [
+        (WorkKind.BUG, (bug, other_bug)),
+        (None, (no_kind,)),
+        (WorkKind.FEATURE, (feature,)),
+    ]
 
 
 def test_only_tasks_with_a_finding_are_listed_to_fix(recommendations: Recommendations):
@@ -1037,7 +1036,7 @@ def test_the_recommended_tab_lists_the_tasks_by_kind(
     )
     expect(panel).to_be_visible()
     expect(panel.locator(".recommendations h2")).to_contain_text(
-        [group.kind or "No kind" for group in recommendations.tasks_by_kind]
+        [kind or "No kind" for kind in recommendations.tasks_by_kind]
     )
 
 

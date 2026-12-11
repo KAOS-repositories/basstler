@@ -121,11 +121,11 @@
     </details>
     {% endif %}
 
-    {% for group in recommendations.tasks_by_kind %}
+    {% for kind, tasks in recommendations.tasks_by_kind.items() %}
     <section class="recommendations">
-      <h2>{{ group.kind or "No kind" }}</h2>
+      <h2>{{ kind or "No kind" }}</h2>
       <ol class="recommended-tasks">
-        {% for task in group.tasks %}
+        {% for task in tasks %}
         <li value="{{ task.rank }}">
 {{ task_card(task, recommendations) }}
         </li>

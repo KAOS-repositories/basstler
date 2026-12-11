@@ -155,9 +155,49 @@ items:
     edge name, target type) is declared once: a Has<X> mixin adds the edge and its target type
     together, a krrood property descriptor makes the edge a class of its own with managed
     get and set. It settles which one basstler uses where, and how a role (krrood Role) fits.
-    Raised on #408 (2026-12-11); the rule sweep follows it.
+    Raised on #408 (2026-12-11); the rule sweep follows it. It also settles whether a pull
+    request is a role a branch plays (asked on #408, 2026-12-11) or an association between
+    its head and base branches that outlives them.
 
     '
+
+- id: role-taker-access-checker
+  size: S
+  title: A checker that finds a role reading its taker explicitly
+  branch: null
+  pull_request_number: null
+  repository: cram2/cognitive_robot_abstract_machine
+  track: krrood-fixes
+  difficulty: routine
+  depends_on: []
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: >-
+    From the owner's review of #408 (2026-12-11). A Role delegates every attribute it
+    does not declare to its taker, so code reading role.role_taker.x instead of role.x
+    works around the pattern. Add a checker, and a fix where the rewrite is safe, that
+    finds such reads outside constructing a role, test first; basstler then adopts it
+    as a code rule.
+
+- id: attribute-path-type-hints
+  size: M
+  title: 'Research: an attribute path such as Branch.name as a type hint'
+  branch: null
+  pull_request_number: null
+  repository: cram2/cognitive_robot_abstract_machine
+  track: krrood-fixes
+  difficulty: design
+  depends_on: []
+  status: not started
+  recommended_model: opus
+  kind: maintenance
+  notes: >-
+    From the owner's review of #408 (2026-12-11): a dict keyed by branch names should say
+    so as dict[Branch.name, GitCommit], an attribute of the schema used as a type, without
+    generating a class per field. Study the options - EQL's symbolic attribute access,
+    typing.Annotated, a mypy or pyright plugin, a typing proposal - for how each reads,
+    queries and type-checks, and recommend one in a design note decided with the owner.
 tracking_issue: 398
 landed_item_count: 4
 

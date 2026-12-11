@@ -22,7 +22,7 @@ items:
   branch: null
   pull_request_number: null
   track: estimates
-  difficulty: design
+  difficulty: open-ended
   depends_on: []
   status: not started
   recommended_model: opus

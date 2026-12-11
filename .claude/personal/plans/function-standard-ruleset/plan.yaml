@@ -95,6 +95,7 @@ items:
 - id: choice-bound-shapes
   title: 'The two shapes that wait for a decision: hoisting a loop-invariant call, a guarded reassignment as a helper'
   track: mechanical
+  difficulty: routine
   depends_on: [opt-in-ruleset]
   status: not started
   kind: feature

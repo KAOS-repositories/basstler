@@ -111,6 +111,7 @@ items:
 - id: check-only-rules
   title: 'Checkers for the rules whose fix needs a name or a sentence: G-STD-01 to 07 and 11'
   track: check-only
+  difficulty: intricate
   depends_on: [opt-in-ruleset]
   status: not started
   kind: feature

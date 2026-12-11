@@ -425,17 +425,23 @@ class RepositorySite(SiteSection[RepositorySummary]):
         """
         :param source: The plan to check.
         :return: Why it is left out of the site, logging it, or ``None`` when its
-            manifest passes validation.
+            manifest passes validation, or fails it only where an item shows a blocker,
+            which is logged too.
         """
+        site_path = f"{self.notes.repository}/{source.directory_name}"
         problems = PlanValidator(
             source.manifest,
             self.plan_directory,
             configuration=ValidationConfiguration.from_playbook(DefaultPlaybook()),
         ).problems
+        for problem in problems:
+            if problem.item_blocker is not None:
+                logger.warning(f"{site_path}: {problem.item_blocker}")
+        problems = [problem for problem in problems if problem.item_blocker is None]
         if not problems:
             return None
         page = SkippedPage(
-            site_path=f"{self.notes.repository}/{source.directory_name}",
+            site_path=site_path,
             reason=PlanValidationError(problems).error_message(),
         )
         logger.warning(f"{page.site_path} is not published: {page.reason}")

@@ -16,7 +16,12 @@ import yaml
 from basstler.class_property import classproperty
 from basstler.github.pull_request_state import LivePullRequests, LiveState
 from basstler.github.repository import PullRequestReference, Repository
-from basstler.plan.model import PlanDocument, PlanItem, PlanManifest
+from basstler.plan.model import (
+    DependencyReferenceSyntax,
+    PlanDocument,
+    PlanItem,
+    PlanManifest,
+)
 from basstler.plan.structure import Item, Plan, PlannedWork
 from basstler.text_file import TextFile
 
@@ -38,11 +43,8 @@ class DependencyReference(ABC):
     def separator(cls) -> str:
         """
         Separates the plan id from what the entry names within that plan.
-
-        Neither kebab-case id can contain it, so a bare entry keeps meaning an item of
-        the plan it is written in.
         """
-        return "/"
+        return DependencyReferenceSyntax.SEPARATOR
 
     @classmethod
     def from_text(cls, text: str) -> DependencyReference:
@@ -195,11 +197,11 @@ class PlanReference(DependencyReference):
         """
         Stands after the separator for every item of the plan.
         """
-        return "*"
+        return DependencyReferenceSyntax.EVERY_ITEM
 
     @property
     def text(self) -> str:
-        return f"{self.plan_id}{self.separator}{self.every_item}"
+        return DependencyReferenceSyntax.every_item_of(self.plan_id)
 
     def written_in(self, plan_id: str | None) -> PlanReference:
         return self

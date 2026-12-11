@@ -1,6 +1,6 @@
 {
   "number": 418,
-  "read_at": "2026-12-11T06:40:00.634878Z",
+  "read_at": "2026-12-11T10:25:21.202661Z",
   "threads": {
     "4880055639": {
       "id": "4880055639",
@@ -57,6 +57,16 @@
           "diffHunk": "@@ -164,10 +165,9 @@ class Item:\n     A link to the session that produced this item, if any.\n     \"\"\"\n \n-    recommended_model: ModelAlias | None = None\n+    difficulty: ItemDifficulty | None = None",
           "createdAt": "2026-12-11T06:31:16Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/418#discussion_r4884074711"
+        },
+        {
+          "databaseId": 4886348645,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Okay if 3 is the cleaner version then let's make three\n\nBut I wonder if there is another solution to this frozen problem if we made has difficulty and interface subclass with that solve it or something hmm wonder if there is an solution that allows us to do that without a lot of changes",
+          "diffHunk": "@@ -164,10 +165,9 @@ class Item:\n     A link to the session that produced this item, if any.\n     \"\"\"\n \n-    recommended_model: ModelAlias | None = None\n+    difficulty: ItemDifficulty | None = None",
+          "createdAt": "2026-12-11T10:22:58Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/418#discussion_r4886348645"
         }
       ]
     }

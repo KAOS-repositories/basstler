@@ -1,6 +1,6 @@
 {
   "number": 423,
-  "read_at": "2026-12-11T10:12:28.930327Z",
+  "read_at": "2026-12-11T10:25:21.202661Z",
   "threads": {
     "4880392045": {
       "id": "4880392045",
@@ -86,6 +86,63 @@
           "diffHunk": "@@ -623,20 +624,46 @@ def test_validation_rejects_a_verdict_depending_on_a_plan_that_is_no_experiment(\n     assert error.value.problems == [VerdictWithoutExperiment(\"a\")]\n \n \n-@pytest.mark.parametrize(\"key\", [ManifestKey.EXPERIMENT, ManifestKey.VERDICT])\n-def test_validation_rejects_an_item_mark_that_is_no_boolean(key: ManifestKey):\n+def test_validation_rejects_an_item_verdict_mark_that_is_no_boolean():\n     with pytest.raises(PlanValidationError) as error:\n         PlanValidator(\n-            minimal_plan(items=[manifest_item(\"a\", **{key.key: \"yes\"})])\n+            minimal_plan(items=[manifest_item(\"a\", verdict=\"yes\")])\n         ).validate()\n-    assert error.value.problems == [UnknownManifestValue(key, \"yes\", \"a\")]\n+    assert error.value.problems == [\n+        UnknownManifestValue(ManifestKey.VERDICT, \"yes\", \"a\")\n+    ]\n+\n \n+EXPERIMENTS_THAT_ASK_NOTHING = (True, \"Does it work?\", [], [\"\"], [1])\n+\"\"\"\n+``experiment`` values that are no list of questions: a boolean, a bare string, an empty\n+list, an empty question, and a question that is no text.\n+\"\"\"\n \n-def test_validation_rejects_a_plan_experiment_mark_that_is_no_boolean():\n+\n+@pytest.mark.parametrize(\"experiment\", EXPERIMENTS_THAT_ASK_NOTHING)\n+def test_validation_rejects_an_item_experiment_that_is_no_list_of_questions(",
           "createdAt": "2026-12-11T06:46:19Z",
           "url": "https://github.com/KAOS-repositories/basstler/pull/423#discussion_r4884184879"
+        }
+      ]
+    },
+    "4886265599": {
+      "id": "4886265599",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/plan/src/basstler/plan/exceptions.py",
+      "line": 736,
+      "comments": [
+        {
+          "databaseId": 4886265599,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "from_experiment",
+          "diffHunk": "@@ -706,6 +707,94 @@ def error_message(self) -> str:\n         return f\"item {self.item_identifier!r} depends_on {self.dependency_identifier!r}, which is the plan holding it - an item can depend on every item of another plan only\"\n \n \n+class ExperimentFault(StrEnum):\n+    \"\"\"\n+    Why an ``experiment`` lists no questions; each value says what is wrong.\n+    \"\"\"\n+\n+    NOT_A_LIST = \"is not a list of questions\"\n+    \"\"\"\n+    The value is a single value, such as ``true`` or one bare question.\n+    \"\"\"\n+\n+    NO_QUESTION = \"lists no question\"\n+    \"\"\"\n+    The list is empty.\n+    \"\"\"\n+\n+    EMPTY_QUESTION = \"holds an empty question\"\n+    \"\"\"\n+    An entry is empty text.\n+    \"\"\"\n+\n+    QUESTION_NOT_TEXT = \"holds a question that is not text\"\n+    \"\"\"\n+    An entry is a number, a list or a mapping.\n+    \"\"\"\n+\n+    @classmethod\n+    def of(cls, experiment: Any) -> ExperimentFault | None:",
+          "createdAt": "2026-12-11T10:15:09Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/423#discussion_r4886265599"
+        }
+      ]
+    },
+    "4886288243": {
+      "id": "4886288243",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/plan/src/basstler/plan/exceptions.py",
+      "line": 710,
+      "comments": [
+        {
+          "databaseId": 4886288243,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Actually why not replace this with just subclasses make this polymorphic subclasses instead of inum values so each one of those members or a combination of each would be its own subclass of malformed experiment value of something",
+          "diffHunk": "@@ -706,6 +707,94 @@ def error_message(self) -> str:\n         return f\"item {self.item_identifier!r} depends_on {self.dependency_identifier!r}, which is the plan holding it - an item can depend on every item of another plan only\"\n \n \n+class ExperimentFault(StrEnum):",
+          "createdAt": "2026-12-11T10:17:19Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/423#discussion_r4886288243"
+        }
+      ]
+    },
+    "4886302817": {
+      "id": "4886302817",
+      "isResolved": false,
+      "isOutdated": false,
+      "path": "packages/plan/src/basstler/plan/item_checks.py",
+      "line": 269,
+      "comments": [
+        {
+          "databaseId": 4886302817,
+          "author": {
+            "login": "AbdelrhmanBassiouny"
+          },
+          "body": "Into easily and explicitly choose between which fault is it when they are subclasses probably this is a specificity rule pattern ranked rule pattern from krrood? ",
+          "diffHunk": "@@ -254,47 +255,36 @@ def problems(\n \n \n @dataclass(frozen=True)\n-class MarkCheck(ItemCheck, ABC):\n+class ExperimentCheck(ItemCheck):\n     \"\"\"\n-    An item's mark, when it has one, is a boolean.\n+    An item's ``experiment``, when it has one, lists the questions it answers.\n     \"\"\"\n \n-    @classproperty\n-    @abstractmethod\n-    def key(cls) -> ManifestKey:\n-        \"\"\"\n-        The key holding the mark.\n-        \"\"\"\n-\n     def problems(\n         self, item: dict[str, Any], item_identifier: str\n     ) -> list[ValidationProblem]:\n-        mark = item.get(self.key.key)\n-        if mark is None or isinstance(mark, bool):\n+        experiment = item.get(ManifestKey.EXPERIMENT.key)\n+        if experiment is None:\n             return []\n-        return [UnknownManifestValue(self.key, mark, item_identifier)]\n-\n-\n-@dataclass(frozen=True)\n-class ExperimentMarkCheck(MarkCheck):\n-    \"\"\"\n-    An item's ``experiment``, when it has one, is a boolean.\n-    \"\"\"\n-\n-    @classproperty\n-    def key(cls) -> ManifestKey:\n-        return ManifestKey.EXPERIMENT\n+        fault = ExperimentFault.of(experiment)",
+          "createdAt": "2026-12-11T10:18:42Z",
+          "url": "https://github.com/KAOS-repositories/basstler/pull/423#discussion_r4886302817"
         }
       ]
     }

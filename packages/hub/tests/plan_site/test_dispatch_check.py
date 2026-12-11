@@ -6,6 +6,7 @@ site publishes stores the token and starts the site's build.
 from __future__ import annotations
 
 import json
+import sys
 from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
@@ -13,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from basstler.git.remote import Remote
-from basstler.environment import GitHubCredentialVariable
+from basstler.environment import EnvironmentFlag, GitHubCredentialVariable
 from basstler.git.commands import GitCommandRunner
 from basstler.git.remote_branch import RemoteBranch
 from basstler.github.client import GitHubAttemptReader, GitHubResponse, HttpMethod
@@ -27,7 +28,7 @@ from basstler.locations import ClaudeCodeVariable, ProjectLocation
 from basstler.plan_site.locations import SiteProjectLocation
 from basstler.plan_site.user_steps import LocalSiteRecommendation
 from basstler.personal_notes.branch import PersonalNotesLocation
-from basstler.plan_site import dispatch_check
+from basstler.plan_site import dispatch_check, local_commands
 from basstler.plan_site.dispatch_check import (
     UNVERIFIED_PREFIX,
     DispatchCheck,
@@ -41,9 +42,11 @@ from basstler.plan_site.dispatch_check import (
 )
 from basstler.plan_site.exceptions import NotesRepositoryUnresolvedError
 from basstler.plan_site.hub import PlanHub
+from basstler.plan_site.logon_task import LogonTaskService, WindowsAccount
 from basstler.plan_site.publication import PublicationOption
 from basstler.plan_site.site_repository import SiteRepository
 from basstler.plan_site.workflows import DispatchWorkflow, PlanSiteSecret
+from basstler.program_call import ProgramCall
 from basstler.setup.report import CheckResult, CheckStatus
 from basstler.shell_configuration import PersonalNotesSetting
 
@@ -473,6 +476,82 @@ def test_an_own_repository_of_unknown_visibility_is_judged_by_its_dispatch():
     ).result()
 
     assert result.status is CheckStatus.NEEDS_SETUP
+
+
+# %% another private repository points at the local site
+
+
+@pytest.fixture
+def installed_local_site(tmp_path: Path) -> LogonTaskService:
+    """
+    The local site's service, installed for the user running the check.
+    """
+    return LogonTaskService(
+        command=ProgramCall(sys.executable, ("-m", local_commands.__name__)),
+        directory=tmp_path / "task",
+        account=WindowsAccount("ada", "WORKSTATION"),
+    )
+
+
+def test_another_private_repository_recommends_the_local_site_outside_the_cloud(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """
+    A public clone's own verdict still recommends the local site, which alone shows a
+    private repository's plans, naming that repository.
+    """
+    monkeypatch.delenv(ClaudeCodeVariable.REMOTE, raising=False)
+    check = DispatchCheck(
+        starting_the_build(NOTES_REPOSITORY),
+        [starting_the_build(OTHER_REPOSITORY)],
+        private_other_repositories=[OTHER_REPOSITORY],
+    )
+
+    result = check.result()
+
+    assert result.status is CheckStatus.OK
+    assert OTHER_REPOSITORY.full_name in result.detail
+    assert LocalSiteRecommendation.text in result.detail
+
+
+def test_another_private_repository_recommends_nothing_in_a_cloud_session(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """
+    A cloud session's computer is not the user's, so nothing is recommended there.
+    """
+    monkeypatch.setenv(ClaudeCodeVariable.REMOTE, EnvironmentFlag.TRUE)
+    own = starting_the_build(NOTES_REPOSITORY)
+    check = DispatchCheck(
+        own,
+        [starting_the_build(OTHER_REPOSITORY)],
+        private_other_repositories=[OTHER_REPOSITORY],
+    )
+
+    assert check.result() == CheckResult(CheckStatus.OK, own.describe())
+
+
+def test_another_private_repository_recommends_nothing_once_the_local_site_is_installed(
+    monkeypatch: pytest.MonkeyPatch, installed_local_site: LogonTaskService
+):
+    monkeypatch.delenv(ClaudeCodeVariable.REMOTE, raising=False)
+    own = starting_the_build(NOTES_REPOSITORY)
+    check = DispatchCheck(
+        own,
+        [starting_the_build(OTHER_REPOSITORY)],
+        private_other_repositories=[OTHER_REPOSITORY],
+        installed_local_site=installed_local_site,
+    )
+
+    assert check.result() == CheckResult(CheckStatus.OK, own.describe())
+
+
+def test_public_other_repositories_recommend_nothing(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.delenv(ClaudeCodeVariable.REMOTE, raising=False)
+    own = starting_the_build(NOTES_REPOSITORY)
+    check = DispatchCheck(own, [starting_the_build(OTHER_REPOSITORY)])
+
+    assert check.result() == CheckResult(CheckStatus.OK, own.describe())
 
 
 # %% every other repository is informational

@@ -45,7 +45,7 @@ items:
   size: M
   title: One-line plan_site in the session-start summary
   track: status
-  difficulty: routine
+  difficulty: mechanical
   depends_on: []
   status: not started
   recommended_model: haiku

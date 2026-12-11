@@ -59,7 +59,7 @@ items:
   title: Rename promote to contribute everywhere, with the label migrated
   branch: null
   track: stacks
-  difficulty: intricate
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: sonnet

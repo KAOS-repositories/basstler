@@ -167,7 +167,7 @@ items:
   size: L
   title: "Post design findings that an agent resolves through recipes, with a not-useful rate per detector"
   track: findings
-  difficulty: design
+  difficulty: intricate
   depends_on:
   - design-review-verdict
   - knowledge-actions/applicable-recipes

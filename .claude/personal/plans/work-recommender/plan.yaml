@@ -151,7 +151,7 @@ items:
   branch: null
   pull_request_number: null
   track: recommender
-  difficulty: design
+  difficulty: open-ended
   depends_on:
   - progress-meters
   - local-site-actions

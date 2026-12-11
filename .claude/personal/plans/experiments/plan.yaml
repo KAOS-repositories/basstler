@@ -33,7 +33,7 @@ items:
   branch: null
   pull_request_number: null
   track: record
-  difficulty: intricate
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: opus

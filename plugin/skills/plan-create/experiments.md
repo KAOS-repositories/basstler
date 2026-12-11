@@ -18,7 +18,8 @@ experiment:
 A save refuses a verdict whose `depends_on` names no experiment, an `experiment` that lists no
 question, and a `verdict` that is not `true` or `false`.
 
-A `<plan-id>/*` entry is ready once every item that plan holds is: done, merged, or its pull
-request out of draft. A plan whose items all landed counts as ready; one that never held an
-item does not. Any item may depend on a whole plan this way, a verdict or not; the cycle check
+A `<plan-id>/*` entry is ready once every item that plan holds and has not deferred is: done,
+merged, or its pull request out of draft. A plan whose items all landed counts as ready; one
+that never held an item does not. A plan whose every item is deferred, with none landed, is
+itself deferred and never ready. Any item may depend on a whole plan this way, a verdict or not; the cycle check
 follows the entry through every item of that plan.

@@ -111,7 +111,7 @@ class DeferredDependencyReport:
     def dependents_in_plan(self) -> list[DeferredDependency]:
         """
         The plan's own items that depend on a deferred item of any plan, named alone or
-        as one of every item of its plan.
+        through a plan whose every item is deferred.
         """
         resolver = DependencyResolver(self.plan, self.plan_directory)
         return [
@@ -122,15 +122,15 @@ class DeferredDependencyReport:
             )
             for item in self.plan.items
             for dependency in resolver.dependencies_of(item)
+            if dependency.is_deferred
             for item_dependency in dependency.item_dependencies
-            if item_dependency.is_deferred
         ]
 
     @property
     def dependents_in_other_plans(self) -> list[DeferredDependency]:
         """
-        Other plans' items that depend on a deferred item of the plan, or on every item
-        of it.
+        Other plans' items that depend on a deferred item of the plan, or on the whole
+        plan once it is deferred.
         """
         if self.plan_directory is None:
             return []
@@ -140,12 +140,22 @@ class DeferredDependencyReport:
             )
             for item in self.plan.items
             if item.is_deferred
-            for reference in (
-                ItemReference(item_identifier=item.identifier, plan_id=self.plan.id),
-                PlanReference(plan_id=self.plan.id),
-            )
+            for reference in self.references_waiting_on(item)
             for dependent in self.plan_directory.items_naming(reference.text)
         ]
+
+    def references_waiting_on(self, deferred_item: Item) -> list[DependencyReference]:
+        """
+        :param deferred_item: A deferred item of the plan.
+        :return: The entries through which another plan's item waits on it: its own,
+            and the whole plan's once every item of the plan is deferred.
+        """
+        item_reference = ItemReference(
+            item_identifier=deferred_item.identifier, plan_id=self.plan.id
+        )
+        if not self.plan.is_deferred:
+            return [item_reference]
+        return [item_reference, PlanReference(plan_id=self.plan.id)]
 
     @property
     def text(self) -> str:

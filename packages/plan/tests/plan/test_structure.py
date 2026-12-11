@@ -431,11 +431,54 @@ def test_an_item_is_deferred_when_its_status_says_so():
     assert deferred_item.is_deferred
 
 
-def test_a_plan_holding_a_deferred_item_is_deferred():
-    deferred_item = item_in_live_state("a", LiveState.NO_PULL_REQUEST)
-    deferred_item.status = ItemStatus.DEFERRED
-    plan = plan_holding([deferred_item, item_in_live_state("b", LiveState.MERGED)])
-    assert plan.is_deferred
+def deferred_item(identifier: str) -> Item:
+    """
+    :param identifier: The item's id.
+    :return: A deferred item with no pull request.
+    """
+    item = item_in_live_state(identifier, LiveState.NO_PULL_REQUEST)
+    item.status = ItemStatus.DEFERRED
+    return item
+
+
+def test_a_plan_whose_every_item_is_deferred_is_deferred():
+    plan = plan_holding([deferred_item("a"), deferred_item("b")])
+    assert (plan.is_deferred, plan.is_ready_to_unblock_dependents()) == (True, False)
+
+
+@pytest.mark.parametrize(
+    "plan",
+    [
+        pytest.param(
+            plan_holding(
+                [deferred_item("a"), item_in_live_state("b", LiveState.MERGED)]
+            ),
+            id="a deferred item beside a merged one",
+        ),
+        pytest.param(
+            plan_holding([deferred_item("a")], landed_item_count=1),
+            id="a deferred item after one landed",
+        ),
+    ],
+)
+def test_a_plan_whose_every_item_not_deferred_is_done_unblocks_its_dependents(
+    plan: Plan,
+):
+    assert (plan.is_deferred, plan.is_ready_to_unblock_dependents()) == (False, True)
+
+
+def test_a_deferred_item_does_not_keep_a_plan_from_dependent_review():
+    plan = plan_holding(
+        [deferred_item("a"), item_in_live_state("b", LiveState.OPEN_DRAFT)]
+    )
+    assert plan.is_ready_for_dependent_review()
+
+
+def test_a_plan_waits_on_its_items_that_are_not_deferred():
+    plan = plan_holding(
+        [deferred_item("a"), item_in_live_state("b", LiveState.OPEN_DRAFT)]
+    )
+    assert (plan.is_deferred, plan.is_ready_to_unblock_dependents()) == (False, False)
 
 
 def test_a_plan_holding_no_deferred_item_is_not_deferred():

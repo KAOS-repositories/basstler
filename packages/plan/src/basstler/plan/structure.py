@@ -531,26 +531,47 @@ class Plan(PlannedWork):
         return bool(self.items) or self.landed_item_count > 0
 
     @property
+    def scheduled_items(self) -> list[Item]:
+        """
+        The items the plan still means to deliver: every one that is not deferred.
+        """
+        return [item for item in self.items if not item.is_deferred]
+
+    @property
     def is_deferred(self) -> bool:
         """
-        A plan holding a deferred item is deferred.
+        Every item the plan holds is deferred, and none ever landed.
         """
-        return any(item.is_deferred for item in self.items)
+        return (
+            bool(self.items)
+            and self.landed_item_count == 0
+            and not self.scheduled_items
+        )
 
     def is_ready_to_unblock_dependents(self) -> bool:
         """
-        Every item the plan holds is ready; a plan that never held one is not.
+        Every scheduled item is ready; a plan that never held an item, or is deferred,
+        is not.
         """
-        return self.has_held_items and all(
-            item.is_ready_to_unblock_dependents() for item in self.items
+        return (
+            self.has_held_items
+            and not self.is_deferred
+            and all(
+                item.is_ready_to_unblock_dependents() for item in self.scheduled_items
+            )
         )
 
     def is_ready_for_dependent_review(self) -> bool:
         """
-        Every item the plan holds is ready; a plan that never held one is not.
+        Every scheduled item is ready; a plan that never held an item, or is deferred,
+        is not.
         """
-        return self.has_held_items and all(
-            item.is_ready_for_dependent_review() for item in self.items
+        return (
+            self.has_held_items
+            and not self.is_deferred
+            and all(
+                item.is_ready_for_dependent_review() for item in self.scheduled_items
+            )
         )
 
     def repository_of(self, item: Item) -> Repository:

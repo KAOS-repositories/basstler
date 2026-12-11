@@ -71,7 +71,7 @@ items:
   size: L
   title: "Give each profile rule on the lines just edited, with mechanical fixes applied"
   track: agent
-  difficulty: design
+  difficulty: intricate
   depends_on:
   - profile-rules
   - operator-workspaces/every-hook-event

@@ -73,7 +73,7 @@ items:
   size: L
   title: Regression tests replay the reliability report's failures against fixture repositories
   track: guards
-  difficulty: routine
+  difficulty: intricate
   depends_on:
   - conflict-audit
   - verified-records

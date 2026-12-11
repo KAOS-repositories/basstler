@@ -181,9 +181,7 @@ A `depends_on` entry is a bare `<item-id>` when it names an item of the same
 plan, `<plan-id>/<item-id>` for one in another plan, and `<plan-id>/*` for all
 of one (`experiments.md`). No kebab-case id has a `/`, so they never collide.
 
-A precondition that lives in another plan used to have nowhere to go but a
-freeform `blockers` sentence, which nothing resolves, re-checks or renders. A
-reference is checked and shown like any other dependency: the plan site
+A reference is checked and shown like any other dependency: the plan site
 resolves it against the referenced plan's own manifest, renders it as a chip
 that opens that item's card on its plan's page of the plan site in a new tab,
 and reads the foreign item's live pull request state from its own plan's
@@ -201,8 +199,7 @@ Four rules, each rejected outright rather than passed over:
   plan inside a plan, which means nothing.
 - A cross-plan reference needs the plans directory to resolve against, so a
   manifest carrying one is refused when the tooling was given no directory
-  (`--plans-dir`, see [`SKILL.md`](./SKILL.md)). Accepting it unchecked is how
-  an unresolvable dependency used to count as *ready*.
+  (`--plans-dir`, see [`SKILL.md`](./SKILL.md)).
 
 A save also refuses removing an item that another plan's item still names. To
 move items into another plan, save them there first, then every plan that names
@@ -218,9 +215,14 @@ this page to indent under.
 Only the plans some entry actually names are read, and only their manifests —
 never their roadmaps, and never a plan nothing here depends on. What reaches
 the page from a foreign plan is one chip per reference: the reference text, the
-foreign item's title, its plan's title, and its live state. Keeping one plan's
-page from carrying another plan's contents is the whole point of a
-per-plan size budget.
+foreign item's title, its plan's title, and its live state.
+
+### Depending on a deferred item
+
+A deferred item never unblocks its dependents. A save lists each item, of this plan or
+another, left depending on one, with the deferred item's own dependencies, so the owner
+can decide to depend on those instead; it never changes `depends_on`. The plan site marks
+such an item's card.
 
 ### Why items are flat, not nested under wave/track
 

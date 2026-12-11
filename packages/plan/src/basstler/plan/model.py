@@ -323,6 +323,34 @@ class KeySpecification:
     """
 
 
+class DependencyReferenceSyntax(StrEnum):
+    """
+    The text a ``depends_on`` entry uses to name another plan, or every item of one.
+    """
+
+    SEPARATOR = "/"
+    """
+    Separates the plan id from what the entry names within that plan; no kebab-case id
+    contains it, so a bare entry keeps meaning an item of the plan it is written in.
+    """
+
+    EVERY_ITEM = "*"
+    """
+    Stands after :attr:`SEPARATOR` for every item of the plan.
+    """
+
+    @staticmethod
+    def every_item_of(plan_id: str) -> str:
+        """
+        :param plan_id: The plan depended on as a whole.
+        :return: The entry naming every item of that plan.
+        """
+        return (
+            f"{plan_id}{DependencyReferenceSyntax.SEPARATOR}"
+            f"{DependencyReferenceSyntax.EVERY_ITEM}"
+        )
+
+
 class ManifestKey(KeySpecification, Enum):
     """
     Every ``plan.yaml`` key, each carrying how it is written - the one place a tool

@@ -11,6 +11,7 @@ from basstler.github.repository import Repository
 from basstler.github.pull_request_state import (
     LiveState,
 )
+from basstler.plan.exceptions import MalformedExperiment
 from basstler.plan.model import ItemStatus, ManifestKey
 from basstler.plan.difficulty import ItemDifficulty
 from basstler.plan.model_alias import ModelAlias
@@ -33,6 +34,34 @@ def test_item_from_mapping_accepts_an_item_with_no_branch():
     item_instance = Item.from_mapping(manifest_item("a", branch=None))
     assert item_instance.branch is None
     assert item_instance.identifier == "a"
+
+
+@pytest.mark.parametrize(
+    ("experiment", "own_blockers"),
+    [(True, []), ([], ["waits on a review"]), ([3], [])],
+)
+def test_item_from_mapping_blocks_an_item_on_a_malformed_experiment(
+    experiment, own_blockers
+):
+    """
+    An ``experiment`` that lists no questions, such as the former ``true``, reads as a
+    blocker after the item's own, and as no questions.
+    """
+    item_instance = Item.from_mapping(
+        manifest_item("a", experiment=experiment, blockers=own_blockers)
+    )
+
+    assert item_instance.blockers == [
+        *own_blockers,
+        MalformedExperiment.from_experiment(experiment, "a").item_blocker,
+    ]
+    assert item_instance.experiment_questions == []
+
+
+def test_plan_from_mapping_reads_a_malformed_plan_experiment_as_no_questions():
+    plan = Plan.from_mapping(minimal_plan(experiment=True))
+
+    assert plan.experiment_questions == []
 
 
 @pytest.mark.parametrize("difficulty", list(ItemDifficulty))

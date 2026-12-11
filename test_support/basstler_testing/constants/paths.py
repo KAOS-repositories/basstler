@@ -649,6 +649,12 @@ class DatasetLocation(PathEnumeration):
     manifest fails validation, and the generated directory that holds no plan.
     """
 
+    SITE_PLANS_OLD_EXPERIMENT = DIRECTORY / "site-plans-old-experiment"
+    """
+    A ``plans`` directory holding a plan whose item writes ``experiment: true``, and a
+    valid plan whose item depends on that item.
+    """
+
     SITE_PRIVATE_PLANS = DIRECTORY / "site-private-plans"
     """
     A ``plans`` directory holding one plan that only a private repository keeps.

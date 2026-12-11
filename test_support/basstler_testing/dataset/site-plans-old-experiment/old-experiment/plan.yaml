@@ -1,0 +1,21 @@
+schema_version: 1
+id: old-experiment
+title: Old Experiment
+description: A plan whose experiment item still marks itself with the former experiment true.
+default_repository: owner/repo
+waves:
+- id: wave-1
+  name: Wave 1
+tracks:
+- id: track-1
+  name: Track 1
+  wave: wave-1
+items:
+- id: trial
+  title: Trial
+  branch: trial
+  track: track-1
+  status: in progress
+  difficulty: open-ended
+  experiment: true
+  depends_on: []

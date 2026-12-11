@@ -17,8 +17,7 @@ from basstler.exit_codes import CommandFailure, ManifestToolsExitCode
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.plan.difficulty import ItemDifficulty
 from basstler.plan.handover_options import PlanHandoverOption
-from basstler.plan.dependencies import PlanReference
-from basstler.plan.model import ManifestKey
+from basstler.plan.model import DependencyReferenceSyntax, ManifestKey
 
 if TYPE_CHECKING:
     from basstler.plan.merge import PlanPart
@@ -198,6 +197,14 @@ class ValidationProblem(DataclassException):
         No validation rule suggests a correction of its own.
         """
         return ""
+
+    @property
+    def item_blocker(self) -> str | None:
+        """
+        What the plan's page shows as a blocker on the offending item, which publishes
+        the plan anyway; ``None`` when the problem leaves the plan out.
+        """
+        return None
 
 
 @dataclass
@@ -401,8 +408,7 @@ class UnknownRecommendedModel(ValidationProblem):
 class UnknownManifestValue(ValidationProblem):
     """
     A ``kind``, ``focus``, ``size``, ``verdict`` or ``difficulty`` holds a value outside
-    those it
-    accepts.
+    those it accepts.
     """
 
     key: ManifestKey
@@ -746,6 +752,27 @@ class MalformedExperiment(ValidationProblem, SpecificityRule, ABC):
             return None
         return problem(experiment, item_identifier)
 
+    @classmethod
+    def questions_in(cls, experiment: Any) -> list[str]:
+        """
+        :param experiment: The value a manifest gives ``experiment``, ``None`` when it
+            gives none.
+        :return: The questions it lists, none when it is missing or malformed.
+        """
+        if experiment is None or cls.most_applicable(experiment=experiment) is not None:
+            return []
+        return list(experiment)
+
+    @property
+    def item_blocker(self) -> str | None:
+        """
+        The problem and its correction, on an item's experiment; a plan's own leaves the
+        plan out, as :meth:`ValidationProblem.item_blocker` does.
+        """
+        if self.item_identifier is None:
+            return None
+        return f"{self.error_message()} - {self.suggest_correction()}"
+
     @classproperty
     @abstractmethod
     def fault(cls) -> str:
@@ -850,7 +877,7 @@ class VerdictWithoutExperiment(ValidationProblem):
     """
 
     def error_message(self) -> str:
-        return f"verdict item {self.item_identifier!r} depends_on no experiment - add the experiment item, or {PlanReference(plan_id='<plan-id>').text} for an experiment plan, to its depends_on"
+        return f"verdict item {self.item_identifier!r} depends_on no experiment - add the experiment item, or {DependencyReferenceSyntax.every_item_of('<plan-id>')} for an experiment plan, to its depends_on"
 
 
 @dataclass

@@ -18,6 +18,7 @@ from basstler.github.repository import (
     Repository,
 )
 from basstler.plan.difficulty import ItemDifficulty
+from basstler.plan.exceptions import MalformedExperiment
 from basstler.plan.model import (
     ExternalDependency,
     ItemStatus,
@@ -390,13 +391,21 @@ class Item(PlannedWork):
     ) -> Item:
         """Build an item from one entry of plan.yaml's ``items[]`` - only
         called after :meth:`PlanValidator.validate` has already confirmed the data
-        is well-formed.
+        is well-formed, except that a malformed ``experiment`` reads as a blocker.
 
         :param plan_focus: The focus the item serves when it names none.
         """
         notes = data.get(ManifestKey.NOTES.key)
         kind = data.get(ManifestKey.KIND.key)
         own_focus = data.get(ManifestKey.FOCUS.key)
+        experiment = data.get(ManifestKey.EXPERIMENT.key)
+        experiment_problem = (
+            None
+            if experiment is None
+            else MalformedExperiment.from_experiment(
+                experiment, PlanItem(data).identifier
+            )
+        )
         return cls(
             title=data[ManifestKey.TITLE.key],
             branch=data.get(ManifestKey.BRANCH.key),
@@ -416,12 +425,19 @@ class Item(PlannedWork):
                 ExternalDependency.from_content(entry)
                 for entry in data.get(ManifestKey.EXTERNAL_DEPENDENCIES.key) or []
             ],
-            blockers=list(data.get(ManifestKey.BLOCKERS.key) or []),
+            blockers=[
+                *(data.get(ManifestKey.BLOCKERS.key) or []),
+                *(
+                    []
+                    if experiment_problem is None
+                    else [experiment_problem.item_blocker]
+                ),
+            ],
             sources=[
                 ReferenceSource.from_json(entry)
                 for entry in data.get(ManifestKey.SOURCES.key) or []
             ],
-            experiment_questions=list(data.get(ManifestKey.EXPERIMENT.key) or []),
+            experiment_questions=MalformedExperiment.questions_in(experiment),
             is_verdict=bool(data.get(ManifestKey.VERDICT.key)),
         )
 
@@ -617,5 +633,7 @@ class Plan(PlannedWork):
             tracking_issue=data.get(ManifestKey.TRACKING_ISSUE.key),
             landed_item_count=data.get(ManifestKey.LANDED_ITEM_COUNT.key, 0),
             focus=focus,
-            experiment_questions=list(data.get(ManifestKey.EXPERIMENT.key) or []),
+            experiment_questions=MalformedExperiment.questions_in(
+                data.get(ManifestKey.EXPERIMENT.key)
+            ),
         )

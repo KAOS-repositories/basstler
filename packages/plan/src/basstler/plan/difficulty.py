@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from types import MappingProxyType
 
-from krrood.patterns.mixin import Mixin
+from krrood.patterns.mixin import ParameterMixin
 
 from basstler.plan.model_alias import ModelAlias
 
@@ -74,8 +74,8 @@ difficulty.
 # %% what records a difficulty
 
 
-@dataclass(frozen=True, kw_only=True)
-class HasDifficulty(Mixin):
+@dataclass(eq=False, repr=False, kw_only=True)
+class HasDifficulty(ParameterMixin):
     """
     Something that says how hard one plan item is.
     """

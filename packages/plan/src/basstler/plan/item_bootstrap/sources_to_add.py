@@ -6,15 +6,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from krrood.patterns.mixin import Mixin
+from krrood.patterns.mixin import ParameterMixin
 
 from basstler.plan.model import ReferenceSource
 
 # %% sources a request adds
 
 
-@dataclass(frozen=True, kw_only=True)
-class HasSourcesToAdd(Mixin):
+@dataclass(eq=False, repr=False, kw_only=True)
+class HasSourcesToAdd(ParameterMixin):
     """
     A request that adds sources to an item.
     """

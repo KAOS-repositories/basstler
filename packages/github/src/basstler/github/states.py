@@ -12,6 +12,25 @@ from pydantic_core import core_schema
 
 from basstler.json_model import RawValueReader
 
+# %% a pull request's state as REST reports it
+
+
+class RestPullRequestState(StrEnum):
+    """
+    The two states REST reports a pull request in; a merged one reads as closed.
+    """
+
+    OPEN = "open"
+    """
+    Still open.
+    """
+
+    CLOSED = "closed"
+    """
+    Closed, by merging or without.
+    """
+
+
 # %% values named as GitHub spells them
 
 

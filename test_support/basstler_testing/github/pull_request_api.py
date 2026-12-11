@@ -16,9 +16,9 @@ from basstler.github.exceptions import GitHubRequestFailed
 from basstler.github.pull_request_record import (
     PullRequestField,
 )
-from basstler.github.pull_request_state import PullRequestState
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.github.repository_access import GitHubRepository, PullRequestListState
+from basstler.github.states import RestPullRequestState
 
 from ..constants.paths import DatasetLocation
 
@@ -37,7 +37,7 @@ def api_pull_request(
     """
     record = {
         PullRequestField.NUMBER: reference.number,
-        PullRequestField.STATE: PullRequestState.OPEN.value,
+        PullRequestField.STATE: RestPullRequestState.OPEN.value,
         PullRequestField.DRAFT: False,
         PullRequestField.MERGED_AT: None,
         PullRequestField.LABELS: [],
@@ -63,7 +63,7 @@ def listing_path(
     :return: The path they are listed from.
     """
     return (
-        f"/{repository.api_path}/pulls?state={state.query}"
+        f"/{repository.api_path}/pulls?state={state.state_parameter_value}"
         f"&per_page={GitHubRepository.page_size}"
     )
 

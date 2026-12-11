@@ -53,5 +53,43 @@ def test_a_listing_on_a_repository_filters_only_on_the_state():
     query = parse_qs(urlsplit(PullRequestListState.OPEN.path_on(REPOSITORY)).query)
     assert (ListingParameter.HEAD in query, query[ListingParameter.STATE]) == (
         False,
-        [PullRequestListState.OPEN.query],
+        [PullRequestListState.OPEN.state_parameter_value],
+    )
+
+
+def test_the_listing_from_a_branch_filters_on_its_label_only():
+    """
+    A listing from one branch names it by its ``owner:branch`` label and no base.
+    """
+    head = ENDS.head
+    address = urlsplit(PullRequestListState.CLOSED.path_from(head))
+    query = parse_qs(address.query)
+    assert (
+        address.path,
+        query[ListingParameter.HEAD],
+        query[ListingParameter.STATE],
+        ListingParameter.BASE in query,
+    ) == (
+        head.repository.pull_requests_path,
+        [head.repository.branch_label(head)],
+        [PullRequestListState.CLOSED.state_parameter_value],
+        False,
+    )
+
+
+def test_the_listing_onto_a_branch_filters_on_its_name_only():
+    """
+    A listing onto one branch names it by its name and no head.
+    """
+    base = ENDS.base
+    address = urlsplit(PullRequestListState.OPEN.path_onto(base))
+    query = parse_qs(address.query)
+    assert (
+        address.path,
+        query[ListingParameter.BASE],
+        ListingParameter.HEAD in query,
+    ) == (
+        base.repository.pull_requests_path,
+        [base.name],
+        False,
     )

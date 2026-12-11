@@ -17,10 +17,10 @@ from basstler.github import pull_request_source as pull_request_source_module
 from basstler.github.pull_request_state import (
     LiveState,
     PullRequestRecord,
-    PullRequestState,
 )
 from basstler.github.repository import PullRequestReference, Repository
 from basstler.github.repository_access import PullRequestListState
+from basstler.github.states import RestPullRequestState
 from basstler.github.tooling_labels import GitHubLabel
 from basstler.locations import PluginLocation, ProjectLocation
 from basstler.plan.check_dependency_readiness import ReadinessField
@@ -33,7 +33,6 @@ from basstler.plan.item_brief import (
     ItemByIdentifier,
     main,
 )
-from basstler.plan.size_limits import BRIEF_SIZE_LIMIT
 from basstler.plan.item_live_state import (
     CheckedSection,
     ItemLiveState,
@@ -55,7 +54,7 @@ from basstler.plan.model import (
     ReferenceSource,
 )
 from basstler.plan.repository_rules import RepositoryRules
-from basstler.plan.size_limits import Roadmap
+from basstler.plan.size_limits import BRIEF_SIZE_LIMIT, Roadmap
 from basstler_testing.constants.paths import DatasetLocation
 from basstler_testing.fixture_plans import FixturePlanId, ForeignItemId
 from basstler_testing.github.pull_request_api import listing_path
@@ -124,13 +123,13 @@ def pull_request_source() -> RecordedPullRequestSource:
     return RecordedPullRequestSource(
         records={
             pull_request_of(BRIEFED_MANIFEST, "merged-dependency"): PullRequestRecord(
-                state=PullRequestState.CLOSED, labels=[GitHubLabel.MERGED.value]
+                state=RestPullRequestState.CLOSED, labels=[GitHubLabel.MERGED.value]
             ),
             pull_request_of(BRIEFED_MANIFEST, "draft-dependency"): PullRequestRecord(
-                state=PullRequestState.OPEN, draft=True
+                state=RestPullRequestState.OPEN, draft=True
             ),
             pull_request_of(FOREIGN_MANIFEST, ForeignItemId.READY): PullRequestRecord(
-                state=PullRequestState.OPEN
+                state=RestPullRequestState.OPEN
             ),
         }
     )

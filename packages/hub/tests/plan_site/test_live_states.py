@@ -17,9 +17,11 @@ from playwright.sync_api import Page, Route, expect
 from basstler.github.pull_request_record import (
     PullRequestField,
 )
-from basstler.github.pull_request_state import LiveState, PullRequestState
+from basstler.github.pull_request_state import LiveState
 from basstler.github.repository import PullRequestReference
+from basstler.github.states import RestPullRequestState
 from basstler.plan.model import ItemStatus
+from basstler.plan.structure import Item
 from basstler.plan_site.__main__ import RepositorySite, SiteFile
 from basstler.plan_site.cards import (
     DraftRecheckAttribute,
@@ -28,8 +30,6 @@ from basstler.plan_site.cards import (
     RefreshSource,
 )
 from basstler.plan_site.chip_tone import ChipTone
-from basstler.plan.structure import Item
-
 from basstler_testing.constants.site import SitePlan, SiteSampleText
 from basstler_testing.github.pull_request_api import api_pull_request
 from basstler_testing.plan.first_plan import (
@@ -38,6 +38,7 @@ from basstler_testing.plan.first_plan import (
     MERGED_PULL_REQUEST,
     OPEN_PULL_REQUEST,
 )
+
 from .test_build_site import NOTES_REPOSITORY
 
 _, OPEN_ITEM, _ = FIRST_PLAN.items
@@ -46,7 +47,7 @@ The first plan's item whose pull request is an open draft when the site is built
 """
 
 MERGED_NOW = {
-    PullRequestField.STATE: PullRequestState.CLOSED.value,
+    PullRequestField.STATE: RestPullRequestState.CLOSED.value,
     PullRequestField.MERGED_AT: "2026-11-05T10:00:00Z",
 }
 """
@@ -172,7 +173,7 @@ def test_a_pull_request_closed_unmerged_shows_closed(
 ):
     site.build(tmp_path)
     closed = api_pull_request(
-        OPEN_PULL_REQUEST, {PullRequestField.STATE: PullRequestState.CLOSED.value}
+        OPEN_PULL_REQUEST, {PullRequestField.STATE: RestPullRequestState.CLOSED.value}
     )
 
     open_first_plan_page(browser_page, tmp_path, answers_with((HTTPStatus.OK, closed)))

@@ -16,7 +16,8 @@ from basstler.github.client import GitHubClient, GitHubReader
 from basstler.github.issue import IssueClosing, IssueComment
 from basstler.github.post import GitHubPost, PostSection
 from basstler.github.repository import PullRequestReference, Repository
-from basstler.github.rest_models import RestPullRequestState, RestPullRequestSummary
+from basstler.github.rest_models import RestPullRequestSummary
+from basstler.github.states import RestPullRequestState
 from basstler.plan.dependencies import ItemReference
 from basstler.plan.handover import PlanHandover
 

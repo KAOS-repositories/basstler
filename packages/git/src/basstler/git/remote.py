@@ -6,21 +6,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from basstler.git.commands import GitCommandRunner
+from basstler.git.commands import HasGitCommandRunner
 from basstler.git.repository import GitRepository
 
 # %% the remote
 
 
 @dataclass(frozen=True)
-class Remote(GitRepository):
+class Remote(HasGitCommandRunner, GitRepository):
     """
-    The repository one remote of a clone points at.
-    """
-
-    git: GitCommandRunner
-    """
-    The clone the remote is reached from.
+    The repository one remote of a clone points at, reached from :attr:`git`'s clone.
     """
 
     location: str

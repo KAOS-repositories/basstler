@@ -78,7 +78,7 @@ items:
   branch: null
   pull_request_number: null
   track: health
-  difficulty: design
+  difficulty: intricate
   depends_on:
   - integration-ci
   - merge-on-push

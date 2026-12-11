@@ -220,7 +220,7 @@ items:
   size: L
   title: Find classes close in meaning but unrelated in the model
   track: graph
-  difficulty: routine
+  difficulty: design
   depends_on:
   - design-review-verdict
   - review-model/shared-definition-catalogue

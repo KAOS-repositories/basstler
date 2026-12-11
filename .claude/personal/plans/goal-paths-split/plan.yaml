@@ -72,7 +72,7 @@ items:
   size: L
   title: Compute the ordered path of plan items that reaches a goal
   track: parts
-  difficulty: intricate
+  difficulty: routine
   depends_on:
   - port-to-main
   status: not started

@@ -44,7 +44,7 @@ items:
   branch: null
   pull_request_number: null
   track: record
-  difficulty: intricate
+  difficulty: routine
   depends_on:
   - problem-post
   status: not started

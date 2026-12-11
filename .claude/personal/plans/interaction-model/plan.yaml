@@ -28,7 +28,7 @@ items:
   size: L
   title: An explanation states a failure and the commands that fix it, rendered in one place
   track: model
-  difficulty: design
+  difficulty: routine
   depends_on: []
   status: not started
   recommended_model: opus

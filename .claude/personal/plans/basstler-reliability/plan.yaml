@@ -92,7 +92,7 @@ items:
   branch: null
   pull_request_number: null
   track: guards
-  difficulty: routine
+  difficulty: intricate
   depends_on:
   - interaction-model/attempts
   status: deferred

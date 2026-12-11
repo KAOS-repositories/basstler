@@ -214,7 +214,7 @@ items:
   size: L
   title: Hand over when a loop session adds dependencies, takes a risky action, or is refused a permission
   track: guardrail-hooks
-  difficulty: intricate
+  difficulty: routine
   depends_on:
   - loud-handover
   status: not started

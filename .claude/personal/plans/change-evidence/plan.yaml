@@ -167,7 +167,7 @@ items:
   size: L
   title: "Keep a flakiness score per test from its history and show it beside every claim"
   track: claims
-  difficulty: intricate
+  difficulty: design
   depends_on:
   - base-head-runner
   status: not started

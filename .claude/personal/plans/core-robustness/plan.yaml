@@ -154,11 +154,19 @@ items:
     leaves out. Then remove the pairs of plan and item that travel together.'
 
 - id: frozen-item
+  size: L
   title: "An item holds only what its manifest says, and is frozen"
   branch: null
   track: core
+  difficulty: design
   depends_on: []
   status: not started
   recommended_model: opus
   kind: maintenance
+  notes: 'From the review of #418. Item holds both what plan.yaml says and the live state
+    assigned after reading (live_state, pull_request_record, drift_description, ...), so it
+    cannot be frozen or inherit the frozen HasDifficulty. Move that state into a class of its
+    own (decide at kickoff which holds it), freeze Item, inherit HasDifficulty and drop its
+    difficulty, per the Mutability rules #418 adds. Starts after #418 merges; never alongside
+    item-holds-plan or pull-request-record-model.'
 focus: [tooling, startup]

@@ -90,7 +90,7 @@ the files are called.
 ## 5. Check whether a covering plan still has room
 
 A plan whose `description` covers the work also needs room. For each such plan
-from step 2, count its current items against `Measure.ITEM_COUNT`
+from step 2, count its current items against `DocumentMeasure.ITEM_COUNT`
 (`plan/size_limits.py`):
 
 ```bash

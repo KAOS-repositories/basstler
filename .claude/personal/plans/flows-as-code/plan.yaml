@@ -210,7 +210,7 @@ items:
   size: L
   title: 'Code rules for flows: shape, ports, entry points and description lengths'
   track: rules
-  difficulty: routine
+  difficulty: intricate
   depends_on:
   - static-flow-reader
   - operator-workspaces/every-hook-event

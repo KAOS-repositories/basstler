@@ -128,7 +128,8 @@ next to the workflow it describes, because it is read rather than run.
 `basstler stack` reads one stack from GitHub alone and restacks it, with no board and no
 local state. It sits beside the v2 tools above until the items replacing them remove them.
 
-- `basstler stack show <branch>` or `--pull-request N` prints the stack as JSON: the
+- `basstler stack show <branch>` or `--pull-request N` prints the stack as JSON, written
+  by krrood's serializer so `krrood.adapters.json_serializer.from_json` reads it back: the
   root, and each pull request as GitHub reports it with the merged pull requests between
   it and the branch it builds on (`landed_bases`). A base whose pull request merged is
   followed to where it landed.

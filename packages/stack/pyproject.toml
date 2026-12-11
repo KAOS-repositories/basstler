@@ -34,6 +34,7 @@ dependencies = [
     "basstler-git",
     "basstler-github",
     "basstler-reviews",
+    "krrood-serialization>=26.11",
 ]
 
 [tool.hatch.build.targets.wheel]

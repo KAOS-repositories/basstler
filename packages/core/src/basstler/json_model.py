@@ -7,11 +7,9 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from pathlib import PurePath
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from typing import Any, Self, get_args
 
-from krrood.patterns.role import Role
 from pydantic import (
     AliasChoices,
     AliasPath,
@@ -21,7 +19,7 @@ from pydantic import (
 )
 from pydantic.dataclasses import dataclass as pydantic_dataclass
 from pydantic.fields import FieldInfo
-from pydantic_core import core_schema, to_jsonable_python
+from pydantic_core import core_schema
 
 from basstler.class_property import classproperty
 from basstler.exceptions import DuplicateKeyError
@@ -60,44 +58,6 @@ class JSONSerializable(ABC):
     @abstractmethod
     def to_json(self) -> dict[str, Any]:
         """:return: The object written for it."""
-
-
-class JSONSerializableDataclass(JSONSerializable):
-    """
-    A dataclass written out as its public fields, each in its JSON form: a nested
-    dataclass as its own public fields, and a :class:`~krrood.patterns.role.Role` as its
-    own fields and its taker's, as the role presents them.
-    """
-
-    def to_json(self) -> dict[str, Any]:
-        return to_jsonable_python(
-            asdict(self, dict_factory=self._public_fields), fallback=self._path_text
-        )
-
-    @staticmethod
-    def _public_fields(fields_and_values: list[tuple[str, Any]]) -> dict[str, Any]:
-        """
-        :param fields_and_values: One dataclass's fields, each with its value written.
-        :return: The fields not private to Python, a role taker's merged in.
-        """
-        written: dict[str, Any] = {}
-        for field_name, value in fields_and_values:
-            if field_name == Role.role_taker_field_name():
-                written = {**value, **written}
-            elif not field_name.startswith("_"):
-                written[field_name] = value
-        return written
-
-    @staticmethod
-    def _path_text(value: Any) -> str:
-        """
-        :param value: A value pydantic has no JSON form for.
-        :return: Its text, when it is a path.
-        :raises TypeError: If it is not a path, so it has no JSON form.
-        """
-        if not isinstance(value, PurePath):
-            raise TypeError(f"{type(value).__name__} has no JSON form")
-        return str(value)
 
 
 # %% the validated model

@@ -20,7 +20,6 @@ from basstler.git.worktree import DetachedCheckout, ScratchWorktree
 from basstler.github.client import GitHubWriter
 from basstler.github.pull_request import PullRequestBase
 from basstler.github.repository import PullRequestReference, Repository
-from basstler.json_model import JSONSerializableDataclass
 from basstler.pull_request_stack.model import PullRequestStack, StackedPullRequest
 
 # %% what became of each branch
@@ -76,7 +75,7 @@ class RestackResult(ABC):
 
 
 @dataclass(frozen=True)
-class BranchRestack(RestackResult, JSONSerializableDataclass):
+class BranchRestack(RestackResult):
     """
     What a restack did with the branch of one pull request, and why.
     """
@@ -121,7 +120,7 @@ class BranchRestack(RestackResult, JSONSerializableDataclass):
 
 
 @dataclass(frozen=True)
-class RestackReport(RestackResult, JSONSerializableDataclass):
+class RestackReport(RestackResult):
     """
     What a restack did with every branch of one stack.
     """

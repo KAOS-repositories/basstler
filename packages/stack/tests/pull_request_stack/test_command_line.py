@@ -5,8 +5,10 @@ Tests for the ``basstler stack`` commands.
 from __future__ import annotations
 
 import json
+
 import pytest
 from cyclopts import CycloptsError
+from krrood.adapters.json_serializer import from_json, to_json
 
 import basstler.pull_request_stack.command_line
 from basstler.exit_codes import StackExitCode
@@ -69,9 +71,8 @@ def test_show_prints_the_stack_a_branch_belongs_to(monkeypatch, capsys):
         STACK_REPOSITORY.full_name,
     )
 
-    assert (
-        json.loads(capsys.readouterr().out)
-        == expected.read_from_branch(stack_branch(StackBranch.ENGINE_UI)).to_json()
+    assert json.loads(capsys.readouterr().out) == to_json(
+        expected.read_from_branch(stack_branch(StackBranch.ENGINE_UI))
     )
 
 
@@ -92,10 +93,26 @@ def test_show_reads_the_stack_a_pull_request_belongs_to(monkeypatch, capsys):
         STACK_REPOSITORY.full_name,
     )
 
-    assert (
-        json.loads(capsys.readouterr().out)
-        == expected.read_from_branch(stack_branch(StackBranch.ENGINE)).to_json()
+    assert json.loads(capsys.readouterr().out) == to_json(
+        expected.read_from_branch(stack_branch(StackBranch.ENGINE))
     )
+
+
+def test_show_prints_a_stack_that_reads_back_as_the_same_stack(monkeypatch, capsys):
+    """
+    The printed stack is read back into a stack written exactly as printed.
+    """
+    run_command(
+        monkeypatch,
+        a_chain().client(),
+        StackCommand.SHOW,
+        StackBranch.ENGINE_UI,
+        "--repository",
+        STACK_REPOSITORY.full_name,
+    )
+    printed = json.loads(capsys.readouterr().out)
+
+    assert to_json(from_json(printed)) == printed
 
 
 @pytest.mark.parametrize(

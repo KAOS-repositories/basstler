@@ -12,13 +12,12 @@ from basstler.git.branch import Branch
 from basstler.git.commit import GitCommit
 from basstler.github.repository import HasRepository, Repository
 from basstler.github.rest_models import RestPullRequestSummary
-from basstler.json_model import JSONSerializableDataclass
 
 # %% one pull request of the stack
 
 
 @dataclass(eq=False)
-class StackedPullRequest(Role[RestPullRequestSummary], JSONSerializableDataclass):
+class StackedPullRequest(Role[RestPullRequestSummary]):
     """
     An open pull request in its place in a stack: with the merged pull requests between
     it and the branch it builds on.
@@ -54,7 +53,7 @@ class StackedPullRequest(Role[RestPullRequestSummary], JSONSerializableDataclass
 
 
 @dataclass(frozen=True)
-class PullRequestStack(HasRepository, JSONSerializableDataclass):
+class PullRequestStack(HasRepository):
     """
     The open pull requests of :attr:`repository` stacked on one pull request opened onto
     the stack's root.

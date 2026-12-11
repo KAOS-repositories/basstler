@@ -5,6 +5,7 @@ Tests for reading a stack from the bases of a repository's pull requests.
 from __future__ import annotations
 
 import pytest
+from krrood.adapters.json_serializer import to_json
 
 from basstler.git.commit import GitCommit
 from basstler.github.repository import PullRequestReference
@@ -191,12 +192,11 @@ def test_a_stack_read_from_a_pull_request_is_the_stack_read_from_its_branch():
     child = listed.open(StackBranch.ENGINE_UI, StackBranch.ENGINE)
     reader = PullRequestStackReader(listed.client(), STACK_REPOSITORY)
 
-    assert (
+    assert to_json(
         reader.read_from_pull_request(
             PullRequestReference(STACK_REPOSITORY, child.number)
-        ).to_json()
-        == reader.read_from_branch(stack_branch(StackBranch.ENGINE_UI)).to_json()
-    )
+        )
+    ) == to_json(reader.read_from_branch(stack_branch(StackBranch.ENGINE_UI)))
 
 
 def test_a_branch_no_open_pull_request_is_opened_from_names_no_stack():

@@ -12,6 +12,7 @@ from typing import Annotated
 
 from cyclopts import App, Group, Parameter
 from cyclopts.validators import LimitedChoice
+from krrood.adapters.json_serializer import to_json
 
 from basstler.exit_codes import StackExitCode
 from basstler.git.branch import Branch
@@ -132,7 +133,7 @@ def show(
         branch_name, pull_request_number, repository_name, remote_name
     )
     stack = request.read(GitHubRestClient())
-    logger.info(json.dumps(stack.to_json(), indent=2))
+    logger.info(json.dumps(to_json(stack), indent=2))
     return StackExitCode.SUCCESS
 
 
@@ -166,7 +167,7 @@ def restack(
     )
     client = GitHubRestClient()
     report = StackRestack(request.read(client), request.remote, client).run()
-    logger.info(json.dumps(report.to_json(), indent=2))
+    logger.info(json.dumps(to_json(report), indent=2))
     if report.needs_attention:
         return StackExitCode.BRANCH_NEEDS_ATTENTION
     return StackExitCode.SUCCESS

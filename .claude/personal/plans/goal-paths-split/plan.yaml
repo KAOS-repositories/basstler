@@ -89,7 +89,7 @@ items:
   size: L
   title: Publish each goal's path as a page of the plan site
   track: parts
-  difficulty: routine
+  difficulty: mechanical
   depends_on:
   - goal-path
   status: not started

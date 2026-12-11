@@ -1,9 +1,9 @@
 {
   "number": 418,
-  "read_at": "2026-12-11T18:36:22.498415Z",
+  "read_at": "2026-12-11T19:56:01.707071Z",
   "threads": {
     "4880055639": {
-      "id": "PRRT_kwDOVMbtZs7Cl3Xe",
+      "id": "4880055639",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/plan/src/basstler/plan/item_bootstrap/record.py",
@@ -32,7 +32,7 @@
       ]
     },
     "4880170063": {
-      "id": "PRRT_kwDOVMbtZs7CmHyP",
+      "id": "4880170063",
       "isResolved": true,
       "isOutdated": true,
       "path": "packages/plan/src/basstler/plan/structure.py",

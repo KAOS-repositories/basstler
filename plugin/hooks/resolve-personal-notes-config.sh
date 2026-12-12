@@ -873,7 +873,7 @@ BASSTLER_UV_DIRECTORY="${BASSTLER_HOME}/uv"
 BASSTLER_INSTALLED_UV="${BASSTLER_UV_DIRECTORY}/bin/uv"
 # BASSTLER_REPOSITORY_URL: where an installed plugin's package comes from, at
 # the plugin's own release.
-BASSTLER_REPOSITORY_URL="${BASSTLER_REPOSITORY_URL:-https://github.com/KAOS-repositories/basstler}"
+BASSTLER_REPOSITORY_URL="${BASSTLER_REPOSITORY_URL:-https://github.com/KAOS-public/basstler}"
 # BASSTLER_RELEASES_DIRECTORY: a shallow clone of each release an installed
 # plugin's package was installed from, under the release's tag.
 BASSTLER_RELEASES_DIRECTORY="${BASSTLER_HOME}/releases"

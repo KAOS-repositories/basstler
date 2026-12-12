@@ -12,8 +12,8 @@ authors = [{name = "Abdelrhman Bassiouny", email = "bido.bassuny@gmail.com"}]
 dynamic = ["version", "dependencies"]
 
 [project.urls]
-"Source" = "https://github.com/KAOS-repositories/basstler"
-"Bug Tracker" = "https://github.com/KAOS-repositories/basstler/issues"
+"Source" = "https://github.com/KAOS-public/basstler"
+"Bug Tracker" = "https://github.com/KAOS-public/basstler/issues"
 
 # What this distribution adds to the default playbook: `basstler.playbook.contribution`
 # loads this group.

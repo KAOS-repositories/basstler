@@ -58,7 +58,7 @@ jobs:
           set -euo pipefail
           python -m pip install uv
           git clone --quiet --depth 1 --branch "${{ inputs.basstler_branch_or_tag }}" \
-            https://github.com/KAOS-repositories/basstler "${RUNNER_TEMP}/basstler"
+            https://github.com/KAOS-public/basstler "${RUNNER_TEMP}/basstler"
           UV_PROJECT_ENVIRONMENT="$(python -c 'import sys; print(sys.prefix)')" \
             uv sync --frozen --package basstler --no-dev --no-editable \
             --project "${RUNNER_TEMP}/basstler"

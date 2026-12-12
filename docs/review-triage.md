@@ -15,7 +15,7 @@ report in its summary. The job needs only `contents: read` and
 ## On your own machine
 
 ```bash
-pip install "basstler @ git+https://github.com/KAOS-repositories/basstler@main"
+pip install "basstler @ git+https://github.com/KAOS-public/basstler@main"
 basstler review-triage report <pull request> --repository <owner>/<name>
 basstler review-triage mark-viewed <pull request> --repository <owner>/<name>
 ```

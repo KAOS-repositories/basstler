@@ -15,8 +15,8 @@ dynamic = ["version", "dependencies"]
 basstler = "basstler.__main__:main"
 
 [project.urls]
-"Source" = "https://github.com/KAOS-repositories/basstler"
-"Bug Tracker" = "https://github.com/KAOS-repositories/basstler/issues"
+"Source" = "https://github.com/KAOS-public/basstler"
+"Bug Tracker" = "https://github.com/KAOS-public/basstler/issues"
 
 [tool.hatch.version]
 source = "vcs"

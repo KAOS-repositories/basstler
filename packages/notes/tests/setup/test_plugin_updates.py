@@ -37,7 +37,7 @@ def marketplace_entry(auto_update: bool) -> dict[str, Any]:
     :return: A marketplace entry as Claude Code writes it, updating itself or not.
     """
     return {
-        "source": {"source": "github", "repo": "KAOS-repositories/basstler"},
+        "source": {"source": "github", "repo": "KAOS-public/basstler"},
         "autoUpdate": auto_update,
     }
 

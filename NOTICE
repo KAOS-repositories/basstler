@@ -1,10 +1,10 @@
 basstler
 Copyright 2026 Abdelrhman Bassiouny and the basstler contributors
 
-basstler (https://github.com/KAOS-repositories/basstler) is licensed under the
+basstler (https://github.com/KAOS-public/basstler) is licensed under the
 Apache License, Version 2.0 (see LICENSE). Abdelrhman Bassiouny wrote it
 independently of any employer or institution and maintains it in the
-KAOS-repositories organization on GitHub; contributors keep the copyright on
+KAOS-public organization on GitHub; contributors keep the copyright on
 their contributions.
 
 packages/core/src/basstler/{class_property,json_model}.py contain code adapted

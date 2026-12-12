@@ -147,6 +147,14 @@ merge_workflow_refresh_line_failed() {
   printf "could not check that the merge workflow is current (%s) - run: %s" "${error}" "${command}"
 }
 
+# site_workflow_refresh_line_failed: the check that the plan site's workflow is current
+# could not run, so its builds may fail.
+site_workflow_refresh_line_failed() {
+  local error="$1"
+  local command="$2"
+  printf "could not check that the site workflow is current (%s) - run: %s" "${error}" "${command}"
+}
+
 # service_update_line_failed: the local site's service could not be moved onto this
 # session's release, so it may serve an older one.
 service_update_line_failed() {

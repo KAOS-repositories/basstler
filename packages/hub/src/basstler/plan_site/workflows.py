@@ -19,7 +19,7 @@ from basstler.environment import GitHubCredentialVariable
 from basstler.github.actions_secret import ActionsSecret
 from basstler.github.repository import Repository
 from basstler.github.basstler_project import BasstlerWorkflowInput
-from basstler.github.workflows import ActivityType, TriggerEvent
+from basstler.github.workflows import TriggerEvent
 from basstler.json_model import JSONModel
 from basstler.locations import ActionsWorkflowFile, WorkflowLocation
 from basstler.plan_site.locations import SiteWorkflowLocation
@@ -140,11 +140,6 @@ class PlanSiteTemplate(StrEnum):
     DISPATCH_WORKFLOW = "plan_site_dispatch_workflow.yml"
     """
     The workflow on a notes branch.
-    """
-
-    MERGE_WORKFLOW = "plan_site_merge_workflow.yml"
-    """
-    The workflow on a notes repository's default branch.
     """
 
     STORE_TOKEN_COMMAND = "plan_site_store_token_command.sh"
@@ -464,49 +459,4 @@ class DispatchWorkflow(PlanSiteWorkflow):
             "token_secret": PlanSiteSecret.TOKEN,
             "token_form_url": self.site.token_form_url(),
             "secrets_page": self.notes_repository.new_actions_secret_url,
-        }
-
-
-@dataclass(frozen=True)
-class MergeWorkflow(PlanSiteWorkflow):
-    """
-    The notes repository's default-branch workflow that starts the site workflow
-    whenever one of its pull requests changes state.
-    """
-
-    dispatch: DispatchWorkflow
-    """
-    The notes branch's workflow, whose build start this one runs on a merge instead of a
-    push.
-    """
-
-    @classproperty
-    def location(cls) -> ActionsWorkflowFile:
-        return SiteWorkflowLocation.PLAN_SITE_MERGE
-
-    @classproperty
-    def template(cls) -> PlanSiteTemplate:
-        return PlanSiteTemplate.MERGE_WORKFLOW
-
-    @classproperty
-    def pull_request_activities(cls) -> tuple[ActivityType, ...]:
-        """
-        The pull request changes that start the build: every change of its draft, open,
-        merged or closed state.
-        """
-        return (
-            ActivityType.OPENED,
-            ActivityType.REOPENED,
-            ActivityType.READY_FOR_REVIEW,
-            ActivityType.CONVERTED_TO_DRAFT,
-            ActivityType.CLOSED,
-        )
-
-    @property
-    def template_values(self) -> dict[str, Any]:
-        return {
-            **self.dispatch.template_values,
-            "pull_request_activities": [
-                activity.value for activity in self.pull_request_activities
-            ],
         }

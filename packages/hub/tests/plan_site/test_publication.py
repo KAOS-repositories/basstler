@@ -58,7 +58,7 @@ from basstler.github.rest_models import RestPullRequestSummary
 from basstler.github.token_form import CreateToken, StoreToken, TokenStep
 from basstler.github.run_listing import ListedRun, RunListing
 from basstler.github.states import CheckOutcome
-from basstler.github.workflows import TriggerEvent, Workflow
+from basstler.github.workflows import Workflow
 from basstler.locations import ProjectLocation
 from basstler.plan_site.user_steps import LocalSiteRecommendation
 from basstler.plan_site.locations import SiteWorkflowLocation, SiteProjectLocation
@@ -86,7 +86,7 @@ from basstler.plan_site.site_read import (
 )
 from basstler.plan_site.site_repository import SiteRepository
 from basstler.plan_site.user_steps import (
-    MergeWorkflowProposal,
+    MergeWorkflowRemoval,
     PendingStep,
     PrivateRepositoryAccess,
     UserStep,
@@ -95,10 +95,8 @@ from basstler.plan_site.workflows import (
     BuildSecret,
     DispatchWorkflow,
     GitHubCommandLineOption,
-    MergeWorkflow,
     PlanSiteJob,
     PlanSiteSecret,
-    PlanSiteWorkflow,
     SiteWorkflow,
     WorkflowFile,
     WorkflowStep,
@@ -319,10 +317,10 @@ class Publishing:
         notes_default_branch: str = UPSTREAM_BASE,
     ) -> PullRequestOpeningClient:
         """:return: A client answering both run listings, the details of every
-        repository under :attr:`root`, the notes repository's open merge workflow pull
-        requests from recordings, a missing site repository as GitHub refuses it, and
+        repository under :attr:`root`, the notes repository's open pull requests
+        removing the merge workflow from recordings, a missing site repository as GitHub refuses it, and
         opening :attr:`DatasetLocation.MERGE_WORKFLOW_PULL_REQUEST`."""
-        proposal = self.merge_workflow_proposal_into(notes_default_branch)
+        removal = self.merge_workflow_removal_into(notes_default_branch)
         site_refusals = (
             {}
             if self.path_of(self.site.repository).exists()
@@ -349,7 +347,7 @@ class Publishing:
                 self.notes_repository.api_path: json.loads(
                     notes_details.read_text(encoding="utf-8")
                 ),
-                proposal.open_pull_requests_path: [
+                removal.open_pull_requests_path: [
                     json.loads(listed.read_text(encoding="utf-8"))
                     for listed in open_pull_requests
                 ],
@@ -360,25 +358,25 @@ class Publishing:
             refusals=site_refusals,
         )
 
-    def merge_workflow_proposal_into(self, base: str) -> MergeWorkflowProposal:
+    def merge_workflow_removal_into(self, base: str) -> MergeWorkflowRemoval:
         """
         :param base: The notes repository's default branch.
-        :return: The merge workflow as publishing proposes it into *base*.
+        :return: The merge workflow's removal as proposed into *base*.
         """
-        return MergeWorkflowProposal(
+        return MergeWorkflowRemoval(
             Branch(self.notes_repository, base),
             Branch(self.notes_repository, PlanSitePublication.merge_workflow_branch),
         )
 
     @property
-    def merge_workflow_proposal(self) -> MergeWorkflowProposal:
-        """:return: The merge workflow as publishing proposes it into ``main``."""
-        return self.merge_workflow_proposal_into(UPSTREAM_BASE)
+    def merge_workflow_removal(self) -> MergeWorkflowRemoval:
+        """:return: The merge workflow's removal as proposed into ``main``."""
+        return self.merge_workflow_removal_into(UPSTREAM_BASE)
 
-    def merge_the_workflow(self) -> None:
+    def merge_the_removal(self) -> None:
         """
-        Merge the merge workflow's branch into the notes repository's default branch, as
-        merging its pull request does.
+        Merge the branch removing the merge workflow into the notes repository's default
+        branch, as merging its pull request does.
         """
         self.git(
             self.checkout.fork_path,
@@ -954,7 +952,7 @@ def test_a_dispatch_without_the_stored_token_fails_with_an_error_saying_how_to_s
     )
 
 
-# %% the merge workflow
+# %% the merge workflow, which publishing no longer writes
 
 
 def a_dispatch_workflow() -> DispatchWorkflow:
@@ -966,189 +964,122 @@ def a_dispatch_workflow() -> DispatchWorkflow:
     )
 
 
-def test_the_merge_workflow_reaches_the_default_branch_only_through_its_branch(
-    published,
-):
+def test_publishing_writes_no_merge_workflow(published):
     """
-    The default branch gets the workflow by merging a pull request, so it passes the
-    repository's checks like any other change.
+    Plan pages read every pull request's state live, and every push to the notes branch
+    rebuilds the site, so no workflow starts the build on a pull request.
     """
-    dispatch = DispatchWorkflow(
-        published.notes_repository, NOTES_BRANCH, published.site
-    )
+    location = SiteWorkflowLocation.PLAN_SITE_MERGE.as_posix()
 
-    assert published.file(
-        published.notes_repository,
-        PlanSitePublication.merge_workflow_branch,
-        MergeWorkflow.location.as_posix(),
-    ) == (MergeWorkflow(dispatch).text)
-    assert (
-        published.file(
-            published.notes_repository,
-            UPSTREAM_BASE,
-            MergeWorkflow.location.as_posix(),
-        )
-        is None
-    )
+    assert [
+        published.file(published.notes_repository, branch, location)
+        for branch in (UPSTREAM_BASE, PlanSitePublication.merge_workflow_branch)
+    ] == [None, None]
 
 
-def test_the_merge_workflow_s_branch_starts_from_the_default_branch_s_tip(published):
-    """
-    GitHub opens no pull request between branches with no history in common.
-    """
-    assert published.parents_on_notes(PlanSitePublication.merge_workflow_branch) == (
-        published.tip_on_notes(UPSTREAM_BASE),
-    )
-
-
-def test_a_merge_workflow_branch_without_the_default_branch_s_history_is_rebuilt_on_it(
-    publishing,
-):
-    """
-    An affected release wrote the branch with no parent, and no pull request could be
-    opened from it.
-    """
-    publishing.create(publishing.site.repository)
-    publication = publishing.publication(publishing.runs_none())
-    RemoteBranch(
-        GitHubRemote(publication.git, RemoteName.ORIGIN),
-        publication.merge_workflow_branch,
-    ).write(
-        {
-            MergeWorkflow.location.as_posix(): MergeWorkflow(
-                publication.dispatch_workflow
-            ).text
-        },
-        "Start the plan site build on every merge",
-    )
-
-    publication.publish()
-
-    assert publishing.parents_on_notes(publication.merge_workflow_branch) == (
-        publishing.tip_on_notes(UPSTREAM_BASE),
-    )
-
-
-def test_the_merge_workflow_follows_the_notes_repository_s_default_branch(
-    publishing,
-):
-    publishing.create(publishing.site.repository)
-    notes_path = publishing.checkout.fork_path
-    publishing.git(notes_path, "branch", "trunk", UPSTREAM_BASE)
-    publishing.git(notes_path, "symbolic-ref", "HEAD", "refs/heads/trunk")
-    client = publishing.runs(
-        DatasetLocation.WORKFLOW_RUNS_NONE,
-        DatasetLocation.WORKFLOW_RUNS_NONE,
-        notes_default_branch="trunk",
-    )
-
-    publishing.publication(client).publish()
-
-    assert client.writes == [publishing.merge_workflow_proposal_into("trunk").opening]
-
-
-def test_the_merge_workflow_runs_on_every_pull_request_state_change(tmp_path):
-    """
-    On the base repository's side, so a pull request from a fork starts the build with
-    the token too.
-    """
-    path = tmp_path / MergeWorkflow.location.name
-    path.write_text(MergeWorkflow(a_dispatch_workflow()).text, encoding="utf-8")
-
-    trigger = Workflow.at(path).trigger(TriggerEvent.PULL_REQUEST_TARGET)
-
-    assert trigger.activity_types == set(MergeWorkflow.pull_request_activities)
-
-
-def test_the_merge_workflow_runs_for_any_pull_request_in_the_notes_repository():
-    """
-    A pull request closed unmerged changes its state on the site too.
-    """
-    dispatch = a_dispatch_workflow()
-
-    job = WorkflowFile.from_yaml(MergeWorkflow(dispatch).text).jobs[
-        PlanSiteJob.DISPATCH
-    ]
-
-    assert job.condition == (
-        f"github.repository == '{dispatch.notes_repository.full_name}'"
-    )
-
-
-def test_the_merge_workflow_starts_the_build_as_the_dispatch_workflow_does():
-    """
-    The merge workflow's job starts the build with the dispatch workflow's steps.
-    """
-    dispatch = a_dispatch_workflow()
-
-    merge_job = WorkflowFile.from_yaml(MergeWorkflow(dispatch).text).jobs[
-        PlanSiteJob.DISPATCH
-    ]
-    dispatch_job = WorkflowFile.from_yaml(dispatch.text).jobs[PlanSiteJob.DISPATCH]
-
-    assert merge_job.steps == dispatch_job.steps
-
-
-@pytest.mark.parametrize(
-    "workflow",
-    [a_dispatch_workflow(), MergeWorkflow(a_dispatch_workflow())],
-    ids=["dispatch", "merge"],
-)
-def test_a_build_starting_workflow_keeps_to_the_actions_budget(
-    workflow: PlanSiteWorkflow, tmp_path
-):
+def test_the_dispatch_workflow_keeps_to_the_actions_budget(tmp_path):
+    workflow = a_dispatch_workflow()
     path = tmp_path / workflow.location.name
     path.write_text(workflow.text, encoding="utf-8")
 
     assert ActionsBudget().violations_of(Workflow.at(path)) == ()
 
 
-# %% refreshing an installed merge workflow
+# %% removing a merge workflow an earlier release installed
 
 
-@pytest.fixture
-def stale_merge_workflow(published: Publishing) -> Publishing:
-    """:return: A notes repository whose default branch holds the merge workflow as an
-    earlier release wrote it."""
+def install_merge_workflow(publishing: Publishing) -> Publishing:
+    """:return: *publishing*, whose notes repository's default branch now holds the
+    merge workflow as an earlier release wrote it."""
     RemoteBranch(
         GitHubRemote(
-            GitCommandRunner(published.checkout.project_root), RemoteName.ORIGIN
+            GitCommandRunner(publishing.checkout.project_root), RemoteName.ORIGIN
         ),
         UPSTREAM_BASE,
     ).write(
         {
-            MergeWorkflow.location.as_posix(): (
-                DatasetLocation.STALE_MERGE_WORKFLOW.read_text(encoding="utf-8").rstrip(
-                    "\n"
-                )
+            SiteWorkflowLocation.PLAN_SITE_MERGE.as_posix(): (
+                DatasetLocation.FORMER_MERGE_WORKFLOW.read_text(
+                    encoding="utf-8"
+                ).rstrip("\n")
             )
         },
         "Start the plan site build on every merge",
     )
-    return published
+    return publishing
 
 
-def test_a_stale_merge_workflow_is_proposed_again_as_a_pull_request(
-    stale_merge_workflow,
+@pytest.fixture
+def installed_merge_workflow(published: Publishing) -> Publishing:
+    """:return: A published notes repository whose default branch holds the merge
+    workflow an earlier release wrote."""
+    return install_merge_workflow(published)
+
+
+def test_an_installed_merge_workflow_is_proposed_for_removal_in_a_pull_request(
+    installed_merge_workflow,
 ):
-    client = stale_merge_workflow.runs_none()
-    publication = stale_merge_workflow.publication(client)
+    client = installed_merge_workflow.runs_none()
+    publication = installed_merge_workflow.publication(client)
 
-    publication.refresh_merge_workflow()
+    publication.remove_merge_workflow()
 
-    assert client.writes == [stale_merge_workflow.merge_workflow_proposal.opening]
+    assert client.writes == [installed_merge_workflow.merge_workflow_removal.opening]
     assert (
-        stale_merge_workflow.file(
-            stale_merge_workflow.notes_repository,
+        installed_merge_workflow.file(
+            installed_merge_workflow.notes_repository,
             publication.merge_workflow_branch,
-            MergeWorkflow.location.as_posix(),
+            SiteWorkflowLocation.PLAN_SITE_MERGE.as_posix(),
         )
-        == MergeWorkflow(publication.dispatch_workflow).text
+        is None
     )
 
 
-def test_refreshing_a_stale_merge_workflow_leaves_merging_it_to_the_user(
-    stale_merge_workflow,
+def test_the_removal_s_branch_starts_from_the_default_branch_s_tip(
+    installed_merge_workflow,
+):
+    """
+    GitHub opens no pull request between branches with no history in common.
+    """
+    installed_merge_workflow.publication(
+        installed_merge_workflow.runs_none()
+    ).remove_merge_workflow()
+
+    assert installed_merge_workflow.parents_on_notes(
+        PlanSitePublication.merge_workflow_branch
+    ) == (installed_merge_workflow.tip_on_notes(UPSTREAM_BASE),)
+
+
+def test_a_removal_branch_without_the_default_branch_s_history_is_rebuilt_on_it(
+    installed_merge_workflow,
+):
+    """
+    An earlier release wrote the merge workflow's branch with no parent.
+    """
+    publication = installed_merge_workflow.publication(
+        installed_merge_workflow.runs_none()
+    )
+    RemoteBranch(
+        GitHubRemote(publication.git, RemoteName.ORIGIN),
+        publication.merge_workflow_branch,
+    ).write(
+        {
+            SiteWorkflowLocation.PLAN_SITE_MERGE.as_posix(): (
+                DatasetLocation.FORMER_MERGE_WORKFLOW.read_text(encoding="utf-8")
+            )
+        },
+        "Start the plan site build on every merge",
+    )
+
+    publication.remove_merge_workflow()
+
+    assert installed_merge_workflow.parents_on_notes(
+        publication.merge_workflow_branch
+    ) == (installed_merge_workflow.tip_on_notes(UPSTREAM_BASE),)
+
+
+def test_removing_the_merge_workflow_leaves_merging_its_pull_request_to_the_user(
+    installed_merge_workflow,
 ):
     pull_request = RestPullRequestSummary.from_json(
         json.loads(
@@ -1156,55 +1087,171 @@ def test_refreshing_a_stale_merge_workflow_leaves_merging_it_to_the_user(
         )
     )
 
-    step = stale_merge_workflow.publication(
-        stale_merge_workflow.runs_none()
-    ).refresh_merge_workflow()
+    step = installed_merge_workflow.publication(
+        installed_merge_workflow.runs_none()
+    ).remove_merge_workflow()
 
-    assert step == MergeWorkflowProposal.merging(pull_request)
+    assert step == MergeWorkflowRemoval.merging(pull_request)
 
 
-def test_a_stale_merge_workflow_whose_pull_request_is_open_is_not_proposed_again(
-    stale_merge_workflow,
-):
-    client = stale_merge_workflow.runs(
+def test_an_open_removal_pull_request_is_not_opened_again(installed_merge_workflow):
+    client = installed_merge_workflow.runs(
         DatasetLocation.WORKFLOW_RUNS_NONE,
         DatasetLocation.WORKFLOW_RUNS_NONE,
         open_pull_requests=(DatasetLocation.MERGE_WORKFLOW_PULL_REQUEST,),
     )
 
-    stale_merge_workflow.publication(client).refresh_merge_workflow()
+    installed_merge_workflow.publication(client).remove_merge_workflow()
 
     assert client.writes == []
 
 
-def test_a_current_merge_workflow_needs_no_refresh(published):
-    published.merge_the_workflow()
-    client = published.runs_none()
-
-    step = published.publication(client).refresh_merge_workflow()
-
-    assert (step, client.writes) == (None, [])
-
-
-def test_a_default_branch_without_the_merge_workflow_is_left_to_publication(published):
-    """
-    Writing it the first time also needs the token, which only publishing walks through.
-    """
-    client = published.runs_none()
-
-    step = published.publication(client).refresh_merge_workflow()
-
-    assert (step, client.writes) == (None, [])
-
-
-def test_a_fork_s_stale_merge_workflow_is_left_as_its_upstream_has_it(
-    stale_merge_workflow,
+def test_the_removal_follows_the_notes_repository_s_default_branch(
+    installed_merge_workflow,
 ):
-    client = stale_merge_workflow.fork_runs()
+    notes_path = installed_merge_workflow.checkout.fork_path
+    installed_merge_workflow.git(notes_path, "branch", "trunk", UPSTREAM_BASE)
+    installed_merge_workflow.git(notes_path, "symbolic-ref", "HEAD", "refs/heads/trunk")
+    client = installed_merge_workflow.runs(
+        DatasetLocation.WORKFLOW_RUNS_NONE,
+        DatasetLocation.WORKFLOW_RUNS_NONE,
+        notes_default_branch="trunk",
+    )
 
-    step = stale_merge_workflow.publication(client).refresh_merge_workflow()
+    installed_merge_workflow.publication(client).remove_merge_workflow()
+
+    assert client.writes == [
+        installed_merge_workflow.merge_workflow_removal_into("trunk").opening
+    ]
+
+
+def test_a_default_branch_without_the_merge_workflow_needs_no_removal(published):
+    client = published.runs_none()
+
+    step = published.publication(client).remove_merge_workflow()
 
     assert (step, client.writes) == (None, [])
+
+
+def test_once_the_removal_is_merged_nothing_about_it_is_left(
+    installed_merge_workflow,
+):
+    publication = installed_merge_workflow.publication(
+        installed_merge_workflow.runs_none()
+    )
+    publication.remove_merge_workflow()
+    installed_merge_workflow.merge_the_removal()
+    client = installed_merge_workflow.runs_none()
+
+    step = installed_merge_workflow.publication(client).remove_merge_workflow()
+
+    assert (step, client.writes) == (None, [])
+
+
+def test_a_fork_s_merge_workflow_is_left_as_its_upstream_has_it(
+    installed_merge_workflow,
+):
+    client = installed_merge_workflow.fork_runs()
+
+    step = installed_merge_workflow.publication(client).remove_merge_workflow()
+
+    assert (step, client.writes) == (None, [])
+
+
+def test_publishing_proposes_removing_an_installed_merge_workflow(
+    installed_merge_workflow,
+):
+    report = installed_merge_workflow.publication(
+        installed_merge_workflow.runs_none()
+    ).publish()
+
+    assert [pending.step for pending in report.pending] == [
+        UserStep.TURN_ON_PAGES,
+        UserStep.CREATE_TOKEN,
+        UserStep.STORE_TOKEN,
+        UserStep.REMOVE_MERGE_WORKFLOW,
+    ]
+
+
+def test_a_protected_default_branch_gets_the_removal_on_a_branch_of_its_own(
+    publishing,
+):
+    """
+    The removal never goes onto the default branch directly, so it passes the
+    repository's checks like any other change.
+    """
+    publishing.create(publishing.site.repository)
+    publishing.publication(publishing.runs_none()).publish()
+    install_merge_workflow(publishing)
+    hook = publishing.checkout.fork_path / "hooks" / "pre-receive"
+    shutil.copy(DatasetLocation.PROTECTED_MAIN_HOOK, hook)
+    client = publishing.runs_none()
+
+    publishing.publication(client).remove_merge_workflow()
+
+    assert client.writes == [publishing.merge_workflow_removal.opening]
+
+
+def pull_request_failures(
+    notes: Repository,
+) -> list[GitHubCallFailed]:
+    """:return: GitHub refusing to open the pull request, and the request getting no
+    answer."""
+    path = notes.pull_requests_path
+    return [
+        GitHubRequestFailed(
+            status=HTTPStatus.FORBIDDEN,
+            detail=DatasetLocation.PULL_REQUEST_REFUSED.read_text(encoding="utf-8"),
+            method=HttpMethod.POST,
+            path=path,
+            credential_origin=CredentialProvider.CALLER,
+        ),
+        GitHubUnreachableError(HttpMethod.POST, path, NETWORK_DOWN),
+    ]
+
+
+@pytest.fixture(params=[0, 1], ids=["refused", "unreachable"])
+def failed_opening(request, installed_merge_workflow) -> PullRequestOpeningClient:
+    """:return: A client failing to open the removal's pull request."""
+    client = installed_merge_workflow.runs_none()
+    client.failure = pull_request_failures(installed_merge_workflow.notes_repository)[
+        request.param
+    ]
+    return client
+
+
+def test_an_unopened_pull_request_leaves_opening_it_to_the_user_with_the_reason(
+    installed_merge_workflow, failed_opening
+):
+    removal = installed_merge_workflow.merge_workflow_removal
+    notes = installed_merge_workflow.notes_repository
+
+    pending = installed_merge_workflow.publication(
+        failed_opening
+    ).remove_merge_workflow()
+
+    assert pending.failure == str(failed_opening.failure)
+    assert pending.line == (
+        f"gh pr create --repo {notes.full_name} --base {removal.base.name} "
+        f"--head {removal.head.name} --fill, then merge it"
+    )
+    assert pending.browser_steps[0] == (
+        f"Open {notes.url}/compare/{removal.base.name}...{removal.head.name}?expand=1."
+    )
+
+
+def test_an_unopened_pull_request_s_reason_is_printed_with_its_step(
+    installed_merge_workflow, failed_opening
+):
+    report = installed_merge_workflow.publication(failed_opening).publish()
+
+    rendered = report.render()
+
+    assert [
+        line
+        for line in str(failed_opening.failure).splitlines()
+        if line not in rendered
+    ] == []
 
 
 # %% refreshing an installed site workflow
@@ -1634,17 +1681,6 @@ def published_fork(publishing: Publishing) -> Publishing:
     return publishing
 
 
-def test_a_fork_s_default_branch_is_left_as_its_upstream_has_it(published_fork):
-    assert (
-        published_fork.file(
-            published_fork.notes_repository,
-            UPSTREAM_BASE,
-            MergeWorkflow.location.as_posix(),
-        )
-        is None
-    )
-
-
 def test_a_fork_still_gets_the_dispatch_workflow(published_fork):
     assert published_fork.file(
         published_fork.notes_repository,
@@ -1655,164 +1691,6 @@ def test_a_fork_still_gets_the_dispatch_workflow(published_fork):
             published_fork.notes_repository, NOTES_BRANCH, published_fork.site
         ).text
     )
-
-
-def test_a_fork_s_skipped_merge_workflow_is_reported(published_fork):
-    report = published_fork.publication(published_fork.fork_runs()).publish()
-
-    assert report.skipped == [PlanSitePublication.fork_skip_reason]
-
-
-# %% a protected default branch
-
-
-@pytest.fixture
-def protected(publishing: Publishing) -> Publishing:
-    """:return: A notes repository whose ``main`` refuses every push, published once."""
-    hook = publishing.checkout.fork_path / "hooks" / "pre-receive"
-    shutil.copy(DatasetLocation.PROTECTED_MAIN_HOOK, hook)
-    publishing.create(publishing.site.repository)
-    publishing.publication(publishing.runs_none()).publish()
-    return publishing
-
-
-def test_a_refused_default_branch_gets_the_merge_workflow_on_a_branch_of_its_own(
-    protected,
-):
-    publication = protected.publication(protected.runs_none())
-    dispatch = publication.dispatch_workflow
-
-    assert protected.file(
-        protected.notes_repository,
-        publication.merge_workflow_branch,
-        MergeWorkflow.location.as_posix(),
-    ) == (MergeWorkflow(dispatch).text)
-    assert (
-        protected.file(
-            protected.notes_repository,
-            UPSTREAM_BASE,
-            MergeWorkflow.location.as_posix(),
-        )
-        is None
-    )
-
-
-def test_a_refused_default_branch_leaves_merging_the_workflow_to_the_user(protected):
-    report = protected.publication(protected.runs_none()).publish()
-
-    assert [pending.step for pending in report.pending] == [
-        UserStep.TURN_ON_PAGES,
-        UserStep.CREATE_TOKEN,
-        UserStep.STORE_TOKEN,
-        UserStep.ADD_MERGE_WORKFLOW,
-    ]
-
-
-def test_a_refused_default_branch_opens_a_pull_request_from_the_workflow_s_branch(
-    protected,
-):
-    client = protected.runs_none()
-
-    protected.publication(client).publish()
-
-    assert client.writes == [protected.merge_workflow_proposal.opening]
-
-
-def test_an_open_pull_request_for_the_workflow_is_not_opened_again(protected):
-    client = protected.runs(
-        DatasetLocation.WORKFLOW_RUNS_NONE,
-        DatasetLocation.WORKFLOW_RUNS_NONE,
-        open_pull_requests=(DatasetLocation.MERGE_WORKFLOW_PULL_REQUEST,),
-    )
-
-    protected.publication(client).publish()
-
-    assert client.writes == []
-
-
-def test_merging_the_workflow_merges_its_pull_request(protected):
-    report = protected.publication(protected.runs_none()).publish()
-    pull_request = RestPullRequestSummary.from_json(
-        json.loads(
-            DatasetLocation.MERGE_WORKFLOW_PULL_REQUEST.read_text(encoding="utf-8")
-        )
-    )
-
-    assert pending_step(report, UserStep.ADD_MERGE_WORKFLOW) == (
-        MergeWorkflowProposal.merging(pull_request)
-    )
-
-
-def pull_request_failures(
-    notes: Repository,
-) -> list[GitHubCallFailed]:
-    """:return: GitHub refusing to open the pull request, and the request getting no
-    answer."""
-    path = notes.pull_requests_path
-    return [
-        GitHubRequestFailed(
-            status=HTTPStatus.FORBIDDEN,
-            detail=DatasetLocation.PULL_REQUEST_REFUSED.read_text(encoding="utf-8"),
-            method=HttpMethod.POST,
-            path=path,
-            credential_origin=CredentialProvider.CALLER,
-        ),
-        GitHubUnreachableError(HttpMethod.POST, path, NETWORK_DOWN),
-    ]
-
-
-@pytest.fixture(params=[0, 1], ids=["refused", "unreachable"])
-def failed_opening(request, protected) -> PullRequestOpeningClient:
-    """:return: A client failing to open the merge workflow's pull request."""
-    client = protected.runs_none()
-    client.failure = pull_request_failures(protected.notes_repository)[request.param]
-    return client
-
-
-def test_an_unopened_pull_request_leaves_opening_it_to_the_user_with_the_reason(
-    protected, failed_opening
-):
-    proposal = protected.merge_workflow_proposal
-    notes = protected.notes_repository
-
-    pending = pending_step(
-        protected.publication(failed_opening).publish(), UserStep.ADD_MERGE_WORKFLOW
-    )
-
-    assert pending.failure == str(failed_opening.failure)
-    assert pending.line == (
-        f"gh pr create --repo {notes.full_name} --base {proposal.base.name} "
-        f"--head {proposal.head.name} --fill, then merge it"
-    )
-    assert pending.browser_steps[0] == (
-        f"Open {notes.url}/compare/{proposal.base.name}...{proposal.head.name}"
-        "?expand=1."
-    )
-
-
-def test_an_unopened_pull_request_s_reason_is_printed_with_its_step(
-    protected, failed_opening
-):
-    report = protected.publication(failed_opening).publish()
-
-    rendered = report.render()
-
-    assert [
-        line
-        for line in str(failed_opening.failure).splitlines()
-        if line not in rendered
-    ] == []
-
-
-def test_once_the_workflow_is_merged_nothing_about_it_is_left(protected):
-    (protected.checkout.fork_path / "hooks" / "pre-receive").unlink()
-    protected.merge_the_workflow()
-
-    report = protected.publication(protected.runs_none()).publish()
-
-    assert UserStep.ADD_MERGE_WORKFLOW not in [
-        pending.step for pending in report.pending
-    ]
 
 
 # %% re-running
@@ -1831,14 +1709,10 @@ def test_without_successful_runs_pages_and_the_token_are_left_to_the_user(publis
         UserStep.TURN_ON_PAGES,
         UserStep.CREATE_TOKEN,
         UserStep.STORE_TOKEN,
-        UserStep.ADD_MERGE_WORKFLOW,
     ]
 
 
-def test_once_both_workflows_succeeded_and_the_merge_workflow_merged_nothing_is_left(
-    published,
-):
-    published.merge_the_workflow()
+def test_once_both_workflows_succeeded_nothing_is_left(published):
     runs = published.runs(
         DatasetLocation.PLAN_SITE_RUNS_SUCCEEDED,
         DatasetLocation.PLAN_SITE_DISPATCH_RUNS_SUCCEEDED,
@@ -1848,7 +1722,6 @@ def test_once_both_workflows_succeeded_and_the_merge_workflow_merged_nothing_is_
 
 
 def test_a_failed_latest_dispatch_leaves_the_token_to_the_user(published):
-    published.merge_the_workflow()
     runs = published.runs(
         DatasetLocation.PLAN_SITE_RUNS_SUCCEEDED,
         DatasetLocation.PLAN_SITE_DISPATCH_RUNS_FAILED,
@@ -1930,7 +1803,6 @@ def test_a_command_with_steps_left_ends_with_the_incomplete_exit_status(publishe
 
 
 def test_a_command_with_nothing_left_ends_successfully(published):
-    published.merge_the_workflow()
     runs = published.runs(
         DatasetLocation.PLAN_SITE_RUNS_SUCCEEDED,
         DatasetLocation.PLAN_SITE_DISPATCH_RUNS_SUCCEEDED,

@@ -319,17 +319,17 @@ class SiteWorkflowRefreshStubVariable(StrEnum):
     """
 
 
-class MergeWorkflowRefreshStubVariable(StrEnum):
+class MergeWorkflowRemovalStubVariable(StrEnum):
     """
-    The variables ``dataset/stubs/merge_workflow_refresh_from_environment.py`` reads.
+    The variables ``dataset/stubs/merge_workflow_removal_from_environment.py`` reads.
     """
 
-    OUTPUT = "STUB_MERGE_WORKFLOW_REFRESH_OUTPUT"
+    OUTPUT = "STUB_MERGE_WORKFLOW_REMOVAL_OUTPUT"
     """
     The file whose text the stub prints; unset, it prints nothing.
     """
 
-    FAILURE = "STUB_MERGE_WORKFLOW_REFRESH_FAILURE"
+    FAILURE = "STUB_MERGE_WORKFLOW_REMOVAL_FAILURE"
     """
     What the stub prints to the error stream before exiting with status 1; unset, it
     does not fail.

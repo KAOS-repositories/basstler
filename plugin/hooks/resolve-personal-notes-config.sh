@@ -488,9 +488,9 @@ PLAN_SITE_DISPATCH_CHECK_MODULE="basstler.plan_site.dispatch_check"
 # basstler.plan_site.build_start: starts the plan site's build with this session's own
 # GitHub credential, after a push to the notes branch.
 PLAN_SITE_BUILD_START_MODULE="basstler.plan_site.build_start"
-# basstler.plan_site.merge_workflow_refresh: proposes the current merge workflow when the
-# default branch holds an older one, and prints the step left to the user.
-PLAN_SITE_MERGE_WORKFLOW_REFRESH_MODULE="basstler.plan_site.merge_workflow_refresh"
+# basstler.plan_site.merge_workflow_removal: proposes removing the merge workflow an
+# earlier release put on the default branch, and prints the step left to the user.
+PLAN_SITE_MERGE_WORKFLOW_REMOVAL_MODULE="basstler.plan_site.merge_workflow_removal"
 # basstler.plan_site.site_workflow_refresh: writes the current site workflow when the
 # site repository holds an older one, and says so.
 PLAN_SITE_SITE_WORKFLOW_REFRESH_MODULE="basstler.plan_site.site_workflow_refresh"

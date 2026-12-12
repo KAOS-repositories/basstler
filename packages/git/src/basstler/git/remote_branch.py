@@ -5,7 +5,7 @@ One branch of a remote, read and written without touching the working tree.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -166,7 +166,11 @@ class RemoteBranch[RemoteType: Remote](Branch[RemoteType]):
         return written.commit
 
     def attempt_create(
-        self, parent: str, files: Mapping[str, FileContent], message: str
+        self,
+        parent: str,
+        files: Mapping[str, FileContent],
+        message: str,
+        removed_paths: Collection[str] = (),
     ) -> FileWrite:
         """
         Commit files on top of another branch's commit and push them as this branch.
@@ -174,9 +178,10 @@ class RemoteBranch[RemoteType: Remote](Branch[RemoteType]):
         :param parent: The commit to build on.
         :param files: What to write, by path, each without its final newline.
         :param message: The commit message.
+        :param removed_paths: The parent's files the commit leaves out, by path.
         :return: The commit and its push, failed when the remote refused it.
         """
-        commit = self.commit_on(parent, files, message)
+        commit = self.commit_on(parent, files, message, removed_paths)
         return FileWrite(
             commit,
             self.repository.git.push(
@@ -185,7 +190,11 @@ class RemoteBranch[RemoteType: Remote](Branch[RemoteType]):
         )
 
     def create(
-        self, parent: str, files: Mapping[str, FileContent], message: str
+        self,
+        parent: str,
+        files: Mapping[str, FileContent],
+        message: str,
+        removed_paths: Collection[str] = (),
     ) -> str:
         """
         Like :meth:`attempt_create`, but a refused push is an error.
@@ -193,12 +202,16 @@ class RemoteBranch[RemoteType: Remote](Branch[RemoteType]):
         :return: The pushed commit.
         :raises GitCommandFailed: If the remote refuses the push.
         """
-        written = self.attempt_create(parent, files, message)
+        written = self.attempt_create(parent, files, message, removed_paths)
         written.push.raise_if_failed()
         return written.commit
 
     def commit_on(
-        self, parent: str | None, files: Mapping[str, FileContent], message: str
+        self,
+        parent: str | None,
+        files: Mapping[str, FileContent],
+        message: str,
+        removed_paths: Collection[str] = (),
     ) -> str:
         """
         Commit files on top of a commit, a JSON object as its indented JSON text.
@@ -206,6 +219,7 @@ class RemoteBranch[RemoteType: Remote](Branch[RemoteType]):
         :param parent: The commit to build on, ``None`` for a commit with no parent.
         :param files: What to write, by path, each without its final newline.
         :param message: The commit message.
+        :param removed_paths: The parent's files the commit leaves out, by path.
         :return: The new commit.
         """
         texts = {}
@@ -215,7 +229,9 @@ class RemoteBranch[RemoteType: Remote](Branch[RemoteType]):
             if isinstance(content, dict):
                 content = json.dumps(content, indent=2)
             texts[path] = content
-        return self.repository.git.commit_files(parent, texts, message)
+        return self.repository.git.commit_files(
+            parent, texts, message, removed_paths=removed_paths
+        )
 
     def delete(self) -> GitCommandResult:
         """

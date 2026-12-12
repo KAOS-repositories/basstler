@@ -170,6 +170,18 @@ def test_a_branch_created_on_a_commit_holds_a_model_as_its_json_text(fork_checko
     )
 
 
+def test_a_branch_created_on_a_commit_leaves_out_the_files_it_removes(fork_checkout):
+    parent = branch_on_fork(fork_checkout, "notes/parent")
+    parent.write({"kept.txt": "kept", "removed.txt": "removed"}, "First")
+    branch = branch_on_fork(fork_checkout, "notes/someone")
+
+    branch.create(parent.fetch(), {}, "Remove", removed_paths=("removed.txt",))
+
+    tip = branch.fetch()
+    assert branch.repository.git.file_at(tip, "removed.txt") is None
+    assert branch.repository.git.file_at(tip, "kept.txt") == "kept"
+
+
 def test_writing_keeps_the_files_already_on_the_branch(fork_checkout):
     branch = branch_on_fork(fork_checkout, "notes/someone")
     branch.write({"first.txt": "one"}, "First")

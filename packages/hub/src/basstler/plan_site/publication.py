@@ -21,7 +21,6 @@ from cyclopts import App, Parameter
 
 from basstler.git.remote_branch import RemoteBranch
 from basstler.git.branch import Branch
-from basstler.class_property import classproperty
 from basstler.exit_codes import CommandFailure
 from basstler.git.commands import GitCommandResult, GitCommandRunner
 from basstler.github.login_lending import GitHubLoginLendingRunner
@@ -53,7 +52,7 @@ from basstler.plan_site.site_read import SiteReadFix
 from basstler.plan_site.site_repository import SiteRepository
 from basstler.plan_site.user_steps import (
     LocalSiteRecommendation,
-    MergeWorkflowProposal,
+    MergeWorkflowRemoval,
     PendingStep,
     PrivateRepositoryAccess,
     UserStep,
@@ -61,7 +60,6 @@ from basstler.plan_site.user_steps import (
 )
 from basstler.plan_site.workflows import (
     DispatchWorkflow,
-    MergeWorkflow,
     PlanSiteSecret,
     PlanSiteWorkflow,
     SiteWorkflow,
@@ -242,7 +240,7 @@ class PlanSitePublication:
     github: GitHubFullClient
     """
     What reads repositories, their workflow runs and the site's secrets from GitHub, and
-    opens the pull request proposing the merge workflow.
+    opens the pull request removing the merge workflow.
     """
 
     remote_root: str = GitHubAddress.WEB
@@ -258,7 +256,7 @@ class PlanSitePublication:
 
     merge_workflow_branch: str = "basstler/plan-site-merge"
     """
-    The branch the merge workflow waits on until its pull request merges.
+    The branch the merge workflow's removal waits on until its pull request merges.
     """
 
     in_cloud_session: bool = False
@@ -288,17 +286,6 @@ class PlanSitePublication:
     What attaching the site repository to a cloud session gives the user, said when
     asking them to allow it.
     """
-
-    @classproperty
-    def fork_skip_reason(cls) -> str:
-        """
-        Why a fork gets no merge workflow.
-        """
-        return (
-            f"{SiteWorkflowLocation.PLAN_SITE_MERGE}, because the repository is a fork and "
-            "its default branch has to stay as its upstream's; merges show at the next "
-            "push to the notes branch"
-        )
 
     def notes_branch_of(self, repository: Repository) -> RemoteBranch[GitHubRemote]:
         """
@@ -405,7 +392,7 @@ class PlanSitePublication:
             f"Start the plan site build in {site.repository.full_name} on every push",
             report,
         )
-        proposal = self.write_merge_workflow(notes_details, report)
+        removal = self.remove_merge_workflow(notes_details)
         viewed = self.set_up_mark_viewed(notes_details, hub, report)
         user_steps = UserSteps(
             notes_repository,
@@ -440,8 +427,8 @@ class PlanSitePublication:
                 user_steps.pending(step, latest_dispatch)
                 for step in (UserStep.CREATE_TOKEN, UserStep.STORE_TOKEN)
             )
-        if proposal is not None:
-            report.pending.append(proposal.pending(self.github))
+        if removal is not None:
+            report.pending.append(removal)
         return report
 
     def set_up_mark_viewed(
@@ -536,33 +523,6 @@ class PlanSitePublication:
         :raises PublicationPushRefusedError: If the branch refuses the push.
         """
         self.raise_if_refused(branch.attempt_write({path: text}, message).push)
-
-    def rebuild(
-        self,
-        branch: RemoteBranch[GitHubRemote],
-        parent: str,
-        workflow: PlanSiteWorkflow,
-        message: str,
-        report: PublicationReport,
-    ) -> None:
-        """
-        Replace a branch with one commit adding a workflow on top of *parent*.
-
-        :param branch: The branch to replace, created when it does not exist.
-        :param parent: The commit the branch starts from.
-        :param workflow: The workflow.
-        :param message: The commit message.
-        :param report: Where to record the write.
-        :raises PublicationPushRefusedError: If the remote refuses a push.
-        """
-        if branch.exists():
-            self.raise_if_refused(branch.delete())
-        self.raise_if_refused(
-            branch.attempt_create(
-                parent, {workflow.location.as_posix(): workflow.text}, message
-            ).push
-        )
-        report.written.append(f"{workflow.location} on {branch.repository.description}")
 
     def raise_if_refused(self, push: GitCommandResult) -> None:
         """
@@ -675,72 +635,55 @@ class PlanSitePublication:
             )
         return PrivateRepositoryAccess(site, private, secret.failure, unreadable)
 
-    def write_merge_workflow(
-        self, notes_details: RepositoryDetails, report: PublicationReport
-    ) -> MergeWorkflowProposal | None:
+    def remove_merge_workflow(
+        self, notes_details: RepositoryDetails | None = None
+    ) -> PendingStep | None:
         """
-        Write the merge workflow onto :attr:`merge_workflow_branch` for a pull request
-        into the notes repository's default branch, so it reaches that branch through
-        the repository's own checks. The branch is rebuilt on the default branch's tip
-        when it shares no history with it.
+        Propose removing the merge workflow an earlier release put on the notes
+        repository's default branch, in a pull request from :attr:`merge_workflow_branch`
+        so the removal passes the repository's checks like any other change.
 
-        :param notes_details: The notes repository's details.
-        :param report: Where to record the writes.
-        :return: The workflow left for the user to merge, or ``None`` when the default
-            branch holds it or, for a fork, is left without it.
+        :param notes_details: The notes repository's details, read when not given.
+        :return: The step merging the proposal, ``None`` when the default branch holds no
+            merge workflow or belongs to a fork, whose default branch stays as its
+            upstream's.
         """
         notes_repository = self.dispatch_workflow.notes_repository
-        if notes_details.is_fork:
-            report.skipped.append(self.fork_skip_reason)
-            return None
-        workflow = MergeWorkflow(self.dispatch_workflow)
-        message = (
-            "Start the plan site build in "
-            f"{self.dispatch_workflow.site.repository.full_name} on every merge"
-        )
+        location = SiteWorkflowLocation.PLAN_SITE_MERGE.as_posix()
         default_branch = self.default_branch_of(self.notes_remote)
         default_tip = default_branch.fetch()
-        if default_tip and self.git.file_at(default_tip, workflow.location) == (
-            workflow.text
-        ):
+        if not default_tip or self.git.file_at(default_tip, location) is None:
+            return None
+        if notes_details is None:
+            notes_details = RepositoryDetailsRead(notes_repository).parse(
+                self.github.get(notes_repository.api_path)
+            )
+        if notes_details.is_fork:
             return None
         head = RemoteBranch(
             GitHubRemote(self.git, self.notes_remote), self.merge_workflow_branch
         )
         head_tip = head.fetch()
-        if default_tip and not (
-            head_tip and self.git.share_history(head_tip, default_tip)
-        ):
-            self.rebuild(head, default_tip, workflow, message, report)
-        else:
-            self.write(head, workflow, message, report)
-        return MergeWorkflowProposal(
+        removed_on_head = (
+            head_tip is not None
+            and self.git.share_history(head_tip, default_tip)
+            and self.git.file_at(head_tip, location) is None
+        )
+        if not removed_on_head:
+            if head_tip is not None:
+                self.raise_if_refused(head.delete())
+            self.raise_if_refused(
+                head.attempt_create(
+                    default_tip,
+                    {},
+                    "Stop starting the plan site build on every merge",
+                    removed_paths=(location,),
+                ).push
+            )
+        return MergeWorkflowRemoval(
             Branch(notes_repository, default_branch.name),
             Branch(notes_repository, head.name),
-        )
-
-    def refresh_merge_workflow(self) -> PendingStep | None:
-        """
-        Propose the current merge workflow in place of an older one the notes
-        repository's default branch holds, as :meth:`write_merge_workflow` does.
-
-        :return: The step merging the proposal, ``None`` when the default branch holds
-            no merge workflow (writing the first one is publishing's), already holds the
-            current one, or belongs to a fork.
-        """
-        notes_repository = self.dispatch_workflow.notes_repository
-        default_tip = self.default_branch_of(self.notes_remote).fetch()
-        workflow = MergeWorkflow(self.dispatch_workflow)
-        installed = default_tip and self.git.file_at(default_tip, workflow.location)
-        if not installed:
-            return None
-        notes_details = RepositoryDetailsRead(notes_repository).parse(
-            self.github.get(notes_repository.api_path)
-        )
-        proposal = self.write_merge_workflow(
-            notes_details, PublicationReport(self.dispatch_workflow.site.site_url)
-        )
-        return proposal.pending(self.github) if proposal else None
+        ).pending(self.github)
 
     def refresh_site_workflow(self) -> bool:
         """

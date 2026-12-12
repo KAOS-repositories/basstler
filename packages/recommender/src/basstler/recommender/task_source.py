@@ -157,7 +157,7 @@ class PullRequestStageSource(TaskSource[PullRequestStageTask]):
                 work.repository,
                 item.title,
                 item.pull_request_reference.url,
-                WaitingReason.of_pull_request(item.pull_request_record),
+                WaitingReason.of_item(item),
             )
             for resolver in work.plans
             for item in resolver.plan.items
@@ -175,9 +175,9 @@ class PullRequestStageSource(TaskSource[PullRequestStageTask]):
         """
         :param item: A plan item holding its live state.
         :return: The stage the item's open pull request is at, ``None`` when it is at
-            none or the item has no pursued pull request.
+            none, the item has no pursued pull request or is an experiment.
         """
-        if not self.has_pursued_pull_request(item):
+        if not self.has_pursued_pull_request(item) or item.is_experiment:
             return None
         return PullRequestStage.most_applicable(record=item.pull_request_record)
 

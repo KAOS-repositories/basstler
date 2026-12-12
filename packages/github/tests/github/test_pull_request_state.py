@@ -298,6 +298,42 @@ def test_from_api_reads_the_base_and_title():
     assert (record.base, record.title) == (base, title)
 
 
+@pytest.mark.parametrize(
+    ("base", "merges_into_default_branch"),
+    [
+        (
+            {
+                PullRequestHeadKey.REFERENCE: "main",
+                PullRequestHeadKey.HEAD_REPOSITORY: {
+                    PullRequestHeadKey.DEFAULT_BRANCH: "main"
+                },
+            },
+            True,
+        ),
+        (
+            {
+                PullRequestHeadKey.REFERENCE: "a-parent",
+                PullRequestHeadKey.HEAD_REPOSITORY: {
+                    PullRequestHeadKey.DEFAULT_BRANCH: "main"
+                },
+            },
+            False,
+        ),
+        ({PullRequestHeadKey.REFERENCE: "main"}, None),
+    ],
+)
+def test_from_api_reads_whether_the_base_is_the_default_branch(
+    base, merges_into_default_branch
+):
+    """
+    A base whose repository is not described leaves it unknown.
+    """
+    record = PullRequestRecord.from_api(
+        api_pull_request(OPEN_PULL_REQUEST, {PullRequestField.BASE: base})
+    )
+    assert record.merges_into_default_branch is merges_into_default_branch
+
+
 def test_from_api_reads_a_merge():
     merged_at = "2026-10-01T12:00:00+00:00"
     record = PullRequestRecord.from_api(

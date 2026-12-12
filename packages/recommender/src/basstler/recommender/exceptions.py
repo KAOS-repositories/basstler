@@ -222,6 +222,36 @@ class ItemLacksRankingKey(DataclassException):
 
 
 @dataclass
+class ItemServesNoFocusArea(DataclassException):
+    """
+    Raised as a finding when neither a plan item nor its plan names a focus area while
+    the policy declares some.
+    """
+
+    item_identifier: str
+    """
+    The item's effective id.
+    """
+
+    focus_area_names: tuple[str, ...]
+    """
+    The areas the policy declares.
+    """
+
+    def error_message(self) -> str:
+        return (
+            f"{self.item_identifier!r} serves no focus area, so no area's share of the "
+            "day counts it"
+        )
+
+    def suggest_correction(self) -> str:
+        return (
+            "set focus in plan.yaml, on the item or its plan, to one of "
+            f"{', '.join(self.focus_area_names)}"
+        )
+
+
+@dataclass
 class TaskExceedsPointBudgetOfTheDay(DataclassException):
     """
     Raised as a finding when one task counts more points than a whole day's budget.

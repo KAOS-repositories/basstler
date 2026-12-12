@@ -26,11 +26,15 @@ thing to do is a task, and a task source draws it:
 | `startable-item` | A plan item that is not started, has no open pull request, and whose dependencies are all ready to build on. |
 | `issue` | An open issue that nobody else is assigned to: yours or someone else's, unassigned or assigned to you. An issue a plan is tracked in is left out. It ranks as a `bug`. |
 
-A pull request only needs merging when it is out of draft, its checks passed, every review
-thread is resolved and no reviewer is asked for.
+A pull request only needs merging when it merges into its repository's default branch, is
+out of draft, its checks passed, every review thread is resolved and no reviewer is asked
+for.
 
 Work that waits on someone else is listed and never ranked. A pull request waits when its
-checks still run or when it waits for someone else's review. An issue waits when it is
+checks still run, when it waits for someone else's review, or when it is stacked on
+another pull request, which has to merge first. The pull request of an item that is an
+experiment (its `experiment` in `plan.yaml` lists questions) is never merged: it waits for
+its verdict and is never ranked. An issue waits when it is
 assigned only to other accounts. A deferred item is neither a task nor waiting.
 
 Six rules order the tasks, and each rule decides only what the rules before it leave equal:
@@ -56,6 +60,14 @@ one that fits. A task that counts more points than the whole budget takes a day 
 when it is the first task of that day. The page reports a slot that names a task source the
 ranking does not have, and that slot stays empty.
 
+The ranking fills one queue for each way the owner may want to spend the day:
+
+| Day | Which tasks it takes |
+|---|---|
+| Diverse | Every task. Each next task comes from the focus area furthest below its share of the day: an area's `weekly_targets` share, while the areas without one split what the targets leave. A task serving no area counts as an area of its own, and is a finding. Within an area, the first ranked goes first. |
+| One per focus area | Only the tasks serving that area, first ranked first. |
+| One per kind | Only the tasks of that kind, in `kind_order`'s order. |
+
 The page lists what to fix about a task under the task and again together at the top. Each
 finding says how to fix it:
 
@@ -64,14 +76,30 @@ finding says how to fix it:
 | The item names no `kind` | Set `kind` in `plan.yaml`. |
 | Nothing sizes the item | Set `size` in `plan.yaml` to one of the policy's size buckets. |
 | A `focus` or a `size` the policy does not declare | Declare it in the policy, or correct the item. |
+| Neither the item nor its plan names a `focus`, while the policy declares areas | Set `focus` on the item or its plan. |
 | The task counts more points than a day's budget | Split the item, or raise the budget. |
 
-The build writes the result twice at the site's root, and the hub links the page:
+The build writes the result to `recommendations.json` at the site's root, and the hub
+shows it:
 
-| File | What it holds |
+| Part of the hub | What it shows |
 |---|---|
-| `recommendations.html` | What to fix, the day's queue, every ranked task and the waiting work. Each task shows why it ranks where it does, a link to its item's card or its issue, and the command that card offers. |
-| `recommendations.json` | The same, for the site's pages to read. |
+| The strip | How many plan items' pull requests wait for someone else's review, teammates' included, against the policy's `awaiting_review_limit`; when the ranking was built; and a Refresh button, which waits for a newer ranking (below). |
+| Today | A menu showing the possible day queues. Choosing one shows its queue at once: "Do this now", the day's first task, then the rest of its queue and its points against the budget. The browser keeps the choice for the next visit. Today sits beside the repositories, and above them at phone width. |
+| The Recommended tab | What to fix, folded into one line naming how many tasks need it, every ranked task grouped by kind in rank order, and the work waiting on someone else. `#recommended` at the end of the hub's address opens it. |
+
+Each task shows its reasons as chips, the one naming its pull request linking it, and two
+actions. The first is the one its item's card offers, such as Start now or Resolve, which
+copies its command, or Open for an issue. Why says where the task ranks and what to fix
+about it. Once more pull requests wait for review than the limit allows, a task that starts
+new work reads "Finish or park one first" instead of its action.
+
+The hub reads `recommendations.json` past every cache when it opens, and offers the newer
+ranking when the file is newer than the page. Refresh waits for a newer ranking and then
+shows it; it starts no build on the published site. The site served on your own computer
+(`basstler plan-site serve`) ranks too when its registry's notes hold a policy, private
+repositories included, and its Refresh builds the site anew first. The published site
+ranks only the public repositories it publishes.
 
 ## The policy file
 

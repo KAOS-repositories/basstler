@@ -50,12 +50,26 @@ class SiteTemplate(PathEnumeration):
     One repository's index: a card per plan.
     """
 
-    RECOMMENDATIONS = INSTALLED_PACKAGE.shipped(
-        ShippedPath.TEMPLATES / "site_recommendations.html"
+    RANKING_PARTS = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "site_ranking_parts.html"
     )
     """
-    The ranking of what to work on next: the day's queue, every ranked task and the
-    work waiting on someone else.
+    The hub's view of the ranking of what to work on next: the day's tasks, the ranked
+    list by kind and the work waiting on someone else.
+    """
+
+    RANKING_SCRIPT = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "site_ranking.js"
+    )
+    """
+    The hub's script that switches its tabs and keeps its ranking current.
+    """
+
+    COPY_COMMAND_SCRIPT = INSTALLED_PACKAGE.shipped(
+        ShippedPath.TEMPLATES / "site_copy_command.js"
+    )
+    """
+    The script that copies a command to the clipboard and says whether it did.
     """
 
     PLAN = INSTALLED_PACKAGE.shipped(ShippedPath.TEMPLATES / "site_plan.html")
@@ -65,7 +79,8 @@ class SiteTemplate(PathEnumeration):
 
     PLAN_SCRIPT = INSTALLED_PACKAGE.shipped(ShippedPath.TEMPLATES / "site_plan.js")
     """
-    A plan page's behaviour: copying commands, choosing a model, revealing an item.
+    A plan page's behaviour: copying an item's commands, choosing a model, revealing an
+    item.
     """
 
     LIVE_STATE_SCRIPT = INSTALLED_PACKAGE.shipped(

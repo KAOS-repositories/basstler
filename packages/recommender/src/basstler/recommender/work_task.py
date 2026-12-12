@@ -30,7 +30,7 @@ from basstler.plan.exceptions import UnknownManifestValue
 from basstler.plan.model import ManifestKey
 from basstler.plan.structure import Item, Plan
 from basstler.plan.work_classification import WorkKind
-from basstler.recommender.exceptions import ItemLacksRankingKey
+from basstler.recommender.exceptions import ItemLacksRankingKey, ItemServesNoFocusArea
 from basstler.recommender.priority_policy import PriorityPolicy, SizeBucket
 
 # %% an open pull request's stage
@@ -91,8 +91,9 @@ class PullRequestStage(SpecificityRankedAlternative, ABC):
 
 class ReadyToMerge(PullRequestStage):
     """
-    The pull request is out of draft with passed checks, every review thread resolved
-    and no reviewer asked for: only merging it is left.
+    The pull request merges into the default branch and is out of draft with passed
+    checks, every review thread resolved and no reviewer asked for: only merging it is
+    left.
     """
 
     @classproperty
@@ -114,6 +115,7 @@ class ReadyToMerge(PullRequestStage):
             and record.check_state is CombinedCheckState.SUCCESS
             and record.unresolved_review_thread_count == 0
             and record.requested_reviewers == []
+            and record.merges_into_default_branch is True
         )
 
 
@@ -235,6 +237,13 @@ class WorkTask(HasRepository, HyphenatedClassName, ABC):
         return False
 
     @property
+    def pull_request_url(self) -> str | None:
+        """
+        The page of the open pull request holding the task's work, ``None`` without one.
+        """
+        return None
+
+    @property
     @abstractmethod
     def title(self) -> str:
         """
@@ -247,6 +256,13 @@ class WorkTask(HasRepository, HyphenatedClassName, ABC):
         """
         What the task's work does to the code, ``None`` when nothing says.
         """
+
+    @property
+    def focus_area_names(self) -> tuple[str, ...]:
+        """
+        The focus areas the task's work serves, none when nothing says.
+        """
+        return ()
 
     @property
     @abstractmethod
@@ -295,6 +311,10 @@ class PlanItemTask(WorkTask, ABC):
     def kind(self) -> WorkKind | None:
         return self.item.kind
 
+    @property
+    def focus_area_names(self) -> tuple[str, ...]:
+        return tuple(self.item.focus)
+
     def size_bucket_in(self, policy: PriorityPolicy) -> SizeBucket | None:
         """
         :return: The bucket holding the lines the item's pull request changes; while
@@ -307,14 +327,27 @@ class PlanItemTask(WorkTask, ABC):
 
     def findings_in(self, policy: PriorityPolicy) -> tuple[DataclassException, ...]:
         """
-        :return: Each focus area the item serves that the policy does not declare, then
-            a kind the item lacks, then a size it lacks or names no bucket with.
+        :return: Each focus area the item serves that the policy does not declare, or
+            that it serves none, then a kind the item lacks, then a size it lacks or
+            names no bucket with.
         """
         return (
             *policy.undeclared_focus_of_item(self.item),
+            *self._focus_findings_in(policy),
             *self._kind_findings(),
             *self._size_findings_in(policy),
         )
+
+    def _focus_findings_in(
+        self, policy: PriorityPolicy
+    ) -> tuple[ItemServesNoFocusArea, ...]:
+        """
+        :param policy: The policy declaring the focus areas.
+        :return: A finding when the item serves no area while the policy declares some.
+        """
+        if self.item.focus or not policy.focus_areas:
+            return ()
+        return (ItemServesNoFocusArea(self.item.identifier, policy.focus_area_names),)
 
     def _kind_findings(self) -> tuple[ItemLacksRankingKey, ...]:
         """
@@ -397,6 +430,10 @@ class PullRequestStageTask(PlanItemTask):
         return bool(self.item.pull_request_record.review_count)
 
     @property
+    def pull_request_url(self) -> str | None:
+        return self.item.pull_request_reference.url
+
+    @property
     def actionable_because(self) -> str:
         return (
             f"pull request #{self.item.pull_request_number} needs you to "
@@ -460,10 +497,32 @@ class WaitingReason(StrEnum):
     A pull request out of draft with nothing for its owner to fix or merge.
     """
 
+    STACKED = "waits for the pull request it is stacked on to merge"
+    """
+    A pull request merging into another pull request's branch, with nothing for its
+    owner to fix and no reviewer asked for.
+    """
+
+    EXPERIMENT = "an experiment, kept open until its verdict"
+    """
+    An experiment's pull request, which is never merged.
+    """
+
     ASSIGNEE = "someone else is assigned to it"
     """
     An issue assigned to accounts other than the owner's.
     """
+
+    @classmethod
+    def of_item(cls, item: Item) -> WaitingReason:
+        """
+        :param item: A plan item whose open pull request is at no
+            :class:`PullRequestStage`.
+        :return: What its pull request waits on.
+        """
+        if item.is_experiment:
+            return cls.EXPERIMENT
+        return cls.of_pull_request(item.pull_request_record)
 
     @classmethod
     def of_pull_request(cls, record: PullRequestRecord) -> WaitingReason:
@@ -476,6 +535,11 @@ class WaitingReason(StrEnum):
             CombinedCheckState.EXPECTED,
         ):
             return cls.CHECKS_RUNNING
+        if (
+            record.merges_into_default_branch is False
+            and not record.requested_reviewers
+        ):
+            return cls.STACKED
         return cls.REVIEW
 
 

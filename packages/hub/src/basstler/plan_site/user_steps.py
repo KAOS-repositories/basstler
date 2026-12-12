@@ -86,10 +86,10 @@ class UserStep(StrEnum):
     are on - is private, and the build's own credential cannot read it.
     """
 
-    ADD_MERGE_WORKFLOW = "merge the workflow that starts the build on every merge"
+    REMOVE_MERGE_WORKFLOW = "merge the pull request removing the workflow that starts the build on every merge"
     """
-    The merge workflow waits on a branch of its own until its pull request merges into the
-    notes repository's default branch.
+    An earlier release put the merge workflow on the notes repository's default branch;
+    its removal waits on a branch of its own until its pull request merges.
     """
 
 
@@ -453,20 +453,30 @@ class PrivateRepositoryAccess:
 
 
 @dataclass(frozen=True)
-class MergeWorkflowProposal(PullRequestOpening):
+class MergeWorkflowRemoval(PullRequestOpening):
     """
-    The merge workflow waiting on a branch of its own, for the user to merge into the
-    notes repository's default branch, which refused it.
+    The merge workflow's removal waiting on a branch of its own, for the user to merge
+    into the notes repository's default branch.
     """
 
-    title: str = "Start the plan site build on every merge"
+    title: str = "Stop starting the plan site build on every merge"
     """
     The title of the pull request proposing it.
     """
 
+    body: str = (
+        "Plan pages read every pull request's state live, and every push to the notes "
+        "branch rebuilds the plan site, so this workflow is no longer needed. GitHub "
+        "also blocks its `pull_request_target` trigger on public repositories, so it "
+        "fails to start on every pull request."
+    )
+    """
+    Why the workflow goes.
+    """
+
     @property
     def opening(self) -> NewPullRequest:
-        """:return: The pull request proposing the workflow, opened ready to merge."""
+        """:return: The pull request proposing the removal, opened ready to merge."""
         return NewPullRequest(self.base, self.head, self.title, self.body, draft=False)
 
     @property
@@ -480,7 +490,7 @@ class MergeWorkflowProposal(PullRequestOpening):
     def pending(self, github: GitHubClient) -> PendingStep:
         """
         :param github: What reads and opens pull requests.
-        :return: The step merging the pull request proposing the workflow, opened unless
+        :return: The step merging the pull request proposing the removal, opened unless
             one already is, or, when it cannot be opened, the step opening and
             merging it, with why it could not be opened.
         """
@@ -490,7 +500,7 @@ class MergeWorkflowProposal(PullRequestOpening):
         opened = github.attempt_send(self.opening)
         if opened.failure is not None:
             return PendingStep(
-                UserStep.ADD_MERGE_WORKFLOW,
+                UserStep.REMOVE_MERGE_WORKFLOW,
                 f"gh pr create --repo {self.base.repository.full_name} "
                 f"--base {self.base.name} --head {self.head.name} --fill, then merge it",
                 (
@@ -505,11 +515,11 @@ class MergeWorkflowProposal(PullRequestOpening):
     @staticmethod
     def merging(pull_request: RestPullRequestSummary) -> PendingStep:
         """
-        :param pull_request: The pull request proposing the workflow.
+        :param pull_request: The pull request proposing the removal.
         :return: The step that merges it.
         """
         return PendingStep(
-            UserStep.ADD_MERGE_WORKFLOW,
+            UserStep.REMOVE_MERGE_WORKFLOW,
             f"gh pr merge {pull_request.web_url} --merge",
             (f"Open {pull_request.web_url}.", "Click Merge pull request."),
         )

@@ -408,10 +408,11 @@ class DatasetLocation(PathEnumeration):
 
     MERGE_WORKFLOW_PULL_REQUEST = DIRECTORY / "merge-workflow-pull-request.json"
     """
-    The REST response for the pull request proposing the plan site's merge workflow.
+    The REST response for the pull request proposing to remove the plan site's merge
+    workflow.
     """
 
-    STALE_MERGE_WORKFLOW = DIRECTORY / "plan-site-merge-workflow-closed-only.yml"
+    FORMER_MERGE_WORKFLOW = DIRECTORY / "plan-site-merge-workflow-former.yml"
     """
     The plan site's merge workflow as an earlier release wrote it, starting the build
     only when a pull request closes.
@@ -558,9 +559,9 @@ class DatasetLocation(PathEnumeration):
     before handing it on.
     """
 
-    MERGE_WORKFLOW_REFRESH_STUB = STUBS / "merge_workflow_refresh_from_environment.py"
+    MERGE_WORKFLOW_REMOVAL_STUB = STUBS / "merge_workflow_removal_from_environment.py"
     """
-    A module standing in for :mod:`basstler.plan_site.merge_workflow_refresh`'s command,
+    A module standing in for :mod:`basstler.plan_site.merge_workflow_removal`'s command,
     printing what the environment says.
     """
 
@@ -581,9 +582,9 @@ class DatasetLocation(PathEnumeration):
     printing what the environment says.
     """
 
-    MERGE_WORKFLOW_REFRESH_OUTPUT = DIRECTORY / "merge-workflow-refresh-output.txt"
+    MERGE_WORKFLOW_REMOVAL_OUTPUT = DIRECTORY / "merge-workflow-removal-output.txt"
     """
-    What the real command prints once it proposed the current merge workflow.
+    What the real command prints once it proposed removing the merge workflow.
     """
 
     PULL_REQUEST_SOURCE_RECORDING = STUBS / "pull_request_source_from_recording.py"

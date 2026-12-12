@@ -376,18 +376,18 @@ if SITE_URL="$(recorded_site_url)"; then
   if [ -n "${SITE_WORKFLOW_REFRESH_LINE}" ]; then
     SUMMARY_HUB="$(printf '%s\n    %s' "${SUMMARY_HUB}" "${SITE_WORKFLOW_REFRESH_LINE}")"
   fi
-  # A merge workflow older than this release's starts no build for some pull request
-  # changes, so it is proposed again now and the pull request to merge is said here.
-  if MERGE_WORKFLOW_REFRESH="$("${BASSTLER_PYTHON}" \
-      -m "${PLAN_SITE_MERGE_WORKFLOW_REFRESH_MODULE}" 2>&1)"; then
-    MERGE_WORKFLOW_REFRESH_LINE="${MERGE_WORKFLOW_REFRESH}"
+  # A merge workflow an earlier release installed fails to start on every pull request,
+  # so its removal is proposed and the pull request to merge is said here.
+  if MERGE_WORKFLOW_REMOVAL="$("${BASSTLER_PYTHON}" \
+      -m "${PLAN_SITE_MERGE_WORKFLOW_REMOVAL_MODULE}" 2>&1)"; then
+    MERGE_WORKFLOW_REMOVAL_LINE="${MERGE_WORKFLOW_REMOVAL}"
   else
-    MERGE_WORKFLOW_REFRESH_LINE="$(merge_workflow_refresh_line_failed \
-      "$(printf '%s\n' "${MERGE_WORKFLOW_REFRESH}" | tail -n 1)" \
-      "\"\${BASSTLER_PYTHON}\" -m ${PLAN_SITE_MERGE_WORKFLOW_REFRESH_MODULE}")"
+    MERGE_WORKFLOW_REMOVAL_LINE="$(merge_workflow_removal_line_failed \
+      "$(printf '%s\n' "${MERGE_WORKFLOW_REMOVAL}" | tail -n 1)" \
+      "\"\${BASSTLER_PYTHON}\" -m ${PLAN_SITE_MERGE_WORKFLOW_REMOVAL_MODULE}")"
   fi
-  if [ -n "${MERGE_WORKFLOW_REFRESH_LINE}" ]; then
-    SUMMARY_HUB="$(printf '%s\n    %s' "${SUMMARY_HUB}" "${MERGE_WORKFLOW_REFRESH_LINE}")"
+  if [ -n "${MERGE_WORKFLOW_REMOVAL_LINE}" ]; then
+    SUMMARY_HUB="$(printf '%s\n    %s' "${SUMMARY_HUB}" "${MERGE_WORKFLOW_REMOVAL_LINE}")"
   fi
 fi
 # A plan site served on this computer from an older release than this session's is

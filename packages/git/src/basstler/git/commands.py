@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 import subprocess
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path, PurePath, PurePosixPath
@@ -327,16 +327,18 @@ class GitCommandRunner:
         files: Mapping[str, str],
         message: str,
         merged_parents: tuple[str, ...] = (),
+        removed_paths: Collection[str] = (),
     ) -> str:
         """
         Commit files on top of a commit without touching the working tree or the index,
-        keeping every file of the parent not given.
+        keeping every file of the parent not given or removed.
 
         :param parent: The commit to build on, ``None`` for a commit with no parent.
         :param files: What to write, by path, each without its final newline.
         :param message: The commit message.
         :param merged_parents: Further parents after *parent*, whose files the commit
             does not keep.
+        :param removed_paths: The parent's files the commit leaves out, by path.
         :return: The new commit.
         """
         with tempfile.TemporaryDirectory() as scratch:
@@ -355,6 +357,8 @@ class GitCommandRunner:
                     f"100644,{blob},{path}",
                     environment=index,
                 )
+            for path in removed_paths:
+                self.run("update-index", "--force-remove", path, environment=index)
             tree = self.run("write-tree", environment=index)
         parents = [
             argument

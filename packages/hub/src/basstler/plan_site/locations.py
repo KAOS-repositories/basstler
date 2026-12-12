@@ -256,8 +256,9 @@ class SiteWorkflowLocation(ActionsWorkflowFile):
 
     PLAN_SITE_MERGE = WorkflowLocation.DIRECTORY / "plan-site-merge.yml"
     """
-    The workflow on a notes repository's default branch that starts :attr:`~basstler.locations.WorkflowLocation.PLAN_SITE`
-    whenever a pull request merges.
+    The workflow an earlier release put on a notes repository's default branch to start
+    :attr:`~basstler.locations.WorkflowLocation.PLAN_SITE` whenever a pull request
+    changed state, which is now removed.
     """
 
 

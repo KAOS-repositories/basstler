@@ -48,7 +48,7 @@ from basstler.plan.merged_items.every_plan import (
 from basstler.plan.model import ItemStatus, ManifestKey, PlanDocument, PlanManifest
 from basstler.plan_site import (
     local_commands,
-    merge_workflow_refresh,
+    merge_workflow_removal,
     site_workflow_refresh,
 )
 from basstler.plan_site.local_commands import LocalSiteCommand
@@ -64,7 +64,7 @@ from basstler_testing.constants.environment import (
     ConfigurationVariable,
     FileMode,
     InterpreterStubVariable,
-    MergeWorkflowRefreshStubVariable,
+    MergeWorkflowRemovalStubVariable,
     SiteWorkflowRefreshStubVariable,
     ServiceUpdateStubVariable,
     PullRequestStubVariable,
@@ -245,7 +245,7 @@ def session_start_repository(
         basstler.github, DatasetLocation.PULL_REQUEST_SOURCE_RECORDING
     )
     scratch_repository.replace_package_module(
-        merge_workflow_refresh, DatasetLocation.MERGE_WORKFLOW_REFRESH_STUB
+        merge_workflow_removal, DatasetLocation.MERGE_WORKFLOW_REMOVAL_STUB
     )
     scratch_repository.replace_package_module(
         site_workflow_refresh, DatasetLocation.SITE_WORKFLOW_REFRESH_STUB
@@ -2595,32 +2595,32 @@ def publish_hub_and_run(
     )
 
 
-def test_says_the_pull_request_that_brings_the_merge_workflow_up_to_date(
+def test_says_the_pull_request_that_removes_the_merge_workflow(
     session_start_repository: ScratchRepository,
 ):
     """
-    A merge workflow older than the release starts no build for some pull request
-    changes, so the session says what to merge instead of leaving the site stale.
+    The merge workflow an earlier release installed fails to start on every pull
+    request, so the session says what to merge to remove it.
     """
     result = publish_hub_and_run(
         session_start_repository,
         {
-            MergeWorkflowRefreshStubVariable.OUTPUT: str(
-                DatasetLocation.MERGE_WORKFLOW_REFRESH_OUTPUT
+            MergeWorkflowRemovalStubVariable.OUTPUT: str(
+                DatasetLocation.MERGE_WORKFLOW_REMOVAL_OUTPUT
             )
         },
     )
 
     assert result.returncode == 0, result.stderr
     assert (
-        DatasetLocation.MERGE_WORKFLOW_REFRESH_OUTPUT.read_text(
+        DatasetLocation.MERGE_WORKFLOW_REMOVAL_OUTPUT.read_text(
             encoding="utf-8"
         ).rstrip("\n")
         in result.stdout
     )
 
 
-def test_says_nothing_of_the_merge_workflow_when_it_is_current(
+def test_says_nothing_of_the_merge_workflow_when_none_is_installed(
     session_start_repository: ScratchRepository,
 ):
     result = publish_hub_and_run(session_start_repository, {})
@@ -2629,18 +2629,18 @@ def test_says_nothing_of_the_merge_workflow_when_it_is_current(
     assert "merge workflow" not in result.stdout
 
 
-def test_says_how_to_check_the_merge_workflow_by_hand_when_the_check_fails(
+def test_says_how_to_remove_the_merge_workflow_by_hand_when_the_check_fails(
     session_start_repository: ScratchRepository,
 ):
     failure = "GitHub refused the read"
 
     result = publish_hub_and_run(
         session_start_repository,
-        {MergeWorkflowRefreshStubVariable.FAILURE: failure},
+        {MergeWorkflowRemovalStubVariable.FAILURE: failure},
     )
 
     assert result.returncode == 0, result.stderr
-    assert merge_workflow_refresh.__name__ in result.stdout
+    assert merge_workflow_removal.__name__ in result.stdout
     assert failure in result.stdout
 
 

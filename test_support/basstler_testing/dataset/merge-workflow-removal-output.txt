@@ -1,0 +1,3 @@
+The plan site's merge workflow on the default branch is no longer needed, and GitHub blocks its trigger on public repositories, so it fails to start on every pull request. Its removal is proposed:
+- merge the pull request removing the workflow that starts the build on every merge:
+    gh pr merge https://github.com/an-owner/a-repository/pull/9 --merge

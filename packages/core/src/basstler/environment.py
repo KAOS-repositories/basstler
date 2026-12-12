@@ -27,6 +27,11 @@ class EnvironmentFlag(StrEnum):
     The thing the variable stands for is on.
     """
 
+    ON = "1"
+    """
+    The thing the variable stands for is on, for a variable read as a number.
+    """
+
 
 class EnvironmentVariable(StrEnum):
     """
@@ -78,6 +83,28 @@ class OperatingSystemVariable(EnvironmentVariable):
     """
     The domain of the logged-on user's account, the computer's name for a local one,
     set only on Windows.
+    """
+
+
+class InterpreterVariable(EnvironmentVariable):
+    """
+    The variables the Python interpreter reads when it starts.
+    """
+
+    HASH_SEED = "PYTHONHASHSEED"
+    """
+    The seed the interpreter hashes strings with.
+    """
+
+    IMPORT_PATH = "PYTHONPATH"
+    """
+    The directories an interpreter searches for imports ahead of its installed packages.
+    """
+
+    UTF8_MODE = "PYTHONUTF8"
+    """
+    Whether the standard streams and files are read and written as UTF-8 on every
+    platform.
     """
 
 

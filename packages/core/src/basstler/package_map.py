@@ -42,7 +42,7 @@ class Layer(IntEnum):
 
     LOCAL_TOOLS = 2
     """
-    Tools that work on a local checkout alone: git and the code rules.
+    Tools that work on a local checkout alone: git, the code rules and the flows.
     """
 
     GITHUB = 3
@@ -115,6 +115,11 @@ class Distribution(StrEnum):
     GIT = "basstler-git", Layer.LOCAL_TOOLS
     """
     Git commands and branches.
+    """
+
+    FLOWS = "basstler-flows", Layer.LOCAL_TOOLS
+    """
+    Use cases and flows written as plain Python, read and traced into review flow files.
     """
 
     RULES = "basstler-rules", Layer.LOCAL_TOOLS

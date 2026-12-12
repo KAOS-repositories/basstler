@@ -12,6 +12,7 @@ members = [
     "basstler",
     "basstler-build",
     "basstler-core",
+    "basstler-flows",
     "basstler-git",
     "basstler-github",
     "basstler-hub",
@@ -84,6 +85,7 @@ name = "basstler"
 source = { editable = "packages/basstler" }
 dependencies = [
     { name = "basstler-core" },
+    { name = "basstler-flows" },
     { name = "basstler-git" },
     { name = "basstler-github" },
     { name = "basstler-hub" },
@@ -100,6 +102,7 @@ dependencies = [
 dev = [
     { name = "basstler-build" },
     { name = "basstler-core" },
+    { name = "basstler-flows" },
     { name = "basstler-git" },
     { name = "basstler-github" },
     { name = "basstler-hub" },
@@ -117,6 +120,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "basstler-core", editable = "packages/core" },
+    { name = "basstler-flows", editable = "packages/flows" },
     { name = "basstler-git", editable = "packages/git" },
     { name = "basstler-github", editable = "packages/github" },
     { name = "basstler-hub", editable = "packages/hub" },
@@ -133,6 +137,7 @@ requires-dist = [
 dev = [
     { name = "basstler-build", editable = "packages/build" },
     { name = "basstler-core", editable = "packages/core" },
+    { name = "basstler-flows", editable = "packages/flows" },
     { name = "basstler-git", editable = "packages/git" },
     { name = "basstler-github", editable = "packages/github" },
     { name = "basstler-hub", editable = "packages/hub" },
@@ -183,6 +188,7 @@ dependencies = [
     { name = "markdown" },
     { name = "nh3" },
     { name = "pydantic" },
+    { name = "pyyaml" },
     { name = "rustworkx" },
 ]
 
@@ -200,11 +206,42 @@ requires-dist = [
     { name = "markdown", specifier = ">=3.4.1" },
     { name = "nh3", specifier = ">=0.2.3" },
     { name = "pydantic", specifier = ">=2.12" },
+    { name = "pyyaml", specifier = ">=6" },
     { name = "rustworkx", specifier = ">=0.15" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "pytest", specifier = ">=9.1" },
+    { name = "pytest-xdist", specifier = ">=3.5" },
+]
+
+[[package]]
+name = "basstler-flows"
+source = { editable = "packages/flows" }
+dependencies = [
+    { name = "basstler-core" },
+    { name = "cyclopts" },
+    { name = "pydantic" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "basstler-core" },
+    { name = "pytest" },
+    { name = "pytest-xdist" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "basstler-core", editable = "packages/core" },
+    { name = "cyclopts", specifier = ">=5.3" },
+    { name = "pydantic", specifier = ">=2.11" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "basstler-core", editable = "packages/core" },
     { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-xdist", specifier = ">=3.5" },
 ]

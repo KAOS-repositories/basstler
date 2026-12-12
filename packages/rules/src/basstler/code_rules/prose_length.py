@@ -5,9 +5,6 @@ Finds docstrings and comment blocks whose prose runs longer than a line limit.
 from __future__ import annotations
 
 import inspect
-import io
-import re
-import tokenize
 from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import StrEnum
@@ -17,16 +14,11 @@ from typing import override
 import libcst
 from libcst.metadata import CodeRange
 
-from basstler.class_property import classproperty
 from basstler.code_modification.positions import PositionedModule
 from basstler.code_modification.syntax import BodySyntax, ExpressionSyntax
 from basstler.code_rules.checker import CodeRuleChecker, CodeRuleViolation
-from basstler.regular_expression import (
-    Anchor,
-    CharacterSet,
-    RegularExpression,
-    Separator,
-)
+from basstler.field_list import FIELD_LIST_ITEM
+from basstler.source_comments import CommentKind, SourceComment
 from basstler.text_file import TextFile
 
 # %% what is measured
@@ -45,47 +37,6 @@ class ProseKind(StrEnum):
     COMMENT = "comment block"
     """
     A run of consecutive lines holding only a comment.
-    """
-
-
-class ToolDirective(StrEnum):
-    """
-    What a comment addressed to a tool starts with, after its comment marker.
-    """
-
-    LINT_SUPPRESSION = "noqa"
-    """
-    Silences a linter finding on its line.
-    """
-
-    TYPE_COMMENT = "type:"
-    """
-    Gives a type checker a type or silences it.
-    """
-
-    PRAGMA = "pragma"
-    """
-    Instructs a coverage or other tool.
-    """
-
-    FORMATTER = "fmt:"
-    """
-    Switches the formatter off or on.
-    """
-
-    RUFF = "ruff:"
-    """
-    Configures ruff for the file.
-    """
-
-    INTERPRETER = "!"
-    """
-    Names the interpreter, in a script's first line.
-    """
-
-    ENCODING = "-*-"
-    """
-    Declares the file's encoding.
     """
 
 
@@ -128,39 +79,6 @@ class SourceProse:
     """
     The text of the Python source.
     """
-
-    @classproperty
-    def field_list_item(cls) -> re.Pattern[str]:
-        """
-        A reStructuredText field, which starts a docstring's field list.
-
-        >>> SourceProse.field_list_item.match(":param name: The name.")[0]
-        ':param name:'
-        """
-        return RegularExpression.sequence(
-            Anchor.LINE_START,
-            ":",
-            CharacterSet.any_except(":", Separator.WHITESPACE),
-            CharacterSet.any_except(":").zero_or_more(),
-            ":",
-        ).compiled()
-
-    @classproperty
-    def tool_directive(cls) -> re.Pattern[str]:
-        """
-        A comment addressed to a tool rather than a reader.
-
-        >>> pattern = SourceProse.tool_directive
-        >>> comments = ("# noqa: E501", "# the noqa rule")
-        >>> [bool(pattern.match(comment)) for comment in comments]
-        [True, False]
-        """
-        return RegularExpression.sequence(
-            Anchor.LINE_START,
-            "#",
-            Separator.WHITESPACE.zero_or_more(),
-            RegularExpression.either(*ToolDirective),
-        ).compiled()
 
     @property
     def blocks(self) -> list[ProseBlock]:
@@ -216,7 +134,7 @@ class SourceProse:
         in_example = False
         text = ExpressionSyntax(statement.value).literal_text
         for line in inspect.cleandoc(text or "").splitlines():
-            if SourceProse.field_list_item.match(line):
+            if FIELD_LIST_ITEM.match(line):
                 break
             in_example = bool(line.strip()) and (in_example or line.startswith(">>>"))
             if line.strip() and not line[0].isspace() and not in_example:
@@ -230,20 +148,15 @@ class SourceProse:
         :return: Every run of consecutive lines holding only a comment, section headers
             and comments addressed to tools left out.
         """
-        lines: list[int] = []
-        for token in tokenize.generate_tokens(io.StringIO(self.source).readline):
-            if token.type != tokenize.COMMENT or token.line.strip() != token.string:
+        for comment in SourceComment.read_all(self.source):
+            if comment.kind is not CommentKind.PROSE or comment.ends_code:
                 continue
-            if token.string.startswith("# %%") or self.tool_directive.match(
-                token.string
-            ):
-                continue
-            if lines and token.start[0] != lines[-1] + 1:
-                yield ProseBlock(ProseKind.COMMENT, lines[0], lines[-1], len(lines))
-                lines = []
-            lines.append(token.start[0])
-        if lines:
-            yield ProseBlock(ProseKind.COMMENT, lines[0], lines[-1], len(lines))
+            yield ProseBlock(
+                ProseKind.COMMENT,
+                comment.first_line,
+                comment.last_line,
+                comment.last_line - comment.first_line + 1,
+            )
 
 
 # %% the check

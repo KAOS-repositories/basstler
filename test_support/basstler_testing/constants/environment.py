@@ -174,11 +174,6 @@ class SearchPathVariable(EnvironmentVariable):
     The directories a shell searches for a command.
     """
 
-    IMPORT_PATH = "PYTHONPATH"
-    """
-    The directories an interpreter searches for imports ahead of its installed packages.
-    """
-
 
 class FileMode(IntEnum):
     """
@@ -205,17 +200,6 @@ class InterpreterName(StrEnum):
     """
     The name the shell configuration falls back to before the package environment
     exists, which a Windows virtual environment does not provide.
-    """
-
-
-class InterpreterVariable(StrEnum):
-    """
-    Variables the Python interpreter reads when it starts.
-    """
-
-    HASH_SEED = "PYTHONHASHSEED"
-    """
-    The seed the interpreter hashes strings with.
     """
 
 

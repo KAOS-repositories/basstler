@@ -11,7 +11,7 @@ import sys
 
 import pytest
 
-from .constants.environment import InterpreterVariable
+from basstler.environment import InterpreterVariable
 from .constants.paths import RepositoryLocation
 from .dataset import suite_shard_holdings
 from .suite_shard import SuiteShard

@@ -363,6 +363,19 @@ if SITE_URL="$(recorded_site_url)"; then
       check-access 2>/dev/null)" && [ -n "${SITE_ACCESS}" ]; then
     SUMMARY_HUB="$(printf '%s\n    %s' "${SUMMARY_HUB}" "${SITE_ACCESS}")"
   fi
+  # A site workflow older than this release's may call basstler's build where it no
+  # longer lives, which fails every build, so it is rewritten now.
+  if SITE_WORKFLOW_REFRESH="$("${BASSTLER_PYTHON}" \
+      -m "${PLAN_SITE_SITE_WORKFLOW_REFRESH_MODULE}" 2>&1)"; then
+    SITE_WORKFLOW_REFRESH_LINE="${SITE_WORKFLOW_REFRESH}"
+  else
+    SITE_WORKFLOW_REFRESH_LINE="$(site_workflow_refresh_line_failed \
+      "$(printf '%s\n' "${SITE_WORKFLOW_REFRESH}" | tail -n 1)" \
+      "\"\${BASSTLER_PYTHON}\" -m ${PLAN_SITE_SITE_WORKFLOW_REFRESH_MODULE}")"
+  fi
+  if [ -n "${SITE_WORKFLOW_REFRESH_LINE}" ]; then
+    SUMMARY_HUB="$(printf '%s\n    %s' "${SUMMARY_HUB}" "${SITE_WORKFLOW_REFRESH_LINE}")"
+  fi
   # A merge workflow older than this release's starts no build for some pull request
   # changes, so it is proposed again now and the pull request to merge is said here.
   if MERGE_WORKFLOW_REFRESH="$("${BASSTLER_PYTHON}" \

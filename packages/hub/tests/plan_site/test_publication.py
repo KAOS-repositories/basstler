@@ -1207,6 +1207,81 @@ def test_a_fork_s_stale_merge_workflow_is_left_as_its_upstream_has_it(
     assert (step, client.writes) == (None, [])
 
 
+# %% refreshing an installed site workflow
+
+FORMER_SITE_WORKFLOW = SiteWorkflow(
+    "v1.2.3", Repository("a-registry-owner", "a-registry")
+)
+"""
+The branch or tag and registry :attr:`DatasetLocation.FORMER_ADDRESS_SITE_WORKFLOW`
+names.
+"""
+
+
+@pytest.fixture
+def former_address_site_workflow(published: Publishing) -> Publishing:
+    """:return: A site repository whose workflow calls basstler's build where it no
+    longer lives."""
+    RemoteBranch(
+        GitHubRemote(
+            GitCommandRunner(published.checkout.project_root),
+            published.path_of(published.site.repository).as_uri(),
+        ),
+        PlanSitePublication.initial_branch,
+    ).write(
+        {
+            SiteWorkflow.location.as_posix(): (
+                DatasetLocation.FORMER_ADDRESS_SITE_WORKFLOW.read_text(
+                    encoding="utf-8"
+                ).rstrip("\n")
+            )
+        },
+        "Build the plan site",
+    )
+    return published
+
+
+def test_a_site_workflow_calling_a_former_address_is_rewritten_as_this_release_writes_it(
+    former_address_site_workflow,
+):
+    """
+    A reusable workflow is not found at an address its repository moved from, so every
+    build would fail; the branch or tag it runs and its registry stay.
+    """
+    written = former_address_site_workflow.publication(
+        former_address_site_workflow.runs_none()
+    ).refresh_site_workflow()
+
+    assert (
+        written,
+        former_address_site_workflow.file(
+            former_address_site_workflow.site.repository,
+            PlanSitePublication.initial_branch,
+            SiteWorkflow.location.as_posix(),
+        ),
+    ) == (True, FORMER_SITE_WORKFLOW.text)
+
+
+def test_a_current_site_workflow_needs_no_refresh(published):
+    written = published.publication(published.runs_none()).refresh_site_workflow()
+
+    assert written is False
+
+
+def test_a_site_repository_without_the_workflow_is_left_to_publication(publishing):
+    publishing.create(publishing.site.repository)
+
+    written = publishing.publication(publishing.runs_none()).refresh_site_workflow()
+
+    assert written is False
+
+
+def test_a_missing_site_repository_is_left_to_publication(publishing):
+    written = publishing.publication(publishing.runs_none()).refresh_site_workflow()
+
+    assert written is False
+
+
 # %% a private repository the build reads
 
 

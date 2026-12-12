@@ -46,7 +46,11 @@ from basstler.plan.merged_items.every_plan import (
     MergedItemsSummary,
 )
 from basstler.plan.model import ItemStatus, ManifestKey, PlanDocument, PlanManifest
-from basstler.plan_site import local_commands, merge_workflow_refresh
+from basstler.plan_site import (
+    local_commands,
+    merge_workflow_refresh,
+    site_workflow_refresh,
+)
 from basstler.plan_site.local_commands import LocalSiteCommand
 from basstler.plan_site.hub import SiteAddress
 from basstler.setup.report import CheckStatus, SetupCheck
@@ -61,6 +65,7 @@ from basstler_testing.constants.environment import (
     FileMode,
     InterpreterStubVariable,
     MergeWorkflowRefreshStubVariable,
+    SiteWorkflowRefreshStubVariable,
     ServiceUpdateStubVariable,
     PullRequestStubVariable,
     ScrubbedEnvironmentPrefix,
@@ -241,6 +246,9 @@ def session_start_repository(
     )
     scratch_repository.replace_package_module(
         merge_workflow_refresh, DatasetLocation.MERGE_WORKFLOW_REFRESH_STUB
+    )
+    scratch_repository.replace_package_module(
+        site_workflow_refresh, DatasetLocation.SITE_WORKFLOW_REFRESH_STUB
     )
     scratch_repository.replace_package_module(
         local_commands, DatasetLocation.LOCAL_COMMANDS_STUB
@@ -2633,6 +2641,58 @@ def test_says_how_to_check_the_merge_workflow_by_hand_when_the_check_fails(
 
     assert result.returncode == 0, result.stderr
     assert merge_workflow_refresh.__name__ in result.stdout
+    assert failure in result.stdout
+
+
+# %% the site workflow
+
+
+def test_says_the_site_workflow_was_brought_up_to_date(
+    session_start_repository: ScratchRepository,
+):
+    """
+    A site workflow calling basstler's build where it no longer lives fails every
+    build, so the session rewrites it and says so.
+    """
+    result = publish_hub_and_run(
+        session_start_repository,
+        {
+            SiteWorkflowRefreshStubVariable.OUTPUT: str(
+                DatasetLocation.SITE_WORKFLOW_REFRESH_OUTPUT
+            )
+        },
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert (
+        DatasetLocation.SITE_WORKFLOW_REFRESH_OUTPUT.read_text(encoding="utf-8").rstrip(
+            "\n"
+        )
+        in result.stdout
+    )
+
+
+def test_says_nothing_of_the_site_workflow_when_it_is_current(
+    session_start_repository: ScratchRepository,
+):
+    result = publish_hub_and_run(session_start_repository, {})
+
+    assert result.returncode == 0, result.stderr
+    assert "site workflow" not in result.stdout
+
+
+def test_says_how_to_check_the_site_workflow_by_hand_when_the_check_fails(
+    session_start_repository: ScratchRepository,
+):
+    failure = "GitHub refused the read"
+
+    result = publish_hub_and_run(
+        session_start_repository,
+        {SiteWorkflowRefreshStubVariable.FAILURE: failure},
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert site_workflow_refresh.__name__ in result.stdout
     assert failure in result.stdout
 
 

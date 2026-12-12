@@ -302,6 +302,23 @@ class ServiceUpdateStubVariable(StrEnum):
     """
 
 
+class SiteWorkflowRefreshStubVariable(StrEnum):
+    """
+    The variables ``dataset/stubs/site_workflow_refresh_from_environment.py`` reads.
+    """
+
+    OUTPUT = "STUB_SITE_WORKFLOW_REFRESH_OUTPUT"
+    """
+    The file whose text the stub prints; unset, it prints nothing.
+    """
+
+    FAILURE = "STUB_SITE_WORKFLOW_REFRESH_FAILURE"
+    """
+    What the stub prints to the error stream before exiting with status 1; unset, it
+    does not fail.
+    """
+
+
 class MergeWorkflowRefreshStubVariable(StrEnum):
     """
     The variables ``dataset/stubs/merge_workflow_refresh_from_environment.py`` reads.

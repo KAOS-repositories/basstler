@@ -9,7 +9,7 @@
       "name": "basstler",
       "source": {
         "source": "github",
-        "repo": "KAOS-repositories/basstler",
+        "repo": "KAOS-public/basstler",
         "ref": "plugin-release"
       },
       "description": "Personal notes, PR progress, multi-PR plans on a live plan site, and stacked-PR maintenance for Claude Code sessions."

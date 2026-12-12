@@ -3,16 +3,16 @@
 Five steps, once per person and project. They give you personal notes that follow you
 across sessions, per-pull-request progress tracking, and multi-PR plans on a live plan site.
 
-Details of everything below: [`hooks/README.md`](https://github.com/KAOS-repositories/basstler/blob/main/plugin/hooks/README.md).
+Details of everything below: [`hooks/README.md`](https://github.com/KAOS-public/basstler/blob/main/plugin/hooks/README.md).
 
 ## 0. Add the plugin
 
 basstler is a Claude Code plugin, and this repository is its marketplace.
 
 - **Cloud sessions (claude.ai):** add it under Customize > Plugins, from the marketplace
-  `KAOS-repositories/basstler` - or have an organization Owner install it for members.
+  `KAOS-public/basstler` - or have an organization Owner install it for members.
   Plugins a repository names in its own settings do not load in cloud sessions.
-- **Local sessions and CI:** `/plugin marketplace add KAOS-repositories/basstler`, then
+- **Local sessions and CI:** `/plugin marketplace add KAOS-public/basstler`, then
   `/plugin install basstler@basstler` - or enable it for everyone working on a project in
   its committed `.claude/settings.json` (`extraKnownMarketplaces` and `enabledPlugins`).
   Locally, Claude Code updates a plugin from a marketplace you added only once you turn
@@ -58,7 +58,7 @@ labels your fork lacks.
 "$BASSTLER_PYTHON" -m basstler.setup.steps
 ```
 
-The session start created that environment; see the repository's [`README.md`](https://github.com/KAOS-repositories/basstler/blob/main/README.md).
+The session start created that environment; see the repository's [`README.md`](https://github.com/KAOS-public/basstler/blob/main/README.md).
 
 It prints these three, already filled in for your fork:
 

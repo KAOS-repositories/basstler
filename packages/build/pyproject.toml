@@ -16,8 +16,8 @@ dynamic = ["version"]
 basstler-sibling-pins = "basstler.build.sibling_pins"
 
 [project.urls]
-"Source" = "https://github.com/KAOS-repositories/basstler"
-"Bug Tracker" = "https://github.com/KAOS-repositories/basstler/issues"
+"Source" = "https://github.com/KAOS-public/basstler"
+"Bug Tracker" = "https://github.com/KAOS-public/basstler/issues"
 
 [tool.hatch.version]
 source = "vcs"

@@ -9,7 +9,7 @@ description: 'A private project (KAOS-repositories/business_consulting) keeps it
   notes repository a first-class, safe setup until team-repository''s plan store lands.
 
   '
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 291
 waves:
 - id: safety

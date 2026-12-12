@@ -9,5 +9,5 @@
 - One catalogue of a commit's definitions, shared with the triage and plan-graph; no second reader of the same facts.
 - The document is reproducible byte for byte from its key: base, head, basstler release and rule-set hash.
 - The research behind this plan is the_reviewer's reports/Deterministic semantic code review.md; the team's twelve goals are its goal-by-goal section.
-- Behaviour-preserving design changes are reviewed from class change facts in design-review and explained as terminological knowledge actions in knowledge-actions: https://claude.ai/artifact/SXJhhpkiSASKcTDcgx6ksU, sources https://github.com/KAOS-repositories/basstler/tree/claude/personal-notes/.claude/personal/research/design-review.
+- Behaviour-preserving design changes are reviewed from class change facts in design-review and explained as terminological knowledge actions in knowledge-actions: https://claude.ai/artifact/SXJhhpkiSASKcTDcgx6ksU, sources https://github.com/KAOS-public/basstler/tree/claude/personal-notes/.claude/personal/research/design-review.
 - The semantic diff is as deterministic as the code is explicit: names reached through getattr or strings, untyped fields and isinstance branches keep entities in review, while typed, named and related code is proven. Making knowledge explicit is how more of a change becomes provable.

@@ -8,7 +8,7 @@ description: '/plan-run <plan-id> carries a plan through its items: one builder 
   it is that plan''s whole-plan-loop.
 
   '
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 waves:
 - id: build
   name: Build

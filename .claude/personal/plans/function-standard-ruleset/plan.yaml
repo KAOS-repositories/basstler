@@ -7,7 +7,7 @@ description: >
   makes every rewrite that needs no choice. It replaces the prototype checker in flow_review
   (scripts/trial/extract.py, standard_findings), whose findings on
   tomsch420/cognitive_robot_abstract_machine#76 are the regression data.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 focus: [tooling]
 waves:
 - id: ruleset

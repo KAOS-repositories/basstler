@@ -7,7 +7,7 @@ description: 'One docs page and one README for each of basstler''s fourteen dist
   pull request of its own, following the distribution page template of the documentation rules,
   with the facts the code declares generated onto it. The existing docs/ pages are restructured
   into the pages of their subject.'
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 waves:
 - id: pages
   name: Distribution pages

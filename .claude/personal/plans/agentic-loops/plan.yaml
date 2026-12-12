@@ -6,7 +6,7 @@ description: Loops for plan items. When one stage of an item finishes, it starts
   nothing blocking. Seven built-in guardrails, enforced by hooks and stop rules, stop the loop and hand
   it to the user when something needs their judgement, and every step is reported on the pull request.
   A loop over a whole plan, with checkpoints the user sets, is deferred.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 316
 waves:
 - id: first-loop

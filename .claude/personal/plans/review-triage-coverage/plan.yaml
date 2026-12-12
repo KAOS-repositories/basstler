@@ -4,7 +4,7 @@ title: 'Review triage coverage: fewer mechanical files left for review, and a re
 description: Proves more of a keyword-only conversion such as CRAM 1062 mechanical and makes every file
   that needs review name its reason; each item a draft pull request on review-triage-reexported-imports,
   merged into claude/practical-hawking-nf0g3o.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 waves:
 - id: coverage
   name: Coverage

@@ -5,7 +5,7 @@ title: 'Loop review quality: a better review and other ways to run the loop, aft
 description: Improvements to the agentic loop, chosen and ordered by what its first real run
   shows - a review that checks its own findings, reviews of only the new changes, a separate
   model for the review, and other ways to run the whole loop.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 waves:
 - id: refinement
   name: Refinement after the first run

@@ -8,7 +8,7 @@ description: >
   given on the lines just edited, with scaffolds that make the explicit form the shortest to
   write and waivers that keep exceptions visible. The profile constrains the result, never
   the agent's reasoning, and a rule stays only if measurement shows it pays.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 365
 waves:
 - id: profile

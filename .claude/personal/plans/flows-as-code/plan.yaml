@@ -8,7 +8,7 @@ description: >
   skeleton from the syntax tree without importing, traces each example in CI into a call
   tree, diffs base and head per flow, and checks that every change is run by a flow and every
   scenario has an example. It starts as an experiment on one business_consulting flow.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 waves:
 - id: experiment
   name: "Wave 1: The construct tried end to end"

@@ -5,7 +5,7 @@ description: Setting up the plan site for a private repository on a personal acc
   failed only at the first build, after every manual step, and left a merge workflow pull
   request GitHub refused. These fixes report each problem before the user acts, and keep one
   unreadable repository from failing the whole site.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 178
 waves:
 - id: fixes

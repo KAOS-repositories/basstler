@@ -4,7 +4,7 @@ title: 'Plan site: drift, untracked work and live states on every page'
 description: 'Page features of the plan site: drift and size chips, untracked pull requests and live hub
   states. Serving pages live, sign-in and reading several owners are BasstlerHub''s; the team plan store
   is team-repository.'
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 62
 waves:
 - id: foundations

@@ -3,7 +3,7 @@ id: core-robustness
 title: 'Core robustness: concurrent-safe saves, lean kickoffs and typed plan models'
 description: Plan saves survive concurrent writers, a kickoff loads little text, and the plan
   model and reports are typed. Split out of team-basstler.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 62
 waves:
 - id: foundations
@@ -64,7 +64,7 @@ items:
   status: not started
   recommended_model: sonnet
   kind: maintenance
-  notes: 'From KAOS-repositories/basstler#140 review (workflows.py template_values). PlanSiteWorkflow.template_values
+  notes: 'From KAOS-public/basstler#140 review (workflows.py template_values). PlanSiteWorkflow.template_values
     returns a dict[str, Any] whose keys repeat each Jinja placeholder by hand in SiteWorkflow,
     DispatchWorkflow and MergeWorkflow (and UserSteps.store_token_command once #140 lands).
     Give each template a frozen dataclass of its values, rendered with dataclasses.asdict,

@@ -8,7 +8,7 @@ description: >
   agents resolve through recipes, and knowledge-accessibility measures show what a change
   made easier to query and to infer. Every detector and measure is first validated on the
   labelled commits and review threads of cram2#346 and cram2#1019.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 362
 waves:
 - id: corpus

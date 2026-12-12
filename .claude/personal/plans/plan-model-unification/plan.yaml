@@ -7,7 +7,7 @@ description: Focus, deadlines, experiments, demonstrations and deliverables are 
   and one measure for an experiment, and lets every dependency name an item, a whole plan
   or a goal, so a paper feeding a thesis or an experiment supporting a paper is an ordinary
   dependency.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 focus:
 - tooling
 - startup

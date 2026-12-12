@@ -7,7 +7,7 @@ description: Every rule a session follows is one declarative model with a scope 
   refine rules with /add-rule, which grows an EQL ripple-down rule tree whose expert can be the
   session's LLM and reports conflicts with a recommendation, and they see the active rules and
   their decisions on the plan site.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 186
 waves:
 - id: model

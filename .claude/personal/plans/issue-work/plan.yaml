@@ -8,7 +8,7 @@ description: 'Turn one GitHub issue into one piece of work without doing kickoff
   is recorded on a planned item only when it is that item''s work.
 
   '
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 366
 waves:
 - id: issue-work

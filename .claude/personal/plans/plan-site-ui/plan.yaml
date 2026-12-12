@@ -5,7 +5,7 @@ description: 'The public Pages plan site: plans are ordered by recent activity, 
   show their base, the site gets a polished, easy-to-navigate design with the same progress
   statistics on every plan, and one command removes a repository. Buttons that edit plans
   need a writer the static site has not, so they are BasstlerHub''s.'
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 134
 waves:
 - id: actionable-site

@@ -4,7 +4,7 @@ title: 'Review triage: mechanical files proven and marked viewed'
 description: A pull request's files whose change is provably only imports, a PR-wide rename
   or docstring and comment formatting are classified as mechanical, listed in a CI summary,
   and marked viewed for the reviewer, so review time goes to the files that changed behaviour.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 waves:
 - id: triage
   name: Triage

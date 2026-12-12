@@ -4,7 +4,7 @@ title: 'Team plan store: shared plans and each member''s notes in one configured
 description: Plans come from a configured plan store, such as a team repository's default branch, and
   each member's own notes live on their own branch of it. Serving a team's plans, onboarding and handing
   out work are BasstlerHub's teams plan.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 62
 waves:
 - id: team

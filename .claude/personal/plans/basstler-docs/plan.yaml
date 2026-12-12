@@ -7,7 +7,7 @@ description: 'The basstler docs site on GitHub Pages: a short, visual, interacti
   through small, reviewable, testable changes, with review a step no agent replaces - and
   an invitation to contribute. Built with Sphinx and held to one style by documentation rules,
   checkers and a /docs-review skill every user gets. Each distribution''s page is in basstler-docs-distributions.'
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 waves:
 - id: site
   name: The site and its style

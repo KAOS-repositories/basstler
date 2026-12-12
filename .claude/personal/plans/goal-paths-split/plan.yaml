@@ -5,7 +5,7 @@ description: 'The owner accepted the goal-paths experiment (#235) on 2026-12-04.
   is ported onto main once, then carved into seven stacked parts and three stray fixes, each
   a pull request that passes its tests alone. The goal feature stack (#376 to #381) moves
   onto the parts afterwards.'
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 231
 waves:
 - id: prepare

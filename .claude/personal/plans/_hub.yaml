@@ -2,10 +2,10 @@
 # carry a copy, and the registry's copy is the one whose list is complete. The
 # site is built from every listed repository's plans by basstler.plan_site.
 site_url: https://abdelrhmanbassiouny.github.io/stack-board/
-registry: KAOS-repositories/basstler
+registry: KAOS-public/basstler
 notes_branch: claude/personal-notes
 repositories:
-- KAOS-repositories/basstler
+- KAOS-public/basstler
 - AbdelrhmanBassiouny/cognitive_robot_abstract_machine
 - AbdelrhmanBassiouny/krrood_experiments
 - KAOS-repositories/basstlerhub

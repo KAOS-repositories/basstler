@@ -11,7 +11,7 @@ description: 'Every review comment the user writes, and every one others leave o
   concern counts as an escape.
 
   '
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 waves:
 - id: collect
   name: Collect and measure

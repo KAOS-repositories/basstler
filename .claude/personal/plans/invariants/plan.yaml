@@ -8,7 +8,7 @@ description: >
   and head on every commit an agent makes and in CI. A refactor declares its invariants
   before its first change, as the verbalization refactor's Phase 0 safety net did, and every
   recipe step and design fix must keep them.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 364
 waves:
 - id: model

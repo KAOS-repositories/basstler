@@ -6,7 +6,7 @@ description: >
   fork of the repository it is contributed to. Its brief, bootstrap and record then work from
   that checkout, its repository names the fork its pull request is opened on, and the plan
   site shows that pull request, its Contribute button, or the drift when it is missing.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 
 waves:
   - id: fixes

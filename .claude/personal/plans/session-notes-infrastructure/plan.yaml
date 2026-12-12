@@ -6,7 +6,7 @@ description: The personal-notes branch and the SessionStart hook that reads it. 
   is given at start - a fresh base, the right git identity, the local settings, the plan its
   branch belongs to, and a setup verdict - and the conventions those carry, each made a mechanism
   rather than a line of prose someone has to remember.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 39
 waves:
 - id: slimming
@@ -42,7 +42,7 @@ items:
   track: handover
   difficulty: mechanical
   depends_on: []
-  notes: 'From the review of #173 (https://github.com/KAOS-repositories/basstler/pull/173#discussion_r4511800322):
+  notes: 'From the review of #173 (https://github.com/KAOS-public/basstler/pull/173#discussion_r4511800322):
     tests/hooks/test_session_start.py is about 2,000 lines. Move its tests unchanged into
     a tests/hooks/session_start/ package, one module per concern: environment and install,
     release pinning, notes sync and summary, plan state, default-branch sync, upstream-reviews

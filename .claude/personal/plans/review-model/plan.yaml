@@ -8,7 +8,7 @@ description: >
   changes to use cases, flows, tests and claims, each tagged by how it was established. The
   document is the semantic diff: BasstlerHub and flow_review only read it, and anyone
   re-derives it with the public CLI.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 waves:
 - id: entities
   name: "Wave 1: Functions and classes matched and judged"

@@ -7,7 +7,7 @@ description: 'Ask basstler how to reach an outcome and get the ordered path to i
   with who acts, the command and what blocks each step. Adds steps the owner performs, dependencies
   that require a merge, runnable done checks and a session-close check. Built as an experiment
   first, then split into pull requests.'
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 231
 waves:
 - id: sandbox

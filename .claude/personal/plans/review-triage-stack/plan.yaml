@@ -5,7 +5,7 @@ title: 'Review triage stack: every triage feature restacked on main, so mark-vie
 description: The open triage pull requests restacked on main as one chain, each new proof its own draft
   pull request, with claude/practical-hawking-nf0g3o holding them all; mechanical files are marked viewed
   with no false positives, on Windows and Ubuntu.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 waves:
 - id: stack
   name: Restacked triage

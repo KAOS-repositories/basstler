@@ -6,7 +6,7 @@ description: 'Stacks are read from pull request bases, promoted upstream with a 
   on 2026-11-04.
 
   '
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 99
 waves:
 - id: core

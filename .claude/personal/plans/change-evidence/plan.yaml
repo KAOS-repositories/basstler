@@ -8,7 +8,7 @@ description: >
   derives each claim, its strength and the flow steps it lands on, signed as an attestation.
   A claim with no record shows as claimed, unproven; a regression shows whether anyone
   claimed it or not.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 waves:
 - id: runs
   name: "Wave 1: Tests run at base and head"

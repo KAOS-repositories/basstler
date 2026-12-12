@@ -17,7 +17,7 @@
           "body": "Classproperty? Or an Annotated pydantic Field value? Or an enum? ",
           "diffHunk": "@@ -17,6 +18,11 @@\n from basstler.git.commands import GitCommandRunner\n from basstler.git.repository import GitRepository\n \n+MAXIMUM_ISSUES_PER_PAGE = 100",
           "createdAt": "2026-12-04T12:22:33Z",
-          "url": "https://github.com/KAOS-repositories/basstler/pull/387#discussion_r4799729827"
+          "url": "https://github.com/KAOS-public/basstler/pull/387#discussion_r4799729827"
         }
       ]
     },
@@ -36,7 +36,7 @@
           "body": "pull_request_web_page?",
           "diffHunk": "@@ -166,6 +167,27 @@ def branch_pull_request(self) -> BranchPullRequest:\n         )\n \n \n+class IssueUpdate(RestResponse, ValidatedJSONModel):\n+    \"\"\"\n+    One issue or pull request as the issue listing names it, with its last update.\n+    \"\"\"\n+\n+    number: int\n+    \"\"\"\n+    Its number on the repository.\n+    \"\"\"\n+\n+    updated_at: datetime\n+    \"\"\"\n+    When anything about it last changed.\n+    \"\"\"\n+\n+    pull_request: WebPage | None = None",
           "createdAt": "2026-12-04T12:23:28Z",
-          "url": "https://github.com/KAOS-repositories/basstler/pull/387#discussion_r4799739424"
+          "url": "https://github.com/KAOS-public/basstler/pull/387#discussion_r4799739424"
         }
       ]
     },
@@ -55,7 +55,7 @@
           "body": "No abbreviations in the name and if you need if a github names it like that then just make an annotated field for that? ",
           "diffHunk": "@@ -223,6 +245,12 @@ class RestReviewComment(RestResponse, WebPage):\n     The comment text, exactly as written.\n     \"\"\"\n \n+    diff_hunk: str",
           "createdAt": "2026-12-04T12:25:16Z",
-          "url": "https://github.com/KAOS-repositories/basstler/pull/387#discussion_r4799757926"
+          "url": "https://github.com/KAOS-public/basstler/pull/387#discussion_r4799757926"
         }
       ]
     },
@@ -74,7 +74,7 @@
           "body": "This is the second or third time I see the same attribute or Field do not duplicate Fields make mixins or common-based classes",
           "diffHunk": "@@ -80,6 +80,12 @@ class ThreadComment(ValidatedJSONModel):\n     The comment text, exactly as written.\n     \"\"\"\n \n+    diff_hunk: Annotated[str, Field(alias=\"diffHunk\")]",
           "createdAt": "2026-12-04T12:26:09Z",
-          "url": "https://github.com/KAOS-repositories/basstler/pull/387#discussion_r4799766412"
+          "url": "https://github.com/KAOS-public/basstler/pull/387#discussion_r4799766412"
         }
       ]
     },
@@ -93,7 +93,7 @@
           "body": "Are they saved or just collected? ",
           "diffHunk": "@@ -0,0 +1,112 @@\n+\"\"\"\n+Keep the clone's review comments in its personal notes: by default collect those of the\n+pull requests updated since the last collection that no resolve read since, as a\n+session-start hook; or save and print one pull request's, for the session reading them.\n+\n+Usage:\n+    \"${BASSTLER_PYTHON}\" -m basstler.review_comments\n+    \"${BASSTLER_PYTHON}\" -m basstler.review_comments save --pull-request <number>\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import json\n+import os\n+from datetime import UTC, datetime\n+from pathlib import Path\n+\n+from cyclopts import App\n+\n+from basstler.exit_codes import CommandFailure, ExitCode, StackExitCode\n+from basstler.github.client import GitHubRestClient\n+from basstler.locations import ClaudeCodeVariable\n+from basstler.review_comments.collection import ReviewCommentCollection\n+from basstler.review_comments.notes import ReviewCommentNotes, ReviewCommentWrite\n+from basstler.review_comments.records import PullRequestReviewRecord\n+from basstler.standard_streams import StandardStreamHandler\n+from basstler.upstream_reviews.readers import ReadSource\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which is also what its commands print through.\n+\"\"\"\n+\n+# %% the command line\n+\n+app = App(help=__doc__)\n+\"\"\"\n+The commands: collecting by default, and saving one pull request's comments.\n+\"\"\"\n+\n+\n+def clone_notes(github: GitHubRestClient) -> ReviewCommentNotes:\n+    \"\"\"\n+    :param github: Reads who can read the clone's repository and its notes repository.\n+    :return: The review comments of the clone the session works in.\n+    \"\"\"\n+    project_root = Path(\n+        os.environ.get(ClaudeCodeVariable.PROJECT_DIRECTORY, Path.cwd())\n+    )\n+    return ReviewCommentNotes.of_clone(project_root, os.environ, github)\n+\n+\n+@app.default\n+def collect() -> StackExitCode:\n+    \"\"\"\n+    Collect the review comments the clone's repository gained since the last collection.\n+\n+    :return: :attr:`StackExitCode.SUCCESS`, also when nothing could be collected: the\n+        line printed says why.\n+    \"\"\"\n+    github = GitHubRestClient()\n+    if github.found_credential is None:\n+        logger.info(\"Review comments were not collected: no GitHub token is available.\")\n+        return StackExitCode.SUCCESS\n+    notes = clone_notes(github)\n+    collected = ReviewCommentCollection(\n+        notes,\n+        ReadSource.detect().reader(notes.repository, notes.repository.owner),\n+        github,\n+    ).collect(datetime.now(UTC))\n+    if collected is None:\n+        logger.info(\"Review comments were not collected: there are no personal notes.\")\n+        return StackExitCode.SUCCESS\n+    if collected:\n+        numbers = \", \".join(f\"#{pull_request.number}\" for pull_request in collected)\n+        logger.info(f\"Saved the review comments of {numbers} in the personal notes.\")",
           "createdAt": "2026-12-04T12:42:43Z",
-          "url": "https://github.com/KAOS-repositories/basstler/pull/387#discussion_r4799936031"
+          "url": "https://github.com/KAOS-public/basstler/pull/387#discussion_r4799936031"
         }
       ]
     },
@@ -112,7 +112,7 @@
           "body": "Do we also handle duplications if we read or collect the same threads or comments of the same pr again so they are not saved again? ",
           "diffHunk": "@@ -0,0 +1,112 @@\n+\"\"\"\n+Keep the clone's review comments in its personal notes: by default collect those of the\n+pull requests updated since the last collection that no resolve read since, as a\n+session-start hook; or save and print one pull request's, for the session reading them.\n+\n+Usage:\n+    \"${BASSTLER_PYTHON}\" -m basstler.review_comments\n+    \"${BASSTLER_PYTHON}\" -m basstler.review_comments save --pull-request <number>\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import json\n+import os\n+from datetime import UTC, datetime\n+from pathlib import Path\n+\n+from cyclopts import App\n+\n+from basstler.exit_codes import CommandFailure, ExitCode, StackExitCode\n+from basstler.github.client import GitHubRestClient\n+from basstler.locations import ClaudeCodeVariable\n+from basstler.review_comments.collection import ReviewCommentCollection\n+from basstler.review_comments.notes import ReviewCommentNotes, ReviewCommentWrite\n+from basstler.review_comments.records import PullRequestReviewRecord\n+from basstler.standard_streams import StandardStreamHandler\n+from basstler.upstream_reviews.readers import ReadSource\n+\n+logger = StandardStreamHandler.logger_for(__name__)\n+\"\"\"\n+This module's logger, which is also what its commands print through.\n+\"\"\"\n+\n+# %% the command line\n+\n+app = App(help=__doc__)\n+\"\"\"\n+The commands: collecting by default, and saving one pull request's comments.\n+\"\"\"\n+\n+\n+def clone_notes(github: GitHubRestClient) -> ReviewCommentNotes:\n+    \"\"\"\n+    :param github: Reads who can read the clone's repository and its notes repository.\n+    :return: The review comments of the clone the session works in.\n+    \"\"\"\n+    project_root = Path(\n+        os.environ.get(ClaudeCodeVariable.PROJECT_DIRECTORY, Path.cwd())\n+    )\n+    return ReviewCommentNotes.of_clone(project_root, os.environ, github)\n+\n+\n+@app.default\n+def collect() -> StackExitCode:\n+    \"\"\"\n+    Collect the review comments the clone's repository gained since the last collection.\n+\n+    :return: :attr:`StackExitCode.SUCCESS`, also when nothing could be collected: the\n+        line printed says why.\n+    \"\"\"\n+    github = GitHubRestClient()\n+    if github.found_credential is None:\n+        logger.info(\"Review comments were not collected: no GitHub token is available.\")\n+        return StackExitCode.SUCCESS\n+    notes = clone_notes(github)\n+    collected = ReviewCommentCollection(\n+        notes,\n+        ReadSource.detect().reader(notes.repository, notes.repository.owner),\n+        github,\n+    ).collect(datetime.now(UTC))\n+    if collected is None:\n+        logger.info(\"Review comments were not collected: there are no personal notes.\")\n+        return StackExitCode.SUCCESS\n+    if collected:\n+        numbers = \", \".join(f\"#{pull_request.number}\" for pull_request in collected)\n+        logger.info(f\"Saved the review comments of {numbers} in the personal notes.\")\n+    return StackExitCode.SUCCESS\n+\n+\n+@app.command\n+def save(*, pull_request: int) -> StackExitCode:",
           "createdAt": "2026-12-04T12:43:37Z",
-          "url": "https://github.com/KAOS-repositories/basstler/pull/387#discussion_r4799945337"
+          "url": "https://github.com/KAOS-public/basstler/pull/387#discussion_r4799945337"
         }
       ]
     },
@@ -131,7 +131,7 @@
           "body": "Donyou think doing it at every session start takes alot of time from the session ? Or is it fast? If it is slow can we make super efficient and fast? ",
           "diffHunk": "",
           "createdAt": "2026-12-04T12:44:59Z",
-          "url": "https://github.com/KAOS-repositories/basstler/pull/387#discussion_r4799959002"
+          "url": "https://github.com/KAOS-public/basstler/pull/387#discussion_r4799959002"
         }
       ]
     },
@@ -150,7 +150,7 @@
           "body": "Hmm we can have a general all encompassing enum of file  type suffixes or if we have the file types as classes these can be classproperties for each class. ",
           "diffHunk": "@@ -0,0 +1,213 @@\n+\"\"\"\n+Keeping a repository's review comments on its personal-notes branch.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import json\n+from collections.abc import Mapping\n+from dataclasses import dataclass\n+from datetime import datetime\n+from enum import StrEnum\n+from pathlib import Path, PurePosixPath\n+\n+from basstler.git.commands import GitCommandRunner\n+from basstler.github.client import GitHubAttemptReader\n+from basstler.github.repository import HasRepository\n+from basstler.github.repository_visibility import RepositoryVisibility\n+from basstler.personal_notes.access import NotesRepositoryAccess\n+from basstler.personal_notes.branch import (\n+    NotesBranchWriter,\n+    NotesFileChanges,\n+    NotesWriteOutcome,\n+    PersonalNotesBranch,\n+    PersonalNotesLocation,\n+)\n+from basstler.review_comments.exceptions import (\n+    CheckoutRepositoryUnknownError,\n+    CommentsOutsideTheirNotesError,\n+    PrivateCommentsInPublicNotesError,\n+)\n+from basstler.review_comments.locations import ReviewCommentLocation\n+from basstler.review_comments.records import CollectionMark, PullRequestReviewRecord\n+from basstler.shell_configuration import FetchedBranchReference\n+\n+\n+class RecordFile(StrEnum):\n+    \"\"\"\n+    How a saved record is named within its directory.\n+    \"\"\"\n+\n+    SUFFIX = \".json\"",
           "createdAt": "2026-12-04T12:50:02Z",
-          "url": "https://github.com/KAOS-repositories/basstler/pull/387#discussion_r4800012781"
+          "url": "https://github.com/KAOS-public/basstler/pull/387#discussion_r4800012781"
         }
       ]
     },
@@ -169,7 +169,7 @@
           "body": "Don't we have a general class common-based class to all notebook writings? ",
           "diffHunk": "@@ -0,0 +1,213 @@\n+\"\"\"\n+Keeping a repository's review comments on its personal-notes branch.\n+\"\"\"\n+\n+from __future__ import annotations\n+\n+import json\n+from collections.abc import Mapping\n+from dataclasses import dataclass\n+from datetime import datetime\n+from enum import StrEnum\n+from pathlib import Path, PurePosixPath\n+\n+from basstler.git.commands import GitCommandRunner\n+from basstler.github.client import GitHubAttemptReader\n+from basstler.github.repository import HasRepository\n+from basstler.github.repository_visibility import RepositoryVisibility\n+from basstler.personal_notes.access import NotesRepositoryAccess\n+from basstler.personal_notes.branch import (\n+    NotesBranchWriter,\n+    NotesFileChanges,\n+    NotesWriteOutcome,\n+    PersonalNotesBranch,\n+    PersonalNotesLocation,\n+)\n+from basstler.review_comments.exceptions import (\n+    CheckoutRepositoryUnknownError,\n+    CommentsOutsideTheirNotesError,\n+    PrivateCommentsInPublicNotesError,\n+)\n+from basstler.review_comments.locations import ReviewCommentLocation\n+from basstler.review_comments.records import CollectionMark, PullRequestReviewRecord\n+from basstler.shell_configuration import FetchedBranchReference\n+\n+\n+class RecordFile(StrEnum):\n+    \"\"\"\n+    How a saved record is named within its directory.\n+    \"\"\"\n+\n+    SUFFIX = \".json\"\n+    \"\"\"\n+    The extension every record carries.\n+    \"\"\"\n+\n+\n+# %% one write\n+\n+\n+@dataclass(frozen=True)\n+class ReviewCommentWrite:",
           "createdAt": "2026-12-04T12:58:30Z",
-          "url": "https://github.com/KAOS-repositories/basstler/pull/387#discussion_r4800102894"
+          "url": "https://github.com/KAOS-public/basstler/pull/387#discussion_r4800102894"
         }
       ]
     }

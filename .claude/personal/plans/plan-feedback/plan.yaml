@@ -8,7 +8,7 @@ description: 'Everything basstler posts on GitHub - issues, comments, pull reque
   proposal template, and applied to the plan once the user approves.
 
   '
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 342
 waves:
 - id: feedback

@@ -6,7 +6,7 @@ description: A problem - a bug, an implementation unknown, a research or literat
   from suspected to solved, and carrying a leverage. Items name the problems they address
   and take their leverage from them, so the recommender ranks work by the problems it solves.
   Sessions register what they find instead of being drawn away from their own task.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 355
 waves:
 - id: problems

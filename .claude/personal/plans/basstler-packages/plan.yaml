@@ -8,7 +8,7 @@ description: Split basstler into acyclic basstler-* PyPI distributions under the
   a guided init, lets anyone depend on basstler and compose their own workflow on top of a
   default one, and code_rules catches up with krrood's development tools. The reorganization
   goes first.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 151
 waves:
 - id: reorganization
@@ -205,7 +205,7 @@ items:
   branch: null
   track: package-split
   difficulty: routine
-  notes: 'After KAOS-repositories/basstler#260 lands. Move basstler.regular_expression and
+  notes: 'After KAOS-public/basstler#260 lands. Move basstler.regular_expression and
     basstler.markdown_code_block from basstler-core into packages/regular-expression (basstler-regular-expression),
     which core depends on, with their doctests and tests. Add the workspace member, uv.lock
     entry, sibling-pin hook and package_map layer; move REGULAR_EXPRESSION_MODULE''s shipped

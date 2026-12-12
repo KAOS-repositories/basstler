@@ -20,4 +20,4 @@ When a problem is too hard to solve in general, control the problem. Python lets
 6. A rule that conflicts with the task is a question or a declared waiver, never a workaround.
 7. A rule stays only if measurement shows it raises determinism without lowering task success.
 
-The plan carrying this out is `authoring-profile` in KAOS-repositories/basstler.
+The plan carrying this out is `authoring-profile` in KAOS-public/basstler.

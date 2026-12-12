@@ -1,6 +1,6 @@
 # knowledge-actions - standing rules
 
-- The research behind this plan: https://claude.ai/artifact/SXJhhpkiSASKcTDcgx6ksU (summary and recommendations) and https://github.com/KAOS-repositories/basstler/tree/claude/personal-notes/.claude/personal/research/design-review (its sources, kept verbatim). Read both before starting an item.
+- The research behind this plan: https://claude.ai/artifact/SXJhhpkiSASKcTDcgx6ksU (summary and recommendations) and https://github.com/KAOS-public/basstler/tree/claude/personal-notes/.claude/personal/research/design-review (its sources, kept verbatim). Read both before starting an item.
 - A terminological knowledge action changes what the code says about classes (TBox): fields, bases, members, generic bindings. An assertive knowledge action (krrood.planning) changes facts about instances (ABox). Both are parameters, a precondition and effects.
 - There is one action model: rule fixes, code modifications and recipes are all terminological actions, never parallel mechanisms.
 - Wherever a recipe applies, the agent uses it. A hand edit that a recipe would have made is a finding, undone and replayed through the recipe.

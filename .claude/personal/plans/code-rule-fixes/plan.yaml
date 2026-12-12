@@ -4,7 +4,7 @@ title: 'Code rule fixes: applied automatically and proven mechanical'
 description: Code rules declare reversible fixes that code-rules fix applies, and the review
   triage marks a file mechanical when recomputing a rule's fix, or replaying a recorded modification
   plan, on the base reproduces the head.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 waves:
 - id: fixes
   name: Fixes

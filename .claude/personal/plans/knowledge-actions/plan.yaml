@@ -8,7 +8,7 @@ description: >
   facts about instances. basstler's code modifications and rule fixes become such actions,
   and each is a recipe: the agent finds where one applies and uses it instead of a hand
   edit, a diff is explained as a sequence of them, and recurring hand edits become recipes.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 363
 waves:
 - id: model

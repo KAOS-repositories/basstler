@@ -5,11 +5,11 @@ description: 'basstler models a titled part of a rendered document several times
   sections (code_rules.rule.Section), skill-part sections (SkillPartSection), post sections
   (PostSection, FilledSection), plan site sections (SiteSection, TrackSection, WaveSection),
   the recommender''s PolicySection and the item brief''s SectionReading. Decide one pattern,
-  possibly in krrood, and port each module onto it. From the review of KAOS-repositories/basstler#406
+  possibly in krrood, and port each module onto it. From the review of KAOS-public/basstler#406
   (discussion_r4816453098).
 
   '
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 waves:
 - id: design
   name: Design

@@ -6,7 +6,7 @@ description: Reading and writing become plan items like any other, depending on 
   on by implementation items. Each addresses a proven problem. Claude prepares a reading brief
   with sourced summaries or a writing skeleton with hints, the user answers and writes, and
   progress is read from git. Off by default; the owner turns it on in personal settings.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 356
 waves:
 - id: foundation

@@ -5,7 +5,7 @@ description: Every plan has an integration branch, integration/<plan-id>, that h
   work together. A session merges each item push into it, CI keeps it green, and a failure is routed to
   the item that can fix it or is fixed on the branch itself. A plan's features are then used anywhere
   by merging that one branch.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 325
 waves:
 - id: branch

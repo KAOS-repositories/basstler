@@ -7,7 +7,7 @@ description: 'Today''s skills give the same verdict on the same repository state
   call, and a record names the commit it was verified at. The one-command brief is basstler-v3-plans/item-brief.
 
   '
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 132
 waves:
 - id: now

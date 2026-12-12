@@ -6,7 +6,7 @@ description: The ranking of what to work on next knows an item's size only when 
   check of estimates against what the work took, deadlines that raise a rank as the slack
   shrinks, and a timeline of the coming weeks, grounded in a reading of the research on prioritising
   work. Split from work-recommender, which is full.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 waves:
 - id: estimates
   name: Estimates and time

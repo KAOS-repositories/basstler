@@ -9,7 +9,7 @@ description: 'One explicit model for how basstler interacts with the session and
   :147).
 
   '
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 148
 waves:
 - id: core

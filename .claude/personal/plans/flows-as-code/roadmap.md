@@ -8,4 +8,4 @@
 - The stop hook and PostToolUse hook give fast advice; the same rules re-run in CI are the verdict.
 - No item after the experiment starts before its verdict, which may rewrite every one of them.
 - business_consulting is the first project these flows are written in; nothing in basstler names it.
-- Design cleanups are also reviewed through each use case's flow at base and head: https://claude.ai/artifact/SXJhhpkiSASKcTDcgx6ksU, sources https://github.com/KAOS-repositories/basstler/tree/claude/personal-notes/.claude/personal/research/design-review. golden-flows-experiment and cross-flow-consistency serve design-review.
+- Design cleanups are also reviewed through each use case's flow at base and head: https://claude.ai/artifact/SXJhhpkiSASKcTDcgx6ksU, sources https://github.com/KAOS-public/basstler/tree/claude/personal-notes/.claude/personal/research/design-review. golden-flows-experiment and cross-flow-consistency serve design-review.

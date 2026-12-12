@@ -5,7 +5,7 @@ description: Close the gaps that keep basstler's playbook from building a downst
   Claude workspace, so it can take over KAOS-repositories/business_consulting's operator workspace
   (hooks on every event, generated skills, Windows hosts, a directory that is no checkout),
   proven by a use case its tests mimic.
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 329
 waves:
 - id: takeover

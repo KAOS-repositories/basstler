@@ -7,7 +7,7 @@ description: 'basstler-core depends on krrood-core, and krrood-development-tools
   krrood-development-tools free of cycles.
 
   '
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 waves:
 - id: krrood-core-dependency
   name: Depend on krrood-core
@@ -76,7 +76,7 @@ items:
   notes: 'A dataclass for a problem worth reporting that does not stop the program, with warning_message
     and suggest_correction as DataclassException has; each kind carries its logging level
     (exceptions ERROR, warnings WARNING). Test first. Keep the correction''s shape to what
-    interaction-model/explanations settles. From the review of KAOS-repositories/basstler#406
+    interaction-model/explanations settles. From the review of KAOS-public/basstler#406
     (discussion_r4816448045).
 
     '

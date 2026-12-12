@@ -7,7 +7,7 @@ description: 'Build an idea end to end in a sandbox and iterate until it is like
   hub with their next moves.
 
   '
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 192
 waves:
 - id: experiments

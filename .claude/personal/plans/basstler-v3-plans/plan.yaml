@@ -6,7 +6,7 @@ description: 'Plans stay in plan.yaml on the notes branch, read by one brief com
   on 2026-11-11.
 
   '
-default_repository: KAOS-repositories/basstler
+default_repository: KAOS-public/basstler
 tracking_issue: 99
 waves:
 - id: core

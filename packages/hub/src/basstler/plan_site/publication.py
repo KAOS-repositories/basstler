@@ -742,6 +742,31 @@ class PlanSitePublication:
         )
         return proposal.pending(self.github) if proposal else None
 
+    def refresh_site_workflow(self) -> bool:
+        """
+        Write the site workflow as this release writes it in place of an older one the
+        site repository holds, keeping the branch or tag it runs and its registry.
+
+        :return: Whether it was written: not when the site repository is missing or holds
+            no site workflow (writing the first one is publishing's), or the current one.
+        """
+        site_branch = self.site_branch()
+        if site_branch is None:
+            return False
+        installed = site_branch.read_latest(SiteWorkflow.location)
+        if not installed:
+            return False
+        workflow = SiteWorkflow.from_yaml(installed)
+        report = PublicationReport(self.dispatch_workflow.site.site_url)
+        self.write(
+            site_branch,
+            workflow,
+            f"Build the plan site with basstler {workflow.branch_or_tag} as this "
+            "release calls it",
+            report,
+        )
+        return bool(report.written)
+
     def register(self, registry: Repository, report: PublicationReport) -> PlanHub:
         """
         List the notes repository in the registry's hub file, and give the notes branch

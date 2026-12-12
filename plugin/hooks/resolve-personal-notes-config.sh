@@ -491,6 +491,9 @@ PLAN_SITE_BUILD_START_MODULE="basstler.plan_site.build_start"
 # basstler.plan_site.merge_workflow_refresh: proposes the current merge workflow when the
 # default branch holds an older one, and prints the step left to the user.
 PLAN_SITE_MERGE_WORKFLOW_REFRESH_MODULE="basstler.plan_site.merge_workflow_refresh"
+# basstler.plan_site.site_workflow_refresh: writes the current site workflow when the
+# site repository holds an older one, and says so.
+PLAN_SITE_SITE_WORKFLOW_REFRESH_MODULE="basstler.plan_site.site_workflow_refresh"
 # basstler.plan_site.local_commands: the plan site served on this computer; its
 # update-service command moves the installed service onto this session's release.
 PLAN_SITE_LOCAL_COMMANDS_MODULE="basstler.plan_site.local_commands"

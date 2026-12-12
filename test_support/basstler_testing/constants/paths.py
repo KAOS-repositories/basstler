@@ -417,6 +417,12 @@ class DatasetLocation(PathEnumeration):
     only when a pull request closes.
     """
 
+    FORMER_ADDRESS_SITE_WORKFLOW = DIRECTORY / "plan-site-workflow-former-address.yml"
+    """
+    The plan site's workflow as an earlier release wrote it, calling basstler's build at
+    an address the repository has since moved from.
+    """
+
     PULL_REQUEST_REFUSED = DIRECTORY / "pull-request-refused.json"
     """
     GitHub's answer refusing to open a pull request for a token without the right.
@@ -556,6 +562,17 @@ class DatasetLocation(PathEnumeration):
     """
     A module standing in for :mod:`basstler.plan_site.merge_workflow_refresh`'s command,
     printing what the environment says.
+    """
+
+    SITE_WORKFLOW_REFRESH_STUB = STUBS / "site_workflow_refresh_from_environment.py"
+    """
+    A module standing in for :mod:`basstler.plan_site.site_workflow_refresh`'s command,
+    printing what the environment says.
+    """
+
+    SITE_WORKFLOW_REFRESH_OUTPUT = DIRECTORY / "site-workflow-refresh-output.txt"
+    """
+    What the real command prints once it wrote the current site workflow.
     """
 
     LOCAL_COMMANDS_STUB = STUBS / "local_commands_from_environment.py"

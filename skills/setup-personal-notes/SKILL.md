@@ -275,16 +275,15 @@ When the build reads a private repository, follow
 
 It then writes the site repository's workflow onto its default branch, lists
 this repository in the hub file of the registry that workflow names (this
-repository itself, the first time), and commits two workflows that start the
-build: the notes branch's dispatch workflow, on every push to the notes branch,
-and the default branch's merge workflow, on every pull request in this
-repository opened, reopened, marked ready, turned back into a draft, merged or
-closed. Plan pages also read every pull request's state live in the browser. A fork gets no merge workflow, so its default branch stays as its
-upstream's. The merge workflow never goes onto the default branch directly, so it
-passes the repository's checks like any other change: it goes on
+repository itself, the first time), and commits the notes branch's dispatch
+workflow, which starts the build on every push to the notes branch. Plan pages
+read every pull request's state live in the browser, so no workflow starts the
+build when a pull request changes state. Where an earlier release put such a
+merge workflow on the default branch, its removal goes on
 `basstler/plan-site-merge`, with a pull request opened for it and a step to
-merge that pull request; when GitHub refuses to open it, the step says why and
-gives the line that opens it.
+merge that pull request, so it passes the repository's checks like any other
+change; when GitHub refuses to open it, the step says why and gives the line
+that opens it. A fork's default branch is left as its upstream's.
 
 It then prints the steps only the user can take, each with its copyable command
 (where GitHub offers one) and the same steps numbered for github.com: creating

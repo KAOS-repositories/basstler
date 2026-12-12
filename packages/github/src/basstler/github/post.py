@@ -5,9 +5,15 @@ class whose titled sections render its Markdown and read it back.
 
 from __future__ import annotations
 
+import re
 from abc import ABC
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any, Self
+
+import yaml
+from pydantic import GetCoreSchemaHandler, SerializerFunctionWrapHandler
+from pydantic_core import core_schema
 
 from basstler.class_name import ClassNameWords
 from basstler.class_property import classproperty
@@ -15,11 +21,14 @@ from basstler.github.exceptions import (
     PostKindMismatch,
     SectionlessPostField,
     BodyIsNotAKnownTemplate,
+    SectionIsNotACodeBlock,
 )
 from basstler.github.locations import GitHubTemplate
 from basstler.github.repository import HasRepository
 from basstler.github.wire_form import WireForm
 from basstler.json_model import ValidatedJSONModel
+from basstler.markdown_code_block import CodeBlockLanguage
+from basstler.regular_expression import CodeFence, RegularExpression, Wildcard
 from basstler.render_common import TemplatePage
 
 # %% sections
@@ -54,6 +63,88 @@ class FilledSection(PostSection):
     """
     Its text, in Markdown.
     """
+
+
+# %% a section holding data
+
+
+class CodeBlockGroup(StrEnum):
+    """
+    The parts of a section's code block its data is read from.
+    """
+
+    CONTENT = "content"
+    """
+    The lines between its fences.
+    """
+
+
+@dataclass(frozen=True)
+class YAMLCodeBlock:
+    """
+    A field annotation posting a section's data as one YAML code block, and reading the
+    section back only from that block.
+    """
+
+    @classproperty
+    def pattern(cls) -> re.Pattern[str]:
+        """
+        A section's text holding one YAML code block, its data captured.
+        """
+        return RegularExpression.sequence(
+            CodeFence(
+                CodeBlockLanguage.YAML,
+                Wildcard.ANY_CHARACTER.zero_or_more().captured_as(
+                    CodeBlockGroup.CONTENT
+                ),
+            )
+        ).compiled()
+
+    def read_data(self, value: Any) -> Any:
+        """
+        :param value: The section's text, or its data already built.
+        :return: The data its code block holds.
+        :raises SectionIsNotACodeBlock: If the text is anything but the one code block.
+        :raises yaml.YAMLError: If the code block does not hold YAML.
+        """
+        if not isinstance(value, str):
+            return value
+        block = self.pattern.fullmatch(value.strip())
+        if block is None or any(
+            line.startswith(CodeBlockLanguage.fence)
+            for line in block[CodeBlockGroup.CONTENT].splitlines()
+        ):
+            raise SectionIsNotACodeBlock(CodeBlockLanguage.YAML)
+        return yaml.safe_load(block[CodeBlockGroup.CONTENT])
+
+    def write_markdown(
+        self, value: Any, serialize: SerializerFunctionWrapHandler
+    ) -> str:
+        """
+        :param value: The section's data.
+        :param serialize: Writes the data as JSON.
+        :return: The data as the section's code block.
+        """
+        written = yaml.safe_dump(serialize(value), sort_keys=False)
+        return CodeBlockLanguage.YAML.fenced(written.rstrip("\n"))
+
+    def __get_pydantic_core_schema__(
+        self, source: type[Any], handler: GetCoreSchemaHandler
+    ) -> core_schema.CoreSchema:
+        """
+        :param source: The field's type.
+        :param handler: Builds pydantic's own schema for a type.
+        :return: The field's own schema, read through :meth:`read_data` and written to
+            JSON through :meth:`write_markdown`.
+        """
+        schema = handler(source)
+        return core_schema.no_info_before_validator_function(
+            self.read_data,
+            schema,
+            serialization=core_schema.wrap_serializer_function_ser_schema(
+                self.write_markdown, schema=schema, when_used="json"
+            ),
+        )
 
 
 # %% posts
@@ -138,6 +229,9 @@ class GitHubPost(ValidatedJSONModel, TemplatePage, ABC):
         :return: The post it renders.
         :raises PostKindMismatch: If the body does not open with this kind's marker.
         :raises pydantic.ValidationError: If it lacks a section the post must hold.
+        :raises SectionIsNotACodeBlock: If a section holding data as a code block holds
+            anything else.
+        :raises yaml.YAMLError: If such a code block does not hold YAML.
         """
         if not cls.opens_with_marker(markdown):
             raise PostKindMismatch(kind=cls.kind)

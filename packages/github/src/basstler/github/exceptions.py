@@ -16,6 +16,7 @@ from basstler.class_property import classproperty
 from basstler.credential_origin import CredentialOrigin
 from basstler.exceptions import ExternalCallFailed
 from basstler.exit_codes import CommandFailure, StackExitCode
+from basstler.markdown_code_block import CodeBlockLanguage
 
 REDIRECTION_STATUSES = range(HTTPStatus.MULTIPLE_CHOICES, HTTPStatus.BAD_REQUEST)
 """
@@ -583,4 +584,25 @@ class SectionlessPostField(DataclassException):
     def suggest_correction(self) -> str:
         return (
             "annotate it as Annotated[str, PostSection(...)], or move it off the post"
+        )
+
+
+@dataclass
+class SectionIsNotACodeBlock(DataclassException):
+    """
+    Raised when a post's section that holds data as a code block holds anything else.
+    """
+
+    language: CodeBlockLanguage
+    """
+    The language of the code block the section holds.
+    """
+
+    def error_message(self) -> str:
+        return f"the section does not hold exactly one {self.language} code block"
+
+    def suggest_correction(self) -> str:
+        return (
+            "re-render what a person wrote into the post's template, its data in the"
+            " code block, before reading it"
         )

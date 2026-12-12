@@ -1049,20 +1049,26 @@ def test_the_merge_workflow_follows_the_notes_repository_s_default_branch(
 
 def test_the_merge_workflow_runs_on_every_pull_request_state_change(tmp_path):
     """
-    On the base repository's side, so a pull request from a fork starts the build with
-    the token too.
+    On the pull request event alone, which GitHub does not block on a public repository
+    as it blocks pull_request_target.
     """
     path = tmp_path / MergeWorkflow.location.name
     path.write_text(MergeWorkflow(a_dispatch_workflow()).text, encoding="utf-8")
 
-    trigger = Workflow.at(path).trigger(TriggerEvent.PULL_REQUEST_TARGET)
+    workflow = Workflow.at(path)
 
-    assert trigger.activity_types == set(MergeWorkflow.pull_request_activities)
+    assert [trigger.event for trigger in workflow.triggers] == [
+        TriggerEvent.PULL_REQUEST
+    ]
+    assert workflow.trigger(TriggerEvent.PULL_REQUEST).activity_types == set(
+        MergeWorkflow.pull_request_activities
+    )
 
 
-def test_the_merge_workflow_runs_for_any_pull_request_in_the_notes_repository():
+def test_the_merge_workflow_runs_for_the_notes_repository_s_own_pull_requests():
     """
-    A pull request closed unmerged changes its state on the site too.
+    A pull request closed unmerged changes its state on the site too; a fork's pull
+    request is given no token, so it is skipped rather than failed.
     """
     dispatch = a_dispatch_workflow()
 
@@ -1071,7 +1077,8 @@ def test_the_merge_workflow_runs_for_any_pull_request_in_the_notes_repository():
     ]
 
     assert job.condition == (
-        f"github.repository == '{dispatch.notes_repository.full_name}'"
+        f"github.repository == '{dispatch.notes_repository.full_name}' && "
+        "github.event.pull_request.head.repo.full_name == github.repository"
     )
 
 

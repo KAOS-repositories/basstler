@@ -5,7 +5,7 @@ Plan:
 - Follow-up PR: session start rewrites an outdated plan site workflow, so other users' sites recover without action.
 
 Done:
-- Rename in 94c4129a; notes branch and stack-board's workflow rewritten by hand; stack-board build green on the new address.
+- CI green at 94c4129a; rename; notes branch and stack-board's workflow rewritten by hand; stack-board build green on the new address.
 
 Next:
-- CI; follow-up PR; PyPI trusted publishers need the new owner (user's step).
+- Review; merge before #434; PyPI trusted publishers need the new owner (user's step).
